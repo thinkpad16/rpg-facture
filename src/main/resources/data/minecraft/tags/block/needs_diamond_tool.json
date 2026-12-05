@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:astralite_deposit",
+    "mod_template:draconite_deposit",
+    "mod_template:regenerating_astralite_deposit",
+    "mod_template:regenerating_draconite_deposit"
+  ]
+}

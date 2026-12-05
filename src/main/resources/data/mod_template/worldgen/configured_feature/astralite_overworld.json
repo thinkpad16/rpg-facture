@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:rpg_ore_cluster",
+  "config": {
+    "tier": "astralite",
+    "min_deposits": 4,
+    "max_deposits": 12,
+    "search_radius": 6,
+    "host_blocks": [
+      "minecraft:deepslate",
+      "minecraft:tuff",
+      "minecraft:calcite",
+      "minecraft:smooth_basalt",
+      "minecraft:obsidian",
+      "minecraft:stone"
+    ]
+  }
+}

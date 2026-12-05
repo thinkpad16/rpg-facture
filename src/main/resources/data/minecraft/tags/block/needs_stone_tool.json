@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:glacite_deposit",
+    "mod_template:regenerating_glacite_deposit"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "mod_template:rpg_ore_cluster",
+  "config": {
+    "tier": "sunbrass",
+    "min_deposits": 4,
+    "max_deposits": 15,
+    "search_radius": 6,
+    "host_blocks": "#minecraft:base_stone_overworld"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "mod_template",
+  "version": "${version}",
+  "name": "Fabric Mod Template",
+  "description": "Fabric 1.21.1 mod template using Official Mojang mappings.",
+  "authors": [
+    "Tend1tnuy"
+  ],
+  "contact": {
+    "homepage": "",
+    "sources": "",
+    "issues": ""
+  },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/mod_template/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.mod_template.ModTemplate"
+    ],
+    "client": [
+      "com.example.mod_template.client.ModTemplateClient"
+    ],
+    "fabric-datagen": [
+      "com.example.mod_template.client.ModTemplateDataGenerator"
+    ]
+  },
+  "mixins": [
+    "mod_template.mixins.json",
+    {
+      "config": "mod_template.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "java": ">=21",
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "fabric-api": "*"
+  }
+}

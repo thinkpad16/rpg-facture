@@ -1,0 +1,16 @@
+{
+  "max_cluster_size": 64,
+  "miss_yield_curve": [
+    100,
+    75,
+    55,
+    35,
+    20,
+    12
+  ],
+  "strike_pickaxe_durability_cost": 1,
+  "miss_pickaxe_durability_penalty": 2,
+  "midgame_break_penalty_misses": 1,
+  "perfect_score_weight": 0.38,
+  "flawless_min_perfect_ratio": 0.5
+}

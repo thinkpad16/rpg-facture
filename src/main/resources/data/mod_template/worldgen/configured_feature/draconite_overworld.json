@@ -1,0 +1,16 @@
+{
+  "type": "mod_template:rpg_ore_cluster",
+  "config": {
+    "tier": "draconite",
+    "min_deposits": 4,
+    "max_deposits": 10,
+    "search_radius": 6,
+    "host_blocks": [
+      "minecraft:deepslate",
+      "minecraft:tuff",
+      "minecraft:smooth_basalt",
+      "minecraft:obsidian",
+      "minecraft:magma_block"
+    ]
+  }
+}

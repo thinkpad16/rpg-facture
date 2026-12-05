@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:rpg_ore_cluster",
+  "config": {
+    "tier": "verdantite",
+    "min_deposits": 4,
+    "max_deposits": 13,
+    "search_radius": 6,
+    "host_blocks": [
+      "minecraft:deepslate",
+      "minecraft:tuff",
+      "minecraft:stone",
+      "minecraft:dripstone_block",
+      "minecraft:moss_block",
+      "minecraft:clay"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:sunbrass_deposit",
+    "mod_template:glacite_deposit",
+    "mod_template:verdantite_deposit",
+    "mod_template:astralite_deposit",
+    "mod_template:draconite_deposit",
+    "mod_template:regenerating_sunbrass_deposit",
+    "mod_template:regenerating_glacite_deposit",
+    "mod_template:regenerating_verdantite_deposit",
+    "mod_template:regenerating_astralite_deposit",
+    "mod_template:regenerating_draconite_deposit"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:block",
+  "pools": [],
+  "random_sequence": "mod_template:blocks/regenerating_draconite_deposit"
+}

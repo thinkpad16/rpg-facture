@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:rpg_ore_cluster",
+  "config": {
+    "tier": "glacite",
+    "min_deposits": 4,
+    "max_deposits": 14,
+    "search_radius": 6,
+    "host_blocks": [
+      "minecraft:stone",
+      "minecraft:deepslate",
+      "minecraft:tuff",
+      "minecraft:calcite",
+      "minecraft:packed_ice",
+      "minecraft:blue_ice",
+      "minecraft:diorite",
+      "minecraft:andesite"
+    ]
+  }
+}

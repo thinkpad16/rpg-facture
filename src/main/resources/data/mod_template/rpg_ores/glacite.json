@@ -1,0 +1,37 @@
+{
+  "minigame": {
+    "required_pickaxe_level": 1,
+    "strikes_required": 5,
+    "extra_strikes_max": 96,
+    "extra_branches": 1,
+    "glide_speed_per_tick": 0.075,
+    "combo_speed_ramp": 0.07,
+    "speed_wave_amp": 0.0,
+    "hit_radius_pixels": 2.35,
+    "perfect_radius_pixels": 1.45,
+    "cooldown_ticks": 140,
+    "bounce_miss_interval": 0
+  },
+  "drops": {
+    "raw_item": "mod_template:glacite_shard",
+    "core_item": "mod_template:glacite_heart",
+    "min_vein_potential": 1.0,
+    "max_total_drops": 8,
+    "full_potential_vein_size": 12,
+    "fortune_bonus_per_level": 0.3,
+    "fortune_max_bonus": 1.0,
+    "allow_rare_core": true,
+    "max_cores_per_vein": 2,
+    "core_chance_clean": 0.35,
+    "core_chance_one_miss": 0.22,
+    "base_xp": 14
+  },
+  "regenerating": {
+    "cooldown_seconds": 30,
+    "cooldown_ticks": 600,
+    "extra_cooldown_ticks_per_block": 0
+  },
+  "worldgen": {
+    "spawn_chance": 0.8
+  }
+}
