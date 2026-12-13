@@ -29,6 +29,7 @@ public final class CraftGame {
     public static final int POLISH = 5;
     public static final int CUT = 6;
     public static final int SET = 7;
+    public static final int SHARPEN = 8;
 
     /** How long an answer is waited for. */
     private static final int ANSWER_TICKS = 20 * 60;

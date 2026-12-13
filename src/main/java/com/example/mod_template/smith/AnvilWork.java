@@ -77,6 +77,9 @@ public final class AnvilWork {
             }
             List<ItemStack> taken = ForgingRecipes.take(recipe, anvil.materials());
             ItemStack blank = ForgeWork.makeBlank(recipe, taken, isSmith(sp), level.registryAccess());
+            if (isSmith(sp)) {
+                SmithPerks.stamp(blank, sp, recipe);
+            }
             ForgeMetalLogic.writeStackTemperature(blank, ForgeMetalLogic.AMBIENT_TEMP_C, now);
             anvil.setChoice(0);
             anvil.setWork(blank);
@@ -222,7 +225,8 @@ public final class AnvilWork {
         // makes the game 9 % quicker and tighter, so ★★★★ from ★★★ ingots is a real feat
         float stars = Math.max(0.8f, Math.min(1.1f, 1f - 0.09f * (w.material() - 2f)));
         float time = Math.max(0.74f, 1f - 0.045f * recipe.tier()) * (1f + ease) * stars;
-        float size = Math.max(0.64f, 1f - 0.065f * recipe.tier()) * (1f + ease) * stars;
+        float size = Math.max(0.64f, 1f - 0.065f * recipe.tier()) * (1f + ease) * stars
+            * (1f + 0.05f * SmithPerks.rank(player, "eye_for_heat"));
         int extraSpots = Math.min(2, recipe.level() / 25);
         ServerPlayNetworking.send(player, new ForgePayloads.Start(pos, BuiltInRegistries.ITEM.getKey(recipe.result()), w.done(),
             w.strikes(), recipe.tier(), temp, profile.minForgeTempC(), extraSpots, size, time,
@@ -287,6 +291,9 @@ public final class AnvilWork {
         ForgeWork.Work before = ForgeWork.read(blank);
         ForgingRecipe recipe = ForgeWork.recipeOf(before, ForgingRecipes.SERVER);
         float a = Math.max(0, Math.min(1, accuracy));
+        if (blow) {
+            a += (1 - a) * 0.1f * SmithPerks.rank(player, "steady_hand"); // «Тверда рука»: a poor blow is less poor
+        }
         if (blow) {
             temp -= 10 + 2 * (recipe == null ? 2 : recipe.tier()); // a blow takes some heat, not much: one good heat forges most pieces
         }

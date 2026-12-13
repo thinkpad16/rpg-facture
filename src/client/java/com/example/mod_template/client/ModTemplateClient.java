@@ -128,6 +128,7 @@ public class ModTemplateClient implements ClientModInitializer {
         com.example.mod_template.client.alchemy.ClientAlchemy.register();
         com.example.mod_template.client.mining.ClientMining.register();
         com.example.mod_template.client.jeweler.ClientJeweler.register();
+        com.example.mod_template.client.smith.ClientSmithPerks.register();
         OreMinigameClientHandler.register();
         HerbMinigameClientHandler.register();
         MossMinigameClientHandler.register();

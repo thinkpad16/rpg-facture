@@ -163,8 +163,7 @@ public final class ForgeWork {
             ItemStack old = ItemStack.parseOptional(registries, w.base());
             piece = old.transmuteCopy(result, 1);
             // the new piece's own stats, not the old piece's (which its stars may have raised)
-            piece.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemStack(result).getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,
-                ItemAttributeModifiers.EMPTY));
+            piece.set(DataComponents.ATTRIBUTE_MODIFIERS, SmithPerks.modifiers(new ItemStack(result)));
             CropQuality.writeToStack(piece, CropQuality.NONE);
             CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.remove(ROUGH_KEY));
         } else {
@@ -179,6 +178,8 @@ public final class ForgeWork {
         com.example.mod_template.compat.ItemLevels.apply(piece, level);
         // ...then the stars add their strength on top of it
         applyStars(piece, w.smith() ? Math.max(1, outcomeStars(blade, w) - (quenched ? 0 : 1)) : 0);
+        // ...and last the maker's perks stamped on the blank
+        SmithPerks.bake(blade, piece, quenched, legend(blade) == LEGEND_WON, net.minecraft.util.RandomSource.create());
         return piece;
     }
 
@@ -335,6 +336,7 @@ public final class ForgeWork {
             return;
         }
         applyStars(piece, w.smith() ? Math.max(1, stars - (quenched ? 0 : 1)) : 0);
+        SmithPerks.bake(piece, piece, quenched, false, net.minecraft.util.RandomSource.create());
     }
 
     /**
@@ -372,7 +374,7 @@ public final class ForgeWork {
         if (k == 1.0) {
             return;
         }
-        ItemAttributeModifiers mods = piece.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        ItemAttributeModifiers mods = SmithPerks.modifiers(piece);
         if (mods.modifiers().isEmpty()) {
             return;
         }

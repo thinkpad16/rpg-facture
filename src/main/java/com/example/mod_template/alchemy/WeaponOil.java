@@ -50,7 +50,8 @@ public final class WeaponOil extends Item {
             return InteractionResultHolder.fail(oil);
         }
         if (!level.isClientSide) {
-            int hits = 8 + 2 * Math.max(0, PotionGrade.read(oil).level() - 1) + 2 * Alchemy.rank(player, "battle_oils");
+            int hits = 8 + 2 * Math.max(0, PotionGrade.read(oil).level() - 1) + 2 * Alchemy.rank(player, "battle_oils")
+                + 2 * com.example.mod_template.smith.SmithPerks.mark(weapon, "poison_groove");
             CompoundTag tag = new CompoundTag();
             tag.putInt("kind", kind);
             tag.putInt("hits", hits);

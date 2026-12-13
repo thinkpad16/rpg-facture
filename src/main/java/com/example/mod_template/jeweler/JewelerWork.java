@@ -73,6 +73,10 @@ public final class JewelerWork {
         return Mth.clamp(e, 0f, 0.7f);
     }
 
+    public static int colorOf(RpgOreTier t) {
+        return color(t);
+    }
+
     static int color(RpgOreTier t) {
         return (Math.round(t.particleR() * 255) << 16) | (Math.round(t.particleG() * 255) << 8) | Math.round(t.particleB() * 255);
     }

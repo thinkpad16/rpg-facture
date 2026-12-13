@@ -378,7 +378,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
             if (state.getValue(PART).isBellowsSide()) {
-                pumpBellows(level, pos, hearth);
+                pumpBellows(level, pos, hearth, player);
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -458,7 +458,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
 
         // 6. Any other item clicking the right bellows wing still pumps the bellows!
         if (state.getValue(PART).isBellowsSide()) {
-            pumpBellows(level, pos, hearth);
+            pumpBellows(level, pos, hearth, player);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
@@ -473,7 +473,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
         }
 
         if (state.getValue(PART).isBellowsSide() && !player.isShiftKeyDown()) {
-            pumpBellows(level, pos, hearth);
+            pumpBellows(level, pos, hearth, player);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
@@ -500,13 +500,13 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        pumpBellows(level, pos, hearth);
+        pumpBellows(level, pos, hearth, player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private void pumpBellows(Level level, BlockPos pos, ForgeHearthBlockEntity hearth) {
+    private void pumpBellows(Level level, BlockPos pos, ForgeHearthBlockEntity hearth, Player player) {
         if (!level.isClientSide) {
-            hearth.pumpBellows();
+            hearth.pumpBellows(1f + 0.15f * com.example.mod_template.smith.SmithPerks.rank(player, "forge_bellows"));
             level.playSound(null, pos, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.BLOCKS, 0.32f, 1.38f + level.random.nextFloat() * 0.15f);
             if (hearth.isLit()) {
                 level.playSound(null, pos, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.85f, 1.0f + hearth.airflow() * 0.35f);

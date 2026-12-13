@@ -43,7 +43,10 @@
     "AlchemyPotionMixin",
     "AlchemySplashMixin",
     "MinerBodyMixin",
-    "MinerHandMixin"
+    "MinerHandMixin",
+    "SmithCombatMixin",
+    "SmithShieldMixin",
+    "SmithUnbreakableMixin"
   ],
   "injectors": {
     "defaultRequire": 1

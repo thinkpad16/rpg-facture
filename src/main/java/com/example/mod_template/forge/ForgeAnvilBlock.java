@@ -231,6 +231,12 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
         if (!(level.getBlockEntity(work) instanceof ForgeAnvilBlockEntity anvil)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (stack.getItem() instanceof com.example.mod_template.jeweler.CutGemItem) {
+            if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                com.example.mod_template.smith.SmithWorld.inlay(sp, hand, stack, work);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         return com.example.mod_template.smith.AnvilWork.use(stack, level, work, player, hand, anvil);
     }
 

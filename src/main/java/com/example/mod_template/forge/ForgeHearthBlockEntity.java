@@ -185,10 +185,15 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
 
     /** Pumps the giant side-mounted leather bellows: animates boards, injects blast airflow, and erupts sparks! */
     public void pumpBellows() {
+        pumpBellows(1f);
+    }
+
+    /** {@code boost}: «Ковальські міхи» heat the hearth 15/30% more with each pump. */
+    public void pumpBellows(float boost) {
         bellowsAnimTicks = BELLOWS_ANIM_DURATION;
         if (lit) {
             airflow = ForgeMetalLogic.pumpAirflow(airflow);
-            hearthTempC = Math.min(ForgeMetalLogic.MAX_BLAST_TEMP_C, hearthTempC + 38.0f);
+            hearthTempC = Math.min(ForgeMetalLogic.MAX_BLAST_TEMP_C, hearthTempC + 38.0f * boost);
             if (level instanceof ServerLevel sl) {
                 Direction facing = getBlockState().getValue(ForgeHearthBlock.FACING);
                 // Grand firepot heart in world coords: GX=16.0, GY=21.0, GZ=14.0

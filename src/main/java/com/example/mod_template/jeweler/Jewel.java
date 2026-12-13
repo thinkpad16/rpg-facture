@@ -169,7 +169,7 @@ public final class Jewel {
             TrinketBridge.apply(stack, mods);
             return;
         }
-        ItemAttributeModifiers had = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        ItemAttributeModifiers had = com.example.mod_template.smith.SmithPerks.modifiers(stack);
         ItemAttributeModifiers.Builder b = ItemAttributeModifiers.builder();
         for (ItemAttributeModifiers.Entry e : had.modifiers()) {
             if (!ours(e.modifier().id())) {
