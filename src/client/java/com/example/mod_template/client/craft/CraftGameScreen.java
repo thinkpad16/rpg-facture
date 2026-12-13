@@ -600,10 +600,9 @@ public final class CraftGameScreen extends Screen {
         int h = 230;
         int x0 = cx() - w / 2;
         int y0 = cy() - h / 2 - 6;
-        g.fill(x0 - 4, y0 - 4, x0 + w + 4, y0 + h + 4, FRAME);
-        g.fill(x0, y0, x0 + w, y0 + h, PAPER);
-        g.drawCenteredString(font, title, cx(), y0 + 7, 0xFF5A2A8A);
         float t = ticks + partial;
+        drawWindow(g, x0, y0, w, h);
+        g.drawCenteredString(font, title, cx(), y0 + 7, 0xFF5A2A8A);
         switch (start.kind()) {
             case CraftGame.STIR -> drawStir(g, t);
             case CraftGame.GRIND -> drawGrind(g, t);
@@ -622,15 +621,74 @@ public final class CraftGameScreen extends Screen {
         g.drawCenteredString(font, Component.translatable(hintKey), cx(), y0 + h - 14, SOFT_INK);
         drawScore(g, x0 + w - 8, y0 + 8);
         if (doneAt >= 0) {
-            int alpha = Mth.clamp(Math.round((t - doneAt) * 40), 0, 200);
-            g.fill(x0, cy() - 14, x0 + w, cy() + 14, (alpha << 24) | 0x201008);
-            g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.grade." + grade), cx(), cy() - 4,
-                grade >= 2 ? GOLD : grade == 1 ? 0xFFE2DFD8 : 0xFFE07060);
+            float k = Mth.clamp((t - doneAt) / 6f, 0f, 1f);
+            float ease = 1 - (1 - k) * (1 - k) * (1 - k);
+            int alpha = Math.round(200 * ease);
+            int half = Math.round(18 * ease);
+            g.fill(x0, cy() - half, x0 + w, cy() + half, (alpha << 24) | 0x201008);
+            if (half > 2) {
+                int edge = (Math.round(alpha * 0.8f) << 24) | 0xC89A40;
+                g.fill(x0, cy() - half, x0 + w, cy() - half + 1, edge);
+                g.fill(x0, cy() + half - 1, x0 + w, cy() + half, edge);
+            }
+            if (k >= 1f) {
+                g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.grade." + grade), cx(), cy() - 8,
+                    grade >= 2 ? GOLD : grade == 1 ? 0xFFE2DFD8 : 0xFFE07060);
+                // the grade as stars: each pops in after the last
+                for (int i = 0; i < 3; i++) {
+                    float pop = Mth.clamp((t - doneAt - 6 - i * 3) / 4f, 0f, 1f);
+                    int sx = cx() - 14 + i * 14;
+                    int sy = cy() + 7;
+                    int r = Math.round(4 * pop);
+                    if (r > 0) {
+                        star(g, sx, sy, r, i < grade ? GOLD : 0xFF5A4A38);
+                    }
+                }
+            }
         }
         if (t - flashAt < 6) {
             int a = Mth.clamp(Math.round((6 - (t - flashAt)) * 14), 0, 255);
             g.fill(x0, y0, x0 + w, y0 + 3, (a << 24) | (flashGood ? 0x40C060 : 0xE04040));
             g.fill(x0, y0 + h - 3, x0 + w, y0 + h, (a << 24) | (flashGood ? 0x40C060 : 0xE04040));
+        }
+    }
+
+    /** The game's window: a shadow, a dark wooden frame with a gold trim, paper that darkens toward its edges. */
+    private void drawWindow(GuiGraphics g, int x0, int y0, int w, int h) {
+        g.fill(x0 - 2, y0 + 2, x0 + w + 8, y0 + h + 9, 0x66000000);
+        g.fill(x0 - 6, y0 - 6, x0 + w + 6, y0 + h + 6, 0xFF2A1C10);
+        g.fill(x0 - 5, y0 - 5, x0 + w + 5, y0 + h + 5, FRAME);
+        g.fill(x0 - 5, y0 - 5, x0 + w + 5, y0 - 4, 0xFF5A4028);         // the frame's lit top edge
+        g.fill(x0 - 2, y0 - 2, x0 + w + 2, y0 + h + 2, 0xFFC89A40);       // gold trim
+        g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, 0xFF7A5A28);
+        g.fill(x0, y0, x0 + w, y0 + h, PAPER);
+        for (int i = 0; i < 4; i++) {                                     // paper darkens toward the edges
+            int a = (4 - i) * 9 << 24 | 0x6A4A20;
+            g.fill(x0 + i, y0 + i, x0 + w - i, y0 + i + 1, a);
+            g.fill(x0 + i, y0 + h - i - 1, x0 + w - i, y0 + h - i, a);
+            g.fill(x0 + i, y0 + i + 1, x0 + i + 1, y0 + h - i - 1, a);
+            g.fill(x0 + w - i - 1, y0 + i + 1, x0 + w - i, y0 + h - i - 1, a);
+        }
+        // the title ribbon
+        int tw = font.width(title) / 2 + 14;
+        g.fill(cx() - tw, y0 + 4, cx() + tw, y0 + 19, 0xFFF4ECD6);
+        g.fill(cx() - tw, y0 + 19, cx() + tw, y0 + 20, 0xFFC8B48C);
+        g.fill(cx() - tw - 4, y0 + 11, cx() - tw, y0 + 12, 0xFFC89A40);
+        g.fill(cx() + tw, y0 + 11, cx() + tw + 4, y0 + 12, 0xFFC89A40);
+        // studs in the corners
+        int[][] studs = {{x0 - 4, y0 - 4}, {x0 + w + 1, y0 - 4}, {x0 - 4, y0 + h + 1}, {x0 + w + 1, y0 + h + 1}};
+        for (int[] st : studs) {
+            g.fill(st[0], st[1], st[0] + 3, st[1] + 3, 0xFFC89A40);
+            g.fill(st[0], st[1], st[0] + 1, st[1] + 1, 0xFFFFE8A0);
+        }
+    }
+
+    /** A small four-pointed star. */
+    private static void star(GuiGraphics g, int x, int y, int r, int c) {
+        for (int i = -r; i <= r; i++) {
+            int span = Math.max(0, (r - Math.abs(i)) / 2);
+            g.fill(x - span, y + i, x + span + 1, y + i + 1, c);
+            g.fill(x + i, y - span, x + i + 1, y + span + 1, c);
         }
     }
 
@@ -852,11 +910,13 @@ public final class CraftGameScreen extends Screen {
             line(g, x0, y0, x1, y1, 2, facets[i] ? 0xFFFFFFFF : darker(color, 0.35f));
             if (!facets[i]) {
                 arc(g, cx, cy, r + 4, i * seg - facetWindow(), i * seg + facetWindow(), 3, GOLD);
-            } else if (ticks % 20 < 10) {
-                int sx = cx + Math.round(Mth.cos(i * seg) * r * 0.6f);
-                int sy = cy + Math.round(Mth.sin(i * seg) * r * 0.6f);
-                g.fill(sx - 1, sy - 3, sx + 2, sy + 4, 0xFFFFFFFF);
-                g.fill(sx - 3, sy - 1, sx + 4, sy + 2, 0xFFFFFFFF);
+            } else {
+                float tw = Mth.sin(t * 0.25f + i * 1.7f);
+                if (tw > 0.2f) {
+                    int sx = cx + Math.round(Mth.cos(i * seg) * r * 0.6f);
+                    int sy = cy + Math.round(Mth.sin(i * seg) * r * 0.6f);
+                    star(g, sx, sy, 2 + Math.round(tw * 3), 0xFFFFFFFF);
+                }
             }
         }
         disc(g, cx, cy, 14, lighter(color, 0.45f));
@@ -1068,10 +1128,13 @@ public final class CraftGameScreen extends Screen {
             }
         }
         int lit = -1;
+        float glow = 0f;
         if (ticks >= 20 && ticks < showEnds()) {
             int step = (ticks - 20) / (runeShow() + 4);
             if ((ticks - 20) % (runeShow() + 4) < runeShow() && step < order.length) {
                 lit = order[step];
+                float in = ((t - 20) % (runeShow() + 4)) / runeShow();
+                glow = Mth.clamp(Mth.sin(Mth.clamp(in, 0f, 1f) * Mth.PI) * 1.4f, 0f, 1f);
             }
         }
         boolean[] done = new boolean[order.length];
@@ -1084,8 +1147,12 @@ public final class CraftGameScreen extends Screen {
             boolean hover = ticks >= showEnds() && Math.abs(mouseX - x) <= 14 && Math.abs(mouseY - y) <= 14;
             int bg = i == lit ? 0xFFF0E4FF : done[i] ? 0xFFE8C860 : i == wrongRune && ticks - flashAt < 10 ? 0xFFE07060
                 : hover ? 0xFFC8B8F0 : 0xFF6A3CC8;
-            if (i == lit || done[i]) {
-                g.fill(x - 16, y - 16, x + 17, y + 17, 0x55A070FF);
+            if (i == lit) {
+                int halo = Math.round(4 + 6 * glow);
+                g.fill(x - 13 - halo, y - 13 - halo, x + 14 + halo, y + 14 + halo, Math.round(0x70 * glow) << 24 | 0xA070FF);
+            } else if (done[i]) {
+                float pulse = 0.6f + 0.4f * Mth.sin(t * 0.2f + i);
+                g.fill(x - 16, y - 16, x + 17, y + 17, Math.round(0x55 * pulse) << 24 | 0xE8C860);
             }
             g.fill(x - 13, y - 13, x + 14, y + 14, FRAME);
             g.fill(x - 11, y - 11, x + 12, y + 12, bg);
