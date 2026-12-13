@@ -135,7 +135,7 @@ public class RpgReedBlockEntity extends BlockEntity {
 
         // 1. Creative regenerating reed cooldown -> regrows both halves cleanly
         if (be.respawnTicks > 0) {
-            be.respawnTicks--;
+            be.respawnTicks -= 1 + com.example.mod_template.gather.Gathering.groveBonus(level, pos);
             if (be.respawnTicks == 0) {
                 be.setDepletedBothHalves(serverLevel, false);
                 serverLevel.playSound(null, pos, SoundEvents.GRASS_PLACE, SoundSource.BLOCKS, 0.55f, 1.15f);
@@ -166,6 +166,17 @@ public class RpgReedBlockEntity extends BlockEntity {
     }
 
     public void handleHarvestClick(ServerPlayer player, double hitX, double hitY, double hitZ) {
+        if (!com.example.mod_template.gather.Gathering.begin(player, com.example.mod_template.gather.GatherKind.REED, getTier().ordinal(), worldPosition)) {
+            return;
+        }
+        try {
+            handleHarvestClick0(player, hitX, hitY, hitZ);
+        } finally {
+            com.example.mod_template.gather.Gathering.end();
+        }
+    }
+
+    private void handleHarvestClick0(ServerPlayer player, double hitX, double hitY, double hitZ) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -221,7 +232,9 @@ public class RpgReedBlockEntity extends BlockEntity {
                 return;
             }
             case MISS -> {
-                misses++;
+                if (!com.example.mod_template.gather.Gathering.forgive()) {
+                    misses++;
+                }
                 combo = 0;
                 missFlashTicks = 8;
                 serverLevel.playSound(null, worldPosition, SoundEvents.GRASS_STEP, SoundSource.BLOCKS, 0.60f, 0.72f);
@@ -235,7 +248,7 @@ public class RpgReedBlockEntity extends BlockEntity {
         }
 
         if (cutsLanded >= tier.requiredCuts()) {
-            com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.GATHERER, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
+            com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
             completeHarvest(serverLevel, tier);
         } else {
             syncToClients();
@@ -278,7 +291,7 @@ public class RpgReedBlockEntity extends BlockEntity {
 
         resetSession();
         if (isRegenerating()) {
-            respawnDuration = Math.max(100, tier.regenCooldownTicks());
+            respawnDuration = com.example.mod_template.gather.Gathering.regrow(Math.max(100, tier.regenCooldownTicks()));
             respawnTicks = respawnDuration;
             setDepletedBothHalves(serverLevel, true);
             syncToClients();

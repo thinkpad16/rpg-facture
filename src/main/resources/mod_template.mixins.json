@@ -37,7 +37,8 @@
     "FurnaceLockMixin",
     "CrafterLockMixin",
     "PlantLockMixin",
-    "CraftedLevelMixin"
+    "CraftedLevelMixin",
+    "GatherDropMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -134,7 +134,7 @@ public class RpgLilyBlockEntity extends BlockEntity {
 
         // 1. Creative regenerating lily cooldown -> bloom opens back from closed bud
         if (be.respawnTicks > 0) {
-            be.respawnTicks--;
+            be.respawnTicks -= 1 + com.example.mod_template.gather.Gathering.groveBonus(level, pos);
             if (be.respawnTicks == 0) {
                 serverLevel.setBlock(pos, state.setValue(RpgLilyBlock.DEPLETED, false), Block.UPDATE_ALL);
                 serverLevel.playSound(null, pos, SoundEvents.LILY_PAD_PLACE, SoundSource.BLOCKS, 0.55f, 1.18f);
@@ -162,6 +162,17 @@ public class RpgLilyBlockEntity extends BlockEntity {
     }
 
     public void handleHarvestClick(ServerPlayer player, double hitX, double hitY, double hitZ) {
+        if (!com.example.mod_template.gather.Gathering.begin(player, com.example.mod_template.gather.GatherKind.LILY, getTier().ordinal(), worldPosition)) {
+            return;
+        }
+        try {
+            handleHarvestClick0(player, hitX, hitY, hitZ);
+        } finally {
+            com.example.mod_template.gather.Gathering.end();
+        }
+    }
+
+    private void handleHarvestClick0(ServerPlayer player, double hitX, double hitY, double hitZ) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -217,7 +228,9 @@ public class RpgLilyBlockEntity extends BlockEntity {
                 return;
             }
             case MISS -> {
-                misses++;
+                if (!com.example.mod_template.gather.Gathering.forgive()) {
+                    misses++;
+                }
                 combo = 0;
                 missFlashTicks = 8;
                 serverLevel.playSound(null, worldPosition, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.32f, 1.15f);
@@ -231,7 +244,7 @@ public class RpgLilyBlockEntity extends BlockEntity {
         }
 
         if (cutsLanded >= tier.requiredCuts()) {
-            com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.GATHERER, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
+            com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
             completeHarvest(serverLevel, tier);
         } else {
             syncToClients();
@@ -275,7 +288,7 @@ public class RpgLilyBlockEntity extends BlockEntity {
 
         resetSession();
         if (isRegenerating()) {
-            respawnDuration = Math.max(100, tier.regenCooldownTicks());
+            respawnDuration = com.example.mod_template.gather.Gathering.regrow(Math.max(100, tier.regenCooldownTicks()));
             respawnTicks = respawnDuration;
             serverLevel.setBlock(worldPosition, getBlockState().setValue(RpgLilyBlock.DEPLETED, true), Block.UPDATE_ALL);
             syncToClients();

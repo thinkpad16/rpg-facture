@@ -247,7 +247,7 @@ public class RpgMossBlockEntity extends BlockEntity {
 
             // 1. Creative regenerating moss cooldown -> restore DEPLETED=false across whole cluster
             if (be.isRegenerating() && ms.respawnTicks > 0) {
-                ms.respawnTicks--;
+                ms.respawnTicks -= 1 + com.example.mod_template.gather.Gathering.groveBonus(level, pos);
                 if (ms.respawnTicks <= 0) {
                     ms.respawnDuration = 0;
                     MossCluster cluster = be.getClusterForFace(face);
@@ -281,6 +281,17 @@ public class RpgMossBlockEntity extends BlockEntity {
 
     /** Routes a click on any face of a connected moss carpet to that carpet's canonical controller. */
     public void handleHarvestClick(ServerPlayer player, Direction clickedFace, double hitX, double hitY, double hitZ) {
+        if (!com.example.mod_template.gather.Gathering.begin(player, com.example.mod_template.gather.GatherKind.MOSS, getTier().ordinal(), worldPosition)) {
+            return;
+        }
+        try {
+            handleHarvestClick0(player, clickedFace, hitX, hitY, hitZ);
+        } finally {
+            com.example.mod_template.gather.Gathering.end();
+        }
+    }
+
+    private void handleHarvestClick0(ServerPlayer player, Direction clickedFace, double hitX, double hitY, double hitZ) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -348,7 +359,7 @@ public class RpgMossBlockEntity extends BlockEntity {
 
             int totalCuts = cluster.totalCutsRequired();
             if (ms.cutsLanded >= totalCuts) {
-                com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.GATHERER, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), cluster.nodes().size(), ms.misses));
+                com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), cluster.nodes().size(), ms.misses));
                 completeHarvest(serverLevel, cluster, ms, totalCuts, nightOrRain, hitWorld);
                 return;
             }
@@ -361,8 +372,9 @@ public class RpgMossBlockEntity extends BlockEntity {
             ms.hitCooldownTicks = 7;
             ms.missFlashTicks = 10;
             ms.combo = 0;
-            ms.misses++;
-
+            if (!com.example.mod_template.gather.Gathering.forgive()) {
+                ms.misses++;
+            }
             serverLevel.sendParticles(ParticleTypes.SMOKE, hitWorld.x, hitWorld.y, hitWorld.z, 7, 0.08, 0.08, 0.08, 0.02);
             if (outcome == CutOutcome.THORN_OR_BLIGHT) {
                 serverLevel.sendParticles(
@@ -431,7 +443,7 @@ public class RpgMossBlockEntity extends BlockEntity {
 
         if (isRegenerating()) {
             ms.resetToResting();
-            ms.respawnDuration = tier.regenCooldownTicks();
+            ms.respawnDuration = com.example.mod_template.gather.Gathering.regrow(tier.regenCooldownTicks());
             ms.respawnTicks = ms.respawnDuration;
             setClusterDepleted(serverLevel, cluster, true);
             setChanged();

@@ -159,7 +159,7 @@ public class RpgResinBlockEntity extends BlockEntity {
 
         // 1. Creative regenerating resin cooldown -> refills sap pocket smoothly
         if (be.isRegenerating() && be.respawnTicks > 0) {
-            be.respawnTicks--;
+            be.respawnTicks -= 1 + com.example.mod_template.gather.Gathering.groveBonus(level, pos);
             if (be.respawnTicks <= 0) {
                 be.respawnDuration = 0;
                 serverLevel.setBlock(pos, state.setValue(RpgResinBlock.DEPLETED, false), Block.UPDATE_ALL);
@@ -198,6 +198,17 @@ public class RpgResinBlockEntity extends BlockEntity {
     }
 
     public void handleHarvestClick(ServerPlayer player, double hitX, double hitY, double hitZ) {
+        if (!com.example.mod_template.gather.Gathering.begin(player, com.example.mod_template.gather.GatherKind.RESIN, getTier().ordinal(), worldPosition)) {
+            return;
+        }
+        try {
+            handleHarvestClick0(player, hitX, hitY, hitZ);
+        } finally {
+            com.example.mod_template.gather.Gathering.end();
+        }
+    }
+
+    private void handleHarvestClick0(ServerPlayer player, double hitX, double hitY, double hitZ) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -243,7 +254,7 @@ public class RpgResinBlockEntity extends BlockEntity {
             }
 
             if (cutsLanded >= tier.cutsRequired()) {
-                com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.GATHERER, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
+                com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
                 completeHarvest(serverLevel, tier, facing, dropH, nightOrRain);
                 return;
             }
@@ -256,8 +267,9 @@ public class RpgResinBlockEntity extends BlockEntity {
             hitCooldownTicks = 7;
             missFlashTicks = 10;
             combo = 0;
-            misses++;
-
+            if (!com.example.mod_template.gather.Gathering.forgive()) {
+                misses++;
+            }
             serverLevel.sendParticles(ParticleTypes.SMOKE, hitWorld.x, hitWorld.y, hitWorld.z, 7, 0.08, 0.08, 0.08, 0.02);
             if (outcome == CutOutcome.CRUST_TRAP) {
                 serverLevel.sendParticles(
@@ -312,7 +324,7 @@ public class RpgResinBlockEntity extends BlockEntity {
 
         if (isRegenerating()) {
             resetToResting();
-            respawnDuration = tier.regenCooldownTicks();
+            respawnDuration = com.example.mod_template.gather.Gathering.regrow(tier.regenCooldownTicks());
             respawnTicks = respawnDuration;
             serverLevel.setBlock(worldPosition, getBlockState().setValue(RpgResinBlock.DEPLETED, true), Block.UPDATE_ALL);
             setChanged();

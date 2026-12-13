@@ -61,6 +61,9 @@ public final class Unlocks {
 
         /** How many dishes (cook) or crops (farmer) open exactly at this level. */
         public int openingAt(Profession profession, int level) {
+            if (profession == Profession.GATHERER) {
+                return com.example.mod_template.gather.Gathering.openingAt(level);
+            }
             Map<ResourceLocation, Integer> map = profession == Profession.COOK ? dishes
                 : profession == Profession.FARMER ? crops : profession == Profession.BLACKSMITH ? forged : Map.of();
             int n = 0;

@@ -149,7 +149,7 @@ public class RpgBambooBlockEntity extends BlockEntity {
 
         // 1. Creative regenerating bamboo regrowth: smoothly restores the entire multi-block stalk height!
         if (be.isRegenerating() && be.respawnTicks > 0) {
-            be.respawnTicks--;
+            be.respawnTicks -= 1 + com.example.mod_template.gather.Gathering.groveBonus(level, pos);
             if (be.respawnTicks <= 0) {
                 be.respawnDuration = 0;
                 int restoreH = Math.max(1, Math.min(BambooStalk.MAX_HEIGHT, be.storedRegenHeight > 0 ? be.storedRegenHeight : 3));
@@ -180,6 +180,17 @@ public class RpgBambooBlockEntity extends BlockEntity {
 
     /** Routes a cut click from any segment of the bamboo stalk to the bottom base controller. */
     public void handleCutClick(ServerPlayer player, double hitX, double hitY, double hitZ) {
+        if (!com.example.mod_template.gather.Gathering.begin(player, com.example.mod_template.gather.GatherKind.BAMBOO, getTier().ordinal(), worldPosition)) {
+            return;
+        }
+        try {
+            handleCutClick0(player, hitX, hitY, hitZ);
+        } finally {
+            com.example.mod_template.gather.Gathering.end();
+        }
+    }
+
+    private void handleCutClick0(ServerPlayer player, double hitX, double hitY, double hitZ) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -237,7 +248,7 @@ public class RpgBambooBlockEntity extends BlockEntity {
 
             int totalCuts = stalk.totalCutsRequired();
             if (cutsLanded >= totalCuts) {
-                com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.GATHERER, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), stalk.height(), misses));
+                com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), stalk.height(), misses));
                 completeHarvest(serverLevel, stalk, totalCuts, nightOrRain, hitWorld);
                 return;
             }
@@ -250,8 +261,9 @@ public class RpgBambooBlockEntity extends BlockEntity {
             hitCooldownTicks = 7;
             missFlashTicks = 10;
             combo = 0;
-            misses++;
-
+            if (!com.example.mod_template.gather.Gathering.forgive()) {
+                misses++;
+            }
             serverLevel.sendParticles(ParticleTypes.SMOKE, hitWorld.x, hitWorld.y, hitWorld.z, 7, 0.09, 0.08, 0.09, 0.02);
             if (outcome == CutOutcome.THORN_KNOT) {
                 serverLevel.sendParticles(
@@ -324,7 +336,7 @@ public class RpgBambooBlockEntity extends BlockEntity {
             if (isRegenerating()) {
                 storedRegenHeight = stalk.height();
                 resetToResting();
-                respawnDuration = tier.regenCooldownTicks();
+                respawnDuration = com.example.mod_template.gather.Gathering.regrow(tier.regenCooldownTicks());
                 respawnTicks = respawnDuration;
                 // Trim upper segments cleanly & set bottom base stub to DEPLETED=true
                 for (int y = stalk.height() - 1; y >= 1; y--) {

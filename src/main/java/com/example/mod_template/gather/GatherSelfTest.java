@@ -1,0 +1,179 @@
+package com.example.mod_template.gather;
+
+import com.example.mod_template.herb.HerbMinigameLogic;
+import com.example.mod_template.herb.HerbQuality;
+import com.example.mod_template.herb.RpgHerbBlock;
+import com.example.mod_template.herb.RpgHerbBlockEntity;
+import com.example.mod_template.herb.RpgHerbTier;
+import com.example.mod_template.profession.PlayerProfessions;
+import com.example.mod_template.profession.Profession;
+import com.example.mod_template.profession.ProfessionService;
+import com.example.mod_template.registry.ModBlocks;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** In-game checks of the gatherer: tools, levels, a real mushroom harvest, the satchel, perks and the drying rack. */
+public final class GatherSelfTest {
+
+    private GatherSelfTest() {
+    }
+
+    public static String run(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        PlayerProfessions data = ProfessionService.get(player);
+        for (Profession p : data.chosenProfessions()) {
+            if (p != Profession.GATHERER) {
+                data.abandon(p);
+            }
+        }
+        data.choose(Profession.GATHERER);
+        data.setLevel(Profession.GATHERER, 1);
+        player.getInventory().clearContent();
+        net.minecraft.world.level.GameType mode = player.gameMode.getGameModeForPlayer();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // creative opens every plant to any hand
+        List<String> out = new ArrayList<>();
+        boolean ok = true;
+
+        // levels: tier I open to all, tier II of mushrooms from 5
+        boolean levels = Gathering.open(player, GatherKind.HERB, 0) && !Gathering.open(player, GatherKind.HERB, 1)
+            && GatherKind.BAMBOO.level(3) == 90 && Gathering.openingAt(5) == 1 && Gathering.openingAt(20) == 2;
+        ok &= levels;
+        out.add("levels " + levels);
+
+        // tools: every kind refuses a bare hand and takes its own tool
+        StringBuilder tools = new StringBuilder();
+        boolean toolsOk = true;
+        for (GatherKind kind : GatherKind.values()) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            boolean bare = Gathering.begin(player, kind, 0, pos);
+            if (bare) {
+                Gathering.end();
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(switch (kind.tool()) {
+                case SHEARS -> Items.SHEARS;
+                case HOE -> Items.IRON_HOE;
+                case AXE -> Items.IRON_AXE;
+                case SWORD -> Items.IRON_SWORD;
+            }));
+            boolean with = Gathering.begin(player, kind, 0, pos);
+            if (with) {
+                Gathering.end();
+            }
+            toolsOk &= !bare && with;
+            tools.append(kind.id()).append(bare ? "!bare" : "").append(with ? "" : "!tool").append(' ');
+        }
+        ok &= toolsOk;
+        out.add("tools " + tools.toString().trim() + (toolsOk ? " ok" : " FAIL"));
+
+        // a real mushroom harvest: refused bare-handed, then done with shears; the drops go into the satchel
+        level.setBlock(pos.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos, ModBlocks.regeneratingHerbFor(RpgHerbTier.BROWNCAP).defaultBlockState(), Block.UPDATE_ALL);
+        RpgHerbBlockEntity herb = (RpgHerbBlockEntity) level.getBlockEntity(pos);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        Vec3 target = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.BROWNCAP, 0, herb.herbSeed());
+        herb.handleCutAttempt(player, (float) target.x, (float) target.y, (float) target.z);
+        boolean refused = herb.cutsLanded() == 0;
+        ItemStack shears = new ItemStack(Items.SHEARS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, shears);
+        player.getInventory().add(new ItemStack(GatherContent.SATCHEL));
+        long xp = data.get(Profession.GATHERER).xp();
+        int species = GathererData.of(player).species().size();
+        for (int i = 0; i < 60 && !herb.isRegrowing(); i++) {
+            Vec3 t = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.BROWNCAP, herb.cutsLanded(), herb.herbSeed());
+            herb.handleCutAttempt(player, (float) t.x, (float) t.y, (float) t.z);
+            for (int k = 0; k < 8; k++) {
+                RpgHerbBlockEntity.serverTick(level, pos, level.getBlockState(pos), herb);
+            }
+        }
+        boolean harvested = herb.isRegrowing();
+        int inSatchel = 0;
+        for (ItemStack s : player.getInventory().items) {
+            if (s.is(GatherContent.SATCHEL)) {
+                for (ItemStack in : Satchel.read(s)) {
+                    inSatchel += in.is(GatherKind.HERB.drop(0)) ? in.getCount() : 0;
+                }
+            }
+        }
+        int onGround = 0;
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3))) {
+            onGround += e.getItem().is(GatherKind.HERB.drop(0)) ? e.getItem().getCount() : 0;
+            e.discard();
+        }
+        boolean worn = shears.getDamageValue() == 1;
+        boolean paid = data.get(Profession.GATHERER).xp() > xp || data.level(Profession.GATHERER) > 1;
+        boolean noted = GathererData.of(player).species().size() == species + 1 || species > 0;
+        boolean harvest = refused && harvested && inSatchel > 0 && onGround == 0 && worn && paid && noted;
+        ok &= harvest;
+        out.add("mushroom: bare hand refused " + refused + ", harvested " + harvested + ", in satchel " + inSatchel
+            + ", on ground " + onGround + ", shears worn " + worn + ", xp " + paid + ", herbarium " + noted + (harvest ? " ok" : " FAIL"));
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+        // perks: «Друге цвітіння» and «Смоляр» shorten regrowth; «Легка рука» forgives misses sometimes
+        data.forceRank(Profession.GATHERER, "second_bloom", 3);
+        data.forceRank(Profession.GATHERER, "resin_tapper", 2);
+        data.forceRank(Profession.GATHERER, "light_hand", 3);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        Gathering.begin(player, GatherKind.RESIN, 0, pos);
+        int regrow = Gathering.regrow(1000);
+        int forgiven = 0;
+        for (int i = 0; i < 1000; i++) {
+            forgiven += Gathering.forgive() ? 1 : 0;
+        }
+        Gathering.end();
+        boolean perks = regrow == 200 && forgiven > 220 && forgiven < 380;
+        ok &= perks;
+        out.add("perks: resin regrows in " + regrow + "/1000 ticks, light hand forgave " + forgiven + "/1000" + (perks ? " ok" : " FAIL"));
+
+        // the drying rack: hang 3 fresh mushrooms, turn both curls, they come out dried and a step better
+        BlockPos r = pos.offset(3, 0, 0);
+        level.setBlock(r.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(r, GatherContent.DRYING_RACK.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH),
+            Block.UPDATE_ALL);
+        DryingRackBlockEntity rack = (DryingRackBlockEntity) level.getBlockEntity(r);
+        ItemStack fresh = new ItemStack(GatherKind.HERB.drop(0), 3);
+        HerbQuality.writeToStack(fresh, HerbQuality.STANDARD);
+        BlockHitResult hit = new BlockHitResult(new Vec3(r.getX() + 3.5 / 16, r.getY() + 0.6, r.getZ() + 0.5), Direction.NORTH, r, false);
+        rack.use(player, InteractionHand.MAIN_HAND, fresh, hit);
+        boolean hung = !rack.stack(0).isEmpty() && fresh.isEmpty();
+        for (int t = 0; t < 2000 && !rack.dried(0); t++) {
+            DryingRackBlockEntity.serverTick(level, r, level.getBlockState(r), rack);
+            if (rack.curled(0)) {
+                rack.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, hit);
+            }
+        }
+        ItemStack dried = rack.stack(0).copy();
+        int caught = rack.caught(0);
+        boolean dryOk = hung && rack.dried(0) && caught == 2 && DryingRackBlockEntity.isDried(dried)
+            && HerbQuality.readFromStack(dried) == HerbQuality.CHOICE && dried.getCount() == 3;
+        rack.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, hit);
+        boolean taken = rack.stack(0).isEmpty();
+        ok &= dryOk && taken;
+        out.add("drying rack: hung " + hung + ", turns caught " + caught + ", dried " + DryingRackBlockEntity.isDried(dried)
+            + ", quality " + HerbQuality.readFromStack(dried).id() + ", taken back " + taken + (dryOk && taken ? " ok" : " FAIL"));
+        level.setBlock(r, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+        data.forceRank(Profession.GATHERER, "second_bloom", 0);
+        data.forceRank(Profession.GATHERER, "resin_tapper", 0);
+        data.forceRank(Profession.GATHERER, "light_hand", 0);
+        ProfessionService.changed(player);
+        player.setGameMode(mode);
+        return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
+    }
+
+    static boolean herbBlock(Block block) {
+        return block instanceof RpgHerbBlock;
+    }
+}

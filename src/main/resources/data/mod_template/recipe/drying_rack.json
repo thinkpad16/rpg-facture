@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SPS", "STS", "S S"],
+  "key": { "S": { "item": "minecraft:stick" }, "P": { "tag": "minecraft:planks" }, "T": { "item": "minecraft:string" } },
+  "result": { "id": "mod_template:drying_rack", "count": 1 }
+}

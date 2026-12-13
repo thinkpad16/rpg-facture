@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["T T", "L L", "LLL"],
+  "key": { "T": { "item": "minecraft:string" }, "L": { "item": "minecraft:leather" } },
+  "result": { "id": "mod_template:gatherer_satchel", "count": 1 }
+}

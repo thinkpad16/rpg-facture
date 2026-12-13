@@ -133,7 +133,7 @@ public class RpgHerbBlockEntity extends BlockEntity {
         // 1. Staged visual regrowth for creative regenerating herbs (stage 0 -> 1 at 50% -> 2 at 100%)
         if (be.isRegenerating() && (be.respawnTicks > 0 || state.getValue(RpgHerbBlock.STAGE) < 2)) {
             if (be.respawnTicks > 0) {
-                be.respawnTicks--;
+                be.respawnTicks -= 1 + com.example.mod_template.gather.Gathering.groveBonus(level, pos);
             }
             float prog = be.regrowthProgress();
             int curStage = state.getValue(RpgHerbBlock.STAGE);
@@ -188,6 +188,17 @@ public class RpgHerbBlockEntity extends BlockEntity {
 
     /** Processes a 3D harvesting click sent from the client handler (works bare-handed or with any item!). */
     public void handleCutAttempt(ServerPlayer player, float hitX, float hitY, float hitZ) {
+        if (!com.example.mod_template.gather.Gathering.begin(player, com.example.mod_template.gather.GatherKind.HERB, getTier().ordinal(), worldPosition)) {
+            return;
+        }
+        try {
+            handleCutAttempt0(player, hitX, hitY, hitZ);
+        } finally {
+            com.example.mod_template.gather.Gathering.end();
+        }
+    }
+
+    private void handleCutAttempt0(ServerPlayer player, float hitX, float hitY, float hitZ) {
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
@@ -239,7 +250,7 @@ public class RpgHerbBlockEntity extends BlockEntity {
             }
 
             if (cutsLanded >= tier.cutsRequired()) {
-                com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.GATHERER, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
+                com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
                 completeHarvest(serverLevel, tier, nightOrRain);
                 return;
             }
@@ -253,8 +264,9 @@ public class RpgHerbBlockEntity extends BlockEntity {
             hitCooldownTicks = 7;
             missFlashTicks = 10;
             combo = 0;
-            misses++;
-
+            if (!com.example.mod_template.gather.Gathering.forgive()) {
+                misses++;
+            }
             serverLevel.sendParticles(ParticleTypes.SMOKE, fxWorld.x, fxWorld.y, fxWorld.z, 7, 0.08, 0.08, 0.08, 0.02);
             if (outcome == CutOutcome.THORN_OR_FLARE) {
                 serverLevel.sendParticles(
@@ -315,7 +327,7 @@ public class RpgHerbBlockEntity extends BlockEntity {
 
         if (isRegenerating()) {
             resetToResting();
-            respawnDuration = tier.regenCooldownTicks();
+            respawnDuration = com.example.mod_template.gather.Gathering.regrow(tier.regenCooldownTicks());
             respawnTicks = respawnDuration;
             serverLevel.setBlock(worldPosition, getBlockState().setValue(RpgHerbBlock.STAGE, 0), Block.UPDATE_ALL);
             setChanged();

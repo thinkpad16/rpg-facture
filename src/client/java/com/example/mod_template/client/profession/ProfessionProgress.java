@@ -103,6 +103,12 @@ public final class ProfessionProgress {
         return -1;
     }
 
+    /** A confirmed (learned on the server) perk rank, 0 when not learned or the profession is not taken. */
+    public static int learnedRank(Profession profession, String perk) {
+        ProfessionProgress p = SESSION.get(profession);
+        return p == null || !p.chosen ? 0 : p.ranks.getOrDefault(perk, 0);
+    }
+
     /** Free profession slots left (0..{@link TalentRules#MAX_PROFESSIONS}). */
     public static int freeSlots() {
         return Math.max(0, TalentRules.MAX_PROFESSIONS - chosenProfessions().size());
