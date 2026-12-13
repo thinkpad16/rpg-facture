@@ -110,6 +110,12 @@ public final class ClientMining {
             }
             return;
         }
+        // the boxes are camera-relative: draw them with the camera's own rotation, whatever the model-view holds here
+        org.joml.Matrix4fStack view = RenderSystem.getModelViewStack();
+        view.pushMatrix();
+        view.identity();
+        view.mul(context.positionMatrix());
+        RenderSystem.applyModelViewMatrix();
         RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -119,6 +125,8 @@ public final class ClientMining {
         RenderSystem.lineWidth(1f);
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
+        view.popMatrix();
+        RenderSystem.applyModelViewMatrix();
     }
 
     private static void box(BufferBuilder b, float x, float y, float z, int color, float alpha) {

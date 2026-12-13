@@ -58,6 +58,7 @@ public final class CraftGameScreen extends Screen {
 
     // Distill
     private float heat = 0.3f;
+    private float prevHeat = 0.3f;
     private int inBand;
     private final float phase;
 
@@ -74,6 +75,7 @@ public final class CraftGameScreen extends Screen {
     private int roundStart;
     private float swing;
     private float bend;
+    private float prevBend;
     private boolean wasHeld;
     private int perfect;
 
@@ -224,6 +226,8 @@ public final class CraftGameScreen extends Screen {
     @Override
     public void tick() {
         ticks++;
+        prevHeat = heat;
+        prevBend = bend;
         if (doneAt >= 0) {
             if (ticks - doneAt > 30) {
                 onClose();
@@ -279,6 +283,7 @@ public final class CraftGameScreen extends Screen {
                     sound(err <= setWindow() ? SoundEvents.ANVIL_USE : SoundEvents.CHAIN_BREAK, 1.8f);
                     scoreRound(err, setWindow());
                     bend = 0f;
+                    prevBend = 0f;
                 }
                 wasHeld = held;
             }
@@ -342,7 +347,17 @@ public final class CraftGameScreen extends Screen {
     }
 
     private float band() {
-        return 0.5f + 0.25f * Mth.sin(ticks * 0.035f + phase) + 0.08f * Mth.sin(ticks * 0.11f + phase * 2);
+        return band(ticks);
+    }
+
+    /** The drifting band at a moment between ticks, so it glides on screen instead of stepping. */
+    private float band(float time) {
+        return 0.5f + 0.25f * Mth.sin(time * 0.035f + phase) + 0.08f * Mth.sin(time * 0.11f + phase * 2);
+    }
+
+    /** The blade's angle as the mouse holds it right now (drawn every frame, not every tick). */
+    private float liveAngle() {
+        return lastMouseY < 0 ? angle : Mth.clamp((float) ((cy() + 70 - lastMouseY) / 140.0), 0f, 1f);
     }
 
     private float bandHalf() {
@@ -607,13 +622,13 @@ public final class CraftGameScreen extends Screen {
         g.drawCenteredString(font, Component.translatable(hintKey), cx(), y0 + h - 14, SOFT_INK);
         drawScore(g, x0 + w - 8, y0 + 8);
         if (doneAt >= 0) {
-            int alpha = Mth.clamp((ticks - doneAt) * 40, 0, 200);
+            int alpha = Mth.clamp(Math.round((t - doneAt) * 40), 0, 200);
             g.fill(x0, cy() - 14, x0 + w, cy() + 14, (alpha << 24) | 0x201008);
             g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.grade." + grade), cx(), cy() - 4,
                 grade >= 2 ? GOLD : grade == 1 ? 0xFFE2DFD8 : 0xFFE07060);
         }
-        if (ticks - flashAt < 6) {
-            int a = (6 - (ticks - flashAt)) * 14;
+        if (t - flashAt < 6) {
+            int a = Mth.clamp(Math.round((6 - (t - flashAt)) * 14), 0, 255);
             g.fill(x0, y0, x0 + w, y0 + 3, (a << 24) | (flashGood ? 0x40C060 : 0xE04040));
             g.fill(x0, y0 + h - 3, x0 + w, y0 + h, (a << 24) | (flashGood ? 0x40C060 : 0xE04040));
         }
@@ -706,7 +721,7 @@ public final class CraftGameScreen extends Screen {
             int rr = 9 + Math.max(0, Math.round(until * 1.1f));
             ring(g, px, py, rr, 2, Math.abs(until) <= pulseWindow() ? GOLD : 0xFFE8DCC0);
         }
-        int pestle = Math.max(0, 8 - (ticks - flashAt)) * 2;
+        int pestle = Math.round(Math.max(0f, 8f - (t - flashAt)) * 2f);
         g.fill(cx + r - 4, cy - r - 30 + pestle, cx + r + 8, cy - r + 16 + pestle, 0xFF8E8E92);
         g.fill(cx + r - 2, cy - r - 28 + pestle, cx + r + 6, cy - r + 14 + pestle, 0xFFA8A8AC);
     }
@@ -719,17 +734,18 @@ public final class CraftGameScreen extends Screen {
         int bh = 148;
         g.fill(bx - 3, top - 3, bx + 19, top + bh + 3, FRAME);
         g.fill(bx, top, bx + 16, top + bh, 0xFFD8CCB0);
-        float c = band();
+        float c = band(t);
         float w = bandHalf();
+        float hot = Mth.lerp(t - ticks, prevHeat, heat);
         int b0 = top + Math.round((1 - Mth.clamp(c + w, 0, 1)) * bh);
         int b1 = top + Math.round((1 - Mth.clamp(c - w, 0, 1)) * bh);
         g.fill(bx, b0, bx + 16, b1, 0xFF9AE6A0);
-        int hy = top + Math.round((1 - heat) * bh);
-        g.fill(bx + 4, hy, bx + 12, top + bh, Math.abs(heat - c) <= w ? 0xFF3FA050 : 0xFFD04030);
+        int hy = top + Math.round((1 - hot) * bh);
+        g.fill(bx + 4, hy, bx + 12, top + bh, Math.abs(hot - c) <= w ? 0xFF3FA050 : 0xFFD04030);
         g.fill(bx - 6, hy - 1, bx + 22, hy + 2, INK);
         int fx = cx - 20;
         int fy = cy + 30;
-        int flame = held ? 10 + (ticks % 4) : 4;
+        int flame = held ? 11 + Math.round(2 * Mth.sin(t * 1.3f) + Mth.sin(t * 2.9f)) : 4 + Math.round(Mth.sin(t * 0.4f));
         g.fill(fx - 10, fy + 34 - flame, fx + 10, fy + 34, held ? 0xFFFF8A20 : 0xFF904020);
         g.fill(fx - 5, fy + 34 - flame - 4, fx + 5, fy + 34, held ? 0xFFFFD050 : 0xFFA05030);
         disc(g, fx, fy, 30, 0xFFB06A30);
@@ -743,11 +759,12 @@ public final class CraftGameScreen extends Screen {
         float share = inBand / (float) Math.max(1, limit());
         int fill = Math.round(share * 58);
         g.fill(rx - 19, ry + 29 - fill, rx + 19, ry + 29, color);
-        if (Math.abs(heat - c) <= w && ticks % 12 < 8) {
-            int dy = (ticks % 12) * 4;
+        float drip = t % 12f;
+        if (Math.abs(hot - c) <= w && drip < 8f) {
+            int dy = Math.round(drip * drip * 0.75f); // a drop falls faster as it goes
             g.fill(rx - 2, ry - 30 + dy, rx + 2, ry - 26 + dy, color);
         }
-        int left = Math.max(0, limit() - ticks);
+        float left = Math.max(0f, limit() - t);
         g.fill(cx - 60, cy + 82, cx - 60 + Math.round(120f * left / limit()), cy + 85, 0xFF9A7A50);
     }
 
@@ -848,7 +865,7 @@ public final class CraftGameScreen extends Screen {
         int my = cy + Math.round(Mth.sin(m) * (r + 6));
         line(g, cx + Math.round(Mth.cos(m) * (r - 10)), cy + Math.round(Mth.sin(m) * (r - 10)), mx, my, 3, INK);
         g.fill(mx - 3, my - 3, mx + 4, my + 4, 0xFFFFF0B0);
-        int left = Math.max(0, limit() - ticks);
+        float left = Math.max(0f, limit() - t);
         g.fill(cx - 60, cy + 84, cx - 60 + Math.round(120f * left / limit()), cy + 87, 0xFF9A7A50);
     }
 
@@ -921,7 +938,7 @@ public final class CraftGameScreen extends Screen {
         g.fill(cx - 12, cy - 18, cx - 4, cy - 10, lighter(color, 0.6f));
         for (int i = 0; i < roundResult.length; i++) {
             float a = -Mth.HALF_PI + i * Mth.TWO_PI / roundResult.length + Mth.PI / roundResult.length;
-            float b = i < round ? (roundResult[i] > 0 ? 1f : 0.4f) : i == round ? bend / Math.max(0.01f, roundTarget[i]) : 0f;
+            float b = i < round ? (roundResult[i] > 0 ? 1f : 0.4f) : i == round ? Mth.lerp(t - ticks, prevBend, bend) / Math.max(0.01f, roundTarget[i]) : 0f;
             b = Math.min(1.2f, b);
             float out = 54 - 20 * b;
             int x0 = cx + Math.round(Mth.cos(a) * 58);
@@ -941,7 +958,7 @@ public final class CraftGameScreen extends Screen {
             float w = setWindow();
             g.fill(gx, top + Math.round((1 - Math.min(1, tg + w)) * gh), gx + 16, top + Math.round((1 - (tg - w)) * gh), 0xFF9AE6A0);
             g.fill(gx, top + Math.round((1 - (tg + w / 3)) * gh), gx + 16, top + Math.round((1 - (tg - w / 3)) * gh), 0xFF5FC870);
-            int hy = top + Math.round((1 - Mth.clamp(bend, 0, 1)) * gh);
+            int hy = top + Math.round((1 - Mth.clamp(Mth.lerp(t - ticks, prevBend, bend), 0, 1)) * gh);
             g.fill(gx + 4, hy, gx + 12, top + gh, 0xFFC89A30);
             g.fill(gx - 6, hy - 1, gx + 22, hy + 2, INK);
         }
@@ -967,24 +984,41 @@ public final class CraftGameScreen extends Screen {
         }
         disc(g, cx, cy, 8, 0xFF4A3A2A);
         // the blade rests on the top of the stone at the chosen angle
-        float tilt = (angle - 0.5f) * 1.2f;
+        float aim = liveAngle();
+        float tilt = (aim - 0.5f) * 1.2f;
         int bx = cx;
         int by = cy - r - 2;
-        int ex = bx - Math.round(Mth.cos(tilt) * 95);
-        int ey = by - Math.round(Mth.sin(tilt) * 95);
+        int ex = bx - Math.round(Mth.cos(tilt) * 78);
+        int ey = by - Math.round(Mth.sin(tilt) * 78);
         line(g, bx + 10, by, ex, ey, 5, 0xFFD8D8E0);
+        line(g, bx + 10, by - 2, ex, ey - 2, 1, 0xFFF4F4FA);  // the bevel catches the light
         line(g, bx + 10, by + 2, ex, ey + 2, 1, 0xFF9A9AA4);
-        int hx = ex - Math.round(Mth.cos(tilt) * 26);
-        int hy = ey - Math.round(Mth.sin(tilt) * 26);
-        line(g, ex, ey, hx, hy, 6, 0xFF6B4423);
-        boolean grinding = held && Math.abs(angle - band()) <= sharpHalf();
-        if (grinding) {
-            for (int i = 0; i < 6; i++) {
-                float a = -0.3f - random.nextFloat() * 1.2f;
-                float d = 6 + random.nextFloat() * 24;
-                int sx = bx + 6 + Math.round(Mth.cos(a) * d);
-                int sy = by + Math.round(Mth.sin(a) * d);
-                g.fill(sx, sy, sx + 2, sy + 2, i % 2 == 0 ? GOLD : 0xFFFF8030);
+        int gx0 = ex - Math.round(Mth.cos(tilt) * 4);
+        int gy0 = ey - Math.round(Mth.sin(tilt) * 4);
+        line(g, gx0 + Math.round(Mth.sin(tilt) * 7), gy0 - Math.round(Mth.cos(tilt) * 7),
+            gx0 - Math.round(Mth.sin(tilt) * 7), gy0 + Math.round(Mth.cos(tilt) * 7), 3, 0xFFB08A3A); // guard
+        int hx = ex - Math.round(Mth.cos(tilt) * 22);
+        int hy = ey - Math.round(Mth.sin(tilt) * 22);
+        line(g, gx0, gy0, hx, hy, 6, 0xFF6B4423);
+        line(g, gx0, gy0 - 2, hx, hy - 2, 1, 0xFF8E5E30);
+        boolean grinding = held && Math.abs(aim - band(t)) <= sharpHalf();
+        if (held) {
+            // sparks fly off the stone in arcs and fade; true contact throws more and hotter ones
+            int n = grinding ? 14 : 4;
+            for (int i = 0; i < n; i++) {
+                float life = ((t * 0.07f) + i * 0.6180339f) % 1f;
+                float dir = 3.6f + (i * 0.37f % 1f) * 1.0f;   // out to the left, slightly up
+                float v = 26 + (i * 0.53f % 1f) * 30;
+                float px = bx + 6 + Mth.cos(dir) * v * life;
+                float py = by + Mth.sin(dir) * v * life + 38 * life * life;
+                int col = life < 0.35f ? 0xFFFFF4C0 : life < 0.7f ? (grinding ? GOLD : 0xFFB8B0A0) : 0xFFE06020;
+                int a = Math.round(255 * (1 - life));
+                int sx = Math.round(px);
+                int sy = Math.round(py);
+                g.fill(sx, sy, sx + 2, sy + 2, (a << 24) | (col & 0xFFFFFF));
+            }
+            if (grinding) {
+                disc(g, bx + 8, by, 4, 0x88FFD080);
             }
         }
         int gx = cx() - 110;
@@ -992,14 +1026,14 @@ public final class CraftGameScreen extends Screen {
         int gh = 140;
         g.fill(gx - 3, top - 3, gx + 19, top + gh + 3, FRAME);
         g.fill(gx, top, gx + 16, top + gh, 0xFFD8CCB0);
-        float c = band();
+        float c = band(t);
         float w = sharpHalf();
         g.fill(gx, top + Math.round((1 - Math.min(1, c + w)) * gh), gx + 16, top + Math.round((1 - Math.max(0, c - w)) * gh), 0xFF9AE6A0);
-        int ay = top + Math.round((1 - angle) * gh);
+        int ay = top + Math.round((1 - aim) * gh);
         g.fill(gx - 6, ay - 1, gx + 22, ay + 2, grinding ? 0xFF3FA050 : INK);
         float share = ground / (float) Math.max(1, limit());
         g.fill(cx() - 60, cy() + 78, cx() - 60 + Math.round(120f * Math.min(1f, share / 0.65f)), cy() + 81, GOLD);
-        int left = Math.max(0, limit() - ticks);
+        float left = Math.max(0f, limit() - t);
         g.fill(cx() - 60, cy() + 84, cx() - 60 + Math.round(120f * left / limit()), cy() + 87, 0xFF9A7A50);
     }
 
