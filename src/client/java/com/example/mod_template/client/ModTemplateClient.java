@@ -127,6 +127,7 @@ public class ModTemplateClient implements ClientModInitializer {
                 .setScreen(new com.example.mod_template.client.craft.CraftGameScreen(payload)));
         com.example.mod_template.client.alchemy.ClientAlchemy.register();
         com.example.mod_template.client.mining.ClientMining.register();
+        com.example.mod_template.client.jeweler.ClientJeweler.register();
         OreMinigameClientHandler.register();
         HerbMinigameClientHandler.register();
         MossMinigameClientHandler.register();

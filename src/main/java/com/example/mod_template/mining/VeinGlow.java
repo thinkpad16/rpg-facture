@@ -81,6 +81,17 @@ public final class VeinGlow {
         send(player, blocks, colors, 60);
     }
 
+    /** «Шепіт каменю» (the jeweler's): every vein within the radius. */
+    public static void whisper(ServerPlayer player, int radius) {
+        List<BlockPos> blocks = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        for (RpgOreBlockEntity be : MiningContent.veinsNear(player.level(), player.blockPosition(), radius)) {
+            blocks.add(be.getBlockPos());
+            colors.add(color(be));
+        }
+        send(player, blocks, colors, 50);
+    }
+
     /** Every two seconds: the rare veins near a miner with «Драконяче чуття» or «Серце Гори». */
     static void sense(ServerPlayer player) {
         int dragon = Mining.rank(player, "dragon_sense");

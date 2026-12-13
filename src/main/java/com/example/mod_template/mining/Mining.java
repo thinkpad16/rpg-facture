@@ -126,6 +126,9 @@ public final class Mining {
         if (eye > 0 && random.nextInt(100) < 10 * eye) {
             gem++;
         }
+        if (p != null && random.nextInt(100) < 10 && com.example.mod_template.jeweler.JewelerWork.friendNear(p)) {
+            gem++;
+        }
         boolean legend = false;
         if (p != null && ProfessionXp.practises(p, Profession.MINER)) {
             int n = MinerData.of(p).countVein();

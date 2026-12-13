@@ -66,6 +66,17 @@ public final class CraftGameScreen extends Screen {
     private float marker;
     private float markerSpeed = 0.055f;
 
+    // Cut / Set: one round per facet line / prong; result per round: 0 not yet, -1 miss, 1 good, 2 perfect
+    private final float[] roundAngle;
+    private final float[] roundTarget;
+    private final int[] roundResult;
+    private int round;
+    private int roundStart;
+    private float swing;
+    private float bend;
+    private boolean wasHeld;
+    private int perfect;
+
     // Runes
     private final int[] order;
     private final int[][] glyphs;
@@ -88,6 +99,14 @@ public final class CraftGameScreen extends Screen {
             float r = 0.15f + random.nextFloat() * 0.4f;
             p[0] = Mth.cos(a) * r;
             p[1] = Mth.sin(a) * r;
+        }
+        int rounds = start.kind() == CraftGame.CUT || start.kind() == CraftGame.SET ? n : 0;
+        this.roundAngle = new float[rounds];
+        this.roundTarget = new float[rounds];
+        this.roundResult = new int[rounds];
+        for (int i = 0; i < rounds; i++) {
+            roundAngle[i] = random.nextFloat() * Mth.PI;
+            roundTarget[i] = start.kind() == CraftGame.CUT ? (random.nextFloat() - 0.5f) * 1.2f : 0.6f + random.nextFloat() * 0.25f;
         }
         int runes = start.kind() == CraftGame.RUNES ? Math.max(3, n) : 0;
         this.order = new int[runes];
@@ -148,8 +167,45 @@ public final class CraftGameScreen extends Screen {
         return 0.17f + start.ease() * 0.16f;
     }
 
+    /** Cut: the blade's half-swing is 1; the window around the line, in the same units. */
+    private float cutWindow() {
+        return 0.10f + start.ease() * 0.12f;
+    }
+
+    private float cutSpeed() {
+        return 0.09f + 0.012f * round;
+    }
+
+    /** Set: the green band's half-width, and how fast a held prong bends. */
+    private float setWindow() {
+        return 0.06f + start.ease() * 0.07f;
+    }
+
+    private float bendSpeed() {
+        return 0.018f + 0.003f * round;
+    }
+
+    private void scoreRound(float err, float window) {
+        int r = err <= window / 3 ? 2 : err <= window ? 1 : -1;
+        roundResult[round] = r;
+        if (r > 0) {
+            hits++;
+            perfect += r == 2 ? 1 : 0;
+            flash(true);
+        } else {
+            misses++;
+            flash(false);
+        }
+        round++;
+        roundStart = ticks;
+        if (round >= roundResult.length) {
+            finish();
+        }
+    }
+
     private int limit() {
         return switch (start.kind()) {
+            case CraftGame.CUT, CraftGame.SET -> 20 * (6 + 4 * roundResult.length);
             case CraftGame.STIR -> 20 * 20;
             case CraftGame.GRIND -> pulseAt(pulses.length - 1) + 30;
             case CraftGame.PAN -> grainAt(pulses.length - 1) + Math.round((PAN_R - 14) / grainSpeed()) + 10;
@@ -194,6 +250,31 @@ public final class CraftGameScreen extends Screen {
                 if (hits + misses >= pulses.length) {
                     finish();
                 }
+            }
+            case CraftGame.CUT -> {
+                swing += cutSpeed();
+                if (ticks - roundStart > 20 * 6) {
+                    sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.6f);
+                    scoreRound(99f, cutWindow());
+                }
+            }
+            case CraftGame.SET -> {
+                if (held) {
+                    bend += bendSpeed();
+                    if (ticks % 3 == 0) {
+                        sound(SoundEvents.CHAIN_STEP, 1.2f + bend);
+                    }
+                    if (bend >= 1f) {
+                        held = false;
+                    }
+                }
+                if (wasHeld && !held) {
+                    float err = Math.abs(bend - roundTarget[round]);
+                    sound(err <= setWindow() ? SoundEvents.ANVIL_USE : SoundEvents.CHAIN_BREAK, 1.8f);
+                    scoreRound(err, setWindow());
+                    bend = 0f;
+                }
+                wasHeld = held;
             }
             case CraftGame.POLISH -> {
                 marker += markerSpeed;
@@ -255,6 +336,11 @@ public final class CraftGameScreen extends Screen {
             case CraftGame.STIR -> hits >= start.size() - 1 ? 3 : hits >= start.size() - 2 ? 2 : hits * 2 >= start.size() ? 1 : 0;
             case CraftGame.GRIND -> hits >= pulses.length - 1 ? 3 : hits >= pulses.length - 3 ? 2 : hits * 8 >= pulses.length * 3 ? 1 : 0;
             case CraftGame.PAN -> misses == 0 ? 3 : misses == 1 ? 2 : misses <= 3 ? 1 : 0;
+            case CraftGame.CUT, CraftGame.SET -> {
+                int n = Math.max(1, roundResult.length);
+                float ratio = (hits + perfect) / (2f * n);
+                yield misses == 0 && ratio >= 0.75f ? 3 : ratio >= 0.5f ? 2 : ratio >= 0.25f ? 1 : 0;
+            }
             case CraftGame.DISTILL -> {
                 float share = inBand / (float) Math.max(1, limit());
                 yield share >= 0.75f ? 3 : share >= 0.55f ? 2 : share >= 0.35f ? 1 : 0;
@@ -325,6 +411,18 @@ public final class CraftGameScreen extends Screen {
                 sound(SoundEvents.GRAVEL_STEP, 0.6f);
             }
             case CraftGame.DISTILL -> held = true;
+            case CraftGame.SET -> {
+                if (round < roundResult.length) {
+                    held = true;
+                }
+            }
+            case CraftGame.CUT -> {
+                if (round < roundResult.length) {
+                    float pos = Mth.sin(swing);
+                    sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.0f + 0.1f * round);
+                    scoreRound(Math.abs(pos - roundTarget[round]), cutWindow());
+                }
+            }
             case CraftGame.PAN -> {
                 int best = -1;
                 float bestD = 13;
@@ -465,6 +563,8 @@ public final class CraftGameScreen extends Screen {
             case CraftGame.DISTILL -> drawDistill(g, t);
             case CraftGame.PAN -> drawPan(g, t);
             case CraftGame.POLISH -> drawPolish(g, t);
+            case CraftGame.CUT -> drawCut(g, t);
+            case CraftGame.SET -> drawSet(g, t);
             default -> drawRunes(g, t, mouseX, mouseY);
         }
         String hintKey = "screen.mod_template.craft.hint." + start.kind();
@@ -493,6 +593,7 @@ public final class CraftGameScreen extends Screen {
             case CraftGame.GRIND, CraftGame.PAN -> pulses.length;
             case CraftGame.RUNES -> 3;
             case CraftGame.POLISH -> facets.length;
+            case CraftGame.CUT, CraftGame.SET -> roundResult.length;
             default -> 0;
         };
         for (int i = 0; i < n; i++) {
@@ -500,6 +601,8 @@ public final class CraftGameScreen extends Screen {
             int c;
             if (start.kind() == CraftGame.RUNES) {
                 c = i < misses ? MISS : GOLD;
+            } else if (start.kind() == CraftGame.CUT || start.kind() == CraftGame.SET) {
+                c = roundResult[i] == 2 ? GOLD : roundResult[i] == 1 ? HIT : roundResult[i] < 0 ? MISS : 0xFFB8A888;
             } else if (start.kind() == CraftGame.GRIND || start.kind() == CraftGame.PAN) {
                 c = taken[i] > 0 ? HIT : taken[i] < 0 ? MISS : 0xFFB8A888;
             } else {
@@ -714,6 +817,101 @@ public final class CraftGameScreen extends Screen {
         g.fill(mx - 3, my - 3, mx + 4, my + 4, 0xFFFFF0B0);
         int left = Math.max(0, limit() - ticks);
         g.fill(cx - 60, cy + 92, cx - 60 + Math.round(120f * left / limit()), cy + 95, 0xFF9A7A50);
+    }
+
+    /** An octagonal gem; the facets already cut are drawn as lighter wedges cut along their lines. */
+    private void drawCut(GuiGraphics g, float t) {
+        int cx = cx();
+        int cy = cy();
+        int r = 70;
+        disc(g, cx, cy + 5, r + 10, 0x55000000);
+        disc(g, cx, cy, r + 10, 0xFF4A3A2A);
+        disc(g, cx, cy, r + 6, 0xFF6E5A42);
+        for (int k = 0; k < 8; k++) {
+            float a0 = k * Mth.TWO_PI / 8 + Mth.PI / 8;
+            float a1 = a0 + Mth.TWO_PI / 8;
+            int base = darker(color, 0.62f + 0.1f * (k % 3));
+            for (int s2 = 0; s2 <= 10; s2++) {
+                line(g, cx, cy, cx + Math.round(Mth.cos(a0) * r + (Mth.cos(a1) - Mth.cos(a0)) * r * s2 / 10f),
+                    cy + Math.round(Mth.sin(a0) * r + (Mth.sin(a1) - Mth.sin(a0)) * r * s2 / 10f), 3, base);
+            }
+        }
+        for (int i = 0; i < round; i++) {
+            if (roundResult[i] <= 0) {
+                continue;
+            }
+            float a = roundAngle[i];
+            float nx = -Mth.sin(a);
+            float ny = Mth.cos(a);
+            int ox = cx + Math.round(nx * roundTarget[i] * r * 0.8f);
+            int oy = cy + Math.round(ny * roundTarget[i] * r * 0.8f);
+            line(g, ox - Math.round(Mth.cos(a) * r * 0.75f), oy - Math.round(Mth.sin(a) * r * 0.75f),
+                ox + Math.round(Mth.cos(a) * r * 0.75f), oy + Math.round(Mth.sin(a) * r * 0.75f), 2,
+                roundResult[i] == 2 ? 0xFFFFFFFF : lighter(color, 0.5f));
+        }
+        if (round < roundResult.length) {
+            float a = roundAngle[round];
+            float nx = -Mth.sin(a);
+            float ny = Mth.cos(a);
+            float len = r * 0.9f;
+            int tx = cx + Math.round(nx * roundTarget[round] * r * 0.8f);
+            int ty = cy + Math.round(ny * roundTarget[round] * r * 0.8f);
+            float w = cutWindow() * r * 0.8f;
+            for (float d = -w; d <= w; d += 1f) {
+                int bx = tx + Math.round(nx * d);
+                int by = ty + Math.round(ny * d);
+                line(g, bx - Math.round(Mth.cos(a) * len), by - Math.round(Mth.sin(a) * len),
+                    bx + Math.round(Mth.cos(a) * len), by + Math.round(Mth.sin(a) * len), 1, 0x33FFE080);
+            }
+            line(g, tx - Math.round(Mth.cos(a) * len), ty - Math.round(Mth.sin(a) * len),
+                tx + Math.round(Mth.cos(a) * len), ty + Math.round(Mth.sin(a) * len), 1, GOLD);
+            float sw = Mth.sin(swing + cutSpeed() * (t - ticks));
+            int bx = cx + Math.round(nx * sw * r * 0.8f);
+            int by = cy + Math.round(ny * sw * r * 0.8f);
+            line(g, bx - Math.round(Mth.cos(a) * (len + 12)), by - Math.round(Mth.sin(a) * (len + 12)),
+                bx + Math.round(Mth.cos(a) * (len + 12)), by + Math.round(Mth.sin(a) * (len + 12)), 3, 0xFFD8D8E0);
+            line(g, bx - Math.round(Mth.cos(a) * (len + 12)), by - Math.round(Mth.sin(a) * (len + 12)),
+                bx + Math.round(Mth.cos(a) * (len + 12)), by + Math.round(Mth.sin(a) * (len + 12)), 1, INK);
+        }
+        disc(g, cx, cy, 8, lighter(color, 0.6f));
+    }
+
+    /** A gem in a ring with four prongs; the one being bent leans in, with its gauge at the side. */
+    private void drawSet(GuiGraphics g, float t) {
+        int cx = cx() + 20;
+        int cy = cy();
+        disc(g, cx, cy + 60, 52, 0x40000000);
+        ring(g, cx, cy + 58, 46, 8, 0xFFD4A63A);
+        ring(g, cx, cy + 58, 40, 2, 0xFFF2D27A);
+        disc(g, cx, cy, 34, darker(color, 0.55f));
+        disc(g, cx, cy - 2, 28, color);
+        g.fill(cx - 12, cy - 18, cx - 4, cy - 10, lighter(color, 0.6f));
+        for (int i = 0; i < roundResult.length; i++) {
+            float a = -Mth.HALF_PI + i * Mth.TWO_PI / roundResult.length + Mth.PI / roundResult.length;
+            float b = i < round ? (roundResult[i] > 0 ? 1f : 0.4f) : i == round ? bend / Math.max(0.01f, roundTarget[i]) : 0f;
+            b = Math.min(1.2f, b);
+            float out = 54 - 20 * b;
+            int x0 = cx + Math.round(Mth.cos(a) * 58);
+            int y0 = cy + Math.round(Mth.sin(a) * 58);
+            int x1 = cx + Math.round(Mth.cos(a) * out);
+            int y1 = cy + Math.round(Mth.sin(a) * out);
+            int c = i < round ? (roundResult[i] < 0 ? MISS : 0xFFF2D27A) : i == round ? 0xFFFFE9A0 : 0xFFB8902E;
+            line(g, x0, y0, x1, y1, 5, c);
+        }
+        int gx = cx() - 100;
+        int top = cy() - 74;
+        int gh = 148;
+        g.fill(gx - 3, top - 3, gx + 19, top + gh + 3, FRAME);
+        g.fill(gx, top, gx + 16, top + gh, 0xFFD8CCB0);
+        if (round < roundResult.length) {
+            float tg = roundTarget[round];
+            float w = setWindow();
+            g.fill(gx, top + Math.round((1 - Math.min(1, tg + w)) * gh), gx + 16, top + Math.round((1 - (tg - w)) * gh), 0xFF9AE6A0);
+            g.fill(gx, top + Math.round((1 - (tg + w / 3)) * gh), gx + 16, top + Math.round((1 - (tg - w / 3)) * gh), 0xFF5FC870);
+            int hy = top + Math.round((1 - Mth.clamp(bend, 0, 1)) * gh);
+            g.fill(gx + 4, hy, gx + 12, top + gh, 0xFFC89A30);
+            g.fill(gx - 6, hy - 1, gx + 22, hy + 2, INK);
+        }
     }
 
     private int runeX(int i) {

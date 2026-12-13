@@ -58,7 +58,8 @@ public final class ClientMining {
 
     private static boolean ore(ItemStack stack) {
         for (RpgOreTier t : RpgOreTier.values()) {
-            if (stack.is(ModItems.rawFor(t)) || stack.is(ModItems.ingotFor(t)) || stack.is(ModItems.coreFor(t))) {
+            if (stack.is(ModItems.rawFor(t)) || stack.is(ModItems.ingotFor(t)) || stack.is(ModItems.coreFor(t))
+                || stack.getItem() instanceof com.example.mod_template.jeweler.CutGemItem) {
                 return true;
             }
         }

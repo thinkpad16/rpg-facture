@@ -199,6 +199,14 @@ public final class JewelerTableBlock extends HorizontalDirectionalBlock {
             }
             return ItemInteractionResult.CONSUME;
         }
+        if (!stack.isEmpty() && JewelerContent.claims(player, stack)) {
+            BlockPos controllerPos = leftPos(pos, state);
+            BlockState controllerState = level.getBlockState(controllerPos);
+            if (controllerState.is(this) && !level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                JewelerWork.use(sp, hand, stack, controllerPos, controllerState);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
