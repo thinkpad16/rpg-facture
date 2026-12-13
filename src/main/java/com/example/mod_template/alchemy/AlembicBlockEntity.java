@@ -1,0 +1,208 @@
+package com.example.mod_template.alchemy;
+
+import com.example.mod_template.craft.CraftGame;
+import com.example.mod_template.profession.Profession;
+import com.example.mod_template.profession.ProfessionXp;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.ledok.potions_ld.items.PercentageHealItem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The alembic («Перегінний куб», opened by «Перегонка»). Two like potions distil into one concentrate: a level stronger
+ * (a healing potion heals 60% more). The game is «Перегонка»: hold the heat inside the band while the drops fall.
+ * With «Еліксир Вічності», three potions of different effects become, once a day, an elixir whose three effects last
+ * until death.
+ */
+public final class AlembicBlockEntity extends StationBlockEntity {
+
+    public static final int DISTILL_TICKS = 160;
+
+    public AlembicBlockEntity(BlockPos pos, BlockState state) {
+        super(AlchemyContent.ALEMBIC_BE, pos, state, 3);
+    }
+
+    public static boolean potion(ItemStack stack) {
+        return stack.getItem() instanceof PotionItem || stack.getItem() instanceof PercentageHealItem;
+    }
+
+    @Override
+    protected boolean accepts(ItemStack held) {
+        return potion(held);
+    }
+
+    @Override
+    protected boolean serverUse(ServerPlayer p, InteractionHand hand, ItemStack held) {
+        if (!held.isEmpty()) {
+            if (!potion(held)) {
+                return false;
+            }
+            for (int i = 0; i < items.size(); i++) {
+                if (items.get(i).isEmpty()) {
+                    putInto(i, p, hand, held, 1);
+                    level.playSound(null, worldPosition, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.6f, 1.2f);
+                    return true;
+                }
+            }
+            p.displayClientMessage(Component.translatable("message.mod_template.alembic.full"), true);
+            return true;
+        }
+        int last = -1;
+        int count = 0;
+        for (int i = 0; i < items.size(); i++) {
+            if (!items.get(i).isEmpty()) {
+                last = i;
+                count++;
+            }
+        }
+        if (last < 0) {
+            return false;
+        }
+        if (p.isShiftKeyDown()) {
+            give(p, items.get(last).copy());
+            items.set(last, ItemStack.EMPTY);
+            sync();
+            return true;
+        }
+        if (!p.getAbilities().instabuild && Alchemy.rank(p, "distillation") <= 0) {
+            p.displayClientMessage(Component.translatable("message.mod_template.alembic.locked"), true);
+            return true;
+        }
+        if (!elixir(p) && !pair()) {
+            p.displayClientMessage(Component.translatable("message.mod_template.alembic.pair"), true);
+            return true;
+        }
+        startGame(p, CraftGame.DISTILL, DISTILL_TICKS, CraftGame.ease(Alchemy.level(p)), color(items.get(0)));
+        return true;
+    }
+
+    private static int color(ItemStack stack) {
+        PotionContents pc = stack.get(DataComponents.POTION_CONTENTS);
+        return pc != null ? pc.getColor() : 0xE04848;
+    }
+
+    /** The first two potions are alike and not yet a concentrate. */
+    boolean pair() {
+        ItemStack a = items.get(0);
+        ItemStack b = items.get(1);
+        return !a.isEmpty() && ItemStack.isSameItemSameComponents(a, b) && !PotionGrade.has(a, PotionGrade.CONCENTRATE);
+    }
+
+    /** Three potions of three different first effects, for an alchemist with «Еліксир Вічності» whose day has come. */
+    boolean elixir(ServerPlayer p) {
+        if (Alchemy.rank(p, "elixir_of_eternity") <= 0 || !AlchemistData.of(p).elixirReady(p.level().getDayTime() / 24000L)) {
+            return false;
+        }
+        return firstEffects().size() == 3;
+    }
+
+    private List<MobEffectInstance> firstEffects() {
+        List<MobEffectInstance> out = new ArrayList<>();
+        List<Holder<MobEffect>> seen = new ArrayList<>();
+        for (ItemStack s : items) {
+            PotionContents pc = s.get(DataComponents.POTION_CONTENTS);
+            if (pc == null || !pc.hasEffects()) {
+                return List.of();
+            }
+            MobEffectInstance e = pc.getAllEffects().iterator().next();
+            if (e.getEffect().value().isInstantenous() || seen.contains(e.getEffect())) {
+                return List.of();
+            }
+            seen.add(e.getEffect());
+            out.add(e);
+        }
+        return out;
+    }
+
+    @Override
+    protected void finish(ServerPlayer p, int grade) {
+        if (elixir(p)) {
+            if (grade <= 0) {
+                p.displayClientMessage(Component.translatable("message.mod_template.alembic.elixir_failed"), true);
+                level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1f);
+                return;
+            }
+            List<MobEffectInstance> effects = new ArrayList<>();
+            for (MobEffectInstance e : firstEffects()) {
+                effects.add(new MobEffectInstance(e.getEffect(), MobEffectInstance.INFINITE_DURATION, e.getAmplifier()));
+            }
+            ItemStack elixir = new ItemStack(Items.POTION);
+            elixir.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0xFFD24A), effects));
+            elixir.set(DataComponents.ITEM_NAME, Component.translatable("item.mod_template.elixir_of_eternity"));
+            elixir.set(DataComponents.RARITY, Rarity.EPIC);
+            elixir.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            for (int i = 0; i < 3; i++) {
+                items.set(i, ItemStack.EMPTY);
+            }
+            AlchemistData.of(p).takeElixirDay(p.level().getDayTime() / 24000L);
+            give(p, elixir);
+            ProfessionXp.award(p, Profession.ALCHEMIST, 40);
+            level.playSound(null, worldPosition, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 0.8f, 1.2f);
+            p.displayClientMessage(Component.translatable("message.mod_template.alembic.elixir").withStyle(ChatFormatting.GOLD), true);
+            return;
+        }
+        if (!pair()) {
+            return;
+        }
+        ItemStack out = items.get(0).copyWithCount(1);
+        items.set(0, ItemStack.EMPTY);
+        items.set(1, ItemStack.EMPTY);
+        if (!items.get(2).isEmpty()) {
+            items.set(0, items.get(2));
+            items.set(2, ItemStack.EMPTY);
+        }
+        concentrate(out, grade, p.getRandom());
+        give(p, out);
+        ProfessionXp.award(p, Profession.ALCHEMIST, 5 + 2 * grade);
+        level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.8f, 1.1f);
+        p.displayClientMessage(Component.translatable("message.mod_template.alembic.done", out.getHoverName())
+            .withStyle(ChatFormatting.AQUA), true);
+    }
+
+    /** Makes a potion a concentrate: a level stronger (healing: ×1.6); a great run may refine it, a poor one clouds it. */
+    public static void concentrate(ItemStack out, int grade, net.minecraft.util.RandomSource random) {
+        if (out.getItem() instanceof PercentageHealItem) {
+            PotionGrade.setPotency(out, PotionGrade.potency(out) * 1.6f);
+        } else {
+            Alchemy.rewrite(out, 1f, 1);
+        }
+        PotionGrade.flag(out, PotionGrade.CONCENTRATE);
+        int q = PotionGrade.read(out).level();
+        if (grade >= 3 && random.nextBoolean()) {
+            q++;
+        } else if (grade <= 1) {
+            q--;
+        }
+        PotionGrade.write(out, PotionGrade.of(q));
+    }
+
+    @Override
+    public void clientTick() {
+        if (inGame() && level.random.nextInt(2) == 0) {
+            level.addParticle(ParticleTypes.BUBBLE_POP, worldPosition.getX() + 0.5 + (level.random.nextFloat() - 0.5) * 0.2,
+                worldPosition.getY() + 0.55, worldPosition.getZ() + 0.5 + (level.random.nextFloat() - 0.5) * 0.2, 0, 0.02, 0);
+            if (level.random.nextInt(4) == 0) {
+                level.addParticle(ParticleTypes.SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 0.95,
+                    worldPosition.getZ() + 0.5, 0, 0.03, 0);
+            }
+        }
+    }
+}

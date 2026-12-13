@@ -40,6 +40,9 @@
     "mod_template:decor_draconite_ore",
     "mod_template:jeweler_magnifier_upgrade",
     "mod_template:jeweler_scale_upgrade",
-    "mod_template:jeweler_vise_upgrade"
+    "mod_template:jeweler_vise_upgrade",
+    "mod_template:mortar",
+    "mod_template:alembic",
+    "mod_template:transmutation_circle"
   ]
 }

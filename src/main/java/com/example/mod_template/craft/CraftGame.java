@@ -1,0 +1,116 @@
+package com.example.mod_template.craft;
+
+import com.example.mod_template.ModTemplate;
+import io.netty.buffer.ByteBuf;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * The professions' little craft games, all played on the client and answered with a grade 0–3 (as the cook's seal):
+ * the alchemist's stirring, grinding, distilling and runes, the miner's panning, the jeweler's cutting and setting, the
+ * smith's sharpening. The server remembers who plays what where, and hands the grade to whatever started it.
+ */
+public final class CraftGame {
+
+    public static final int STIR = 0;
+    public static final int GRIND = 1;
+    public static final int DISTILL = 2;
+    public static final int RUNES = 3;
+
+    /** How long an answer is waited for. */
+    private static final int ANSWER_TICKS = 20 * 60;
+
+    /** What started a game (a block, an item in hand), told its grade. */
+    public interface Host {
+        void played(ServerPlayer player, int grade);
+
+        /** Whether a game started here is still waited for (the batch is still there, nothing changed). */
+        boolean waiting(int token);
+    }
+
+    /**
+     * Starts a game: {@code size} is the game's own measure (strokes, pulses, runes), {@code ease} 0–0.5 widens it,
+     * {@code color} tints the liquid or the powder.
+     */
+    public record Start(int kind, int token, long seed, int size, float ease, int color) implements CustomPacketPayload {
+        public static final Type<Start> TYPE = new Type<>(ModTemplate.id("craft_game_start"));
+        public static final StreamCodec<ByteBuf, Start> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Start::kind, ByteBufCodecs.VAR_INT, Start::token, ByteBufCodecs.VAR_LONG, Start::seed,
+            ByteBufCodecs.VAR_INT, Start::size, ByteBufCodecs.FLOAT, Start::ease, ByteBufCodecs.INT, Start::color,
+            Start::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record Result(int token, int grade) implements CustomPacketPayload {
+        public static final Type<Result> TYPE = new Type<>(ModTemplate.id("craft_game_result"));
+        public static final StreamCodec<ByteBuf, Result> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Result::token, ByteBufCodecs.VAR_INT, Result::grade, Result::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    private record Active(int token, BlockPos pos, long started, Host host) {
+    }
+
+    private static final Map<UUID, Active> ACTIVE = new HashMap<>();
+    private static int nextToken = 1;
+
+    private CraftGame() {
+    }
+
+    public static void init() {
+        PayloadTypeRegistry.playS2C().register(Start.TYPE, Start.CODEC);
+        PayloadTypeRegistry.playC2S().register(Result.TYPE, Result.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Result.TYPE, (payload, context) ->
+            context.server().execute(() -> answered(context.player(), payload)));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ACTIVE.remove(handler.getPlayer().getUUID()));
+    }
+
+    /** Starts a game for the player at a block; returns its token. */
+    public static int start(ServerPlayer player, BlockPos pos, int kind, int size, float ease, int color, Host host) {
+        int token = nextToken++;
+        ACTIVE.put(player.getUUID(), new Active(token, pos.immutable(), player.level().getGameTime(), host));
+        ServerPlayNetworking.send(player, new Start(kind, token, player.getRandom().nextLong(), size,
+            Math.max(0f, Math.min(0.5f, ease)), color));
+        return token;
+    }
+
+    /** Whether this player plays a game at that block right now. */
+    public static boolean playing(ServerPlayer player, BlockPos pos) {
+        Active a = ACTIVE.get(player.getUUID());
+        return a != null && a.pos().equals(pos) && player.level().getGameTime() - a.started() < ANSWER_TICKS;
+    }
+
+    /** The ease of a game by the alchemist's level: from level 35 up, up to half again as wide or slow. */
+    public static float ease(int level) {
+        return Math.max(0f, Math.min(0.5f, (Math.min(level, 100) - 35) / 130f));
+    }
+
+    private static void answered(ServerPlayer player, Result result) {
+        Active a = ACTIVE.remove(player.getUUID());
+        if (a == null || a.token() != result.token()
+            || player.level().getGameTime() - a.started() > ANSWER_TICKS
+            || player.distanceToSqr(a.pos().getCenter()) > 64) {
+            return;
+        }
+        if (a.host().waiting(a.token())) {
+            a.host().played(player, Math.max(0, Math.min(3, result.grade())));
+        }
+    }
+}

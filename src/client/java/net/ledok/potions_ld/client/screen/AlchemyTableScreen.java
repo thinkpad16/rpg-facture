@@ -39,6 +39,14 @@ public class AlchemyTableScreen extends AbstractContainerScreen<AlchemyTableScre
             // Draw the filled progress arrow
             guiGraphics.blit(TEXTURE, x + 80, y + 31, 176, 0, menu.getScaledProgress(), 16);
         }
+        int stir = menu.stirState();
+        if (stir > 0) {
+            net.minecraft.network.chat.Component line = stir == 1
+                ? net.minecraft.network.chat.Component.translatable("screen.mod_template.table.stir")
+                : net.minecraft.network.chat.Component.translatable("screen.mod_template.table.stirred",
+                    net.minecraft.network.chat.Component.translatable("message.mod_template.stir.grade." + (stir - 2)));
+            guiGraphics.drawCenteredString(font, line, x + 92, y + 58, stir == 1 ? 0xC890FF : 0x9AE6A0);
+        }
     }
 
     @Override

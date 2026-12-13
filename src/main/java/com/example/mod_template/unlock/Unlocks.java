@@ -64,6 +64,9 @@ public final class Unlocks {
             if (profession == Profession.GATHERER) {
                 return com.example.mod_template.gather.Gathering.openingAt(level);
             }
+            if (profession == Profession.ALCHEMIST) {
+                return com.example.mod_template.alchemy.Alchemy.openingAt(level);
+            }
             Map<ResourceLocation, Integer> map = profession == Profession.COOK ? dishes
                 : profession == Profession.FARMER ? crops : profession == Profession.BLACKSMITH ? forged : Map.of();
             int n = 0;

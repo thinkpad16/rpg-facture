@@ -40,7 +40,9 @@ public class PercentageHealItem extends Item {
         if (user instanceof Player player) {
             if (player.getHealth() < player.getMaxHealth()) {
                 if (!world.isClientSide) {
-                    float effectiveHealPercentage = this.healPercentage;
+                    // The alchemist's brew: grade, «Цілюще джерело», a concentrate.
+                    float effectiveHealPercentage = Math.min(1.0f, this.healPercentage
+                            * com.example.mod_template.alchemy.PotionGrade.potency(stack));
                     
                     if (player.hasEffect(EffectRegistry.POTION_SICKNESS)) {
                         MobEffectInstance effectInstance = player.getEffect(EffectRegistry.POTION_SICKNESS);
@@ -56,6 +58,11 @@ public class PercentageHealItem extends Item {
 
                     float healAmount = player.getMaxHealth() * effectiveHealPercentage;
                     player.heal(healAmount);
+                    if (com.example.mod_template.alchemy.PotionGrade.has(stack, com.example.mod_template.alchemy.PotionGrade.CLEANSE)) {
+                        player.removeEffect(net.minecraft.world.effect.MobEffects.POISON);
+                        player.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
+                        player.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+                    }
                     
                     // Apply Potion Sickness logic
                     if (this.givesSickness) {
@@ -81,7 +88,8 @@ public class PercentageHealItem extends Item {
                     player.displayClientMessage(Component.translatable("message.potions_ld.healing_potion_used").withStyle(ChatFormatting.GREEN), true);
                     player.playSound(SoundEvents.GENERIC_DRINK, 1.0f, 1.0f);
                 }
-                if (!player.getAbilities().instabuild) {
+                if (!player.getAbilities().instabuild && !(!world.isClientSide
+                        && com.example.mod_template.alchemy.Alchemy.cleanFlask(player))) {
                     stack.shrink(1);
                 }
             }
@@ -91,7 +99,7 @@ public class PercentageHealItem extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity user) {
-        return this.useTimeTicks;
+        return com.example.mod_template.alchemy.Alchemy.quickUse(user, this.useTimeTicks);
     }
 
     @Override
@@ -114,7 +122,8 @@ public class PercentageHealItem extends Item {
         tooltip.add(Component.literal(""));
 
         // Prepare the placeholder values
-        String healAmount = (int)(this.healPercentage * 100) + "%";
+        String healAmount = (int)(Math.min(1.0f, this.healPercentage
+                * com.example.mod_template.alchemy.PotionGrade.potency(stack)) * 100) + "%";
         String useTime = String.format(Locale.ROOT, "%.1f", this.useTimeTicks / 20.0f);
         String sicknessTime = String.format(Locale.ROOT, "%.1f", this.sicknessTicks / 20.0f);
 
@@ -124,6 +133,9 @@ public class PercentageHealItem extends Item {
         tooltip.add(Component.translatable("item.potions_ld.healing_potion.tooltip.use_time", useTime)
                 .withStyle(ChatFormatting.GRAY));
 
+        if (com.example.mod_template.alchemy.PotionGrade.has(stack, com.example.mod_template.alchemy.PotionGrade.CLEANSE)) {
+            tooltip.add(Component.translatable("tooltip.mod_template.potion.cleanse").withStyle(ChatFormatting.DARK_GREEN));
+        }
         if (this.givesSickness) {
              tooltip.add(Component.translatable("item.potions_ld.healing_potion.tooltip.sickness", sicknessTime)
                 .withStyle(ChatFormatting.GRAY));

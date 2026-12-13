@@ -1,0 +1,100 @@
+package com.example.mod_template.alchemy;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+
+/**
+ * The four grades of a brew (as every craft has four): murky, plain, clear, perfect. A plain brew carries nothing, so
+ * plain potions stack with the ones any machine makes.
+ */
+public enum PotionGrade {
+    MURKY(0, "murky", ChatFormatting.GRAY, 0.75f, 0.8f),
+    PLAIN(1, "plain", ChatFormatting.WHITE, 1f, 1f),
+    CLEAR(2, "clear", ChatFormatting.AQUA, 1.3f, 1.2f),
+    PERFECT(3, "perfect", ChatFormatting.LIGHT_PURPLE, 1.6f, 1.4f);
+
+    public static final String KEY = "PotionQuality";
+    public static final String CONCENTRATE = "mod_template_concentrate";
+    public static final String POTENCY = "mod_template_potency";
+    public static final String CLEANSE = "mod_template_cleanse";
+
+    private final int level;
+    private final String id;
+    private final ChatFormatting color;
+    private final float duration;
+    private final float heal;
+
+    PotionGrade(int level, String id, ChatFormatting color, float duration, float heal) {
+        this.level = level;
+        this.id = id;
+        this.color = color;
+        this.duration = duration;
+        this.heal = heal;
+    }
+
+    public int level() {
+        return level;
+    }
+
+    public ChatFormatting color() {
+        return color;
+    }
+
+    /** How much longer its effects last. */
+    public float duration() {
+        return duration;
+    }
+
+    /** How much more a healing potion heals. */
+    public float heal() {
+        return heal;
+    }
+
+    public String translationKey() {
+        return "quality.mod_template.potion." + id;
+    }
+
+    public static PotionGrade of(int level) {
+        return values()[Math.max(0, Math.min(3, level))];
+    }
+
+    public static PotionGrade read(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || data.isEmpty() || !data.copyTag().contains(KEY)) {
+            return PLAIN;
+        }
+        return of(data.copyTag().getInt(KEY));
+    }
+
+    public static void write(ItemStack stack, PotionGrade grade) {
+        if (grade == PLAIN) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(KEY));
+        } else {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(KEY, grade.level));
+        }
+    }
+
+    public static boolean has(ItemStack stack, String flag) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.isEmpty() && data.copyTag().getBoolean(flag);
+    }
+
+    public static void flag(ItemStack stack, String flag) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(flag, true));
+    }
+
+    /** The heal multiplier a healing potion carries (its grade, «Цілюще джерело», a concentrate); 1 when none. */
+    public static float potency(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || data.isEmpty() || !data.copyTag().contains(POTENCY)) {
+            return 1f;
+        }
+        return data.copyTag().getFloat(POTENCY);
+    }
+
+    public static void setPotency(ItemStack stack, float potency) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putFloat(POTENCY, potency));
+    }
+}

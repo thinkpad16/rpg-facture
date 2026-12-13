@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  S",
+    "A A",
+    " A "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "A": {
+      "item": "minecraft:polished_andesite"
+    }
+  },
+  "result": {
+    "id": "mod_template:mortar",
+    "count": 1
+  }
+}

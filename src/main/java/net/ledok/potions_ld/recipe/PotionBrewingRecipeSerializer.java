@@ -18,8 +18,17 @@ public class PotionBrewingRecipeSerializer implements RecipeSerializer<PotionBre
 
     public static final Codec<ItemStack> ITEM_STACK_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(ItemStack::getItem),
-            Codec.INT.optionalFieldOf("count", 1).forGetter(ItemStack::getCount)
-    ).apply(instance, ItemStack::new));
+            Codec.INT.optionalFieldOf("count", 1).forGetter(ItemStack::getCount),
+            // Optional potion for vanilla potion results (the alchemist's herbal potions).
+            BuiltInRegistries.POTION.holderByNameCodec().optionalFieldOf("potion").forGetter(s ->
+                    java.util.Optional.ofNullable(s.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS))
+                            .flatMap(net.minecraft.world.item.alchemy.PotionContents::potion))
+    ).apply(instance, (item, count, potion) -> {
+        ItemStack stack = new ItemStack(item, count);
+        potion.ifPresent(p -> stack.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
+                new net.minecraft.world.item.alchemy.PotionContents(p)));
+        return stack;
+    }));
 
     public static final MapCodec<PotionBrewingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             CountedIngredient.CODEC.listOf().fieldOf("ingredients").forGetter(PotionBrewingRecipe::ingredients),

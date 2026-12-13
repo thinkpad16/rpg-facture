@@ -1,0 +1,29 @@
+{
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:reed_powder"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:nether_wart"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 3
+    }
+  ],
+  "result": {
+    "item": "minecraft:potion",
+    "count": 3,
+    "potion": "minecraft:swiftness"
+  },
+  "cookingTime": 300
+}

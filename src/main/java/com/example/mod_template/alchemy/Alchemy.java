@@ -1,0 +1,264 @@
+package com.example.mod_template.alchemy;
+
+import com.example.mod_template.gather.GatherKind;
+import com.example.mod_template.gather.Satchel;
+import com.example.mod_template.herb.HerbQuality;
+import com.example.mod_template.profession.Profession;
+import com.example.mod_template.profession.ProfessionService;
+import com.example.mod_template.profession.ProfessionXp;
+import com.example.mod_template.unlock.Unlocks;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.ledok.potions_ld.items.PercentageHealItem;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The alchemist's rules in one place: perk ranks, which recipes open at which level, what quality a batch gets, and how
+ * a brew is "baked" (its grade and the brewer's perks written into the potion).
+ */
+public final class Alchemy {
+
+    /** Alchemy table recipes by level (every 5 levels a step, as the other professions). */
+    public static final Map<String, Integer> LEVELS = new LinkedHashMap<>();
+
+    static {
+        level(0, "potions_ld:healing_potion_1", "mod_template:alchemy/night_vision");
+        level(5, "mod_template:alchemy/swiftness");
+        level(10, "mod_template:alchemy/water_breathing");
+        level(15, "potions_ld:healing_potion_2");
+        level(20, "mod_template:alchemy/fire_resistance");
+        level(25, "mod_template:alchemy/poison_oil");
+        level(30, "mod_template:alchemy/regeneration");
+        level(35, "potions_ld:healing_potion_3");
+        level(40, "mod_template:alchemy/strength");
+        level(45, "mod_template:alchemy/fire_oil");
+        level(50, "mod_template:alchemy/long_night_vision", "mod_template:alchemy/long_swiftness");
+        level(55, "potions_ld:healing_potion_4");
+        level(60, "mod_template:alchemy/long_water_breathing");
+        level(65, "mod_template:alchemy/long_fire_resistance");
+        level(70, "potions_ld:healing_potion_5");
+        level(75, "mod_template:alchemy/long_regeneration");
+        level(80, "mod_template:alchemy/long_strength");
+        level(90, "potions_ld:healing_potion_6");
+    }
+
+    private static void level(int level, String... ids) {
+        for (String id : ids) {
+            LEVELS.put(id, level);
+        }
+    }
+
+    private Alchemy() {
+    }
+
+    // ---------------------------------------------------------------- perks and levels
+
+    public static int rank(@Nullable Player player, String perk) {
+        if (!(player instanceof ServerPlayer sp) || ProfessionXp.isMachine(sp)) {
+            return 0;
+        }
+        var data = ProfessionService.get(sp);
+        return data.isChosen(Profession.ALCHEMIST) ? data.get(Profession.ALCHEMIST).rank(perk) : 0;
+    }
+
+    public static boolean practises(Player player) {
+        return player.getAbilities().instabuild
+            || player instanceof ServerPlayer sp && ProfessionXp.practises(sp, Profession.ALCHEMIST);
+    }
+
+    /** Alchemist level (creative: everything open). */
+    public static int level(@Nullable Player player) {
+        return Unlocks.effectiveLevel(player, Profession.ALCHEMIST);
+    }
+
+    /** The alchemist level a table recipe needs; recipes not listed (other mods') are open to all. */
+    public static int recipeLevel(ResourceLocation id) {
+        return LEVELS.getOrDefault(id.toString(), 0);
+    }
+
+    public static int openingAt(int level) {
+        int n = 0;
+        for (int l : LEVELS.values()) {
+            n += l == level && level > 0 ? 1 : 0;
+        }
+        return n;
+    }
+
+    // ---------------------------------------------------------------- ingredients
+
+    /** A gathered ingredient (an herb, resin, reed, a powder) carries a quality that goes into the brew. */
+    public static boolean qualityIngredient(ItemStack stack) {
+        return !stack.isEmpty() && (Satchel.fits(stack) || AlchemyContent.isPowder(stack.getItem()));
+    }
+
+    /**
+     * The quality of a batch from what it used up: the average of its gathered ingredients (each counted as many times
+     * as it was used), rounded; plain when none was gathered.
+     */
+    public static int batchQuality(List<ItemStack> used) {
+        int sum = 0;
+        int n = 0;
+        for (ItemStack s : used) {
+            if (qualityIngredient(s)) {
+                int q = HerbQuality.readFromStack(s).level();
+                sum += q * s.getCount();
+                n += s.getCount();
+            }
+        }
+        return n == 0 ? 1 : Math.max(0, Math.min(3, Math.round((float) sum / n)));
+    }
+
+    /** The powder a gathered plant grinds into, or null (vitality herbs go whole into healing potions). */
+    @Nullable
+    public static GatherKind grindKind(ItemStack stack) {
+        if (stack.isEmpty() || AlchemyContent.isPowder(stack.getItem())) {
+            return null;
+        }
+        for (GatherKind kind : GatherKind.values()) {
+            if (kind == GatherKind.VITALITY) {
+                continue;
+            }
+            for (int t = 0; t < kind.tiers(); t++) {
+                if (kind.drop(t) == stack.getItem()) {
+                    return kind;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static int grindTier(ItemStack stack) {
+        GatherKind kind = grindKind(stack);
+        if (kind != null) {
+            for (int t = 0; t < kind.tiers(); t++) {
+                if (kind.drop(t) == stack.getItem()) {
+                    return t;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /** One quality step up with a chance, as the drying rack does. */
+    public static int step(int quality, int grade, RandomSource random) {
+        if (grade >= 3 || grade == 2 && random.nextBoolean()) {
+            return Math.min(3, quality + 1);
+        }
+        return quality;
+    }
+
+    // ---------------------------------------------------------------- brewing
+
+    /** The brewer's perks as they were when they stirred, kept with the batch. */
+    public record Brewer(int sense, int seal, int strong, int twice, int spring, int medic, int journal, boolean stone) {
+        public static final Brewer NONE = new Brewer(0, 0, 0, 0, 0, 0, 0, false);
+
+        public static Brewer of(ServerPlayer player) {
+            return new Brewer(rank(player, "ingredient_sense"), rank(player, "brewer_seal"), rank(player, "strong_brew"),
+                rank(player, "double_brew"), rank(player, "healing_spring"), rank(player, "field_medic"),
+                rank(player, "alchemy_journal"), AlchemyContent.carriesStone(player));
+        }
+
+        public int[] pack() {
+            return new int[]{sense, seal, strong, twice, spring, medic, journal, stone ? 1 : 0};
+        }
+
+        public static Brewer unpack(int[] a) {
+            if (a.length < 8) {
+                return NONE;
+            }
+            return new Brewer(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7] != 0);
+        }
+    }
+
+    /**
+     * The grade of a finished batch. Not stirred (a machine's or a careless batch): at most plain. Stirred: the
+     * ingredients' quality, one step better for a great stir (a good one: a half chance); a poor stir may boil over (25%
+     * less 5% a rank of «Чуття інгредієнтів»); the Philosopher's Stone adds a quarter chance of a step.
+     */
+    public static PotionGrade batchGrade(int base, int stir, Brewer brewer, RandomSource random) {
+        if (stir < 0) {
+            return PotionGrade.of(Math.min(base, 1));
+        }
+        int q = step(base, stir, random);
+        if (stir <= 1 && random.nextInt(100) < Math.max(0, 25 - 5 * brewer.sense())) {
+            q--;
+        }
+        if (brewer.stone() && random.nextInt(4) == 0) {
+            q++;
+        }
+        return PotionGrade.of(q);
+    }
+
+    /**
+     * Writes the brew into a finished potion: its grade, and the brewer's perks. A vanilla potion gets its effects
+     * written out (longer by grade and «Печать Зіллєвара», a level stronger with «Міцний настій»), keeping its name and
+     * colour; a healing potion of Potions_LD gets its heal strength («Цілюще джерело») and «Польовий лікар».
+     */
+    public static void bake(ItemStack stack, PotionGrade grade, Brewer brewer, RandomSource random) {
+        float duration = grade.duration() * (1f + 0.15f * brewer.seal());
+        int amp = brewer.strong() > 0 && random.nextInt(100) < 10 * brewer.strong() ? 1 : 0;
+        if (stack.getItem() instanceof PercentageHealItem) {
+            PotionGrade.setPotency(stack, grade.heal() * (1f + 0.2f * brewer.spring() + 0.1f * brewer.medic()));
+            if (brewer.medic() > 0) {
+                PotionGrade.flag(stack, PotionGrade.CLEANSE);
+            }
+        } else {
+            rewrite(stack, duration, amp);
+        }
+        PotionGrade.write(stack, grade);
+    }
+
+    /** Writes a potion's effects out as its own: durations × {@code duration}, levels + {@code amp}. */
+    public static void rewrite(ItemStack stack, float duration, int amp) {
+        PotionContents pc = stack.get(DataComponents.POTION_CONTENTS);
+        if (pc == null || !pc.hasEffects()) {
+            return;
+        }
+        List<MobEffectInstance> out = new ArrayList<>();
+        for (MobEffectInstance e : pc.getAllEffects()) {
+            boolean instant = e.getEffect().value().isInstantenous();
+            int d = instant || e.isInfiniteDuration() ? e.getDuration() : Math.max(20, Math.round(e.getDuration() * duration));
+            int a = Math.min(4, e.getAmplifier() + amp);
+            out.add(new MobEffectInstance(e.getEffect(), d, a, e.isAmbient(), e.isVisible(), e.showIcon()));
+        }
+        if (!stack.has(DataComponents.ITEM_NAME) && !stack.has(DataComponents.CUSTOM_NAME)) {
+            Component name = stack.getHoverName();
+            stack.set(DataComponents.ITEM_NAME, name);
+        }
+        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(pc.getColor()), out));
+    }
+
+    // ---------------------------------------------------------------- perks used while playing
+
+    /** «Пояс алхіміка»: potions drink twice / four times as fast. */
+    public static int quickUse(@Nullable LivingEntity entity, int ticks) {
+        int r = entity instanceof Player p ? rank(p, "quick_belt") : 0;
+        return r <= 0 ? ticks : Math.max(4, ticks >> r);
+    }
+
+    /** «Чиста колба»: 5/10/15% chance a drunk potion is not used up. */
+    public static boolean cleanFlask(@Nullable LivingEntity entity) {
+        int r = entity instanceof Player p ? rank(p, "clean_flask") : 0;
+        return r > 0 && entity.getRandom().nextInt(100) < 5 * r;
+    }
+
+    /** «Розпилювач»: splash potions thrown by the alchemist reach half as far again. */
+    public static double sprayReach(@Nullable Entity owner) {
+        return owner instanceof Player p && rank(p, "sprayer") > 0 ? 1.5 : 1.0;
+    }
+}

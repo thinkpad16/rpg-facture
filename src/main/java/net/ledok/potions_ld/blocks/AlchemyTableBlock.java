@@ -72,7 +72,11 @@ public final class AlchemyTableBlock extends BaseEntityBlock {
             BlockPos mainPos = state.getValue(CHEST_TYPE) == ChestType.RIGHT ? pos.relative(state.getValue(FACING).getCounterClockWise()) : pos;
             BlockEntity blockEntity = level.getBlockEntity(mainPos);
             if (blockEntity instanceof AlchemyTableBlockEntity alchemyTable) {
-                player.openMenu(alchemyTable);
+                // An alchemist's click while a batch brews unstirred starts the stir; sneaking always opens the table.
+                if (player.isShiftKeyDown() || !(player instanceof net.minecraft.server.level.ServerPlayer sp)
+                    || !alchemyTable.tryStir(sp)) {
+                    player.openMenu(alchemyTable);
+                }
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

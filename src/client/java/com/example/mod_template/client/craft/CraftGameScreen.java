@@ -1,0 +1,645 @@
+package com.example.mod_template.client.craft;
+
+import com.example.mod_template.craft.CraftGame;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * The alchemist's four little games on one parchment, each short (5–10 seconds) and graded 0–3:
+ * <ul>
+ * <li>«Помішування» (alchemy table): the ladle circles the cauldron; click as it passes the golden mark.</li>
+ * <li>«Розтирання» (mortar): rings close on the herbs; click as each ring meets its mark.</li>
+ * <li>«Перегонка» (alembic): hold to heat, let go to cool; keep the heat inside the moving band.</li>
+ * <li>«Руни кола» (transmutation circle): the runes light in turn; touch them in the same order.</li>
+ * </ul>
+ */
+public final class CraftGameScreen extends Screen {
+
+    private static final int FRAME = 0xFF3A2A18;
+    private static final int PAPER = 0xFFE8DCC0;
+    private static final int INK = 0xFF3A2A18;
+    private static final int SOFT_INK = 0xFF6A5A40;
+    private static final int GOLD = 0xFFFFC83C;
+    private static final int HIT = 0xFF4FB060;
+    private static final int MISS = 0xFFC84640;
+
+    private final CraftGame.Start start;
+    private final Random random;
+    private final int color;
+    private int ticks;
+    private boolean held;
+    private int hits;
+    private int misses;
+    private int grade = -1;
+    private int doneAt = -1;
+    private boolean sent;
+    private int flashAt = -100;
+    private boolean flashGood;
+
+    // Stir
+    private float ladle;
+    private float speed = 0.085f;
+    private float zone;
+
+    // Grind: pulse centres (in units of the bowl's radius) and whether each was taken (1 hit, -1 missed)
+    private final float[][] pulses;
+    private final int[] taken;
+
+    // Distill
+    private float heat = 0.3f;
+    private int inBand;
+    private final float phase;
+
+    // Runes
+    private final int[] order;
+    private final int[][] glyphs;
+    private int next;
+    private int wrongRune = -1;
+
+    public CraftGameScreen(CraftGame.Start start) {
+        super(Component.translatable("screen.mod_template.alchemy.game." + start.kind()));
+        this.start = start;
+        this.random = new Random(start.seed());
+        this.color = 0xFF000000 | start.color();
+        this.zone = random.nextFloat() * Mth.TWO_PI;
+        this.ladle = zone + Mth.PI;
+        this.phase = random.nextFloat() * 6f;
+        int n = Math.max(1, start.size());
+        this.pulses = new float[start.kind() == CraftGame.GRIND ? n : 0][2];
+        this.taken = new int[pulses.length];
+        for (float[] p : pulses) {
+            float a = random.nextFloat() * Mth.TWO_PI;
+            float r = 0.15f + random.nextFloat() * 0.4f;
+            p[0] = Mth.cos(a) * r;
+            p[1] = Mth.sin(a) * r;
+        }
+        int runes = start.kind() == CraftGame.RUNES ? Math.max(3, n) : 0;
+        this.order = new int[runes];
+        List<Integer> left = new ArrayList<>();
+        for (int i = 0; i < runes; i++) {
+            left.add(i);
+        }
+        for (int i = 0; i < runes; i++) {
+            order[i] = left.remove(random.nextInt(left.size()));
+        }
+        this.glyphs = new int[runes][];
+        for (int i = 0; i < runes; i++) {
+            glyphs[i] = new int[]{random.nextInt(1 << 25) | 0x0421084 | 0x1000000};
+        }
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    // ------------------------------------------------------------------ timing per game
+
+    /** Grind: when pulse i reaches its mark, and the window around it. */
+    private int pulseAt(int i) {
+        return 20 + i * Math.round(22 * (1 + start.ease() * 0.3f));
+    }
+
+    private int pulseWindow() {
+        return 3 + Math.round(start.ease() * 4);
+    }
+
+    /** Runes: how long each rune of the shown sequence stays lit. */
+    private int runeShow() {
+        return Math.round(16 * (1 + start.ease() * 0.5f));
+    }
+
+    private int showEnds() {
+        return 20 + order.length * (runeShow() + 4);
+    }
+
+    private int limit() {
+        return switch (start.kind()) {
+            case CraftGame.STIR -> 20 * 20;
+            case CraftGame.GRIND -> pulseAt(pulses.length - 1) + 30;
+            case CraftGame.DISTILL -> Math.max(60, start.size());
+            default -> showEnds() + 20 * 15;
+        };
+    }
+
+    @Override
+    public void tick() {
+        ticks++;
+        if (doneAt >= 0) {
+            if (ticks - doneAt > 30) {
+                onClose();
+            }
+            return;
+        }
+        switch (start.kind()) {
+            case CraftGame.STIR -> ladle += speed;
+            case CraftGame.GRIND -> {
+                for (int i = 0; i < pulses.length; i++) {
+                    if (taken[i] == 0 && ticks > pulseAt(i) + pulseWindow()) {
+                        taken[i] = -1;
+                        misses++;
+                        flash(false);
+                    }
+                }
+                if (hits + misses >= pulses.length) {
+                    finish();
+                }
+            }
+            case CraftGame.DISTILL -> {
+                heat = Mth.clamp(heat + (held ? 0.022f : -0.016f), 0f, 1f);
+                float c = band();
+                float w = bandHalf();
+                if (Math.abs(heat - c) <= w) {
+                    inBand++;
+                    if (ticks % 12 == 0) {
+                        sound(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER_INTO_CAULDRON, 1.2f);
+                    }
+                }
+                if (ticks >= limit()) {
+                    finish();
+                }
+            }
+            default -> {
+                if (ticks < showEnds()) {
+                    int step = (ticks - 20) / (runeShow() + 4);
+                    if (ticks >= 20 && (ticks - 20) % (runeShow() + 4) == 0 && step < order.length) {
+                        sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f + 0.12f * order[step]);
+                    }
+                }
+            }
+        }
+        if (doneAt < 0 && ticks >= limit()) {
+            if (start.kind() == CraftGame.STIR) {
+                misses = Math.max(misses, start.size() - hits);
+            } else if (start.kind() == CraftGame.RUNES) {
+                misses += order.length - next;
+            }
+            finish();
+        }
+    }
+
+    private float band() {
+        return 0.5f + 0.25f * Mth.sin(ticks * 0.035f + phase) + 0.08f * Mth.sin(ticks * 0.11f + phase * 2);
+    }
+
+    private float bandHalf() {
+        return 0.11f + start.ease() * 0.08f;
+    }
+
+    private void finish() {
+        if (doneAt >= 0) {
+            return;
+        }
+        doneAt = ticks;
+        grade = switch (start.kind()) {
+            case CraftGame.STIR -> hits >= start.size() - 1 ? 3 : hits >= start.size() - 2 ? 2 : hits * 2 >= start.size() ? 1 : 0;
+            case CraftGame.GRIND -> hits >= pulses.length - 1 ? 3 : hits >= pulses.length - 3 ? 2 : hits * 8 >= pulses.length * 3 ? 1 : 0;
+            case CraftGame.DISTILL -> {
+                float share = inBand / (float) Math.max(1, limit());
+                yield share >= 0.75f ? 3 : share >= 0.55f ? 2 : share >= 0.35f ? 1 : 0;
+            }
+            default -> misses == 0 ? 3 : misses == 1 ? 2 : misses == 2 ? 1 : 0;
+        };
+        send(grade);
+        sound(grade >= 2 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.FIRE_EXTINGUISH, grade >= 2 ? 1.6f : 1.2f);
+    }
+
+    private void send(int g) {
+        if (!sent) {
+            sent = true;
+            ClientPlayNetworking.send(new CraftGame.Result(start.token(), g));
+        }
+    }
+
+    @Override
+    public void onClose() {
+        send(grade < 0 ? 0 : grade);
+        super.onClose();
+    }
+
+    private void flash(boolean good) {
+        flashAt = ticks;
+        flashGood = good;
+    }
+
+    private static void sound(SoundEvent event, float pitch) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, pitch, 0.7f));
+    }
+
+    // ------------------------------------------------------------------ input
+
+    private void press(double mx, double my) {
+        if (doneAt >= 0) {
+            return;
+        }
+        switch (start.kind()) {
+            case CraftGame.STIR -> {
+                float diff = Math.abs(Mth.wrapDegrees((ladle - zone) * Mth.RAD_TO_DEG)) * Mth.DEG_TO_RAD;
+                if (diff <= stirZone()) {
+                    hits++;
+                    flash(true);
+                    sound(SoundEvents.BREWING_STAND_BREW, 1.2f + hits * 0.05f);
+                    zone = ladle + Mth.PI + (random.nextFloat() - 0.5f) * 1.6f;
+                    speed += 0.012f;
+                } else {
+                    misses++;
+                    flash(false);
+                    sound(SoundEvents.GENERIC_SPLASH, 1.3f);
+                }
+                if (hits + misses >= start.size()) {
+                    finish();
+                }
+            }
+            case CraftGame.GRIND -> {
+                for (int i = 0; i < pulses.length; i++) {
+                    if (taken[i] == 0 && Math.abs(ticks - pulseAt(i)) <= pulseWindow()) {
+                        taken[i] = 1;
+                        hits++;
+                        flash(true);
+                        sound(SoundEvents.STONE_HIT, 0.8f + random.nextFloat() * 0.3f);
+                        return;
+                    }
+                }
+                flash(false);
+                sound(SoundEvents.GRAVEL_STEP, 0.6f);
+            }
+            case CraftGame.DISTILL -> held = true;
+            default -> {
+                if (ticks < showEnds() || next >= order.length) {
+                    return;
+                }
+                int r = runeAt(mx, my);
+                if (r < 0) {
+                    return;
+                }
+                if (r == order[next]) {
+                    next++;
+                    flash(true);
+                    sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f + 0.12f * r);
+                    if (next >= order.length) {
+                        finish();
+                    }
+                } else {
+                    misses++;
+                    wrongRune = r;
+                    flash(false);
+                    sound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.7f);
+                }
+            }
+        }
+    }
+
+    private float stirZone() {
+        return 0.36f + start.ease() * 0.35f;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        press(mx, my);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        held = false;
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_SPACE) {
+            if (!held) {
+                press(-1, -1);
+            }
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_SPACE) {
+            held = false;
+            return true;
+        }
+        return super.keyReleased(key, scan, mods);
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    private int cx() {
+        return width / 2;
+    }
+
+    private int cy() {
+        return height / 2 + 6;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        g.fill(0, 0, width, height, 0x99000000);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        super.render(g, mouseX, mouseY, partial);
+        int w = 250;
+        int h = 230;
+        int x0 = cx() - w / 2;
+        int y0 = cy() - h / 2 - 6;
+        g.fill(x0 - 4, y0 - 4, x0 + w + 4, y0 + h + 4, FRAME);
+        g.fill(x0, y0, x0 + w, y0 + h, PAPER);
+        g.drawCenteredString(font, title, cx(), y0 + 7, 0xFF5A2A8A);
+        float t = ticks + partial;
+        switch (start.kind()) {
+            case CraftGame.STIR -> drawStir(g, t);
+            case CraftGame.GRIND -> drawGrind(g, t);
+            case CraftGame.DISTILL -> drawDistill(g, t);
+            default -> drawRunes(g, t, mouseX, mouseY);
+        }
+        String hintKey = "screen.mod_template.alchemy.hint." + start.kind();
+        if (start.kind() == CraftGame.RUNES && ticks < showEnds()) {
+            hintKey += ".watch";
+        }
+        g.drawCenteredString(font, Component.translatable(hintKey), cx(), y0 + h - 14, SOFT_INK);
+        drawScore(g, x0 + w - 8, y0 + 8);
+        if (doneAt >= 0) {
+            int alpha = Mth.clamp((ticks - doneAt) * 40, 0, 200);
+            g.fill(x0, cy() - 14, x0 + w, cy() + 14, (alpha << 24) | 0x201008);
+            g.drawCenteredString(font, Component.translatable("screen.mod_template.alchemy.grade." + grade), cx(), cy() - 4,
+                grade >= 2 ? GOLD : grade == 1 ? 0xFFE2DFD8 : 0xFFE07060);
+        }
+        if (ticks - flashAt < 6) {
+            int a = (6 - (ticks - flashAt)) * 14;
+            g.fill(x0, y0, x0 + w, y0 + 3, (a << 24) | (flashGood ? 0x40C060 : 0xE04040));
+            g.fill(x0, y0 + h - 3, x0 + w, y0 + h, (a << 24) | (flashGood ? 0x40C060 : 0xE04040));
+        }
+    }
+
+    /** Small marks at the top right: one per stroke / pulse / rune, filled as they are won or lost. */
+    private void drawScore(GuiGraphics g, int right, int y) {
+        int n = switch (start.kind()) {
+            case CraftGame.STIR -> start.size();
+            case CraftGame.GRIND -> pulses.length;
+            case CraftGame.RUNES -> 3;
+            default -> 0;
+        };
+        for (int i = 0; i < n; i++) {
+            int x = right - (n - i) * 8;
+            int c;
+            if (start.kind() == CraftGame.RUNES) {
+                c = i < misses ? MISS : GOLD;
+            } else if (start.kind() == CraftGame.GRIND) {
+                c = taken[i] > 0 ? HIT : taken[i] < 0 ? MISS : 0xFFB8A888;
+            } else {
+                c = i < hits ? HIT : i < hits + misses ? MISS : 0xFFB8A888;
+            }
+            g.fill(x, y, x + 6, y + 6, c);
+        }
+    }
+
+    private void drawStir(GuiGraphics g, float t) {
+        int cx = cx();
+        int cy = cy();
+        int r = 70;
+        disc(g, cx, cy + 4, r + 6, 0x55000000);
+        disc(g, cx, cy, r + 6, 0xFF2B2B30);
+        disc(g, cx, cy, r - 2, darker(color, 0.55f));
+        disc(g, cx, cy, r - 8, color);
+        float a = (ladle + speed * (t - ticks));
+        for (int i = 0; i < 14; i++) {
+            float sa = a * 0.6f + i * 0.9f;
+            float sr = (r - 16) * (0.25f + 0.05f * i);
+            int bx = cx + Math.round(Mth.cos(sa) * sr);
+            int by = cy + Math.round(Mth.sin(sa) * sr);
+            g.fill(bx - 1, by - 1, bx + 2, by + 2, lighter(color, 0.35f));
+        }
+        arc(g, cx, cy, r + 1, zone - stirZone(), zone + stirZone(), 5, GOLD);
+        arc(g, cx, cy, r + 5, zone - stirZone(), zone + stirZone(), 1, 0xFFFFF0B0);
+        int lx = cx + Math.round(Mth.cos(a) * (r + 2));
+        int ly = cy + Math.round(Mth.sin(a) * (r + 2));
+        line(g, cx + Math.round(Mth.cos(a) * 10), cy + Math.round(Mth.sin(a) * 10), lx, ly, 3, 0xFF6B4423);
+        g.fill(lx - 4, ly - 4, lx + 5, ly + 5, 0xFF8B5A2B);
+        g.fill(lx - 2, ly - 2, lx + 3, ly + 3, 0xFFC08850);
+    }
+
+    private void drawGrind(GuiGraphics g, float t) {
+        int cx = cx();
+        int cy = cy();
+        int r = 78;
+        disc(g, cx, cy + 5, r + 6, 0x55000000);
+        disc(g, cx, cy, r + 6, 0xFF7C7C80);
+        disc(g, cx, cy, r - 2, 0xFF55555A);
+        disc(g, cx, cy, r - 10, 0xFF46464A);
+        Random pile = new Random(start.seed() ^ 77);
+        int ground = hits;
+        for (int i = 0; i < 70; i++) {
+            float a = pile.nextFloat() * Mth.TWO_PI;
+            float d = pile.nextFloat() * (r - 20);
+            int px = cx + Math.round(Mth.cos(a) * d);
+            int py = cy + Math.round(Mth.sin(a) * d);
+            int c = i < ground * 9 ? lighter(color, 0.25f) : darker(color, 0.75f + pile.nextFloat() * 0.25f);
+            int s = i < ground * 9 ? 2 : 3;
+            g.fill(px - s, py - s, px + s, py + s, c);
+        }
+        for (int i = 0; i < pulses.length; i++) {
+            int px = cx + Math.round(pulses[i][0] * r);
+            int py = cy + Math.round(pulses[i][1] * r);
+            float until = pulseAt(i) - t;
+            if (taken[i] != 0) {
+                if (t - pulseAt(i) < 10) {
+                    ring(g, px, py, 10 + Math.round((t - pulseAt(i)) * 2), 2, taken[i] > 0 ? 0xAAFFE080 : 0xAAE04040);
+                }
+                continue;
+            }
+            if (until > 26 || until < -pulseWindow()) {
+                continue;
+            }
+            ring(g, px, py, 9, 2, 0xFFFFF0B0);
+            int rr = 9 + Math.max(0, Math.round(until * 1.1f));
+            ring(g, px, py, rr, 2, Math.abs(until) <= pulseWindow() ? GOLD : 0xFFE8DCC0);
+        }
+        int pestle = Math.max(0, 8 - (ticks - flashAt)) * 2;
+        g.fill(cx + r - 4, cy - r - 30 + pestle, cx + r + 8, cy - r + 16 + pestle, 0xFF8E8E92);
+        g.fill(cx + r - 2, cy - r - 28 + pestle, cx + r + 6, cy - r + 14 + pestle, 0xFFA8A8AC);
+    }
+
+    private void drawDistill(GuiGraphics g, float t) {
+        int cx = cx();
+        int cy = cy();
+        int bx = cx - 100;
+        int top = cy - 74;
+        int bh = 148;
+        g.fill(bx - 3, top - 3, bx + 19, top + bh + 3, FRAME);
+        g.fill(bx, top, bx + 16, top + bh, 0xFFD8CCB0);
+        float c = band();
+        float w = bandHalf();
+        int b0 = top + Math.round((1 - Mth.clamp(c + w, 0, 1)) * bh);
+        int b1 = top + Math.round((1 - Mth.clamp(c - w, 0, 1)) * bh);
+        g.fill(bx, b0, bx + 16, b1, 0xFF9AE6A0);
+        int hy = top + Math.round((1 - heat) * bh);
+        g.fill(bx + 4, hy, bx + 12, top + bh, Math.abs(heat - c) <= w ? 0xFF3FA050 : 0xFFD04030);
+        g.fill(bx - 6, hy - 1, bx + 22, hy + 2, INK);
+        int fx = cx - 20;
+        int fy = cy + 30;
+        int flame = held ? 10 + (ticks % 4) : 4;
+        g.fill(fx - 10, fy + 34 - flame, fx + 10, fy + 34, held ? 0xFFFF8A20 : 0xFF904020);
+        g.fill(fx - 5, fy + 34 - flame - 4, fx + 5, fy + 34, held ? 0xFFFFD050 : 0xFFA05030);
+        disc(g, fx, fy, 30, 0xFFB06A30);
+        disc(g, fx, fy, 26, 0xFFD08A48);
+        disc(g, fx, fy + 4, 20, color);
+        line(g, fx, fy - 26, fx + 70, fy - 60, 5, 0xFFB06A30);
+        line(g, fx + 70, fy - 60, fx + 90, fy - 20, 4, 0xFFB06A30);
+        int ry = fy + 10;
+        int rx = fx + 95;
+        g.fill(rx - 20, ry - 30, rx + 20, ry + 30, 0x88FFFFFF);
+        float share = inBand / (float) Math.max(1, limit());
+        int fill = Math.round(share * 58);
+        g.fill(rx - 19, ry + 29 - fill, rx + 19, ry + 29, color);
+        if (Math.abs(heat - c) <= w && ticks % 12 < 8) {
+            int dy = (ticks % 12) * 4;
+            g.fill(rx - 2, ry - 30 + dy, rx + 2, ry - 26 + dy, color);
+        }
+        int left = Math.max(0, limit() - ticks);
+        g.fill(cx - 60, cy + 82, cx - 60 + Math.round(120f * left / limit()), cy + 85, 0xFF9A7A50);
+    }
+
+    private int runeX(int i) {
+        return cx() + Math.round(Mth.cos(-Mth.HALF_PI + i * Mth.TWO_PI / order.length) * 72);
+    }
+
+    private int runeY(int i) {
+        return cy() + Math.round(Mth.sin(-Mth.HALF_PI + i * Mth.TWO_PI / order.length) * 72);
+    }
+
+    private int runeAt(double mx, double my) {
+        for (int i = 0; i < order.length; i++) {
+            if (Math.abs(mx - runeX(i)) <= 14 && Math.abs(my - runeY(i)) <= 14) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void drawRunes(GuiGraphics g, float t, int mouseX, int mouseY) {
+        int cx = cx();
+        int cy = cy();
+        ring(g, cx, cy, 90, 2, 0xFF5A4A8A);
+        ring(g, cx, cy, 72, 1, 0xFF7A6AAA);
+        ring(g, cx, cy, 40, 2, 0xFF5A4A8A);
+        for (int i = 0; i < order.length; i++) {
+            for (int j = i + 1; j < order.length; j++) {
+                if ((j - i) % order.length == 2 || order.length == 3) {
+                    line(g, runeX(i), runeY(i), runeX(j), runeY(j), 1, 0x665A4A8A);
+                }
+            }
+        }
+        int lit = -1;
+        if (ticks >= 20 && ticks < showEnds()) {
+            int step = (ticks - 20) / (runeShow() + 4);
+            if ((ticks - 20) % (runeShow() + 4) < runeShow() && step < order.length) {
+                lit = order[step];
+            }
+        }
+        boolean[] done = new boolean[order.length];
+        for (int k = 0; k < next; k++) {
+            done[order[k]] = true;
+        }
+        for (int i = 0; i < order.length; i++) {
+            int x = runeX(i);
+            int y = runeY(i);
+            boolean hover = ticks >= showEnds() && Math.abs(mouseX - x) <= 14 && Math.abs(mouseY - y) <= 14;
+            int bg = i == lit ? 0xFFF0E4FF : done[i] ? 0xFFE8C860 : i == wrongRune && ticks - flashAt < 10 ? 0xFFE07060
+                : hover ? 0xFFC8B8F0 : 0xFF6A3CC8;
+            if (i == lit || done[i]) {
+                g.fill(x - 16, y - 16, x + 17, y + 17, 0x55A070FF);
+            }
+            g.fill(x - 13, y - 13, x + 14, y + 14, FRAME);
+            g.fill(x - 11, y - 11, x + 12, y + 12, bg);
+            int bits = glyphs[i][0];
+            for (int p = 0; p < 25; p++) {
+                if ((bits >> p & 1) != 0) {
+                    int gx = x - 8 + (p % 5) * 3 + 1;
+                    int gy = y - 8 + (p / 5) * 3 + 1;
+                    g.fill(gx, gy, gx + 3, gy + 3, i == lit ? 0xFF6A3CC8 : 0xFF241040);
+                }
+            }
+        }
+        float spin = t * 0.04f;
+        for (int i = 0; i < 6; i++) {
+            float a = spin + i * Mth.TWO_PI / 6;
+            g.fill(cx + Math.round(Mth.cos(a) * 20) - 1, cy + Math.round(Mth.sin(a) * 20) - 1,
+                cx + Math.round(Mth.cos(a) * 20) + 2, cy + Math.round(Mth.sin(a) * 20) + 2, 0xFF9B6BFF);
+        }
+    }
+
+    // ------------------------------------------------------------------ shapes
+
+    private static void disc(GuiGraphics g, int cx, int cy, int r, int c) {
+        for (int dy = -r; dy <= r; dy++) {
+            int dx = (int) Math.sqrt(r * r - dy * dy);
+            g.fill(cx - dx, cy + dy, cx + dx + 1, cy + dy + 1, c);
+        }
+    }
+
+    private static void ring(GuiGraphics g, int cx, int cy, int r, int thick, int c) {
+        int ri = Math.max(0, r - thick);
+        for (int dy = -r; dy <= r; dy++) {
+            int dxo = (int) Math.sqrt(r * r - dy * dy);
+            int dxi = Math.abs(dy) < ri ? (int) Math.sqrt(ri * ri - dy * dy) : -1;
+            if (dxi < 0) {
+                g.fill(cx - dxo, cy + dy, cx + dxo + 1, cy + dy + 1, c);
+            } else {
+                g.fill(cx - dxo, cy + dy, cx - dxi, cy + dy + 1, c);
+                g.fill(cx + dxi + 1, cy + dy, cx + dxo + 1, cy + dy + 1, c);
+            }
+        }
+    }
+
+    private static void arc(GuiGraphics g, int cx, int cy, int r, float a0, float a1, int thick, int c) {
+        int steps = Math.max(8, Math.round((a1 - a0) * r));
+        for (int i = 0; i <= steps; i++) {
+            float a = a0 + (a1 - a0) * i / steps;
+            int x = cx + Math.round(Mth.cos(a) * r);
+            int y = cy + Math.round(Mth.sin(a) * r);
+            g.fill(x - thick / 2, y - thick / 2, x + (thick + 1) / 2 + 1, y + (thick + 1) / 2 + 1, c);
+        }
+    }
+
+    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int thick, int c) {
+        int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (int i = 0; i <= steps; i++) {
+            int x = x0 + (x1 - x0) * i / Math.max(1, steps);
+            int y = y0 + (y1 - y0) * i / Math.max(1, steps);
+            g.fill(x - thick / 2, y - thick / 2, x + (thick + 1) / 2, y + (thick + 1) / 2, c);
+        }
+    }
+
+    private static int darker(int c, float k) {
+        int r = Math.round(((c >> 16) & 0xFF) * k);
+        int gg = Math.round(((c >> 8) & 0xFF) * k);
+        int b = Math.round((c & 0xFF) * k);
+        return 0xFF000000 | r << 16 | gg << 8 | b;
+    }
+
+    private static int lighter(int c, float k) {
+        int r = ((c >> 16) & 0xFF);
+        int gg = ((c >> 8) & 0xFF);
+        int b = (c & 0xFF);
+        r += Math.round((255 - r) * k);
+        gg += Math.round((255 - gg) * k);
+        b += Math.round((255 - b) * k);
+        return 0xFF000000 | r << 16 | gg << 8 | b;
+    }
+}

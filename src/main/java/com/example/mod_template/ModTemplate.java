@@ -43,6 +43,8 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.cook.CookContent.init();
         com.example.mod_template.cook.CookSeal.init();
         com.example.mod_template.gather.GatherContent.init();
+        com.example.mod_template.craft.CraftGame.init();
+        com.example.mod_template.alchemy.AlchemyContent.init();
         com.example.mod_template.farmer.FarmerPerks.init();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(
             (server, resources, success) -> com.example.mod_template.farmer.CropCatalog.clearCache());

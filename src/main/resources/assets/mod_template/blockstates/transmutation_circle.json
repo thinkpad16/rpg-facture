@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mod_template:block/transmutation_circle"
+    },
+    "facing=east": {
+      "model": "mod_template:block/transmutation_circle",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mod_template:block/transmutation_circle",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mod_template:block/transmutation_circle",
+      "y": 270
+    }
+  }
+}

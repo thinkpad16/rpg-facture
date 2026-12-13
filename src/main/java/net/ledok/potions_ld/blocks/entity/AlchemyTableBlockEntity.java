@@ -39,7 +39,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider, ImplementedInventory, WorldlyContainer {
+public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider, ImplementedInventory, WorldlyContainer,
+    com.example.mod_template.craft.CraftGame.Host {
     private final NonNullList<ItemStack> inventory = NonNullList.withSize(8, ItemStack.EMPTY);
     private static final int INPUT_SLOT_1 = 0;
     private static final int INPUT_SLOT_2 = 1;
@@ -59,6 +60,14 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     private int progress = 0;
     private int maxProgress = 100;
     private RecipeHolder<PotionBrewingRecipe> activeRecipe = null;
+    /** The alchemist's layer: the batch's quality from its gathered ingredients, its stir grade (-1 not stirred),
+     * the brewer's perks when they stirred, a stir in play (held brew), the alchemist level of the last hand. */
+    private int batchQuality = 1;
+    private int stirGrade = -1;
+    private int[] brewer = new int[0];
+    private long stirUntil = 0;
+    private int stirToken = 0;
+    private int handLevel = 0;
 
     public AlchemyTableBlockEntity(BlockPos pos, BlockState state) {
         super(BlockEntityTypeRegistry.ALCHEMY_TABLE, pos, state);
@@ -68,6 +77,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
                 return switch (index) {
                     case 0 -> AlchemyTableBlockEntity.this.progress;
                     case 1 -> AlchemyTableBlockEntity.this.maxProgress;
+                    case 2 -> AlchemyTableBlockEntity.this.stirState();
                     default -> 0;
                 };
             }
@@ -82,7 +92,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
 
             @Override
             public int getCount() {
-                return 2;
+                return 3;
             }
         };
     }
@@ -262,6 +272,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     public AbstractContainerMenu createMenu(int syncId, Inventory playerInventory, Player player) {
         AlchemyTableBlockEntity main = getMainPart();
         if (main != this) return main.createMenu(syncId, playerInventory, player);
+        this.handLevel = com.example.mod_template.alchemy.Alchemy.level(player);
         return new AlchemyTableScreenHandler(syncId, playerInventory, this, this.data);
     }
 
@@ -273,6 +284,10 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             ContainerHelper.saveAllItems(tag, inventory, registries);
             tag.putInt("alchemy_table.progress", progress);
             tag.putInt("alchemy_table.max_progress", maxProgress);
+            tag.putInt("mod_template.batch_quality", batchQuality);
+            tag.putInt("mod_template.stir_grade", stirGrade);
+            tag.putIntArray("mod_template.brewer", brewer);
+            tag.putInt("mod_template.hand_level", handLevel);
             if (activeRecipe != null) {
                 tag.putString("alchemy_table.active_recipe", activeRecipe.id().toString());
             }
@@ -287,6 +302,10 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
         if (this.getBlockState().getValue(AlchemyTableBlock.CHEST_TYPE) == ChestType.LEFT) {
             ContainerHelper.loadAllItems(tag, inventory, registries);
             progress = tag.getInt("alchemy_table.progress");
+            batchQuality = tag.contains("mod_template.batch_quality") ? tag.getInt("mod_template.batch_quality") : 1;
+            stirGrade = tag.contains("mod_template.stir_grade") ? tag.getInt("mod_template.stir_grade") : -1;
+            brewer = tag.getIntArray("mod_template.brewer");
+            handLevel = tag.getInt("mod_template.hand_level");
             if (tag.contains("alchemy_table.max_progress")) {
                 maxProgress = tag.getInt("alchemy_table.max_progress");
             }
@@ -319,6 +338,13 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             }
             if (level instanceof ServerLevel serverLevel) {
                 spawnBrewingEffects(serverLevel, pos);
+                if (entity.stirGrade < 0 && level.getGameTime() % 8 == 0) {
+                    serverLevel.sendParticles(ParticleTypes.WITCH, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 2, 0.2, 0.05, 0.2, 0.0);
+                }
+            }
+            if (level.getGameTime() < entity.stirUntil) {
+                setChanged(level, pos, state);
+                return;
             }
             entity.progress++;
             if (entity.progress >= entity.maxProgress) {
@@ -331,6 +357,15 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
                 entity.activeRecipe = recipe.get();
                 consumeIngredients(entity, entity.activeRecipe);
                 entity.progress = 1;
+                entity.stirGrade = -1;
+                entity.brewer = new int[0];
+                if (level instanceof ServerLevel serverLevel) {
+                    for (net.minecraft.server.level.ServerPlayer p : serverLevel.players()) {
+                        if (p.distanceToSqr(pos.getCenter()) < 100 && com.example.mod_template.alchemy.Alchemy.practises(p)) {
+                            p.displayClientMessage(Component.translatable("message.mod_template.table.boiling"), true);
+                        }
+                    }
+                }
                 
                 int baseTime = entity.activeRecipe.value().cookingTime();
                 if (entity.hasUpgrade(ItemRegistry.SPEED_UPGRADE)) {
@@ -366,12 +401,24 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
 
     private static Optional<RecipeHolder<PotionBrewingRecipe>> findRecipe(AlchemyTableBlockEntity entity) {
         if (entity.level == null) return Optional.empty();
+        RecipeHolder<PotionBrewingRecipe> best = null;
+        int bestSize = -1;
         for (RecipeHolder<PotionBrewingRecipe> recipeHolder : entity.level.getRecipeManager().getAllRecipesFor(PotionBrewingRecipeType.INSTANCE)) {
+            if (com.example.mod_template.alchemy.Alchemy.recipeLevel(recipeHolder.id()) > entity.handLevel) {
+                continue;
+            }
             if (matches(recipeHolder.value(), entity)) {
-                return Optional.of(recipeHolder);
+                int size = 0;
+                for (CountedIngredient c : recipeHolder.value().ingredients()) {
+                    size += c.count();
+                }
+                if (size > bestSize) {
+                    best = recipeHolder;
+                    bestSize = size;
+                }
             }
         }
-        return Optional.empty();
+        return Optional.ofNullable(best);
     }
     
     private static boolean matches(PotionBrewingRecipe recipe, AlchemyTableBlockEntity entity) {
@@ -417,6 +464,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     }
 
     private static void consumeIngredients(AlchemyTableBlockEntity entity, RecipeHolder<PotionBrewingRecipe> recipe) {
+        java.util.List<ItemStack> used = new java.util.ArrayList<>();
         for (CountedIngredient countedIngredient : recipe.value().ingredients()) {
             int ingredientCost = entity.getRequiredCount(countedIngredient);
 
@@ -424,6 +472,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
                 ItemStack stackInSlot = entity.getItem(i);
                 if (countedIngredient.ingredient().test(stackInSlot)) {
                     int toRemove = Math.min(ingredientCost, stackInSlot.getCount());
+                    used.add(stackInSlot.copyWithCount(toRemove));
                     stackInSlot.shrink(toRemove);
                     ingredientCost -= toRemove;
                     if (ingredientCost <= 0) {
@@ -432,25 +481,111 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
                 }
             }
         }
+        entity.batchQuality = com.example.mod_template.alchemy.Alchemy.batchQuality(used);
     }
 
     private static void craftItem(AlchemyTableBlockEntity entity, RecipeHolder<PotionBrewingRecipe> recipe) {
         if (entity.level == null) return;
-        ItemStack resultItem = recipe.value().getResultItem(entity.level.registryAccess());
+        ItemStack resultItem = recipe.value().getResultItem(entity.level.registryAccess()).copy();
+        if (resultItem.getMaxStackSize() == 1 && resultItem.getItem() instanceof net.minecraft.world.item.PotionItem) {
+            resultItem.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 16);
+        }
         int outputAmount = resultItem.getCount();
         if (entity.hasUpgrade(ItemRegistry.FORTUNE_UPGRADE) && entity.level.random.nextFloat() < PotionsLdConfig.get().fortuneChance) {
             outputAmount += PotionsLdConfig.get().fortuneBonus;
         }
+        var who = com.example.mod_template.alchemy.Alchemy.Brewer.unpack(entity.brewer);
+        var grade = com.example.mod_template.alchemy.Alchemy.batchGrade(entity.batchQuality, entity.stirGrade, who, entity.level.random);
+        if (entity.stirGrade >= 0 || grade != com.example.mod_template.alchemy.PotionGrade.PLAIN) {
+            com.example.mod_template.alchemy.Alchemy.bake(resultItem, grade, who, entity.level.random);
+            if (who.twice() > 0 && entity.level.random.nextInt(100) < 15 * who.twice()) {
+                outputAmount++;
+            }
+        }
+        entity.stirGrade = -1;
+        entity.brewer = new int[0];
 
         ItemStack outputStack = entity.getItem(OUTPUT_SLOT);
         if (outputStack.isEmpty()) {
-            // Clamp so a Fortune bonus can never exceed the stack limit.
             int placed = Math.min(outputAmount, resultItem.getMaxStackSize());
-            entity.setItem(OUTPUT_SLOT, new ItemStack(resultItem.getItem(), placed));
-        } else {
-            // canCraft() guarantees room for the base output; clamp the Fortune bonus to the remaining space.
+            entity.setItem(OUTPUT_SLOT, resultItem.copyWithCount(placed));
+            outputAmount -= placed;
+        } else if (ItemStack.isSameItemSameComponents(outputStack, resultItem)) {
             int room = outputStack.getMaxStackSize() - outputStack.getCount();
-            outputStack.grow(Math.min(outputAmount, room));
+            int placed = Math.min(outputAmount, room);
+            outputStack.grow(placed);
+            outputAmount -= placed;
         }
+        if (outputAmount > 0) {
+            // What does not fit (a different grade than what waits in the slot) is set on the table for the brewer.
+            BlockPos at = entity.worldPosition;
+            net.minecraft.world.Containers.dropItemStack(entity.level, at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5,
+                resultItem.copyWithCount(outputAmount));
+        }
+    }
+
+    // ---------------------------------------------------------------- the alchemist's stir
+
+    /** 0 nothing to stir, 1 a batch awaits its stir, 2+grade stirred. */
+    private int stirState() {
+        if (progress <= 0 || activeRecipe == null) return 0;
+        return stirGrade < 0 ? 1 : 2 + stirGrade;
+    }
+
+    /** A click by an alchemist while a batch brews and is not yet stirred: the stir begins. */
+    public boolean tryStir(net.minecraft.server.level.ServerPlayer player) {
+        AlchemyTableBlockEntity main = getMainPart();
+        if (main != this) return main.tryStir(player);
+        if (progress <= 0 || activeRecipe == null || stirGrade >= 0 || level == null
+            || !com.example.mod_template.alchemy.Alchemy.practises(player)) {
+            return false;
+        }
+        if (level.getGameTime() < stirUntil) {
+            player.displayClientMessage(Component.translatable("message.mod_template.alchemy.busy"), true);
+            return true;
+        }
+        int need = com.example.mod_template.alchemy.Alchemy.recipeLevel(activeRecipe.id());
+        int mine = com.example.mod_template.alchemy.Alchemy.level(player);
+        if (mine < need) {
+            player.displayClientMessage(Component.translatable("message.mod_template.table.too_hard", need), true);
+            return true;
+        }
+        handLevel = Math.max(handLevel, mine);
+        ItemStack result = activeRecipe.value().getResultItem(level.registryAccess());
+        var pc = result.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        int color = pc != null ? pc.getColor() : 0xD8343A;
+        stirToken = com.example.mod_template.craft.CraftGame.start(player, worldPosition,
+            com.example.mod_template.craft.CraftGame.STIR, 6, com.example.mod_template.craft.CraftGame.ease(mine), color, this);
+        stirUntil = level.getGameTime() + 20 * 30;
+        return true;
+    }
+
+    @Override
+    public boolean waiting(int token) {
+        return token == stirToken && progress > 0 && activeRecipe != null && stirGrade < 0;
+    }
+
+    @Override
+    public void played(net.minecraft.server.level.ServerPlayer player, int grade) {
+        stirGrade = grade;
+        stirUntil = 0;
+        stirToken = 0;
+        brewer = com.example.mod_template.alchemy.Alchemy.Brewer.of(player).pack();
+        String id = activeRecipe.id().toString();
+        var journal = com.example.mod_template.alchemy.AlchemistData.of(player);
+        boolean known = journal.knows(id);
+        int journalRank = com.example.mod_template.alchemy.Alchemy.rank(player, "alchemy_journal");
+        if (grade >= 2) {
+            journal.record(id);
+        }
+        if (known && journalRank > 0) {
+            progress += Math.round((maxProgress - progress) * 0.15f * journalRank);
+        }
+        com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.ALCHEMIST,
+            3 + com.example.mod_template.alchemy.Alchemy.recipeLevel(activeRecipe.id()) / 10 + 2 * grade);
+        level.playSound(null, worldPosition, grade >= 2 ? SoundEvents.BREWING_STAND_BREW : SoundEvents.GENERIC_SPLASH,
+            SoundSource.BLOCKS, 0.8f, grade >= 2 ? 1.3f : 0.9f);
+        player.displayClientMessage(Component.translatable("message.mod_template.table.stirred." + grade), true);
+        setChanged();
     }
 }

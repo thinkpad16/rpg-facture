@@ -22,7 +22,7 @@ public final class AlchemyTableScreenHandler extends AbstractContainerMenu {
     private static final int UPGRADE_END = 7;
 
     public AlchemyTableScreenHandler(int syncId, Inventory playerInventory) {
-        this(syncId, playerInventory, new SimpleContainer(8), new SimpleContainerData(2));
+        this(syncId, playerInventory, new SimpleContainer(8), new SimpleContainerData(3));
     }
 
     public AlchemyTableScreenHandler(int syncId, Inventory playerInventory, Container inventory, ContainerData data) {
@@ -127,5 +127,10 @@ public final class AlchemyTableScreenHandler extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return this.inventory.stillValid(player);
+    }
+
+    /** The alchemist's stir: 0 nothing, 1 a batch awaits its stir, 2+grade stirred. */
+    public int stirState() {
+        return data.getCount() > 2 ? data.get(2) : 0;
     }
 }

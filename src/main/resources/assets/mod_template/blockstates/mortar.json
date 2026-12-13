@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mod_template:block/mortar"
+    },
+    "facing=east": {
+      "model": "mod_template:block/mortar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mod_template:block/mortar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mod_template:block/mortar",
+      "y": 270
+    }
+  }
+}

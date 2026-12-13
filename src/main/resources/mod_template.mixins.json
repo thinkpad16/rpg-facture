@@ -38,7 +38,10 @@
     "CrafterLockMixin",
     "PlantLockMixin",
     "CraftedLevelMixin",
-    "GatherDropMixin"
+    "GatherDropMixin",
+    "AlchemyEffectMixin",
+    "AlchemyPotionMixin",
+    "AlchemySplashMixin"
   ],
   "injectors": {
     "defaultRequire": 1
