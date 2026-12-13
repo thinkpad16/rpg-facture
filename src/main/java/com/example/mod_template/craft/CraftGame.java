@@ -25,6 +25,10 @@ public final class CraftGame {
     public static final int GRIND = 1;
     public static final int DISTILL = 2;
     public static final int RUNES = 3;
+    public static final int PAN = 4;
+    public static final int POLISH = 5;
+    public static final int CUT = 6;
+    public static final int SET = 7;
 
     /** How long an answer is waited for. */
     private static final int ANSWER_TICKS = 20 * 60;

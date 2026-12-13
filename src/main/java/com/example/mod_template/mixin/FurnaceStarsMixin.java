@@ -16,6 +16,6 @@ abstract class FurnaceStarsMixin {
     @ModifyExpressionValue(method = {"canBurn", "burn"}, at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/item/crafting/Recipe;getResultItem(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;"))
     private static ItemStack mod_template$keepStars(ItemStack result, @Local(argsOnly = true) NonNullList<ItemStack> items) {
-        return CookRules.carry(items.get(0), result);
+        return com.example.mod_template.mining.OreQuality.carry(items.get(0), CookRules.carry(items.get(0), result));
     }
 }

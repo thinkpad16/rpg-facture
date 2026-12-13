@@ -41,7 +41,9 @@
     "GatherDropMixin",
     "AlchemyEffectMixin",
     "AlchemyPotionMixin",
-    "AlchemySplashMixin"
+    "AlchemySplashMixin",
+    "MinerBodyMixin",
+    "MinerHandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -834,6 +834,11 @@ public class RpgOreBlockEntity extends BlockEntity {
             serverLevel.playSound(null, soundPos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.4f, 0.55f);
             return;
         }
+        if (!player.isCreative() && !com.example.mod_template.mining.Mining.check(player, tier, isRegenerating())) {
+            vs.strikeCooldownTicks = 12;
+            serverLevel.playSound(null, soundPos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.4f, 0.55f);
+            return;
+        }
 
         VeinCluster cluster = getClusterForFace(ctrlFacing);
         if (cluster == null) {
@@ -875,9 +880,9 @@ public class RpgOreBlockEntity extends BlockEntity {
             distPx = Math.min(distPx, hitWorld.distanceTo(lagWorld) * 16.0);
         }
 
-        double effectiveRadius = tier.hitRadiusPixels()
+        double effectiveRadius = com.example.mod_template.mining.Mining.hitRadius(player, tier.hitRadiusPixels()
             + (pickaxeLevel > tier.requiredPickaxeLevel() ? 0.25 : 0.0)
-            + (cluster.isMultiFace() ? 0.25 : 0.0);
+            + (cluster.isMultiFace() ? 0.25 : 0.0));
         int strikesRequired = layout.totalStrikes();
 
         if (distPx <= effectiveRadius) {
@@ -897,7 +902,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             }
 
             int strikeDurability = OreSettingsManager.global().strikePickaxeDurabilityCost();
-            if (!player.isCreative() && strikeDurability > 0) {
+            if (!player.isCreative() && strikeDurability > 0 && !com.example.mod_template.mining.Mining.spareTool(player)) {
                 held.hurtAndBreak(strikeDurability, player, EquipmentSlot.MAINHAND);
             }
 
@@ -914,10 +919,20 @@ public class RpgOreBlockEntity extends BlockEntity {
                 pitch + 0.15f
             );
 
+            // «Розкол по тріщині»: a lucky hit splits the vein at once.
+            if (vs.totalStrikesLanded < strikesRequired && com.example.mod_template.mining.Mining.splitAtOnce(player)) {
+                vs.totalStrikesLanded = strikesRequired;
+                serverLevel.playSound(null, soundPos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.9f, 0.8f);
+            }
             // Final strike -> IMMEDIATELY shatter the entire vein and award performance-scaled loot!
             if (vs.totalStrikesLanded >= strikesRequired) {
-                com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.MINER, com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
-                completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing);
+                com.example.mod_template.mining.Mining.begin(player);
+                try {
+                    com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.MINER, com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
+                    completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing);
+                } finally {
+                    com.example.mod_template.mining.Mining.end();
+                }
                 return;
             }
 
@@ -963,7 +978,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             vs.misses++;
 
             int missDurability = OreSettingsManager.global().missPickaxeDurabilityPenalty();
-            if (!player.isCreative() && missDurability > 0) {
+            if (!player.isCreative() && missDurability > 0 && !com.example.mod_template.mining.Mining.spareTool(player)) {
                 held.hurtAndBreak(missDurability, player, EquipmentSlot.MAINHAND);
             }
 
@@ -993,7 +1008,7 @@ public class RpgOreBlockEntity extends BlockEntity {
         BlockPos dropAnchor,
         Direction dropFacing
     ) {
-        int fortuneLevel = getFortuneLevel(serverLevel, tool);
+        int fortuneLevel = com.example.mod_template.mining.Mining.fortune(getFortuneLevel(serverLevel, tool));
         int faceCount = cluster.size();
         int strikesRequired = Math.max(1, layout.totalStrikes());
         OreTierSettings tierSettings = OreSettingsManager.tier(tier);
@@ -1009,8 +1024,9 @@ public class RpgOreBlockEntity extends BlockEntity {
             fortuneLevel,
             serverLevel.random.nextFloat()
         );
-        int totalRaw = drops.rawCount();
-        int totalCores = drops.coreCount();
+        var graded = com.example.mod_template.mining.Mining.drops(drops.rawCount(), drops.coreCount(), vs.misses, vs.perfectHits, strikesRequired, serverLevel.random);
+        int totalRaw = graded.raw();
+        int totalCores = graded.cores();
         int perfPct = drops.performancePercent();
         boolean flawless = drops.flawless();
 
@@ -1053,7 +1069,7 @@ public class RpgOreBlockEntity extends BlockEntity {
         if (isRegenerating()) {
             vs.resetActiveProgressPreserveMisses();
             vs.misses = 0;
-            vs.respawnDuration = tierSettings.regenCooldownForVein(faceCount);
+            vs.respawnDuration = com.example.mod_template.mining.Mining.regrow(tierSettings.regenCooldownForVein(faceCount));
             vs.respawnTicks = vs.respawnDuration;
         } else {
             states.remove(cluster.controllerFacing());
@@ -1079,10 +1095,10 @@ public class RpgOreBlockEntity extends BlockEntity {
         Item coreItem = resolveConfiguredItem(tierSettings.coreItemId(), ModItems.coreFor(tier));
 
         if (totalRaw > 0 && rawItem != Items.AIR) {
-            spawnDrop(serverLevel, dropPos, dropVel, new ItemStack(rawItem, totalRaw));
+            spawnDrop(serverLevel, dropPos, dropVel, graded.rawStack(rawItem));
         }
         if (totalCores > 0 && coreItem != Items.AIR) {
-            spawnDrop(serverLevel, dropPos, dropVel.add(0.0, 0.06, 0.0), new ItemStack(coreItem, totalCores));
+            spawnDrop(serverLevel, dropPos, dropVel.add(0.0, 0.06, 0.0), graded.coreStack(coreItem));
         }
         if (totalXp > 0) {
             ExperienceOrb.award(serverLevel, dropPos, totalXp);
@@ -1390,6 +1406,25 @@ public class RpgOreBlockEntity extends BlockEntity {
         if (level != null && level.isClientSide) {
             invalidateClusterCache();
         }
+    }
+
+    /** «Король-під-Горою»: an eternal vein that waits to come back comes back on the next tick. */
+    public boolean wakeUp() {
+        if (!isRegenerating()) {
+            return false;
+        }
+        boolean woke = false;
+        for (VeinState vs : states.values()) {
+            if (vs.respawnTicks > 1) {
+                vs.respawnTicks = 1;
+                woke = true;
+            }
+        }
+        if (woke) {
+            setChanged();
+            syncToClients();
+        }
+        return woke;
     }
 
     @Override

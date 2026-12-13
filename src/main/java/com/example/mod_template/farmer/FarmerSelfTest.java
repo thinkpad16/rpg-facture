@@ -202,6 +202,7 @@ public final class FarmerSelfTest {
         String smith = com.example.mod_template.smith.SmithSelfTest.run(level, player, player.blockPosition().offset(-3, 0, 2));
         String gather = com.example.mod_template.gather.GatherSelfTest.run(level, player, player.blockPosition().offset(4, 0, -6));
         String alchemy = com.example.mod_template.alchemy.AlchemySelfTest.run(level, player, player.blockPosition().offset(-6, 0, 8));
+        String miner = com.example.mod_template.mining.MiningSelfTest.run(level, player);
         ProfessionService.changed(player);
         lines.add("# knowledge: " + knowledge);
         lines.add("# bone meal: " + bonemeal);
@@ -216,6 +217,7 @@ public final class FarmerSelfTest {
         lines.add("# smith: " + smith);
         lines.add("# gatherer: " + gather);
         lines.add("# alchemist: " + alchemy);
+        lines.add("# miner: " + miner);
         lines.add("# items with a crop rank (for tooltips): " + CropCatalog.itemTiers().size());
 
         ModTemplate.LOGGER.info("Farmer self-test: {} crops; paid by hand pick {}, by hand break {}; machine paid {}; failed {}: {}; "

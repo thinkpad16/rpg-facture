@@ -64,6 +64,9 @@ public final class Unlocks {
             if (profession == Profession.GATHERER) {
                 return com.example.mod_template.gather.Gathering.openingAt(level);
             }
+            if (profession == Profession.MINER) {
+                return com.example.mod_template.mining.Mining.openingAt(level);
+            }
             if (profession == Profession.ALCHEMIST) {
                 return com.example.mod_template.alchemy.Alchemy.openingAt(level);
             }
