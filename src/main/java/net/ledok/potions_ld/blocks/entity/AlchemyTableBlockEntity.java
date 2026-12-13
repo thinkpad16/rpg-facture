@@ -60,6 +60,8 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     private int progress = 0;
     private int maxProgress = 100;
     private RecipeHolder<PotionBrewingRecipe> activeRecipe = null;
+    /** The batch's recipe as saved, found again on the first tick (the world is not there yet while loading). */
+    private ResourceLocation pendingRecipe = null;
     /** The alchemist's layer: the batch's quality from its gathered ingredients, its stir grade (-1 not stirred),
      * the brewer's perks when they stirred, a stir in play (held brew), the alchemist level of the last hand. */
     private int batchQuality = 1;
@@ -309,13 +311,8 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             if (tag.contains("alchemy_table.max_progress")) {
                 maxProgress = tag.getInt("alchemy_table.max_progress");
             }
-            if (tag.contains("alchemy_table.active_recipe") && this.level != null) {
-                ResourceLocation recipeId = ResourceLocation.parse(tag.getString("alchemy_table.active_recipe"));
-                this.level.getRecipeManager().byKey(recipeId).ifPresent(recipe -> {
-                    if (recipe.value() instanceof PotionBrewingRecipe) {
-                        this.activeRecipe = (RecipeHolder<PotionBrewingRecipe>) recipe;
-                    }
-                });
+            if (tag.contains("alchemy_table.active_recipe")) {
+                this.pendingRecipe = ResourceLocation.parse(tag.getString("alchemy_table.active_recipe"));
             }
         }
     }
@@ -330,6 +327,13 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             return;
         }
 
+        if (entity.pendingRecipe != null) {
+            ResourceLocation id = entity.pendingRecipe;
+            entity.pendingRecipe = null;
+            if (entity.activeRecipe == null) {
+                entity.activeRecipe = recipeById(level, id);
+            }
+        }
         if (entity.progress > 0) {
             if (entity.activeRecipe == null) {
                 entity.resetProgress();
@@ -399,11 +403,24 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
         }
     }
 
+    @SuppressWarnings("unchecked")
+    @Nullable
+    private static RecipeHolder<PotionBrewingRecipe> recipeById(Level level, ResourceLocation id) {
+        var found = level.getRecipeManager().byKey(id);
+        if (found.isPresent() && found.get().value() instanceof PotionBrewingRecipe) {
+            return (RecipeHolder<PotionBrewingRecipe>) found.get();
+        }
+        return com.example.mod_template.alchemy.VanillaBrews.byId(level, id);
+    }
+
     private static Optional<RecipeHolder<PotionBrewingRecipe>> findRecipe(AlchemyTableBlockEntity entity) {
         if (entity.level == null) return Optional.empty();
         RecipeHolder<PotionBrewingRecipe> best = null;
         int bestSize = -1;
-        for (RecipeHolder<PotionBrewingRecipe> recipeHolder : entity.level.getRecipeManager().getAllRecipesFor(PotionBrewingRecipeType.INSTANCE)) {
+        java.util.List<RecipeHolder<PotionBrewingRecipe>> all = new java.util.ArrayList<>(
+            entity.level.getRecipeManager().getAllRecipesFor(PotionBrewingRecipeType.INSTANCE));
+        all.addAll(com.example.mod_template.alchemy.VanillaBrews.all(entity.level));
+        for (RecipeHolder<PotionBrewingRecipe> recipeHolder : all) {
             if (com.example.mod_template.alchemy.Alchemy.recipeLevel(recipeHolder.id()) > entity.handLevel) {
                 continue;
             }

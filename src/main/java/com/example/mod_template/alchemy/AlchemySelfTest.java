@@ -163,6 +163,18 @@ public final class AlchemySelfTest {
             + " blows" + (perksOk ? " ok" : " FAIL"));
 
         player.getInventory().clearContent();
+        // every brewing stand mix is a table recipe too: 3 water bottles + nether wart → 3 awkward potions
+        var brews = VanillaBrews.all(level);
+        var awkward = VanillaBrews.byId(level, com.example.mod_template.ModTemplate.id("brewing/potion/water/nether_wart"));
+        ItemStack water = PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER);
+        boolean stand = brews.size() > 40 && awkward != null
+            && awkward.value().ingredients().get(0).ingredient().test(water)
+            && awkward.value().output().getCount() == 3
+            && awkward.value().output().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
+                .is(net.minecraft.world.item.alchemy.Potions.AWKWARD);
+        ok &= stand;
+        out.add("brewing stand mixes " + brews.size() + (stand ? " ok" : " FAIL"));
+
         player.setGameMode(mode);
         return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
     }
