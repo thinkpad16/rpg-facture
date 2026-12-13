@@ -117,6 +117,35 @@ public final class ForgePixels {
         public Picture picture() {
             return pic;
         }
+
+        /**
+         * The blade's pixel this far along it (grip 0 to tip 1) and this far across it (0 one edge, 1 the other): for
+         * the Seal of Legend's runes and sparks.
+         */
+        public int pixelAt(float u, float v) {
+            int w = pic.w();
+            List<Integer> near = new ArrayList<>();
+            int nearest = -1;
+            float nearestD = Float.MAX_VALUE;
+            for (int i = 0; i < band.length; i++) {
+                if (band[i] < 0 || rim[i] != 0) {
+                    continue;
+                }
+                float d = Math.abs(along(i % w, i / w) - u);
+                if (d <= 0.05f) {
+                    near.add(i);
+                }
+                if (d < nearestD) {
+                    nearestD = d;
+                    nearest = i;
+                }
+            }
+            if (near.isEmpty()) {
+                return nearest;
+            }
+            near.sort((a, b) -> Integer.compare(a % w + a / w, b % w + b / w));
+            return near.get(Math.round(Mth.clamp(v, 0f, 1f) * (near.size() - 1)));
+        }
     }
 
     private static final Map<Item, Picture> PICTURES = new HashMap<>();
@@ -467,6 +496,20 @@ public final class ForgePixels {
         public float warm;
         /** A stray blow's red flash, 0..1. */
         public float stray;
+        // the Seal of Legend
+        /** The seal is being played: the blade glows gold. */
+        public boolean legend;
+        /** The runes' pixels, their recall scores (-1 not yet, 0 failed, 1..3), the one lit now (-1 none). */
+        public int[] runes = new int[0];
+        public int[] runeScores = new int[0];
+        public int runeLit = -1;
+        /** The runes are dark and waiting to be struck back. */
+        public boolean runeRecall;
+        /** The spark after the live one, shown faintly, or -1. */
+        public int nextSpark = -1;
+        /** The golden seals of the blade and how many are cracked. */
+        public int seals;
+        public int cracked;
     }
 
     /** How to draw a picture. */
@@ -667,6 +710,9 @@ public final class ForgePixels {
         int h = pic.h();
         int s = Math.max(1, pic.size() / 16);
         float glowPulse = 0.5f + 0.5f * Mth.sin(time * 13f);
+        if (g.legend) {
+            paintLegend(pic, f, g, col, lit, raised, time);
+        }
         // the sparks' warmth, the tempering's hot spots and the path the line has run
         boolean tempering = g.line >= 0 || g.windows.length > 0 || g.warm > 0;
         if (tempering || g.stray > 0) {
@@ -807,6 +853,76 @@ public final class ForgePixels {
                     }
                 }
             }
+        }
+    }
+
+    /** Rune colours: a dark socket, a lit rune, a rune struck back. */
+    private static final int RUNE_SOCKET = 0x6A3CC8;
+    private static final int RUNE_LIT = 0xE8D8FF;
+    private static final int RUNE_GLOW = 0xA070FF;
+
+    /**
+     * The Seal of Legend on the metal: the blade breathes gold; the runes as violet sockets, the lit one blazing, the
+     * ones struck back in their grade's colour; the golden seals along the grip, the cracked ones red.
+     */
+    private static void paintLegend(Picture pic, Forming f, Overlay g, int[] col, boolean[] lit, List<int[]> raised, float time) {
+        int w = pic.w();
+        int h = pic.h();
+        float breathe = 0.5f + 0.5f * Mth.sin(time * 4f);
+        for (int i = 0; i < w * h; i++) {
+            if (col[i] != 0) {
+                col[i] = 0xFF000000 | mix(col[i] & 0xFFFFFF, 0xFFD870, 0.10f + 0.08f * breathe);
+                lit[i] = true;
+            }
+        }
+        for (int k = 0; k < g.runes.length; k++) {
+            int at = g.runes[k];
+            if (at < 0 || at >= w * h) {
+                continue;
+            }
+            int x = at % w;
+            int y = at / w;
+            int score = k < g.runeScores.length ? g.runeScores[k] : -1;
+            if (k == g.runeLit) {
+                // the lit rune: a blazing heart, a violet cross of light round it
+                raised.add(new int[] {x, y, RUNE_LIT, 26});
+                int[][] arms = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+                for (int[] a : arms) {
+                    raised.add(new int[] {x + a[0], y + a[1], RUNE_GLOW, 14});
+                }
+                for (int dy = -3; dy <= 3; dy++) {
+                    for (int dx = -3; dx <= 3; dx++) {
+                        int xx = x + dx;
+                        int yy = y + dy;
+                        float d = (float) Math.hypot(dx, dy);
+                        if (xx < 0 || yy < 0 || xx >= w || yy >= h || col[yy * w + xx] == 0 || d > 3.3f) {
+                            continue;
+                        }
+                        col[yy * w + xx] = 0xFF000000 | mix(col[yy * w + xx] & 0xFFFFFF, RUNE_GLOW, 0.5f * (1 - d / 3.6f));
+                    }
+                }
+            } else if (score >= 0) {
+                raised.add(new int[] {x, y, score == 0 ? SCORE_COLOUR[0] : score == 3 ? 0xFFD048 : 0xC8A0FF, 12});
+            } else {
+                // a dark socket; while recalling it breathes, so the eye finds it
+                int c = g.runeRecall ? mix(RUNE_SOCKET, 0xB890FF, 0.55f * breathe) : RUNE_SOCKET;
+                raised.add(new int[] {x, y, c, g.runeRecall ? 14 : 8});
+            }
+        }
+        if (g.nextSpark >= 0 && g.nextSpark < w * h) {
+            raised.add(new int[] {g.nextSpark % w, g.nextSpark / w, 0x7A6430, 4});
+        }
+        // the seals: gold pixels at the grip end of the blade, cracked ones red
+        List<Integer> solid = new ArrayList<>();
+        for (int j = 0; j < w * h; j++) {
+            if (col[j] != 0) {
+                solid.add(j);
+            }
+        }
+        solid.sort((p1, p2) -> Float.compare(f.along(p1 % w, p1 / w), f.along(p2 % w, p2 / w)));
+        for (int k = 0; k < g.seals && k < solid.size(); k++) {
+            int j = solid.get(Math.min(solid.size() - 1, k * 2));
+            raised.add(new int[] {j % w, j / w, k < g.seals - g.cracked ? 0xFFC838 : 0xB02820, 9});
         }
     }
 

@@ -5,6 +5,7 @@ import com.example.mod_template.forge.ForgeAnvilBlockEntity;
 import com.example.mod_template.net.ForgePayloads;
 import com.example.mod_template.smith.AnvilWork;
 import com.example.mod_template.smith.ForgeWork;
+import com.example.mod_template.smith.LegendFinale;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -34,7 +35,9 @@ import org.jetbrains.annotations.Nullable;
  *       a few passes, each with hot spots glowing on the metal. A blow while the line is in a hot spot tempers it; a
  *       blow off the spots is a stray and costs one. The share of spots tempered gives the grade.</li>
  * </ol>
- * The mean grade makes the stars. The view leans over the work and every blow jolts it. No window, no words: the metal
+ * The mean grade rolls the piece's level and stars. A legendary roll (★★★★) is then decided by the <b>Seal of
+ * Legend</b> ({@link LegendFinale}), played on the same metal: runes light one by one and are struck back in order from
+ * memory, then a quick chain of sparks closes in like the marks. The view leans over the work and every blow jolts it. No window, no words: the metal
  * shows it all. The steps run one after another, not by the clock, so when the metal goes cold the game waits: back to
  * the hearth, and the game goes on from the same step.
  */
@@ -93,6 +96,15 @@ public final class ForgeSession {
     private int strays;
     private int strayAt = -100;
     private int lastRunCued = -1;
+    // the Seal of Legend
+    @Nullable
+    private LegendFinale.Run legend;
+    private int legendAt;
+    private int[] runePix = new int[0];
+    private int[] osuPix = new int[0];
+    private boolean legendSent;
+    private int lastRuneCued = -1;
+    private int lastOsuCued = -1;
 
     private ForgeSession(ForgePayloads.Start start) {
         this.start = start;
@@ -155,7 +167,13 @@ public final class ForgeSession {
         }
         a.done = Math.max(a.done, s.done());
         a.temp = s.temp();
-        if (s.state() == 1) {
+        if (s.state() == AnvilWork.STATE_LEGEND) {
+            a.startLegend();
+        } else if (s.state() == AnvilWork.STATE_LEGEND_LOST) {
+            a.state = 1;
+            a.endIn = 16;
+            a.legendLost();
+        } else if (s.state() == 1) {
             a.state = 1;
             a.endIn = 14;
             a.celebrate();
@@ -174,6 +192,11 @@ public final class ForgeSession {
 
     public int done() {
         return done;
+    }
+
+    /** The Seal of Legend is being played: the blade is shown as it is, however it has cooled. */
+    public boolean inLegend() {
+        return legend != null;
     }
 
     public static void tick(Minecraft mc) {
@@ -199,8 +222,9 @@ public final class ForgeSession {
         ticks++;
         BlockPos pos = start.pos();
         if (state == 0) {
-            temp = Math.max(20f, temp - start.coolPerTick());
-            if (temp < start.minTemp()) {
+            // the seal is played on the blade as it was: it does not cool meanwhile
+            temp = legend != null ? temp : Math.max(20f, temp - start.coolPerTick());
+            if (legend == null && temp < start.minTemp()) {
                 state = 2;
                 endIn = 4;
             }
@@ -223,7 +247,11 @@ public final class ForgeSession {
                     assist--;
                     lookToward(mc.player, ForgeVisuals.workCentre(pos, facing(mc, pos)), 0.28f);
                 }
-                play(mc);
+                if (legend != null) {
+                    playLegend(mc);
+                } else {
+                    play(mc);
+                }
             }
         }
         if (endIn > 0 && --endIn == 0) {
@@ -383,6 +411,9 @@ public final class ForgeSession {
 
     /** What the metal shows of the game this frame. */
     public ForgePixels.Overlay overlay(float partial) {
+        if (legend != null) {
+            return legendOverlay(partial);
+        }
         ForgePixels.Overlay o = new ForgePixels.Overlay();
         int[] flat = new int[scored.size() * 2];
         for (int i = 0; i < scored.size(); i++) {
@@ -449,6 +480,9 @@ public final class ForgeSession {
         mc.player.swing(InteractionHand.MAIN_HAND);
         Direction facing = facing(mc, pos);
         ForgePixels.Forming forming = forming();
+        if (forming == null && legend != null) {
+            return;
+        }
         if (forming == null) {
             // a piece with no flat picture: no marks to show, every blow on the step is a fine one
             if (waitFor < 0 && !tempering()) {
@@ -463,8 +497,16 @@ public final class ForgeSession {
         }
         ForgePixels.Picture pic = forming.picture();
         float[] at = ForgeVisuals.pickWork(pos, facing, pic, mc.player.getEyePosition(), mc.player.getViewVector(1f));
+        if (legend != null && at == null) {
+            legendBlow(mc, pic, null); // off the blade: a stray that cracks a seal
+            return;
+        }
         if (at == null || waitFor >= 0) {
             whiff(mc, pos);
+            return;
+        }
+        if (legend != null) {
+            legendBlow(mc, pic, at);
             return;
         }
         Vec3 where = ForgeVisuals.workPoint(pos, facing, pic, at[0], at[1]);
@@ -566,6 +608,205 @@ public final class ForgeSession {
         kick = 1.2f;
         roll = side * 0.6f;
         side = -side;
+    }
+
+    // ---------------------------------------------------------------- the Seal of Legend
+
+    /** The forging rolled a legendary piece: the seal begins on the finished blade. */
+    private void startLegend() {
+        Minecraft mc = Minecraft.getInstance();
+        ForgePixels.Forming f = forming();
+        if (f == null) {
+            // no flat picture to play it on: the seal is granted
+            ClientPlayNetworking.send(new ForgePayloads.Strike(start.pos(), 1f, AnvilWork.LEGEND));
+            return;
+        }
+        LegendFinale.Spec spec = LegendFinale.Spec.forCraft(start.tier(), 4, null, 0);
+        long seed = start.pos().asLong() * 31 ^ start.result().hashCode();
+        LegendFinale.Plan plan = LegendFinale.plan(spec, seed);
+        runePix = pixels(f, plan.memUs(), plan.memVs());
+        osuPix = pixels(f, plan.osuUs(), plan.osuVs());
+        legend = new LegendFinale.Run(spec, plan, 0);
+        legendAt = ticks;
+        legendSent = false;
+        lastRuneCued = -1;
+        lastOsuCued = -1;
+        waitFor = -1;
+        if (mc.player != null) {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.forge.legend")
+                .withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        }
+    }
+
+    /** The plan's places (along, across) as pixels of the blade, each its own where it can be. */
+    private static int[] pixels(ForgePixels.Forming f, float[] us, float[] vs) {
+        int[] out = new int[us.length];
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        for (int i = 0; i < us.length; i++) {
+            int px = f.pixelAt(us[i], vs[i]);
+            for (int k = 1; k < 6 && used.contains(px); k++) {
+                px = f.pixelAt(us[i], (vs[i] + 0.17f * k) % 1f);
+            }
+            out[i] = px;
+            used.add(px);
+        }
+        return out;
+    }
+
+    private float legendNow(float partial) {
+        return ticks + partial - legendAt;
+    }
+
+    private void playLegend(Minecraft mc) {
+        LegendFinale.Run run = legend;
+        BlockPos pos = start.pos();
+        long now = (long) Math.floor(legendNow(0));
+        run.expire(now);
+        LegendFinale.Spec spec = run.spec();
+        // each rune rings as it lights
+        for (int i = 0; i < spec.memoryCount(); i++) {
+            if (i > lastRuneCued && now >= LegendFinale.memoryShowStart(spec, run.start(), i)) {
+                lastRuneCued = i;
+                mc.level.playLocalSound(pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8f, 0.9f + 0.1f * i, false);
+            }
+        }
+        if (run.phase() == LegendFinale.PHASE_OSU) {
+            int node = run.nextOsuNode();
+            if (node >= 0 && node > lastOsuCued && now >= LegendFinale.osuAppear(run.plan(), run.memoryDoneAt(), node)) {
+                lastOsuCued = node;
+                mc.level.playLocalSound(pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 0.35f, 1.4f, false);
+            }
+        }
+        if (run.finished() && !legendSent) {
+            legendSent = true;
+            int grade = LegendFinale.strictGrade(run.performance(), run.misclicks(), spec.maxSeals());
+            send(grade / 3f, AnvilWork.LEGEND);
+            waitFor = ticks;
+        }
+        if (legendSent && ticks - waitFor > 60) {
+            state = 1; // no word from the server: leave it be
+            endIn = 1;
+        }
+    }
+
+    /** A blow during the seal: a rune struck back from memory, or a spark struck as its ring closes. */
+    private void legendBlow(Minecraft mc, ForgePixels.Picture pic, @Nullable float[] at) {
+        LegendFinale.Run run = legend;
+        if (legendSent) {
+            return;
+        }
+        float now = legendNow(0);
+        int result;
+        int hitPix = -1;
+        if (run.phase() == LegendFinale.PHASE_OSU) {
+            int node = run.nextOsuNode();
+            int px = node >= 0 ? osuPix[node] : -1;
+            boolean on = at != null && px >= 0 && near(pic, at, px, 3.4f);
+            result = run.clickOsu(on ? node : -1, now);
+            hitPix = px;
+        } else {
+            int rune = -1;
+            float best = 3.0f;
+            for (int i = 0; at != null && i < runePix.length; i++) {
+                float d = dist(pic, at, runePix[i]);
+                if (d < best) {
+                    best = d;
+                    rune = i;
+                }
+            }
+            result = run.clickMemory(rune, now);
+            hitPix = rune >= 0 ? runePix[rune] : -1;
+        }
+        BlockPos pos = start.pos();
+        if (result == LegendFinale.RESULT_IGNORED) {
+            whiff(mc, pos);
+            return;
+        }
+        mc.player.swing(InteractionHand.MAIN_HAND);
+        if (result == LegendFinale.RESULT_STRAY) {
+            strayAt = ticks;
+            mc.level.playLocalSound(pos, SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.7f, 0.7f, false);
+            kick = 1.5f;
+            return;
+        }
+        Vec3 where = hitPix >= 0 ? ForgeVisuals.workPoint(pos, facing(mc, pos), pic, hitPix % pic.w() + 0.5f, hitPix / pic.w() + 0.5f)
+            : ForgeVisuals.workCentre(pos, facing(mc, pos));
+        hit(mc, result / 3f, where);
+        if (result == 3) {
+            mc.level.playLocalSound(pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.6f, false);
+        }
+    }
+
+    private static float dist(ForgePixels.Picture pic, float[] at, int px) {
+        return (float) Math.hypot(at[0] - (px % pic.w() + 0.5f), at[1] - (px / pic.w() + 0.5f)) * 16f / pic.size();
+    }
+
+    private static boolean near(ForgePixels.Picture pic, float[] at, int px, float within) {
+        return dist(pic, at, px) <= within;
+    }
+
+    /** What the metal shows of the seal: the runes, the live spark with its closing ring, the sparks already struck. */
+    private ForgePixels.Overlay legendOverlay(float partial) {
+        ForgePixels.Overlay o = new ForgePixels.Overlay();
+        LegendFinale.Run run = legend;
+        LegendFinale.Spec spec = run.spec();
+        float now = legendNow(partial);
+        o.legend = true;
+        o.stray = Mth.clamp(1f - (ticks + partial - strayAt) / 6f, 0f, 1f);
+        o.runes = runePix;
+        o.runeScores = run.memoryScores();
+        o.runeLit = -1;
+        if (run.phase() == LegendFinale.PHASE_MEMORY_SHOW) {
+            for (int i = 0; i < spec.memoryCount(); i++) {
+                if (now >= LegendFinale.memoryShowStart(spec, run.start(), i) && now < LegendFinale.memoryShowEnd(spec, run.start(), i)) {
+                    o.runeLit = i;
+                }
+            }
+        }
+        o.runeRecall = run.phase() == LegendFinale.PHASE_MEMORY_INPUT
+            || (run.phase() == LegendFinale.PHASE_MEMORY_SHOW && now >= LegendFinale.memoryInputStart(spec, run.start()));
+        if (run.phase() == LegendFinale.PHASE_OSU || run.phase() == LegendFinale.PHASE_DONE) {
+            o.runes = new int[0]; // the runes are sealed: on to the sparks
+            int[] scores = run.osuScores();
+            java.util.List<Integer> flat = new java.util.ArrayList<>();
+            for (int i = 0; i < scores.length; i++) {
+                if (scores[i] >= 0) {
+                    flat.add(osuPix[i]);
+                    flat.add(scores[i]);
+                }
+            }
+            o.scored = flat.stream().mapToInt(Integer::intValue).toArray();
+            int node = run.nextOsuNode();
+            if (node >= 0 && run.memoryDoneAt() >= 0) {
+                double appear = LegendFinale.osuAppear(run.plan(), run.memoryDoneAt(), node);
+                if (now >= appear) {
+                    float approach = spec.osuApproachTicks();
+                    o.mark = osuPix[node];
+                    o.share = (float) (0.5 * (now - appear) / approach);
+                    o.zone = spec.osuGood() / approach;
+                    o.core = spec.osuPerfect() / approach;
+                }
+                if (node + 1 < osuPix.length) {
+                    o.nextSpark = osuPix[node + 1];
+                }
+            }
+        }
+        o.seals = spec.maxSeals();
+        o.cracked = run.misclicks();
+        return o;
+    }
+
+    private void legendLost() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        Vec3 c = ForgeVisuals.workCentre(start.pos(), facing(mc, start.pos()));
+        for (int i = 0; i < 12; i++) {
+            mc.level.addParticle(ParticleTypes.SMOKE, c.x + (mc.level.random.nextDouble() - 0.5) * 0.4, c.y + 0.05,
+                c.z + (mc.level.random.nextDouble() - 0.5) * 0.4, 0, 0.04, 0);
+        }
+        legend = null;
     }
 
     private void celebrate() {

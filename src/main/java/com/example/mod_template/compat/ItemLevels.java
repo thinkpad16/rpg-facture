@@ -30,7 +30,7 @@ public final class ItemLevels {
     /** Where Dungeon Difficulty keeps an item's level, in its custom data. */
     public static final String LEVEL_KEY = "dd.rsf";
     private static final ResourceLocation LOOT_STAGE = ResourceLocation.fromNamespaceAndPath("loot_stage", "loot_stage");
-    private static final int CAP = 100;
+    public static final int CAP = 100;
 
     private static Method scale;
     private static boolean looked;

@@ -215,6 +215,10 @@ loom {
             if (project.hasProperty('smithSelfTest')) {
                 vmArg('-Dmod_template.smithSelfTest=true')
             }
+            if (project.hasProperty('smithLegendDemo')) {
+                vmArg('-Dmod_template.smithSelfTest=true')
+                vmArg('-Dmod_template.smithLegendDemo=true')
+            }
             // ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-rpg -PgearDump  - writes every weapon and
             // armour piece of the loaded mods with its stats and recipes to run/mod_template/gear_dump.txt
             if (project.hasProperty('gearDump')) {

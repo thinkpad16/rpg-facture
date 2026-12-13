@@ -60,6 +60,11 @@ public final class SmithSelfTest {
             countdown[0] = 60;
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (demoStart != null && --demoIn <= 0) {
+                Runnable r = demoStart;
+                demoStart = null;
+                r.run();
+            }
             if (pending[0] != null && --countdown[0] <= 0) {
                 ServerPlayer player = pending[0];
                 pending[0] = null;
@@ -72,6 +77,9 @@ public final class SmithSelfTest {
                     java.nio.file.Files.writeString(file, result.replace("; ", "\n") + "\n");
                 } catch (java.io.IOException e) {
                     ModTemplate.LOGGER.warn("Could not write the smith self-test", e);
+                }
+                if (Boolean.getBoolean("mod_template.smithLegendDemo")) {
+                    legendDemo(player.serverLevel(), player, player.blockPosition().offset(-3, 0, 2));
                 }
             }
         });
@@ -123,33 +131,43 @@ public final class SmithSelfTest {
             data.setLevel(Profession.BLACKSMITH, 100);
             ForgeAnvilBlockEntity anvil = placeAnvil(level, back);
 
-            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), ×1.5
+            // 0. the roll: a flawless game +10 levels and the metal's best stars, a spoiled one −3 and ★
+            boolean rolls = ForgeWork.rollOffset(1f, 0) == 10 && ForgeWork.rollOffset(0f, 0) == -3
+                && ForgeWork.rollOffset(1f, 9) == 10 && ForgeWork.rollOffset(0f, -9) == -3
+                && ForgeWork.rollStars(1f, 4, 0) == 4 && ForgeWork.rollStars(1f, 3, 0) == 3 && ForgeWork.rollStars(0f, 4, 0) == 1;
+            ok &= rolls;
+            out.add("rolls " + (rolls ? "ok" : "FAIL"));
+
+            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), +17 %
             ItemStack piece = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
                 claymore, 1f, true);
             int stars = CropQuality.readFromStack(piece).level();
             double dmg = damage(piece);
             double plain = damage(new ItemStack(claymore));
-            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.5) < 0.01;
+            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.17) < 0.01;
             ok &= first;
             out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + (first ? " ok" : " FAIL"));
 
-            // 2. starred metal (★★★★ ingots) and perfect strikes: ★★★★; not quenched: one less
-            ItemStack ingots = new ItemStack(Items.IRON_INGOT, 4);
-            CropQuality.writeToStack(ingots, CropQuality.FOUR_STARS);
-            ItemStack best = forge(level, player, anvil, back, List.of(ingots, new ItemStack(Items.STICK)), claymore, 1f, true);
-            ItemStack ingots2 = new ItemStack(Items.IRON_INGOT, 4);
-            CropQuality.writeToStack(ingots2, CropQuality.FOUR_STARS);
-            ItemStack aired = forge(level, player, anvil, back, List.of(ingots2, new ItemStack(Items.STICK)), claymore, 1f, false);
+            // 2. starred metal (★★★★ ingots) and perfect strikes: a legendary roll, won in the seal ★★★★, lost ★★★;
+            // not quenched: one less
+            ItemStack best = forge(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)), claymore, 1f, true, 1f);
+            boolean legendRolled = lastLegend;
+            ItemStack lost = forge(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)), claymore, 1f, true, 0f);
+            ItemStack aired = forge(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)), claymore, 1f, false, 1f);
             int s1 = CropQuality.readFromStack(best).level();
+            int sLost = CropQuality.readFromStack(lost).level();
             int s2 = CropQuality.readFromStack(aired).level();
-            ok &= s1 == 4 && s2 == 3;
-            out.add("★★★★ metal → " + s1 + "★, left in the air → " + s2 + "★");
+            boolean legendOk = legendRolled && s1 == 4 && sLost == 3 && s2 == 3
+                && Math.abs(damage(best) - plain * 1.30) < 0.01;
+            ok &= legendOk;
+            out.add("★★★★ metal: seal played " + legendRolled + ", won → " + s1 + "★ dmg " + round(damage(best)) + ", lost → " + sLost
+                + "★, left in the air → " + s2 + "★" + (legendOk ? " ok" : " FAIL"));
 
             // 3. sloppy strikes: ★
             ItemStack sloppy = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
                 claymore, 0.1f, true);
             int s3 = CropQuality.readFromStack(sloppy).level();
-            ok &= s3 == 1;
+            ok &= s3 >= 1 && s3 <= 2;
             out.add("missed strikes → " + s3 + "★");
 
             // 4. forged up a tier: a diamond claymore from the iron one keeps its enchantment
@@ -198,7 +216,7 @@ public final class SmithSelfTest {
                 ItemStack d = forge(level, player, anvil, back, mats, dagger, 1f, true);
                 // rough work: no stars and weaker than a plain piece (×0.75)
                 boolean plainDagger = d.is(dagger) && CropQuality.readFromStack(d).level() == 0 && ForgeWork.isRough(d)
-                    && Math.abs(damage(d) - damage(new ItemStack(dagger)) * 0.75) < 0.01;
+                    && Math.abs(damage(d) - damage(new ItemStack(dagger)) * 0.95) < 0.01;
                 ok &= plainDagger;
                 out.add("dagger by a non-smith " + (d.isEmpty() ? "nothing" : CropQuality.readFromStack(d).level() + "★ rough "
                     + ForgeWork.isRough(d) + " dmg " + round(damage(new ItemStack(dagger))) + "→" + round(damage(d))) + (plainDagger ? " ok" : " FAIL"));
@@ -234,17 +252,26 @@ public final class SmithSelfTest {
                 stage.setBaseValue(5);
                 sword.getItem().onCraftedBy(sword, level, player);
                 boolean kept = com.example.mod_template.compat.ItemLevels.levelOf(sword) == 20;
-                // the stars come on top of the level: a level-20 sword, then ★★ = ×1.25 of it, rough = ×0.75
+                // the stars come on top of the level: a level-20 sword, then ★★ = +10 % of it, rough = −5 %
                 ItemStack lv2 = new ItemStack(Items.IRON_SWORD);
                 com.example.mod_template.compat.ItemLevels.apply(lv2, 20);
                 double atLevel = damage(lv2);
                 ItemStack rough = lv2.copy();
                 ForgeWork.applyStars(lv2, 2);
                 ForgeWork.applyStars(rough, 0);
-                boolean onTop = Math.abs(damage(lv2) - atLevel * 1.25) < 0.01 && Math.abs(damage(rough) - atLevel * 0.75) < 0.01;
+                boolean onTop = Math.abs(damage(lv2) - atLevel * 1.10) < 0.01 && Math.abs(damage(rough) - atLevel * 0.95) < 0.01;
+                // the level: a flawless game makes the maker's +8..+10, a spoiled one about −3 (the maker at level 20 again)
+                stage.setBaseValue(20);
+                ItemStack poor = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+                    claymore, 0.05f, true);
+                int poorLevel = com.example.mod_template.compat.ItemLevels.levelOf(poor);
+                boolean levelRange = forgedLevel >= 28 && forgedLevel <= 30 && poorLevel >= 17 && poorLevel <= 22;
+                onTop &= levelRange;
+                out.add("forged at level 20: flawless → level " + forgedLevel + ", spoiled → level " + poorLevel
+                    + (levelRange ? " ok" : " FAIL"));
                 out.add("level-20 sword dmg " + round(atLevel) + ", ★★ " + round(damage(lv2)) + ", rough " + round(damage(rough))
                     + (onTop ? " ok" : " FAIL"));
-                boolean lvOk = onTop && forgedLevel == 20 && lvDmg > dmg * 1.5 && craftedLevel == 20 && damage(sword) > swordPlain * 1.5
+                boolean lvOk = onTop && lvDmg > dmg * 1.5 && craftedLevel == 20 && damage(sword) > swordPlain * 1.5
                     && armorLevel == 20 && stickPlain && kept;
                 ok &= lvOk;
                 out.add("at character level 20: forged claymore level " + forgedLevel + " dmg " + round(dmg) + "→" + round(lvDmg)
@@ -279,8 +306,18 @@ public final class SmithSelfTest {
     }
 
     /** The whole way: lay, hammer (blank), heat, strike to the end, tongs, quench or not, release. */
+    /** Whether the last {@link #forge} rolled a legendary piece (and so played the Seal of Legend). */
+    private static boolean lastLegend;
+
     private static ItemStack forge(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos,
                                    List<ItemStack> materials, Item want, float accuracy, boolean quench) {
+        return forge(level, player, anvil, pos, materials, want, accuracy, quench, 1f);
+    }
+
+    /** The whole way, with the Seal of Legend played to this grade (0..1) if the forging rolls a legendary piece. */
+    private static ItemStack forge(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos,
+                                   List<ItemStack> materials, Item want, float accuracy, boolean quench, float seal) {
+        lastLegend = false;
         clearAnvil(anvil);
         lay(level, player, anvil, pos, materials);
         // pick the wanted design among what these materials make
@@ -302,6 +339,10 @@ public final class SmithSelfTest {
             ForgeMetalLogic.writeStackTemperature(anvil.work(), 1250, now); // keep it hot: the test does not walk to the hearth
             anvil.setLastStrike(now - 10);
             AnvilWork.strike(player, pos, accuracy, AnvilWork.BLOW);
+        }
+        if (ForgeWork.legendPending(anvil.work())) {
+            lastLegend = true;
+            AnvilWork.strike(player, pos, seal, AnvilWork.LEGEND);
         }
         ItemStack tongs = new ItemStack(ModItems.FORGE_TONGS);
         player.setItemInHand(InteractionHand.MAIN_HAND, tongs);
@@ -346,6 +387,80 @@ public final class SmithSelfTest {
         level.setBlock(back.relative(Direction.EAST), ModBlocks.FORGE_ANVIL.defaultBlockState().setValue(ForgeAnvilBlock.FACING, Direction.EAST)
             .setValue(ForgeAnvilBlock.PART, ForgeAnvilBlock.AnvilPart.FRONT), Block.UPDATE_ALL);
         return (ForgeAnvilBlockEntity) level.getBlockEntity(back);
+    }
+
+    /**
+     * For a look by eye (-PsmithLegendDemo): starred things in the inventory, and a legendary blade on an anvil in
+     * front of the player with its Seal of Legend begun.
+     */
+    private static void legendDemo(ServerLevel level, ServerPlayer player, BlockPos back) {
+        PlayerProfessions data = ProfessionService.get(player);
+        if (!data.isChosen(Profession.BLACKSMITH)) {
+            data.choose(Profession.BLACKSMITH);
+        }
+        data.setLevel(Profession.BLACKSMITH, 100);
+        for (CropQuality q : new CropQuality[] {CropQuality.ONE_STAR, CropQuality.TWO_STARS, CropQuality.THREE_STARS, CropQuality.FOUR_STARS}) {
+            ItemStack ingot = new ItemStack(Items.IRON_INGOT, 8);
+            CropQuality.writeToStack(ingot, q);
+            player.getInventory().add(ingot);
+            ItemStack bread = new ItemStack(Items.BREAD, 4);
+            CropQuality.writeToStack(bread, q);
+            player.getInventory().add(bread);
+        }
+        ForgeAnvilBlockEntity anvil = placeAnvil(level, back);
+        Item claymore = item("paladins:iron_claymore");
+        if (claymore == Items.AIR) {
+            return;
+        }
+        clearAnvil(anvil);
+        lay(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)));
+        List<ForgingRecipe> ready = ForgingRecipes.SERVER.ready(anvil.materials());
+        for (int i = 0; i < ready.size(); i++) {
+            if (ready.get(i).result() == claymore) {
+                anvil.setChoice(i);
+            }
+        }
+        use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+        long now = level.getGameTime();
+        for (int i = 0; i < 20 && ForgeWork.isBlank(anvil.work()) && !ForgeWork.isForged(anvil.work()); i++) {
+            ForgeMetalLogic.writeStackTemperature(anvil.work(), 1250, now);
+            if (i == 0) {
+                use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+            }
+            anvil.setLastStrike(now - 10);
+            AnvilWork.strike(player, back, 1f, AnvilWork.BLOW);
+        }
+        ItemStack blade = anvil.work();
+        ForgeWork.Work w = ForgeWork.read(blade);
+        ForgingRecipe recipe = w == null ? null : ForgeWork.recipeOf(w, ForgingRecipes.SERVER);
+        if (!ForgeWork.legendPending(blade) || recipe == null) {
+            ModTemplate.LOGGER.info("Legend demo: no legendary roll");
+            return;
+        }
+        player.getInventory().setItem(0, new ItemStack(ModItems.FORGE_HAMMER));
+        player.getInventory().selected = 0;
+        net.minecraft.world.phys.Vec3 centre = AnvilWork.workCentre(level, back);
+        player.connection.teleport(centre.x - 1.3, back.getY(), centre.z, -90f, 55f);
+        float temp = ForgeMetalLogic.readStackTemperature(blade, now);
+        anvil.setStriker(player.getUUID());
+        // begin once the client stands by the anvil
+        demoStart = () -> {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new com.example.mod_template.net.ForgePayloads.Start(
+                back, BuiltInRegistries.ITEM.getKey(recipe.result()), w.strikes(), w.strikes(), recipe.tier(), temp, 400, 0, 1f, 1f, 0f));
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new com.example.mod_template.net.ForgePayloads.State(back, w.strikes(), temp, AnvilWork.STATE_LEGEND));
+            ModTemplate.LOGGER.info("Legend demo: seal begun at {}", back);
+        };
+        demoIn = 60;
+    }
+
+    private static Runnable demoStart;
+    private static int demoIn;
+
+    private static ItemStack fourStar() {
+        ItemStack ingots = new ItemStack(Items.IRON_INGOT, 4);
+        CropQuality.writeToStack(ingots, CropQuality.FOUR_STARS);
+        return ingots;
     }
 
     private static double damage(ItemStack stack) {

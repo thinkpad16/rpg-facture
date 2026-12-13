@@ -125,7 +125,9 @@ final class EmiForging {
             }
             w.addText(Component.literal("›"), steps.length * 22 - 4, y + 5, 0xFF707070, false);
             w.addSlot(getOutputs().get(0), steps.length * 22 + 2, y).recipeContext(this)
-                .appendTooltip(Component.translatable("emi.mod_template.forging.step.level"));
+                .appendTooltip(Component.translatable("emi.mod_template.forging.step.level"))
+                .appendTooltip(Component.translatable("emi.mod_template.forging.step.stars"))
+                .appendTooltip(Component.translatable("emi.mod_template.forging.step.legend"));
             Component info = recipe.level() > 0
                 ? Component.translatable("emi.mod_template.forging.info", recipe.strikes(), recipe.level())
                 : Component.translatable("emi.mod_template.forging.info_any", recipe.strikes());

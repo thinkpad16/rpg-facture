@@ -26,12 +26,13 @@ import org.jetbrains.annotations.Nullable;
  * the blank is heated in the hearth and beaten on the anvil strike by strike, the last strike turns it into the hot
  * weapon or armour piece, and the quench in water settles its quality.
  *
- * <p>Quality is the same four stars as everywhere ★–★★★★: the strikes' accuracy, capped by the materials (starred
- * metal from the miner raises the cap, plain metal stops at ★★★), and a piece left to cool in the air instead of
- * quenched loses one. Only a blacksmith forges stars; anyone else forges a rough piece without stars. The stars add
- * strength on top of the maker's level: ★ is a plain levelled piece (×1), every star more +25 % (★★ ×1.25, ★★★ ×1.5,
- * ★★★★ ×1.75), and a rough piece is weaker than a plain one (×0.75). They scale attack damage, armour, spell power and
- * the like, never attack speed.
+ * <p>When the last step is struck, the forging's grade rolls the outcome ({@link #roll}): the piece's level, from the
+ * maker's own level −3 to +10, and its stars ★–★★★★, both the likelier the better the game went. The materials cap the
+ * stars (starred metal from the miner raises the cap, plain metal stops at ★★★); a roll of ★★★★ is legendary and
+ * must be won in the {@link LegendFinale Seal of Legend} on the anvil, or it stays ★★★; a piece left to cool in the
+ * air instead of quenched loses a star. Only a blacksmith forges stars; anyone else forges a rough piece without stars.
+ * The stars add strength on top of the level: ★ +3 %, ★★ +10 %, ★★★ +17 %, ★★★★ +30 %, rough −5 %. They scale attack
+ * damage, armour, spell power and the like, never attack speed.
  */
 public final class ForgeWork {
 
@@ -40,6 +41,15 @@ public final class ForgeWork {
     public static final float QUENCH_MIN_C = 450.0f;
     /** Marks a piece forged by a non-blacksmith: no stars, weaker than a plain levelled piece. */
     public static final String ROUGH_KEY = "mod_template_rough";
+    /** The piece's level against the maker's: from this far below... */
+    public static final int LEVEL_BELOW = 3;
+    /** ...to this far above. */
+    public static final int LEVEL_ABOVE = 10;
+    /** The Seal of Legend: not played, waiting, won, lost. */
+    public static final int LEGEND_NONE = 0;
+    public static final int LEGEND_PENDING = 1;
+    public static final int LEGEND_WON = 2;
+    public static final int LEGEND_LOST = 3;
 
     private ForgeWork() {
     }
@@ -160,15 +170,15 @@ public final class ForgeWork {
         } else {
             piece = new ItemStack(result);
         }
-        // first the maker's level, as loot has it (an upgrade gets the higher of its old level and the maker's)...
-        int level = makerLevel(blade);
+        // first the rolled level (an upgrade gets the higher of its old level and the new one)...
+        int level = outcomeLevel(blade);
         if (w.base() != null) {
             level = Math.max(level, com.example.mod_template.compat.ItemLevels.levelOf(piece));
             com.example.mod_template.compat.ItemLevels.clear(piece);
         }
         com.example.mod_template.compat.ItemLevels.apply(piece, level);
         // ...then the stars add their strength on top of it
-        applyStars(piece, w.smith() ? Math.max(1, earnedStars(w) - (quenched ? 0 : 1)) : 0);
+        applyStars(piece, w.smith() ? Math.max(1, outcomeStars(blade, w) - (quenched ? 0 : 1)) : 0);
         return piece;
     }
 
@@ -185,8 +195,105 @@ public final class ForgeWork {
 
     /** The level of who forged the blank, 0 if not noted. */
     public static int makerLevel(ItemStack blank) {
-        CustomData data = blank.get(DataComponents.CUSTOM_DATA);
-        return data == null ? 0 : data.copyTag().getCompound(KEY).getInt("maker_level");
+        return workTag(blank).getInt("maker_level");
+    }
+
+    private static CompoundTag workTag(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? new CompoundTag() : data.copyTag().getCompound(KEY);
+    }
+
+    private static void editWork(ItemStack stack, java.util.function.Consumer<CompoundTag> edit) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            CompoundTag work = tag.getCompound(KEY);
+            edit.accept(work);
+            tag.put(KEY, work);
+        });
+    }
+
+    /**
+     * Rolls what the forged blade becomes, once its last step is struck: its level against the maker's ({@code makerLevel},
+     * 0 for none: no level) and its stars. Both depend on the game's grade: a flawless game makes +10 levels and the
+     * best stars the metal allows, a spoiled one −3 and ★. A roll of ★★★★ waits for the Seal of Legend.
+     */
+    public static void roll(ItemStack forged, int makerLevel, net.minecraft.util.RandomSource random) {
+        Work w = read(forged);
+        if (w == null) {
+            return;
+        }
+        float p = w.averageAccuracy();
+        int offset = rollOffset(p, random.nextGaussian());
+        int level = makerLevel <= 0 ? 0
+            : Math.max(1, Math.min(com.example.mod_template.compat.ItemLevels.CAP, makerLevel + offset));
+        int stars = w.smith() ? rollStars(p, starCap(w), random.nextGaussian()) : 0;
+        editWork(forged, t -> {
+            t.putInt("maker_level", makerLevel);
+            t.putInt("level_out", level);
+            t.putInt("stars_out", stars);
+            t.putInt("legend", stars >= 4 ? LEGEND_PENDING : LEGEND_NONE);
+        });
+    }
+
+    /**
+     * The level against the maker's for a game graded {@code p} (0..1) and a normal deviate {@code g}: around
+     * −3 + 13·p², spread wider the worse the game, within −3..+10.
+     */
+    public static int rollOffset(float p, double g) {
+        double q = Math.max(0, Math.min(1, p));
+        double mean = -LEVEL_BELOW + (LEVEL_BELOW + LEVEL_ABOVE) * q * q;
+        double spread = 0.6 + 1.4 * (1 - q);
+        return (int) Math.max(-LEVEL_BELOW, Math.min(LEVEL_ABOVE, Math.round(mean + g * spread)));
+    }
+
+    /** The stars for a game graded {@code p}: around 1 + 3·p, spread wider the worse the game, capped by the metal. */
+    public static int rollStars(float p, int cap, double g) {
+        double q = Math.max(0, Math.min(1, p));
+        double spread = 0.15 + 0.55 * (1 - q);
+        return (int) Math.max(1, Math.min(cap, Math.round(1 + 3 * q + g * spread)));
+    }
+
+    /** The most stars these materials allow: plain metal ★★★, starred metal ★★★★. */
+    public static int starCap(Work w) {
+        return Math.max(1, Math.min(4, Math.round(w.material()) + 1));
+    }
+
+    /** The level the forged blade comes out at: the rolled one, or the maker's for a blade forged before the roll. */
+    public static int outcomeLevel(ItemStack blade) {
+        CompoundTag t = workTag(blade);
+        return t.contains("level_out") ? t.getInt("level_out") : t.getInt("maker_level");
+    }
+
+    /** The stars the forged blade comes out with, before the quench: a legendary roll only if its seal was won. */
+    public static int outcomeStars(ItemStack blade, Work w) {
+        CompoundTag t = workTag(blade);
+        if (!t.contains("stars_out")) {
+            return earnedStars(w);
+        }
+        int stars = t.getInt("stars_out");
+        return stars >= 4 && t.getInt("legend") != LEGEND_WON ? 3 : stars;
+    }
+
+    /** A forged blade whose roll is legendary and whose Seal of Legend is still to be played. */
+    public static boolean legendPending(ItemStack stack) {
+        return isForged(stack) && workTag(stack).getInt("legend") == LEGEND_PENDING;
+    }
+
+    public static int legend(ItemStack stack) {
+        return workTag(stack).getInt("legend");
+    }
+
+    /** The heat the blade had when its Seal of Legend began: the seal is played on it as it was, it does not cool. */
+    public static void noteHeat(ItemStack stack, float temp) {
+        editWork(stack, t -> t.putFloat("legend_temp", temp));
+    }
+
+    public static float notedHeat(ItemStack stack) {
+        return workTag(stack).getFloat("legend_temp");
+    }
+
+    /** The Seal of Legend is played: won, the piece is legendary; lost, it stays ★★★. */
+    public static void settleLegend(ItemStack stack, boolean won) {
+        editWork(stack, t -> t.putInt("legend", won ? LEGEND_WON : LEGEND_LOST));
     }
 
     /**
@@ -221,12 +328,13 @@ public final class ForgeWork {
         }
         Work w = read(piece);
         boolean quenched = piece.get(DataComponents.CUSTOM_DATA).copyTag().getCompound(KEY).getBoolean("quenched");
+        int stars = w == null ? 0 : outcomeStars(piece, w);
         CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.remove(KEY));
         ForgeMetalLogic.clearStackTemperature(piece);
         if (w == null) {
             return;
         }
-        applyStars(piece, w.smith() ? Math.max(1, earnedStars(w) - (quenched ? 0 : 1)) : 0);
+        applyStars(piece, w.smith() ? Math.max(1, stars - (quenched ? 0 : 1)) : 0);
     }
 
     /**
@@ -247,13 +355,14 @@ public final class ForgeWork {
         return data != null && data.copyTag().getBoolean(ROUGH_KEY);
     }
 
-    /** Strength by stars: rough ×0.75, ★ ×1 (a plain levelled piece), each star more +25 %. */
+    /** Strength by stars, on top of the level: rough −5 %, ★ +3 %, ★★ +10 %, ★★★ +17 %, ★★★★ +30 %. */
     public static double multiplier(int stars) {
         return switch (stars) {
-            case 0 -> 0.75;
-            case 2 -> 1.25;
-            case 3 -> 1.5;
-            case 4 -> 1.75;
+            case 0 -> 0.95;
+            case 1 -> 1.03;
+            case 2 -> 1.10;
+            case 3 -> 1.17;
+            case 4 -> 1.30;
             default -> 1.0;
         };
     }

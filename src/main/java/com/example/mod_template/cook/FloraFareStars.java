@@ -17,8 +17,9 @@ import org.jetbrains.annotations.Nullable;
  * tooltip, AppleSkin) through one method; a mixin hands its answer here, so a starred dish shows and gives the stronger
  * buff everywhere, and synergies still see the same food.
  *
- * <p>Per star: the buff lasts 25% longer and its attributes and extra health are 25% stronger (★★★★: twice as long
- * and twice as strong, and its effects one level higher); food points and saturation +10%. Then the cook's
+ * <p>Per star: the buff lasts 25% longer and its attributes and extra health are 25% stronger. Legendary food (★★★★)
+ * lasts twice as long, every buff of it is +150% stronger and its effects one level higher. Food points and saturation
+ * +10% per star. Then the cook's
  * {@link CookBonus} is added on top.
  */
 public final class FloraFareStars {
@@ -26,6 +27,13 @@ public final class FloraFareStars {
     public static final int DURATION_PERCENT_PER_STAR = 25;
     public static final int POWER_PERCENT_PER_STAR = 25;
     public static final int FOOD_PERCENT_PER_STAR = 10;
+    /** Legendary food (★★★★): every buff this much stronger. */
+    public static final int LEGENDARY_POWER_PERCENT = 150;
+
+    /** How much stronger the buffs of food with these stars are: +25 % a star, legendary +150 %. */
+    public static double powerFor(int stars) {
+        return 1 + (stars >= CropQuality.MAX_STARS ? LEGENDARY_POWER_PERCENT : stars * POWER_PERCENT_PER_STAR) / 100.0;
+    }
 
     /** Spices: one more effect per spice, picked by the dish, so the same dish always has the same spices. */
     private static final String[] SPICES = {
@@ -65,7 +73,7 @@ public final class FloraFareStars {
 
     static FoodBuffData scale(FoodBuffData base, ItemStack stack, int stars, CookBonus bonus, String item) {
         double time = (1 + stars * DURATION_PERCENT_PER_STAR / 100.0) * (1 + bonus.durationPercent() / 100.0);
-        double power = (1 + stars * POWER_PERCENT_PER_STAR / 100.0) * (1 + bonus.powerPercent() / 100.0);
+        double power = powerFor(stars) * (1 + bonus.powerPercent() / 100.0);
         double food = 1 + stars * FOOD_PERCENT_PER_STAR / 100.0;
         int duration = (int) Math.round(base.duration() * time);
         int ampUp = (stars >= CropQuality.MAX_STARS ? 1 : 0) + bonus.amplifier();

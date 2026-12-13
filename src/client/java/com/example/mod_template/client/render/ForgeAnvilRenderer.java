@@ -74,7 +74,7 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
                 ForgeWork.Work w = ForgeWork.read(work);
                 ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(work);
                 done = Math.max(session.done(), w.done());
-                if (profile == null || temp >= profile.minForgeTempC()) {
+                if (profile == null || temp >= profile.minForgeTempC() || session.inLegend()) {
                     game = session.overlay(partial);
                 }
             }

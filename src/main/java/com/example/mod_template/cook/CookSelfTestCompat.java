@@ -41,7 +41,7 @@ final class CookSelfTestCompat {
         if (plain == null || four == null) {
             return "no buff for cooked beef (FAIL)";
         }
-        boolean ok = four.duration() == plain.duration() * 2 && four.healthBonus() >= plain.healthBonus() * 2 - 0.01;
+        boolean ok = four.duration() == plain.duration() * 2 && Math.abs(four.healthBonus() - plain.healthBonus() * 2.5) < 0.01; // legendary: +150 %
         String line = "cooked beef buff " + plain.duration() + "t/" + plain.healthBonus() + "hp → ★★★★ " + four.duration() + "t/"
             + four.healthBonus() + "hp";
         // a drink from the pack's own food data (falleneden_food), when the world has it

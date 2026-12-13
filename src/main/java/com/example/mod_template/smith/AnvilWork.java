@@ -233,6 +233,11 @@ public final class AnvilWork {
     public static final int BLOW = 0;
     public static final int PASSED = 1;
     public static final int TEMPER_BLOW = 2;
+    /** The Seal of Legend played to the end, with its grade. */
+    public static final int LEGEND = 3;
+    /** {@link ForgePayloads.State} states past the strike game's own (0 forging, 1 finished, 2 gone cold). */
+    public static final int STATE_LEGEND = 4;
+    public static final int STATE_LEGEND_LOST = 5;
 
     /**
      * A step of the client's forging game: {@link #BLOW} a hammer blow that settles a mark with this grade,
@@ -246,6 +251,10 @@ public final class AnvilWork {
         }
         long now = level.getGameTime();
         ItemStack blank = anvil.work();
+        if (kind == LEGEND) {
+            sealed(player, level, pos, anvil, blank, accuracy, now);
+            return;
+        }
         boolean blow = kind != PASSED;
         if (!ForgeWork.isBlank(blank) || ForgeWork.isForged(blank) || !player.getUUID().equals(anvil.striker())
             || (blow && now - anvil.lastStrike() < 3)) {
@@ -284,8 +293,11 @@ public final class AnvilWork {
         ItemStack after = ForgeWork.strike(blank, a, ForgingRecipes.SERVER, level.registryAccess(), now);
         ForgeMetalLogic.writeStackTemperature(after, temp, now);
         if (ForgeWork.isForged(after)) {
-            // the piece will come out at the level of who forged it
-            ForgeWork.stampMaker(after, com.example.mod_template.compat.ItemLevels.characterLevel(player));
+            // the game is over: its grade rolls the piece's level (the maker's −3..+10) and its stars
+            ForgeWork.roll(after, com.example.mod_template.compat.ItemLevels.characterLevel(player), level.random);
+            if (ForgeWork.legendPending(after)) {
+                ForgeWork.noteHeat(after, temp);
+            }
         }
         anvil.setWork(after);
 
@@ -298,6 +310,12 @@ public final class AnvilWork {
             if (recipe != null && w != null && w.smith()) {
                 ForgeWork.award(player, recipe, w);
             }
+            if (ForgeWork.legendPending(after)) {
+                // a legendary roll: the Seal of Legend on the anvil decides it, and the striker stays to play it
+                ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done() + 1, temp, STATE_LEGEND));
+                level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.7f, 1.4f);
+                return;
+            }
             anvil.setStriker(null);
             ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done() + 1, temp, 1));
             level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.9f, 1.0f);
@@ -309,6 +327,32 @@ public final class AnvilWork {
         if (state == 2) {
             anvil.setStriker(null);
             cue(level, pos, Cue.COLD);
+        }
+    }
+
+    /**
+     * The Seal of Legend is over with this grade (0..1; fine or better wins): the piece is legendary or stays ★★★. The
+     * blade gets back the heat it had when the seal began, so it can still be quenched.
+     */
+    private static void sealed(ServerPlayer player, ServerLevel level, BlockPos pos, ForgeAnvilBlockEntity anvil, ItemStack blank,
+                               float grade, long now) {
+        if (!ForgeWork.legendPending(blank) || !player.getUUID().equals(anvil.striker())) {
+            return;
+        }
+        boolean won = grade >= 2f / 3f - 1e-3f;
+        ForgeWork.settleLegend(blank, won);
+        float temp = ForgeWork.notedHeat(blank);
+        ForgeMetalLogic.writeStackTemperature(blank, temp, now);
+        anvil.setWork(blank);
+        anvil.setStriker(null);
+        ForgeWork.Work w = ForgeWork.read(blank);
+        ServerPlayNetworking.send(player, new ForgePayloads.State(pos, w == null ? 0 : w.done(), temp, won ? 1 : STATE_LEGEND_LOST));
+        if (won) {
+            level.playSound(null, pos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 0.8f, 1.2f);
+            net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
+            level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, mid.x, mid.y + 0.1, mid.z, 30, 0.25, 0.1, 0.25, 0.25);
+        } else {
+            level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
         }
     }
 
