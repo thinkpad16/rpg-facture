@@ -94,8 +94,8 @@ public final class KegCooking {
         if (t == null || keg.getFluidTank().isEmpty() || !t.getString("fluid").equals(fluidId(keg.getFluidTank().getAbstractedFluid()))) {
             return drink;
         }
-        return new CookRules.Outcome(CropQuality.byLevel(t.getInt("stars")), CookBonus.fromTag(t.getCompound("bonus")), 0)
-            .applyTo(drink);
+        return new CookRules.Outcome(CropQuality.byLevel(t.getInt("stars")), CookBonus.fromTag(t.getCompound("bonus")), 2)
+            .applyTo(drink); // a legendary brew: every mug awaits its seal
     }
 
     /** The keg is empty or holds another fluid now: the stars of the old brew are gone. */

@@ -120,6 +120,7 @@ public class ModTemplateClient implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.FORGE_TOOL_RACK, ForgeToolRackRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FORGE_ANVIL, com.example.mod_template.client.render.ForgeAnvilRenderer::new);
         com.example.mod_template.client.smith.ClientSmith.register();
+        com.example.mod_template.client.cook.ClientCookSeal.register();
         OreMinigameClientHandler.register();
         HerbMinigameClientHandler.register();
         MossMinigameClientHandler.register();

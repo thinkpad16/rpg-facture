@@ -87,6 +87,10 @@ public final class CookRules {
             ItemStack copy = result.copy();
             CropQuality.writeToStack(copy, stars);
             CookBonus.write(copy, bonus);
+            if (stars == CropQuality.FOUR_STARS && complexity >= 2) {
+                // a legendary dish is won in the Seal of Legend; until then it is ★★★ awaiting it
+                CookSeal.mark(copy);
+            }
             return copy;
         }
     }

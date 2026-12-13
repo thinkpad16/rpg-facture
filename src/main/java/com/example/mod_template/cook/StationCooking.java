@@ -36,6 +36,8 @@ public final class StationCooking {
         ItemStack plain = waiting.copyWithCount(1);
         CropQuality.writeToStack(plain, CropQuality.NONE);
         CookBonus.write(plain, CookBonus.NONE);
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, plain,
+            tag -> tag.remove(CookSeal.PENDING_KEY));
         return ItemStack.isSameItemSameComponents(next.applyTo(plain), waiting);
     }
 

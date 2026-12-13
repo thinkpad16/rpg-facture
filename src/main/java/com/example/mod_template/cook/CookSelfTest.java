@@ -87,6 +87,54 @@ public final class CookSelfTest {
         out.add("grid bread " + CropQuality.readFromStack(bread).level() + "★ (+" + (xpAfter - xp) + " xp)");
         menu.removed(player);
 
+        // a legendary dish awaits its seal: a whole stack crafted at once (shift-click) is one seal
+        CraftingMenu legendMenu = new CraftingMenu(0, player.getInventory(), ContainerLevelAccess.create(level, pos));
+        for (int i = 1; i <= 3; i++) {
+            legendMenu.getSlot(i).set(starred(Items.WHEAT, 4, 4));
+        }
+        ItemStack preview = legendMenu.getSlot(0).getItem().copy();
+        boolean previewPending = CookSeal.isPending(preview) && CropQuality.readFromStack(preview).level() == 3;
+        legendMenu.clicked(0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player); // shift-click: crafts all 4
+        legendMenu.removed(player);
+        int pendingBread = 0;
+        for (ItemStack st : player.getInventory().items) {
+            if (st.is(Items.BREAD) && CookSeal.isPending(st)) {
+                pendingBread += st.getCount();
+            }
+        }
+        int won = CookSeal.settle(player, Items.BREAD, 2); // played well: half the batch
+        int fourBread = 0;
+        int threeBread = 0;
+        for (ItemStack st : player.getInventory().items) {
+            if (st.is(Items.BREAD) && !CookSeal.isPending(st)) {
+                if (CropQuality.readFromStack(st).level() == 4) {
+                    fourBread += st.getCount();
+                } else if (CropQuality.readFromStack(st).level() == 3) {
+                    threeBread += st.getCount();
+                }
+            }
+        }
+        ItemStack lostOne = new ItemStack(Items.MUSHROOM_STEW);
+        CookSeal.mark(lostOne);
+        player.getInventory().add(lostOne);
+        CookSeal.settle(player, Items.MUSHROOM_STEW, 1);
+        boolean lostOk = false;
+        for (ItemStack st : player.getInventory().items) {
+            if (st.is(Items.MUSHROOM_STEW)) {
+                lostOk = !CookSeal.isPending(st) && CropQuality.readFromStack(st).level() == 3;
+            }
+        }
+        boolean shares = CookSeal.share(64, 3) == 64 && CookSeal.share(64, 2) == 32 && CookSeal.share(1, 2) == 1
+            && CookSeal.share(64, 1) == 0;
+        // turning one product into another keeps ★★★★ without a seal
+        boolean carried = !CookSeal.isPending(CookRules.carry(starred(Items.BEEF, 1, 4), new ItemStack(Items.COOKED_BEEF)));
+        boolean seal = previewPending && pendingBread == 4 && won == 2 && fourBread == 2 && threeBread == 2 && lostOk && carried && shares;
+        ok &= seal;
+        out.add("legendary bread: preview awaits seal " + previewPending + ", shift-click " + pendingBread + " awaiting, good seal → "
+            + fourBread + "×4★ + " + threeBread + "×3★, shares " + shares + ", lost stew → 3★ " + lostOk + ", carried 4★ beef no seal " + carried + (seal ? " ok" : " FAIL"));
+        player.getInventory().clearOrCountMatchingItems(st -> st.is(Items.BREAD) || st.is(Items.MUSHROOM_STEW), -1,
+            player.inventoryMenu.getCraftSlots());
+
         // a furnace keeps the stars
         BlockPos f = pos.offset(2, 0, 0);
         level.setBlock(f, Blocks.FURNACE.defaultBlockState(), Block.UPDATE_ALL);
