@@ -75,10 +75,11 @@ public final class ClientSmith {
         }
         int at = 1;
         CropQuality q = CropQuality.readFromStack(stack);
-        if (q.level() > 0) {
+        boolean rough = q.level() == 0 && ForgeWork.isRough(stack);
+        if (q.level() > 0 || rough) {
             int pct = (int) Math.round((ForgeWork.multiplier(q.level()) - 1) * 100);
             lines.add(at++, Component.translatable("tooltip.mod_template.forge.quality." + q.level(),
-                (pct >= 0 ? "+" : "") + pct + "%").withStyle(q.formatting()));
+                (pct >= 0 ? "+" : "") + pct + "%").withStyle(rough ? ChatFormatting.GRAY : q.formatting()));
         }
         Minecraft mc = Minecraft.getInstance();
         boolean open = mc.player != null && Unlocks.canForge(mc.player, stack.getItem());

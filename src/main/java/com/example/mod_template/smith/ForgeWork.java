@@ -28,14 +28,18 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Quality is the same four stars as everywhere ★–★★★★: the strikes' accuracy, capped by the materials (starred
  * metal from the miner raises the cap, plain metal stops at ★★★), and a piece left to cool in the air instead of
- * quenched loses one. Only a blacksmith forges stars; anyone else forges a plain piece. A starred piece is stronger:
- * its attack damage, armour and spell power ×0.95 / ×1 / ×1.08 / ×1.15.
+ * quenched loses one. Only a blacksmith forges stars; anyone else forges a rough piece without stars. The stars add
+ * strength on top of the maker's level: ★ is a plain levelled piece (×1), every star more +25 % (★★ ×1.25, ★★★ ×1.5,
+ * ★★★★ ×1.75), and a rough piece is weaker than a plain one (×0.75). They scale attack damage, armour, spell power and
+ * the like, never attack speed.
  */
 public final class ForgeWork {
 
     public static final String KEY = "mod_template_forge";
     /** Below this a quench no longer hardens the piece. */
     public static final float QUENCH_MIN_C = 450.0f;
+    /** Marks a piece forged by a non-blacksmith: no stars, weaker than a plain levelled piece. */
+    public static final String ROUGH_KEY = "mod_template_rough";
 
     private ForgeWork() {
     }
@@ -152,21 +156,19 @@ public final class ForgeWork {
             piece.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemStack(result).getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,
                 ItemAttributeModifiers.EMPTY));
             CropQuality.writeToStack(piece, CropQuality.NONE);
+            CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.remove(ROUGH_KEY));
         } else {
             piece = new ItemStack(result);
         }
-        if (w.smith()) {
-            int stars = Math.max(1, earnedStars(w) - (quenched ? 0 : 1));
-            CropQuality.writeToStack(piece, CropQuality.byLevel(stars));
-            scaleStats(piece, multiplier(stars));
-        }
-        // the maker's level, as loot has it (an upgrade gets the higher of its old level and the maker's)
+        // first the maker's level, as loot has it (an upgrade gets the higher of its old level and the maker's)...
         int level = makerLevel(blade);
         if (w.base() != null) {
             level = Math.max(level, com.example.mod_template.compat.ItemLevels.levelOf(piece));
             com.example.mod_template.compat.ItemLevels.clear(piece);
         }
         com.example.mod_template.compat.ItemLevels.apply(piece, level);
+        // ...then the stars add their strength on top of it
+        applyStars(piece, w.smith() ? Math.max(1, earnedStars(w) - (quenched ? 0 : 1)) : 0);
         return piece;
     }
 
@@ -221,20 +223,37 @@ public final class ForgeWork {
         boolean quenched = piece.get(DataComponents.CUSTOM_DATA).copyTag().getCompound(KEY).getBoolean("quenched");
         CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.remove(KEY));
         ForgeMetalLogic.clearStackTemperature(piece);
-        if (w == null || !w.smith()) {
+        if (w == null) {
             return;
         }
-        int stars = earnedStars(w) - (quenched ? 0 : 1);
-        stars = Math.max(1, stars);
+        applyStars(piece, w.smith() ? Math.max(1, earnedStars(w) - (quenched ? 0 : 1)) : 0);
+    }
+
+    /**
+     * Writes the stars on a finished piece and scales its stats by them, on top of whatever level it already has. Zero
+     * stars is a rough piece (a non-blacksmith's work), marked so and weaker than a plain one.
+     */
+    public static void applyStars(ItemStack piece, int stars) {
         CropQuality.writeToStack(piece, CropQuality.byLevel(stars));
+        if (stars <= 0) {
+            CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.putBoolean(ROUGH_KEY, true));
+        }
         scaleStats(piece, multiplier(stars));
     }
 
+    /** A piece forged by a non-blacksmith. */
+    public static boolean isRough(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && data.copyTag().getBoolean(ROUGH_KEY);
+    }
+
+    /** Strength by stars: rough ×0.75, ★ ×1 (a plain levelled piece), each star more +25 %. */
     public static double multiplier(int stars) {
         return switch (stars) {
-            case 1 -> 0.95;
-            case 3 -> 1.08;
-            case 4 -> 1.15;
+            case 0 -> 0.75;
+            case 2 -> 1.25;
+            case 3 -> 1.5;
+            case 4 -> 1.75;
             default -> 1.0;
         };
     }

@@ -123,13 +123,13 @@ public final class SmithSelfTest {
             data.setLevel(Profession.BLACKSMITH, 100);
             ForgeAnvilBlockEntity anvil = placeAnvil(level, back);
 
-            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), ×1.08
+            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), ×1.5
             ItemStack piece = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
                 claymore, 1f, true);
             int stars = CropQuality.readFromStack(piece).level();
             double dmg = damage(piece);
             double plain = damage(new ItemStack(claymore));
-            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.08) < 0.01;
+            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.5) < 0.01;
             ok &= first;
             out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + (first ? " ok" : " FAIL"));
 
@@ -196,9 +196,12 @@ public final class SmithSelfTest {
                     mats.add(p.picture());
                 }
                 ItemStack d = forge(level, player, anvil, back, mats, dagger, 1f, true);
-                boolean plainDagger = d.is(dagger) && CropQuality.readFromStack(d).level() == 0;
+                // rough work: no stars and weaker than a plain piece (×0.75)
+                boolean plainDagger = d.is(dagger) && CropQuality.readFromStack(d).level() == 0 && ForgeWork.isRough(d)
+                    && Math.abs(damage(d) - damage(new ItemStack(dagger)) * 0.75) < 0.01;
                 ok &= plainDagger;
-                out.add("dagger by a non-smith " + (d.isEmpty() ? "nothing" : CropQuality.readFromStack(d).level() + "★") + (plainDagger ? " ok" : " FAIL"));
+                out.add("dagger by a non-smith " + (d.isEmpty() ? "nothing" : CropQuality.readFromStack(d).level() + "★ rough "
+                    + ForgeWork.isRough(d) + " dmg " + round(damage(new ItemStack(dagger))) + "→" + round(damage(d))) + (plainDagger ? " ok" : " FAIL"));
             }
 
             // 6. a blank heats in the hearth like its metal
@@ -231,7 +234,17 @@ public final class SmithSelfTest {
                 stage.setBaseValue(5);
                 sword.getItem().onCraftedBy(sword, level, player);
                 boolean kept = com.example.mod_template.compat.ItemLevels.levelOf(sword) == 20;
-                boolean lvOk = forgedLevel == 20 && lvDmg > dmg * 1.5 && craftedLevel == 20 && damage(sword) > swordPlain * 1.5
+                // the stars come on top of the level: a level-20 sword, then ★★ = ×1.25 of it, rough = ×0.75
+                ItemStack lv2 = new ItemStack(Items.IRON_SWORD);
+                com.example.mod_template.compat.ItemLevels.apply(lv2, 20);
+                double atLevel = damage(lv2);
+                ItemStack rough = lv2.copy();
+                ForgeWork.applyStars(lv2, 2);
+                ForgeWork.applyStars(rough, 0);
+                boolean onTop = Math.abs(damage(lv2) - atLevel * 1.25) < 0.01 && Math.abs(damage(rough) - atLevel * 0.75) < 0.01;
+                out.add("level-20 sword dmg " + round(atLevel) + ", ★★ " + round(damage(lv2)) + ", rough " + round(damage(rough))
+                    + (onTop ? " ok" : " FAIL"));
+                boolean lvOk = onTop && forgedLevel == 20 && lvDmg > dmg * 1.5 && craftedLevel == 20 && damage(sword) > swordPlain * 1.5
                     && armorLevel == 20 && stickPlain && kept;
                 ok &= lvOk;
                 out.add("at character level 20: forged claymore level " + forgedLevel + " dmg " + round(dmg) + "→" + round(lvDmg)
