@@ -1,0 +1,19 @@
+{
+  "feature": "potions_ld:vitality_bush_3_spawn",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 22
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "MOTION_BLOCKING_NO_LEAVES"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

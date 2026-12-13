@@ -1,0 +1,13 @@
+{
+  "result": "archers:ruby_spear",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 60,
+  "strikes": 8,
+  "metal": {
+    "item": "mod_template:sunbrass_ingot",
+    "count": 1
+  },
+  "base": "archers:netherite_spear",
+  "parts": []
+}

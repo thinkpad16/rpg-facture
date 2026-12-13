@@ -1,0 +1,22 @@
+{
+  "result": "forcemaster_rpg:ender_dragon_knuckle",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 90,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "base": "forcemaster_rpg:netherite_knuckle",
+  "parts": [
+    {
+      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    }
+  ]
+}

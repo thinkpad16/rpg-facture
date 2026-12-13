@@ -112,15 +112,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            4,
-            4
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -250,15 +241,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            4,
-            4
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -319,15 +301,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            1,
-            1,
-            2,
-            2
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -388,15 +361,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            3,
-            3
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -457,15 +421,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            3,
-            3
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -526,15 +481,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#accent",
-          "uv": [
-            1,
-            1,
-            2,
-            2
-          ]
-        },
         "up": {
           "texture": "#accent",
           "uv": [
@@ -664,15 +610,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            3,
-            3
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [

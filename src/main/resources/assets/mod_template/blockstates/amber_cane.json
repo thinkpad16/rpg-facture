@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "section=single": [
+      {
+        "model": "mod_template:block/amber_cane_single"
+      },
+      {
+        "model": "mod_template:block/amber_cane_single",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/amber_cane_single",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/amber_cane_single",
+        "y": 270
+      }
+    ],
+    "section=base": [
+      {
+        "model": "mod_template:block/amber_cane_base"
+      },
+      {
+        "model": "mod_template:block/amber_cane_base",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/amber_cane_base",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/amber_cane_base",
+        "y": 270
+      }
+    ],
+    "section=stem": [
+      {
+        "model": "mod_template:block/amber_cane_stem"
+      },
+      {
+        "model": "mod_template:block/amber_cane_stem",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/amber_cane_stem",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/amber_cane_stem",
+        "y": 270
+      }
+    ],
+    "section=crown": [
+      {
+        "model": "mod_template:block/amber_cane_crown"
+      },
+      {
+        "model": "mod_template:block/amber_cane_crown",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/amber_cane_crown",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/amber_cane_crown",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "result": "paladins:aeternium_mace",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 65,
+  "strikes": 8,
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "base": "paladins:netherite_mace",
+  "parts": []
+}

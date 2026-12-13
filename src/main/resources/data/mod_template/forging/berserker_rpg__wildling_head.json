@@ -1,0 +1,21 @@
+{
+  "result": "berserker_rpg:wildling_head",
+  "kind": "armor",
+  "tier": 2,
+  "level": 5,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "#mrpg_lib:wolf_fur",
+      "count": 3
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    }
+  ]
+}

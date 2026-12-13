@@ -1,0 +1,18 @@
+{
+  "result": "rogues:diamond_glaive",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 20,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "base": "rogues:iron_glaive",
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 3
+    }
+  ]
+}

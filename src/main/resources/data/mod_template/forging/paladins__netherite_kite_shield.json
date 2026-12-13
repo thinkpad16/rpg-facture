@@ -1,0 +1,18 @@
+{
+  "result": "paladins:netherite_kite_shield",
+  "kind": "shield",
+  "tier": 4,
+  "level": 45,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "base": "paladins:diamond_kite_shield",
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

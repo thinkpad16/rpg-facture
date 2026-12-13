@@ -1,0 +1,18 @@
+{
+  "result": "rogues:diamond_sickle",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 20,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "base": "rogues:iron_sickle",
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 2
+    }
+  ]
+}

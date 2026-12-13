@@ -1,0 +1,18 @@
+{
+  "result": "berserker_rpg:northling_feet",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:chain",
+    "count": 1
+  },
+  "base": "berserker_rpg:wildling_feet",
+  "parts": [
+    {
+      "item": "#mrpg_lib:polar_bear_fur",
+      "count": 1
+    }
+  ]
+}

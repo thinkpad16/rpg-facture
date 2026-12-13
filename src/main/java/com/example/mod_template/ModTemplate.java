@@ -1,7 +1,14 @@
 package com.example.mod_template;
 
+import com.example.mod_template.command.BambooCommand;
+import com.example.mod_template.command.HerbCommand;
+import com.example.mod_template.command.LilyCommand;
+import com.example.mod_template.command.MossCommand;
 import com.example.mod_template.command.OreDemoShowcase;
 import com.example.mod_template.command.OreVeinCommand;
+import com.example.mod_template.command.ReedCommand;
+import com.example.mod_template.command.ResinCommand;
+import com.example.mod_template.command.VitalityCommand;
 import com.example.mod_template.config.OreSettingsManager;
 import com.example.mod_template.net.ModNetworking;
 import com.example.mod_template.registry.ModBlockEntities;
@@ -27,15 +34,44 @@ public class ModTemplate implements ModInitializer {
         ModBlocks.init();
         ModBlockEntities.init();
         ModItems.init();
+        com.example.mod_template.farmer.FarmerContent.init();
+        com.example.mod_template.farmer.FarmerSelfTest.init();
+        com.example.mod_template.farmer.HarvestDiary.init();
+        com.example.mod_template.farmer.BonemealMarks.init();
+        com.example.mod_template.farmer.Pedigree.init();
+        com.example.mod_template.cook.CookContent.init();
+        com.example.mod_template.farmer.FarmerPerks.init();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(
+            (server, resources, success) -> com.example.mod_template.farmer.CropCatalog.clearCache());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(
+            com.example.mod_template.farmer.CropCatalog::setServer);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(
+            server -> com.example.mod_template.farmer.CropCatalog.setServer(null));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(
+            server -> com.example.mod_template.farmer.CropCatalog.writeReport());
         ModNetworking.init();
+        com.example.mod_template.profession.ProfessionService.init();
+        com.example.mod_template.unlock.UnlockService.init();
+        com.example.mod_template.smith.GearDump.init();
+        com.example.mod_template.smith.SmithService.init();
         OreSettingsManager.init();
         ModWorldGen.init();
         OreDemoShowcase.init();
 
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            OreVeinCommand.register(dispatcher)
-        );
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            OreVeinCommand.register(dispatcher);
+            HerbCommand.register(dispatcher);
+            MossCommand.register(dispatcher);
+            BambooCommand.register(dispatcher);
+            ResinCommand.register(dispatcher);
+            ReedCommand.register(dispatcher);
+            LilyCommand.register(dispatcher);
+            VitalityCommand.register(dispatcher);
+            com.example.mod_template.command.ProfessionScreenCommand.register(dispatcher);
+            com.example.mod_template.command.ProfessionCommand.register(dispatcher);
+            com.example.mod_template.command.FarmerCommand.register(dispatcher);
+        });
 
-        LOGGER.info("Initialized {} RPG Fracture Ores (5 tiers)", MOD_ID);
+        LOGGER.info("Initialized {} RPG Ores (5), Mushrooms (4), Moss (4), Spirit Bamboo (4), Oak Resin (4), Cattails (4) & Water Lilies (4)", MOD_ID);
     }
 }

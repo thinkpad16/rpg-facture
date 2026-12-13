@@ -1,0 +1,22 @@
+{
+  "result": "lne_rogues:elder_guardian_sickle",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 80,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 1
+  },
+  "base": "rogues:netherite_sickle",
+  "parts": [
+    {
+      "item": "loot_n_explore:guardian_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:elder_guardian_eye",
+      "count": 1
+    }
+  ]
+}

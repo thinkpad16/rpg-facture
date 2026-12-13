@@ -1,0 +1,35 @@
+package com.example.mod_template.mixin;
+
+import com.example.mod_template.unlock.Unlocks;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * A crop is planted only by a farmer who has opened it (seeds, saplings, berries — anything that places a crop). The
+ * client checks too, so the plant does not flash into place and vanish. Field crops are open to everyone.
+ */
+@Mixin(BlockItem.class)
+abstract class PlantLockMixin {
+
+    @Inject(method = "place", at = @At("HEAD"), cancellable = true)
+    private void mod_template$lockedCrop(BlockPlaceContext context, CallbackInfoReturnable<InteractionResult> cir) {
+        Player player = context.getPlayer();
+        BlockItem self = (BlockItem) (Object) this;
+        if (player == null || Unlocks.canPlant(player, self)) {
+            return;
+        }
+        int level = Unlocks.table(player).plantLevel(self);
+        if (!player.level().isClientSide()) {
+            player.displayClientMessage(Component.translatable("message.mod_template.unlock.plant", level)
+                .withStyle(net.minecraft.ChatFormatting.RED), true);
+        }
+        cir.setReturnValue(InteractionResult.FAIL);
+    }
+}

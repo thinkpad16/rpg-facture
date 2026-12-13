@@ -1,0 +1,18 @@
+{
+  "result": "archers_expansion:netherite_war_archer_chest",
+  "kind": "armor",
+  "tier": 4,
+  "level": 45,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "base": "archers_expansion:war_archer_chest",
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

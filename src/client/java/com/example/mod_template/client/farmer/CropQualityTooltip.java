@@ -1,0 +1,79 @@
+package com.example.mod_template.client.farmer;
+
+import com.example.mod_template.client.profession.ProfessionProgress;
+import com.example.mod_template.farmer.CropCatalog;
+import com.example.mod_template.farmer.CropQuality;
+import com.example.mod_template.net.CropTiersPayload;
+import com.example.mod_template.profession.Profession;
+import java.util.List;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Shows the stars of a farmer's harvest right under the item name, on any crop from any mod ("★★☆☆ Добірний урожай"). From which level a crop or dish opens is told by
+ * {@link com.example.mod_template.client.unlock.ClientUnlocks}.
+ */
+public final class CropQualityTooltip {
+
+    /** Item → crop rank, as the server sent it. */
+    private static volatile Map<ResourceLocation, Integer> tiers = Map.of();
+
+    private CropQualityTooltip() {
+    }
+
+    public static void register() {
+        ClientPlayNetworking.registerGlobalReceiver(CropTiersPayload.TYPE, (payload, context) -> tiers = payload.tiers());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> tiers = Map.of());
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            if (lines.isEmpty()) {
+                return;
+            }
+            addCookBonus(stack, lines);
+            // a forged weapon or armour piece has its own line (stars and strength) from ClientSmith
+            if (!CropQuality.isGraded(stack) || com.example.mod_template.smith.ForgingRecipes.CLIENT.isForged(stack.getItem())) {
+                return;
+            }
+            CropQuality quality = CropQuality.readFromStack(stack);
+            TextColor color = TextColor.fromRgb(quality.color());
+            lines.add(1, Component.literal(quality.stars() + " ").withStyle(ChatFormatting.GOLD)
+                .append(Component.translatable(quality.translationKey()).withStyle(s -> s.withColor(color))));
+        });
+    }
+
+    /** What the cook put into the dish, in one line: «Рука кухаря: Шедевр · прянощі ×2 · бафи +25% довше». */
+    private static void addCookBonus(ItemStack stack, List<Component> lines) {
+        com.example.mod_template.cook.CookBonus b = com.example.mod_template.cook.CookBonus.read(stack);
+        if (b.isEmpty()) {
+            return;
+        }
+        List<Component> parts = new java.util.ArrayList<>();
+        if (b.masterpiece()) parts.add(Component.translatable("tooltip.mod_template.cook.masterpiece"));
+        if (b.legendary()) parts.add(Component.translatable("tooltip.mod_template.cook.legendary"));
+        if (b.durationPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.duration", b.durationPercent()));
+        if (b.powerPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.power", b.powerPercent()));
+        if (b.amplifier() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.amplifier"));
+        if (b.spices() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.spices", b.spices()));
+        if (b.clean()) parts.add(Component.translatable("tooltip.mod_template.cook.clean"));
+        if (b.health() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.health", b.health() / 2));
+        if (b.speedPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.speed", b.speedPercent()));
+        if (b.heal() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.heal", b.heal() * 2));
+        if (b.regen() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.regen", b.regen()));
+        if (b.luck()) parts.add(Component.translatable("tooltip.mod_template.cook.luck"));
+        if (b.inspired()) parts.add(Component.translatable("tooltip.mod_template.cook.inspired"));
+        net.minecraft.network.chat.MutableComponent line = Component.empty();
+        for (int i = 0; i < parts.size(); i++) {
+            if (i > 0) line.append(Component.literal(" · "));
+            line.append(parts.get(i));
+        }
+        int at = Math.min(lines.size(), 1);
+        lines.add(at, Component.translatable("tooltip.mod_template.cook_bonus", line).withStyle(ChatFormatting.LIGHT_PURPLE));
+    }
+}

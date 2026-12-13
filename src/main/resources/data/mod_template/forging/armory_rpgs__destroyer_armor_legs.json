@@ -1,0 +1,22 @@
+{
+  "result": "armory_rpgs:destroyer_armor_legs",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 4
+  },
+  "base": "rogues:netherite_berserker_armor_legs",
+  "parts": [
+    {
+      "item": "armory_rpgs:epic_armor_upgrade",
+      "count": 1
+    },
+    {
+      "item": "armory_rpgs:champion_upgrade_crystal",
+      "count": 1
+    }
+  ]
+}

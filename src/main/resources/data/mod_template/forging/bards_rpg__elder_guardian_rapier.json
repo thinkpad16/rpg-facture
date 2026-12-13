@@ -1,0 +1,22 @@
+{
+  "result": "bards_rpg:elder_guardian_rapier",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 80,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "base": "bards_rpg:netherite_rapier",
+  "parts": [
+    {
+      "item": "loot_n_explore:guardian_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:elder_guardian_eye",
+      "count": 1
+    }
+  ]
+}

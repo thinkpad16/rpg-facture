@@ -1,0 +1,10 @@
+{
+  "type": "mod_template:rpg_moss_carpet",
+  "config": {
+    "tier": "amber_moss",
+    "min_faces": 4,
+    "max_faces": 12,
+    "search_radius": 5,
+    "underground": false
+  }
+}

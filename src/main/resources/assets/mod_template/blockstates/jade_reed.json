@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "section=single": [
+      {
+        "model": "mod_template:block/jade_reed_single"
+      },
+      {
+        "model": "mod_template:block/jade_reed_single",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/jade_reed_single",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/jade_reed_single",
+        "y": 270
+      }
+    ],
+    "section=base": [
+      {
+        "model": "mod_template:block/jade_reed_base"
+      },
+      {
+        "model": "mod_template:block/jade_reed_base",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/jade_reed_base",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/jade_reed_base",
+        "y": 270
+      }
+    ],
+    "section=stem": [
+      {
+        "model": "mod_template:block/jade_reed_stem"
+      },
+      {
+        "model": "mod_template:block/jade_reed_stem",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/jade_reed_stem",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/jade_reed_stem",
+        "y": 270
+      }
+    ],
+    "section=crown": [
+      {
+        "model": "mod_template:block/jade_reed_crown"
+      },
+      {
+        "model": "mod_template:block/jade_reed_crown",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/jade_reed_crown",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/jade_reed_crown",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "result": "paladins:diamond_great_hammer",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 25,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "base": "paladins:iron_great_hammer",
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 4
+    }
+  ]
+}

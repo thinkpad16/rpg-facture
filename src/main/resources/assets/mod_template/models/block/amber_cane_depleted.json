@@ -1,0 +1,219 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mod_template:block/amber_cane_culm",
+    "culm": "mod_template:block/amber_cane_culm",
+    "top": "mod_template:block/amber_cane_top",
+    "leaf": "mod_template:block/amber_cane_leaf",
+    "accent": "mod_template:block/amber_cane_accent"
+  },
+  "elements": [
+    {
+      "from": [
+        5.45,
+        0.0,
+        5.45
+      ],
+      "to": [
+        10.55,
+        5.6,
+        10.55
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#culm",
+          "uv": [
+            4,
+            0,
+            9.1,
+            5.6
+          ]
+        },
+        "south": {
+          "texture": "#culm",
+          "uv": [
+            4,
+            0,
+            9.1,
+            5.6
+          ]
+        },
+        "west": {
+          "texture": "#culm",
+          "uv": [
+            4,
+            0,
+            9.1,
+            5.6
+          ]
+        },
+        "east": {
+          "texture": "#culm",
+          "uv": [
+            4,
+            0,
+            9.1,
+            5.6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.9,
+        2.5,
+        4.9
+      ],
+      "to": [
+        11.1,
+        3.5,
+        11.1
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.7,
+        0.02,
+        4.7
+      ],
+      "to": [
+        11.3,
+        1.6,
+        11.3
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#culm",
+          "uv": [
+            0,
+            0,
+            7,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#culm",
+          "uv": [
+            0,
+            0,
+            7,
+            7
+          ]
+        },
+        "north": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#culm",
+          "uv": [
+            2,
+            2,
+            10,
+            4
+          ]
+        }
+      }
+    }
+  ]
+}

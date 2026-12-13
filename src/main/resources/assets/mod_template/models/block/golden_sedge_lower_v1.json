@@ -1,0 +1,227 @@
+{
+  "textures": {
+    "particle": "mod_template:block/golden_sedge_head",
+    "stalk": "mod_template:block/golden_sedge_stalk",
+    "leaf": "mod_template:block/golden_sedge_leaf",
+    "head": "mod_template:block/golden_sedge_head",
+    "accent": "mod_template:block/golden_sedge_accent"
+  },
+  "elements": [
+    {
+      "from": [
+        10.02,
+        0.0,
+        9.05
+      ],
+      "to": [
+        10.98,
+        16.0,
+        10.01
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stalk"
+        },
+        "south": {
+          "texture": "#stalk"
+        },
+        "east": {
+          "texture": "#stalk"
+        },
+        "west": {
+          "texture": "#stalk"
+        },
+        "up": {
+          "texture": "#stalk"
+        },
+        "down": {
+          "texture": "#stalk"
+        }
+      }
+    },
+    {
+      "from": [
+        4.92,
+        0.0,
+        6.16
+      ],
+      "to": [
+        5.88,
+        16.0,
+        7.12
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stalk"
+        },
+        "south": {
+          "texture": "#stalk"
+        },
+        "east": {
+          "texture": "#stalk"
+        },
+        "west": {
+          "texture": "#stalk"
+        },
+        "up": {
+          "texture": "#stalk"
+        },
+        "down": {
+          "texture": "#stalk"
+        }
+      }
+    },
+    {
+      "from": [
+        5.62,
+        0.0,
+        9.56
+      ],
+      "to": [
+        6.58,
+        16.0,
+        10.52
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stalk"
+        },
+        "south": {
+          "texture": "#stalk"
+        },
+        "east": {
+          "texture": "#stalk"
+        },
+        "west": {
+          "texture": "#stalk"
+        },
+        "up": {
+          "texture": "#stalk"
+        },
+        "down": {
+          "texture": "#stalk"
+        }
+      }
+    },
+    {
+      "from": [
+        9.42,
+        0.0,
+        5.395
+      ],
+      "to": [
+        10.38,
+        16.0,
+        6.355
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stalk"
+        },
+        "south": {
+          "texture": "#stalk"
+        },
+        "east": {
+          "texture": "#stalk"
+        },
+        "west": {
+          "texture": "#stalk"
+        },
+        "up": {
+          "texture": "#stalk"
+        },
+        "down": {
+          "texture": "#stalk"
+        }
+      }
+    },
+    {
+      "from": [
+        1.2,
+        0.0,
+        8.0
+      ],
+      "to": [
+        14.8,
+        15.0,
+        8.0
+      ],
+      "shade": false,
+      "rotation": {
+        "angle": 45.0,
+        "axis": "y",
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ]
+      },
+      "faces": {
+        "north": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.2,
+        0.0,
+        8.0
+      ],
+      "to": [
+        14.8,
+        15.0,
+        8.0
+      ],
+      "shade": false,
+      "rotation": {
+        "angle": -45.0,
+        "axis": "y",
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ]
+      },
+      "faces": {
+        "north": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "mod_template:block/browncap_stage_0"
+    },
+    "stage=1": {
+      "model": "mod_template:block/browncap_stage_1"
+    },
+    "stage=2": [
+      {
+        "model": "mod_template:block/browncap_v0"
+      },
+      {
+        "model": "mod_template:block/browncap_v1"
+      },
+      {
+        "model": "mod_template:block/browncap_v2"
+      },
+      {
+        "model": "mod_template:block/browncap_v3"
+      }
+    ]
+  }
+}

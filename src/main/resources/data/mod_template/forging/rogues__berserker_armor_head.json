@@ -1,0 +1,22 @@
+{
+  "result": "rogues:berserker_armor_head",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:chain",
+    "count": 1
+  },
+  "base": "rogues:warrior_armor_head",
+  "parts": [
+    {
+      "item": "minecraft:goat_horn",
+      "count": 1
+    },
+    {
+      "item": "minecraft:netherite_scrap",
+      "count": 1
+    }
+  ]
+}

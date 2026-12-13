@@ -249,6 +249,8 @@ public enum RpgOreTier {
     public String id() { return id; }
     public String depositBlockId() { return id + "_deposit"; }
     public String regeneratingDepositBlockId() { return "regenerating_" + id + "_deposit"; }
+    public String nodeBlockId() { return id + "_node"; }
+    public String regeneratingNodeBlockId() { return "regenerating_" + id + "_node"; }
     public String rawItemId() { return rawItemId; }
     public String coreItemId() { return coreItemId; }
     public ChatFormatting chatColor() { return chatColor; }

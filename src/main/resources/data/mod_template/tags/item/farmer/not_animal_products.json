@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:lead",
+    "minecraft:saddle",
+    "minecraft:name_tag",
+    {
+      "id": "#c:buckets/entity_water",
+      "required": false
+    }
+  ]
+}

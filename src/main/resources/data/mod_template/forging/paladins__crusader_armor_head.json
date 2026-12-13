@@ -1,0 +1,22 @@
+{
+  "result": "paladins:crusader_armor_head",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 3
+  },
+  "base": "paladins:paladin_armor_head",
+  "parts": [
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:ghast_tear",
+      "count": 1
+    }
+  ]
+}

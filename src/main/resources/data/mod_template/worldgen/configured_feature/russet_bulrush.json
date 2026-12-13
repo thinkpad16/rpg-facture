@@ -1,0 +1,9 @@
+{
+  "type": "mod_template:rpg_reed_patch",
+  "config": {
+    "tier": "russet_bulrush",
+    "min_count": 2,
+    "max_count": 4,
+    "search_radius": 4
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "result": "paladins:diamond_kite_shield",
+  "kind": "shield",
+  "tier": 3,
+  "level": 25,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "base": "paladins:iron_kite_shield",
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 6
+    }
+  ]
+}

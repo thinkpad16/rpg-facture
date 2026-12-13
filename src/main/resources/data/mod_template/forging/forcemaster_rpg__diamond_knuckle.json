@@ -1,0 +1,22 @@
+{
+  "result": "forcemaster_rpg:diamond_knuckle",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 25,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "base": "forcemaster_rpg:iron_knuckle",
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 3
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 1
+    }
+  ]
+}

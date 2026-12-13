@@ -1,0 +1,9 @@
+{
+  "type": "mod_template:rpg_lily_patch",
+  "config": {
+    "tier": "moondew_lily",
+    "min_count": 1,
+    "max_count": 3,
+    "search_radius": 3
+  }
+}

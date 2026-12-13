@@ -1,0 +1,194 @@
+{
+  "textures": {
+    "particle": "mod_template:block/lantern_reed_head",
+    "stalk": "mod_template:block/lantern_reed_stalk",
+    "leaf": "mod_template:block/lantern_reed_leaf",
+    "head": "mod_template:block/lantern_reed_head",
+    "accent": "mod_template:block/lantern_reed_accent"
+  },
+  "elements": [
+    {
+      "from": [
+        9.64,
+        0.0,
+        8.8
+      ],
+      "to": [
+        10.76,
+        16.0,
+        9.92
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stalk"
+        },
+        "south": {
+          "texture": "#stalk"
+        },
+        "east": {
+          "texture": "#stalk"
+        },
+        "west": {
+          "texture": "#stalk"
+        },
+        "up": {
+          "texture": "#stalk"
+        },
+        "down": {
+          "texture": "#stalk"
+        }
+      }
+    },
+    {
+      "from": [
+        5.06,
+        0.0,
+        6.27
+      ],
+      "to": [
+        6.14,
+        16.0,
+        7.35
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stalk"
+        },
+        "south": {
+          "texture": "#stalk"
+        },
+        "east": {
+          "texture": "#stalk"
+        },
+        "west": {
+          "texture": "#stalk"
+        },
+        "up": {
+          "texture": "#stalk"
+        },
+        "down": {
+          "texture": "#stalk"
+        }
+      }
+    },
+    {
+      "from": [
+        7.68,
+        0.0,
+        5.355
+      ],
+      "to": [
+        8.72,
+        16.0,
+        6.395
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stalk"
+        },
+        "south": {
+          "texture": "#stalk"
+        },
+        "east": {
+          "texture": "#stalk"
+        },
+        "west": {
+          "texture": "#stalk"
+        },
+        "up": {
+          "texture": "#stalk"
+        },
+        "down": {
+          "texture": "#stalk"
+        }
+      }
+    },
+    {
+      "from": [
+        1.2,
+        0.0,
+        8.0
+      ],
+      "to": [
+        14.8,
+        14.8,
+        8.0
+      ],
+      "shade": false,
+      "rotation": {
+        "angle": 45.0,
+        "axis": "y",
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ]
+      },
+      "faces": {
+        "north": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.2,
+        0.0,
+        8.0
+      ],
+      "to": [
+        14.8,
+        14.8,
+        8.0
+      ],
+      "shade": false,
+      "rotation": {
+        "angle": -45.0,
+        "axis": "y",
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ]
+      },
+      "faces": {
+        "north": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

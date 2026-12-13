@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "potions_ld:block/speed_upgrade_floor"
+    },
+    "facing=east": {
+      "model": "potions_ld:block/speed_upgrade_floor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "potions_ld:block/speed_upgrade_floor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "potions_ld:block/speed_upgrade_floor",
+      "y": 270
+    }
+  }
+}

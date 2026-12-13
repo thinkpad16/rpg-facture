@@ -1,0 +1,10 @@
+{
+  "type": "mod_template:rpg_herb_patch",
+  "config": {
+    "tier": "browncap",
+    "min_count": 1,
+    "max_count": 4,
+    "spread_radius": 4,
+    "underground": false
+  }
+}

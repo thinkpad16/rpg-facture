@@ -1,0 +1,245 @@
+package com.example.mod_template.client.render;
+
+import com.example.mod_template.ModTemplate;
+import com.example.mod_template.forge.ForgeHearthBlock;
+import com.example.mod_template.forge.ForgeHearthBlockEntity;
+import com.example.mod_template.forge.ForgeMetalLogic;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Diegetic 3D renderer for the monumental 3x3x2 {@link ForgeHearthBlockEntity}:
+ * <ul>
+ *   <li>Giant smoothly animated side-mounted oak & pleated-leather blacksmith bellows (3-rib compressing accordion,
+ *       hinged 12x14px upper oak paddle, long overhead rocker pump beam, vertical iron link rod, and hanging pull handle).</li>
+ *   <li>Up to 3 large beveled 3D forged metal bars nestled inside the cavernous coal firepot,
+ *       glowing dynamically across real blackbody temperatures (cold -> cherry -> forging orange -> white-hot).</li>
+ * </ul>
+ */
+public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlockEntity> {
+
+    private static final ResourceLocation WOOD_TEX = ModTemplate.id("textures/block/forge_hearth_wood.png");
+    private static final ResourceLocation LEATHER_TEX = ModTemplate.id("textures/block/forge_hearth_leather.png");
+    private static final ResourceLocation IRON_TEX = ModTemplate.id("textures/block/forge_hearth_iron.png");
+    private static final ResourceLocation WHITE_TEX = ModTemplate.id("textures/misc/white.png");
+
+    // 3 generous side-by-side workpiece positions inside the 22x20px coal firepot (centered around GX=16.0)
+    private static final float[] SLOT_GX = new float[] { 10.6f, 16.0f, 21.4f };
+    private static final float[] SLOT_YAW = new float[] { 8.0f, -2.5f, -9.0f };
+
+    public ForgeHearthRenderer(BlockEntityRendererProvider.Context context) {
+    }
+
+    @Override
+    public int getViewDistance() {
+        return 64;
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(ForgeHearthBlockEntity be) {
+        // Bellows & firepot extend cleanly across the full 3x3x2 multiblock footprint.
+        return true;
+    }
+
+    @Override
+    public void render(
+        ForgeHearthBlockEntity be,
+        float partialTick,
+        PoseStack poseStack,
+        MultiBufferSource bufferSource,
+        int packedLight,
+        int packedOverlay
+    ) {
+        BlockState state = be.getBlockState();
+        if (!(state.getBlock() instanceof ForgeHearthBlock)
+            || !state.getValue(ForgeHearthBlock.PART).isController()) {
+            return;
+        }
+        Direction facing = state.getValue(ForgeHearthBlock.FACING);
+        Level level = be.getLevel();
+        BlockPos origin = be.getBlockPos();
+
+        int fireLight = level != null
+            ? LevelRenderer.getLightColor(level, ForgeHearthBlock.partPos(origin, facing, ForgeHearthBlock.HearthPart.X0_Y1_Z1))
+            : packedLight;
+        int bellowsLight = level != null
+            ? LevelRenderer.getLightColor(level, ForgeHearthBlock.partPos(origin, facing, ForgeHearthBlock.HearthPart.X2_Y1_Z0))
+            : packedLight;
+        int upperRightLight = level != null
+            ? LevelRenderer.getLightColor(level, ForgeHearthBlock.partPos(origin, facing, ForgeHearthBlock.HearthPart.X2_Y2_Z0))
+            : packedLight;
+
+        poseStack.pushPose();
+        // Exact match to blockstate Y rotations: SOUTH=0, WEST=90 (-90 OpenGL), NORTH=180, EAST=270 (+90 OpenGL)
+        poseStack.translate(0.5, 0.0, 0.5);
+        float rotDeg = switch (facing) {
+            case WEST  -> -90.0f;
+            case NORTH -> 180.0f;
+            case EAST  -> 90.0f;
+            default    -> 0.0f;
+        };
+        poseStack.mulPose(Axis.YP.rotationDegrees(rotDeg));
+        poseStack.translate(-0.5, 0.0, -0.5);
+
+        // 1. Giant Animated Medieval Leather Bellows + Overhead Rocker Beam (GX = 35..48, GZ = 8..22)
+        float comp = be.bellowsCompression(partialTick);
+        renderAnimatedBellows(poseStack, bufferSource, comp, bellowsLight, upperRightLight);
+
+        // 2. Large Sculpted 3D Heated Metal Bars inside the cavernous coal firepot (slots 0..2)
+        float timeSec = level != null ? (level.getGameTime() + partialTick) * 0.05f : 0.0f;
+        for (int slot = 0; slot < ForgeHearthBlockEntity.SLOT_COUNT; slot++) {
+            ItemStack item = be.workpiece(slot);
+            if (!item.isEmpty()) {
+                renderHeatedWorkpiece(poseStack, bufferSource, slot, item, be.workpieceTempC(slot), timeSec, fireLight);
+            }
+        }
+
+        poseStack.popPose();
+    }
+
+    private static void renderAnimatedBellows(
+        PoseStack poseStack,
+        MultiBufferSource bufferSource,
+        float comp,
+        int bellowsLight,
+        int upperRightLight
+    ) {
+        // 1. Pleated 3-rib saddle-leather accordion chamber compressing from 5.8px open down to 1.8px squeezed (LEATHER_TEX)
+        float leatherTopY = Mth.lerp(comp, 23.0f, 19.0f);
+        float y0 = 17.22f; // +0.02px clearance above static oak base board at 17.20 -> zero coplanar Z-fighting!
+        float y1 = Mth.lerp(0.34f, y0, leatherTopY);
+        float y2 = Mth.lerp(0.68f, y0, leatherTopY);
+        VertexConsumer leatherVc = bufferSource.getBuffer(RenderType.entitySolid(LEATHER_TEX));
+        drawTexturedBox(poseStack, leatherVc, 35.3f, y0, 8.7f, 46.6f, y1, 21.3f, 1.0f, 1.0f, 1.0f, bellowsLight);
+        drawTexturedBox(poseStack, leatherVc, 35.6f, y1 + 0.01f, 9.2f, 46.2f, y2, 20.8f, 0.90f, 0.90f, 0.90f, bellowsLight);
+        drawTexturedBox(poseStack, leatherVc, 35.4f, y2 + 0.01f, 8.9f, 46.4f, leatherTopY, 21.1f, 0.96f, 0.96f, 0.96f, bellowsLight);
+
+        // Precompute mechanical kinematics for upper oak paddle, overhead rocker beam, iron link rod & hanging pull handle
+        float paddleTiltDeg = Mth.lerp(comp, 15.0f, 2.0f);
+        float leverTiltDeg = Mth.lerp(comp, 7.0f, -14.0f);
+        float paddlePivotY = leatherTopY - 2.1f;
+        float leverTipY = 33.4f + (float) Math.sin(Math.toRadians(leverTiltDeg)) * 7.8f;
+        float paddleTopAtLink = paddlePivotY + (float) Math.sin(Math.toRadians(paddleTiltDeg)) * 7.8f + 1.5f;
+        float rodBottom = Math.min(paddleTopAtLink, leverTipY - 0.6f);
+        float handleTopY = 33.4f + (float) Math.sin(Math.toRadians(leverTiltDeg)) * 11.4f;
+
+        // 2. All oak timber parts batched cleanly under WOOD_TEX (zero stale BufferBuilder reuse!)
+        VertexConsumer woodVc = bufferSource.getBuffer(RenderType.entitySolid(WOOD_TEX));
+        // Giant hinged 12x14px upper oak bellows paddle
+        poseStack.pushPose();
+        poseStack.translate(35.0f / 16.0f, paddlePivotY / 16.0f, 15.0f / 16.0f);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(paddleTiltDeg));
+        drawTexturedBox(poseStack, woodVc, 0.0f, 0.0f, -7.0f, 12.0f, 1.6f, 7.0f, 1.0f, 1.0f, 1.0f, bellowsLight);
+        poseStack.popPose();
+
+        // Long overhead dark-oak rocker pump beam pivoting on the iron hood yoke (GX=35.2, GY=33.4, GZ=15.2)
+        poseStack.pushPose();
+        poseStack.translate(35.2f / 16.0f, 33.4f / 16.0f, 15.2f / 16.0f);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(leverTiltDeg));
+        drawTexturedBox(poseStack, woodVc, -1.0f, -0.6f, -1.0f, 12.6f, 1.2f, 1.0f, 1.0f, 1.0f, 1.0f, upperRightLight);
+        poseStack.popPose();
+
+        // Hanging oak pull-handle right at blacksmith's shoulder height!
+        drawTexturedBox(poseStack, woodVc, 45.8f, handleTopY - 6.8f, 14.3f, 47.6f, handleTopY - 4.4f, 16.1f, 1.0f, 1.0f, 1.0f, upperRightLight);
+
+        // 3. All wrought-iron linkage rods batched cleanly under IRON_TEX
+        VertexConsumer ironVc = bufferSource.getBuffer(RenderType.entitySolid(IRON_TEX));
+        drawTexturedBox(poseStack, ironVc, 42.4f, rodBottom, 14.7f, 43.6f, leverTipY, 15.7f, 1.0f, 1.0f, 1.0f, upperRightLight);
+        drawTexturedBox(poseStack, ironVc, 46.3f, handleTopY - 4.4f, 14.8f, 47.1f, handleTopY, 15.6f, 1.0f, 1.0f, 1.0f, upperRightLight);
+    }
+
+    private static void renderHeatedWorkpiece(
+        PoseStack poseStack,
+        MultiBufferSource bufferSource,
+        int slot,
+        ItemStack stack,
+        float tempC,
+        float timeSec,
+        int worldLight
+    ) {
+        // the piece itself lies in the coals, glowing with its heat (and shimmering once it can be worked)
+        boolean piece = com.example.mod_template.client.smith.ForgeVisuals.isPiece(stack);
+        poseStack.pushPose();
+        poseStack.translate(SLOT_GX[slot] / 16.0f, 20.45f / 16.0f, 15.4f / 16.0f);
+        poseStack.mulPose(Axis.YP.rotationDegrees(SLOT_YAW[slot]));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-4.0f));
+        com.example.mod_template.client.smith.ForgeVisuals.drawLying(poseStack, bufferSource, stack, piece ? 0.66f : 0.42f,
+            tempC, tempC >= 560.0f ? LightTexture.FULL_BRIGHT : worldLight, timeSec, -1, -1);
+        poseStack.popPose();
+    }
+
+    private static void drawTexturedBox(
+        PoseStack poseStack,
+        VertexConsumer vc,
+        float x0, float y0, float z0,
+        float x1, float y1, float z1,
+        float r, float g, float b,
+        int light
+    ) {
+        PoseStack.Pose pose = poseStack.last();
+        float fx0 = x0 / 16.0f, fy0 = y0 / 16.0f, fz0 = z0 / 16.0f;
+        float fx1 = x1 / 16.0f, fy1 = y1 / 16.0f, fz1 = z1 / 16.0f;
+        float uX = Math.min(1.0f, Math.max(0.0625f, (x1 - x0) / 16.0f));
+        float uY = Math.min(1.0f, Math.max(0.0625f, (y1 - y0) / 16.0f));
+        float uZ = Math.min(1.0f, Math.max(0.0625f, (z1 - z0) / 16.0f));
+
+        quad(pose, vc, fx0, fy1, fz0, fx0, fy1, fz1, fx1, fy1, fz1, fx1, fy1, fz0, 0, 0, uX, uZ, r, g, b, 1f, light, 0, 1, 0);
+        quad(pose, vc, fx0, fy0, fz1, fx0, fy0, fz0, fx1, fy0, fz0, fx1, fy0, fz1, 0, 0, uX, uZ, r * 0.7f, g * 0.7f, b * 0.7f, 1f, light, 0, -1, 0);
+        quad(pose, vc, fx0, fy1, fz1, fx0, fy0, fz1, fx1, fy0, fz1, fx1, fy1, fz1, 0, 0, uX, uY, r * 0.92f, g * 0.92f, b * 0.92f, 1f, light, 0, 0, 1);
+        quad(pose, vc, fx1, fy1, fz0, fx1, fy0, fz0, fx0, fy0, fz0, fx0, fy1, fz0, 0, 0, uX, uY, r * 0.85f, g * 0.85f, b * 0.85f, 1f, light, 0, 0, -1);
+        quad(pose, vc, fx1, fy1, fz1, fx1, fy0, fz1, fx1, fy0, fz0, fx1, fy1, fz0, 0, 0, uZ, uY, r * 0.82f, g * 0.82f, b * 0.82f, 1f, light, 1, 0, 0);
+        quad(pose, vc, fx0, fy1, fz0, fx0, fy0, fz0, fx0, fy0, fz1, fx0, fy1, fz1, 0, 0, uZ, uY, r * 0.82f, g * 0.82f, b * 0.82f, 1f, light, -1, 0, 0);
+    }
+
+    private static void drawSolidBox(
+        PoseStack poseStack,
+        VertexConsumer vc,
+        float x0, float y0, float z0,
+        float x1, float y1, float z1,
+        float r, float g, float b, float a,
+        int light
+    ) {
+        PoseStack.Pose pose = poseStack.last();
+        float fx0 = x0 / 16.0f, fy0 = y0 / 16.0f, fz0 = z0 / 16.0f;
+        float fx1 = x1 / 16.0f, fy1 = y1 / 16.0f, fz1 = z1 / 16.0f;
+        float sideShade = light == LightTexture.FULL_BRIGHT ? 0.95f : 0.82f;
+
+        quad(pose, vc, fx0, fy1, fz0, fx0, fy1, fz1, fx1, fy1, fz1, fx1, fy1, fz0, 0, 0, 1, 1, r, g, b, a, light, 0, 1, 0);
+        quad(pose, vc, fx0, fy0, fz1, fx0, fy0, fz0, fx1, fy0, fz0, fx1, fy0, fz1, 0, 0, 1, 1, r * 0.72f, g * 0.72f, b * 0.72f, a, light, 0, -1, 0);
+        quad(pose, vc, fx0, fy1, fz1, fx0, fy0, fz1, fx1, fy0, fz1, fx1, fy1, fz1, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, 0, 0, 1);
+        quad(pose, vc, fx1, fy1, fz0, fx1, fy0, fz0, fx0, fy0, fz0, fx0, fy1, fz0, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, 0, 0, -1);
+        quad(pose, vc, fx1, fy1, fz1, fx1, fy0, fz1, fx1, fy0, fz0, fx1, fy1, fz0, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, 1, 0, 0);
+        quad(pose, vc, fx0, fy1, fz0, fx0, fy0, fz0, fx0, fy0, fz1, fx0, fy1, fz1, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, -1, 0, 0);
+    }
+
+    private static void quad(
+        PoseStack.Pose pose, VertexConsumer vc,
+        float x0, float y0, float z0,
+        float x1, float y1, float z1,
+        float x2, float y2, float z2,
+        float x3, float y3, float z3,
+        float u0, float v0, float u1, float v1,
+        float r, float g, float b, float a,
+        int light, float nx, float ny, float nz
+    ) {
+        vc.addVertex(pose, x0, y0, z0).setColor(r, g, b, a).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x2, y2, z2).setColor(r, g, b, a).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x3, y3, z3).setColor(r, g, b, a).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+    }
+}

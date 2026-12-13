@@ -1,0 +1,22 @@
+{
+  "parent": "mod_template:block/pond_lotus_item",
+  "display": {
+    "gui": {
+      "rotation": [
+        36,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0.5,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    }
+  }
+}

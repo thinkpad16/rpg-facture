@@ -250,15 +250,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#accent",
-          "uv": [
-            1,
-            1,
-            2,
-            2
-          ]
-        },
         "up": {
           "texture": "#accent",
           "uv": [

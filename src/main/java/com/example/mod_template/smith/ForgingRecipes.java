@@ -1,0 +1,225 @@
+package com.example.mod_template.smith;
+
+import com.example.mod_template.ModTemplate;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Every forging recipe of the game ({@code data/<ns>/forging/*.json}). The server reads them from the data packs; the
+ * client gets the same JSON from the server ({@link SmithService}) for EMI, the tooltips and the anvil's hints.
+ */
+public final class ForgingRecipes {
+
+    /** A side's set of recipes. */
+    public static final class Book {
+        private volatile Map<Item, ForgingRecipe> byResult = Map.of();
+        private volatile List<ForgingRecipe> all = List.of();
+        private volatile List<String> json = List.of();
+
+        public List<ForgingRecipe> all() {
+            return all;
+        }
+
+        /** The raw JSON, to send to clients. */
+        public List<String> json() {
+            return json;
+        }
+
+        @Nullable
+        public ForgingRecipe forResult(Item item) {
+            return byResult.get(item);
+        }
+
+        /** Whether some forging recipe takes this stack (as its metal, a part or the piece it upgrades). */
+        public boolean usesAsMaterial(ItemStack stack) {
+            if (stack.isEmpty()) {
+                return false;
+            }
+            for (ForgingRecipe r : all()) {
+                for (ForgingRecipe.Part p : r.needs()) {
+                    if (p.test(stack)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        public boolean isForged(Item item) {
+            return byResult.containsKey(item);
+        }
+
+        /** Result item → blacksmith level. */
+        public Map<ResourceLocation, Integer> levels() {
+            Map<ResourceLocation, Integer> out = new HashMap<>();
+            for (ForgingRecipe r : all) {
+                out.put(BuiltInRegistries.ITEM.getKey(r.result()), r.level());
+            }
+            return out;
+        }
+
+        public void load(Map<ResourceLocation, String> sources) {
+            Map<Item, ForgingRecipe> map = new LinkedHashMap<>();
+            List<String> raw = new ArrayList<>();
+            int skipped = 0;
+            for (Map.Entry<ResourceLocation, String> e : sources.entrySet()) {
+                try {
+                    JsonObject obj = JsonParser.parseString(e.getValue()).getAsJsonObject();
+                    obj.addProperty("_id", e.getKey().toString());
+                    ForgingRecipe r = ForgingRecipe.parse(e.getKey(), obj);
+                    if (r == null) {
+                        skipped++;
+                        continue;
+                    }
+                    map.put(r.result(), r);
+                    raw.add(obj.toString());
+                } catch (RuntimeException ex) {
+                    ModTemplate.LOGGER.warn("Forging recipe {} is broken: {}", e.getKey(), ex.toString());
+                }
+            }
+            List<ForgingRecipe> list = new ArrayList<>(map.values());
+            list.sort(Comparator.comparingInt(ForgingRecipe::tier).thenComparing(r -> r.result().getDescriptionId()));
+            byResult = map;
+            all = List.copyOf(list);
+            json = List.copyOf(raw);
+            ModTemplate.LOGGER.info("Forging: {} recipes ({} for mods not installed)", list.size(), skipped);
+        }
+
+        /** Loads what the server sent. */
+        public void loadJson(List<String> sources) {
+            Map<ResourceLocation, String> map = new LinkedHashMap<>();
+            for (String s : sources) {
+                JsonObject obj = JsonParser.parseString(s).getAsJsonObject();
+                map.put(ResourceLocation.parse(obj.get("_id").getAsString()), s);
+            }
+            load(map);
+        }
+
+        /** Recipes everything of which lies among these materials. */
+        public List<ForgingRecipe> ready(List<ItemStack> materials) {
+            List<ForgingRecipe> out = new ArrayList<>();
+            for (ForgingRecipe r : all) {
+                if (missing(r, materials).isEmpty()) {
+                    out.add(r);
+                }
+            }
+            return out;
+        }
+
+        /**
+         * Recipes that use every kind of material lying here but still miss something, fewest missing first: what the
+         * smith is likely making.
+         */
+        public List<ForgingRecipe> started(List<ItemStack> materials) {
+            List<ForgingRecipe> out = new ArrayList<>();
+            if (materials.isEmpty()) {
+                return out;
+            }
+            outer:
+            for (ForgingRecipe r : all) {
+                for (ItemStack m : materials) {
+                    if (r.needs().stream().noneMatch(p -> p.test(m))) {
+                        continue outer;
+                    }
+                }
+                out.add(r);
+            }
+            out.sort(Comparator.comparingInt(r -> missing(r, materials).stream().mapToInt(ForgingRecipe.Part::count).sum()));
+            return out;
+        }
+    }
+
+    public static final Book SERVER = new Book();
+    public static final Book CLIENT = new Book();
+
+    private ForgingRecipes() {
+    }
+
+    /** What still has to be laid on the anvil for this recipe: parts with the missing count. */
+    public static List<ForgingRecipe.Part> missing(ForgingRecipe recipe, List<ItemStack> materials) {
+        int[] left = new int[materials.size()];
+        for (int i = 0; i < left.length; i++) {
+            left[i] = materials.get(i).getCount();
+        }
+        List<ForgingRecipe.Part> miss = new ArrayList<>();
+        for (ForgingRecipe.Part p : recipe.needs()) {
+            int need = p.count();
+            for (int i = 0; i < left.length && need > 0; i++) {
+                if (left[i] > 0 && p.test(materials.get(i))) {
+                    int take = Math.min(need, left[i]);
+                    left[i] -= take;
+                    need -= take;
+                }
+            }
+            if (need > 0) {
+                miss.add(new ForgingRecipe.Part(p.ingredient(), need, p.key()));
+            }
+        }
+        return miss;
+    }
+
+    /** Takes the recipe's materials out of the list (which must hold them); returns what was taken. */
+    public static List<ItemStack> take(ForgingRecipe recipe, List<ItemStack> materials) {
+        List<ItemStack> taken = new ArrayList<>();
+        for (ForgingRecipe.Part p : recipe.needs()) {
+            int need = p.count();
+            for (ItemStack m : materials) {
+                if (need <= 0) {
+                    break;
+                }
+                if (!m.isEmpty() && p.test(m)) {
+                    int n = Math.min(need, m.getCount());
+                    taken.add(m.split(n));
+                    need -= n;
+                }
+            }
+        }
+        materials.removeIf(ItemStack::isEmpty);
+        return taken;
+    }
+
+    /** The reload listener for {@code data/<ns>/forging/*.json}. */
+    public static SimpleSynchronousResourceReloadListener listener() {
+        return new SimpleSynchronousResourceReloadListener() {
+            @Override
+            public ResourceLocation getFabricId() {
+                return ModTemplate.id("forging");
+            }
+
+            @Override
+            public void onResourceManagerReload(ResourceManager manager) {
+                Map<ResourceLocation, String> sources = new LinkedHashMap<>();
+                for (Map.Entry<ResourceLocation, Resource> e : manager.listResources("forging",
+                    id -> id.getPath().endsWith(".json")).entrySet()) {
+                    try (Reader reader = e.getValue().openAsReader()) {
+                        StringBuilder b = new StringBuilder();
+                        char[] buf = new char[4096];
+                        int n;
+                        while ((n = reader.read(buf)) > 0) {
+                            b.append(buf, 0, n);
+                        }
+                        sources.put(e.getKey(), b.toString());
+                    } catch (Exception ex) {
+                        ModTemplate.LOGGER.warn("Could not read forging recipe {}", e.getKey(), ex);
+                    }
+                }
+                SERVER.load(sources);
+            }
+        };
+    }
+}

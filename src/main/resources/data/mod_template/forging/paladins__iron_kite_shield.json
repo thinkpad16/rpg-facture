@@ -1,0 +1,17 @@
+{
+  "result": "paladins:iron_kite_shield",
+  "kind": "shield",
+  "tier": 2,
+  "level": 10,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 6
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
+}

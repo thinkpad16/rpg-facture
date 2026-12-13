@@ -1,0 +1,281 @@
+package com.example.mod_template.smith;
+
+import com.example.mod_template.ModTemplate;
+import com.example.mod_template.farmer.CropQuality;
+import com.example.mod_template.forge.ForgeAnvilBlock;
+import com.example.mod_template.forge.ForgeAnvilBlockEntity;
+import com.example.mod_template.forge.ForgeMetalLogic;
+import com.example.mod_template.forge.ForgeTongsItem;
+import com.example.mod_template.profession.PlayerProfessions;
+import com.example.mod_template.profession.Profession;
+import com.example.mod_template.profession.ProfessionService;
+import com.example.mod_template.registry.ModBlocks;
+import com.example.mod_template.registry.ModItems;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+/**
+ * Self-check of the forge in a running world (part of {@code -PfarmerSelfTest}, meaningful with
+ * {@code -PdevMods=libs/pack-rpg}): the recipe book, the old recipes gone, and a whole piece made the way a player
+ * makes it — materials on the anvil, the blank, strikes, the tongs, the quench — with its stars and stats.
+ */
+public final class SmithSelfTest {
+
+    private SmithSelfTest() {
+    }
+
+    public static String run(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        List<String> out = new ArrayList<>();
+        boolean ok = true;
+        PlayerProfessions data = ProfessionService.get(player);
+        // the test smith takes up only the blacksmith for the test (two professions at most), the rest comes back after
+        java.util.Map<Profession, Integer> had = new java.util.EnumMap<>(Profession.class);
+        for (Profession p : Profession.values()) {
+            if (data.isChosen(p)) {
+                had.put(p, data.level(p));
+                data.abandon(p);
+            }
+        }
+        GameType mode = player.gameMode.getGameModeForPlayer();
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos back = pos;
+        try {
+            int recipes = ForgingRecipes.SERVER.all().size();
+            out.add(recipes + " forging recipes");
+            Item claymore = item("paladins:iron_claymore");
+            if (claymore == Items.AIR) {
+                out.add("no RPG mods loaded: only the book checked");
+                return String.join("; ", out) + (recipes >= 0 ? " (ok)" : " (FAIL)");
+            }
+            int oldLeft = 0;
+            for (RecipeHolder<?> h : level.getRecipeManager().getRecipes()) {
+                RecipeType<?> t = h.value().getType();
+                if ((t == RecipeType.CRAFTING || t == RecipeType.SMITHING)
+                    && ForgingRecipes.SERVER.isForged(h.value().getResultItem(level.registryAccess()).getItem())) {
+                    oldLeft++;
+                }
+            }
+            ok &= recipes > 150 && oldLeft == 0;
+            out.add("old recipes left " + oldLeft);
+
+            if (!data.isChosen(Profession.BLACKSMITH)) {
+                data.choose(Profession.BLACKSMITH);
+            }
+            data.setLevel(Profession.BLACKSMITH, 100);
+            ForgeAnvilBlockEntity anvil = placeAnvil(level, back);
+
+            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), ×1.08
+            ItemStack piece = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+                claymore, 1f, true);
+            int stars = CropQuality.readFromStack(piece).level();
+            double dmg = damage(piece);
+            double plain = damage(new ItemStack(claymore));
+            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.08) < 0.01;
+            ok &= first;
+            out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + (first ? " ok" : " FAIL"));
+
+            // 2. starred metal (★★★★ ingots) and perfect strikes: ★★★★; not quenched: one less
+            ItemStack ingots = new ItemStack(Items.IRON_INGOT, 4);
+            CropQuality.writeToStack(ingots, CropQuality.FOUR_STARS);
+            ItemStack best = forge(level, player, anvil, back, List.of(ingots, new ItemStack(Items.STICK)), claymore, 1f, true);
+            ItemStack ingots2 = new ItemStack(Items.IRON_INGOT, 4);
+            CropQuality.writeToStack(ingots2, CropQuality.FOUR_STARS);
+            ItemStack aired = forge(level, player, anvil, back, List.of(ingots2, new ItemStack(Items.STICK)), claymore, 1f, false);
+            int s1 = CropQuality.readFromStack(best).level();
+            int s2 = CropQuality.readFromStack(aired).level();
+            ok &= s1 == 4 && s2 == 3;
+            out.add("★★★★ metal → " + s1 + "★, left in the air → " + s2 + "★");
+
+            // 3. sloppy strikes: ★
+            ItemStack sloppy = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+                claymore, 0.1f, true);
+            int s3 = CropQuality.readFromStack(sloppy).level();
+            ok &= s3 == 1;
+            out.add("missed strikes → " + s3 + "★");
+
+            // 4. forged up a tier: a diamond claymore from the iron one keeps its enchantment
+            Item diamond = item("paladins:diamond_claymore");
+            ForgingRecipe dr = ForgingRecipes.SERVER.forResult(diamond);
+            if (dr != null) {
+                ItemStack base = piece.copy();
+                base.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 2);
+                List<ItemStack> mats = new ArrayList<>();
+                mats.add(base);
+                for (ForgingRecipe.Part p : dr.needs()) {
+                    if (dr.base() == null || !p.test(base)) {
+                        mats.add(p.picture());
+                    }
+                }
+                ItemStack up = forge(level, player, anvil, back, mats, diamond, 1f, true);
+                boolean kept = up.is(diamond) && up.getEnchantments().size() == 1;
+                ok &= kept;
+                out.add("iron → diamond claymore " + BuiltInRegistries.ITEM.getKey(up.getItem()).getPath() + ", enchantments kept " + kept);
+            }
+
+            // 5. levels: a level-1 smith cannot start a netherite piece; a non-smith forges a plain dagger
+            data.setLevel(Profession.BLACKSMITH, 1);
+            Item netherite = item("paladins:netherite_claymore");
+            ForgingRecipe nr = ForgingRecipes.SERVER.forResult(netherite);
+            if (nr != null && dr != null) {
+                List<ItemStack> mats = new ArrayList<>();
+                for (ForgingRecipe.Part p : nr.needs()) {
+                    mats.add(p.picture());
+                }
+                lay(level, player, anvil, back, mats);
+                use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+                boolean refused = anvil.work().isEmpty();
+                ok &= refused;
+                out.add("netherite claymore at smith level 1 refused " + refused);
+                clearAnvil(anvil);
+            }
+            data.abandon(Profession.BLACKSMITH);
+            Item dagger = item("rogues:iron_dagger");
+            ForgingRecipe dg = ForgingRecipes.SERVER.forResult(dagger);
+            if (dg != null) {
+                List<ItemStack> mats = new ArrayList<>();
+                for (ForgingRecipe.Part p : dg.needs()) {
+                    mats.add(p.picture());
+                }
+                ItemStack d = forge(level, player, anvil, back, mats, dagger, 1f, true);
+                boolean plainDagger = d.is(dagger) && CropQuality.readFromStack(d).level() == 0;
+                ok &= plainDagger;
+                out.add("dagger by a non-smith " + (d.isEmpty() ? "nothing" : CropQuality.readFromStack(d).level() + "★") + (plainDagger ? " ok" : " FAIL"));
+            }
+
+            // 6. a blank heats in the hearth like its metal
+            ItemStack blank = ForgeWork.makeBlank(ForgingRecipes.SERVER.forResult(claymore), List.of(new ItemStack(Items.IRON_INGOT, 4)),
+                true, level.registryAccess());
+            boolean heats = ForgeMetalLogic.isHeatableMetal(blank);
+            ok &= heats;
+            out.add("blank heats " + heats);
+        } catch (RuntimeException e) {
+            ModTemplate.LOGGER.warn("Smith self-test threw", e);
+            out.add("threw " + e);
+            ok = false;
+        } finally {
+            for (Profession p : Profession.values()) {
+                if (data.isChosen(p)) {
+                    data.abandon(p);
+                }
+            }
+            had.forEach((p, l) -> {
+                data.choose(p);
+                data.setLevel(p, l);
+            });
+            player.setGameMode(mode);
+            player.getInventory().clearContent();
+            level.setBlock(back, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(back.relative(Direction.EAST), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
+    }
+
+    /** The whole way: lay, hammer (blank), heat, strike to the end, tongs, quench or not, release. */
+    private static ItemStack forge(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos,
+                                   List<ItemStack> materials, Item want, float accuracy, boolean quench) {
+        clearAnvil(anvil);
+        lay(level, player, anvil, pos, materials);
+        // pick the wanted design among what these materials make
+        List<ForgingRecipe> ready = ForgingRecipes.SERVER.ready(anvil.materials());
+        for (int i = 0; i < ready.size(); i++) {
+            if (ready.get(i).result() == want) {
+                anvil.setChoice(i);
+            }
+        }
+        use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER));
+        if (!ForgeWork.isBlank(anvil.work())) {
+            clearAnvil(anvil);
+            return ItemStack.EMPTY;
+        }
+        long now = level.getGameTime();
+        ForgeMetalLogic.writeStackTemperature(anvil.work(), 1250, now);
+        use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER)); // starts the game: the player is the striker
+        for (int i = 0; i < 20 && !ForgeWork.isForged(anvil.work()); i++) {
+            ForgeMetalLogic.writeStackTemperature(anvil.work(), 1250, now); // keep it hot: the test does not walk to the hearth
+            anvil.setLastStrike(now - 10);
+            AnvilWork.strike(player, pos, accuracy, AnvilWork.BLOW);
+        }
+        ItemStack tongs = new ItemStack(ModItems.FORGE_TONGS);
+        player.setItemInHand(InteractionHand.MAIN_HAND, tongs);
+        AnvilWork.use(tongs, level, pos, player, InteractionHand.MAIN_HAND, anvil);
+        ItemStack result = quench
+            ? ForgeTongsItem.quenchHeld(tongs, 1100, now, level.registryAccess())
+            : ForgeTongsItem.releaseMetal(tongs, now + 2000, level.registryAccess());
+        ForgeMetalLogic.clearStackTemperature(result);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        return result;
+    }
+
+    private static void lay(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, List<ItemStack> materials) {
+        player.setShiftKeyDown(true);
+        for (ItemStack m : materials) {
+            ItemStack hand = m.copy();
+            player.setItemInHand(InteractionHand.MAIN_HAND, hand);
+            AnvilWork.use(hand, level, pos, player, InteractionHand.MAIN_HAND, anvil);
+        }
+        player.setShiftKeyDown(false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    private static void use(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, ItemStack hand) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, hand);
+        AnvilWork.use(hand, level, pos, player, InteractionHand.MAIN_HAND, anvil);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    private static void clearAnvil(ForgeAnvilBlockEntity anvil) {
+        anvil.materials().clear();
+        anvil.setWork(ItemStack.EMPTY);
+        anvil.setChoice(0);
+        anvil.setStriker(null);
+    }
+
+    private static ForgeAnvilBlockEntity placeAnvil(ServerLevel level, BlockPos back) {
+        level.setBlock(back.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(back.relative(Direction.EAST).below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(back, ModBlocks.FORGE_ANVIL.defaultBlockState().setValue(ForgeAnvilBlock.FACING, Direction.EAST)
+            .setValue(ForgeAnvilBlock.PART, ForgeAnvilBlock.AnvilPart.BACK), Block.UPDATE_ALL);
+        level.setBlock(back.relative(Direction.EAST), ModBlocks.FORGE_ANVIL.defaultBlockState().setValue(ForgeAnvilBlock.FACING, Direction.EAST)
+            .setValue(ForgeAnvilBlock.PART, ForgeAnvilBlock.AnvilPart.FRONT), Block.UPDATE_ALL);
+        return (ForgeAnvilBlockEntity) level.getBlockEntity(back);
+    }
+
+    private static double damage(ItemStack stack) {
+        ItemAttributeModifiers mods = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        double sum = 0;
+        for (ItemAttributeModifiers.Entry e : mods.modifiers()) {
+            if (e.attribute().is(Attributes.ATTACK_DAMAGE)) {
+                sum += e.modifier().amount();
+            }
+        }
+        return sum;
+    }
+
+    private static Item item(String id) {
+        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+    }
+
+    private static String round(double d) {
+        return String.valueOf(Math.round(d * 100) / 100.0);
+    }
+}

@@ -46,6 +46,9 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
 
     @Override
     public boolean shouldRenderOffScreen(RpgOreBlockEntity be) {
+        if (be.isSingleNode()) {
+            return false;
+        }
         return be.controlsAnyMultiFaceVein();
     }
 
@@ -63,6 +66,9 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
         int packedLight,
         int packedOverlay
     ) {
+        if (be.isSingleNode()) {
+            return;
+        }
         List<Direction> activeFaces = be.getActiveFaces();
         if (activeFaces.isEmpty()) {
             return;
@@ -83,7 +89,7 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
             SparkSample spark = be.getSparkForControllerFace(ctrlFace, partialTick);
 
             if (mc.cameraEntity != null) {
-                Vec3 sparkWorld = spark.worldPos(OreFaceBasis.FISSURE_PLANE_HEIGHT);
+                Vec3 sparkWorld = spark.worldPos(be.getFissurePlaneHeight());
                 if (mc.cameraEntity.distanceToSqr(sparkWorld) > RENDER_DISTANCE_SQR) {
                     continue;
                 }
@@ -121,22 +127,17 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
 
         double bleedH = 0.05 / 16.0;
-        double lipH = OreFaceBasis.FISSURE_PLANE_HEIGHT - 0.001;
-        double crackH = OreFaceBasis.FISSURE_PLANE_HEIGHT;
+        double crackH = be.getFissurePlaneHeight();
+        double lipH = crackH - 0.001;
         double trailH = crackH + 0.003;
         double haloH = crackH + 0.006;
         double sparkH = crackH + 0.009;
         double reticleH = crackH + 0.014;
 
         // ---------------------------------------------------------------------
-        // Layer 0: Smart neighbor-aware mineral bleed tendrils (1-3px onto flat adjacent stone!)
-        // Only drawn where flat solid stone continues next to the vein — never floats off ledges!
+        // Layer 0: Neighbor stone already shows directly behind transparent-backed ore flecks
         // ---------------------------------------------------------------------
-        VeinCluster cluster = be.getClusterForFace(ctrlFace);
         Level level = be.getLevel();
-        if (cluster != null && level != null) {
-            renderEdgeBleedTendrils(vc, pose, level, ctrlPos, tier, cluster, bleedH);
-        }
 
         // ---------------------------------------------------------------------
         // Layer 1: Crisp carved rock fissure + subtle idle mineral pulse near spark
@@ -492,11 +493,11 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
 
     private static int crustColorForTier(RpgOreTier tier, boolean mid) {
         return switch (tier) {
-            case SUNBRASS -> mid ? 0xFF625D58 : 0xFF4E4A47;
-            case GLACITE -> mid ? 0xFF4E6170 : 0xFF394652;
-            case VERDANTITE -> mid ? 0xFF35403A : 0xFF222925;
-            case ASTRALITE -> mid ? 0xFF322B40 : 0xFF1E1A26;
-            case DRACONITE -> mid ? 0xFF302A2F : 0xFF1B171A;
+            case SUNBRASS -> mid ? 0x38666460 : 0x524E4C49;
+            case GLACITE -> mid ? 0x3860666B : 0x52484E53;
+            case VERDANTITE -> mid ? 0x38606662 : 0x52484F4B;
+            case ASTRALITE -> mid ? 0x38646269 : 0x524B4950;
+            case DRACONITE -> mid ? 0x38686264 : 0x52504A4C;
         };
     }
 

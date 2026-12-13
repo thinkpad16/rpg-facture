@@ -27,6 +27,9 @@ public final class OreFaceBasis {
     /** Height (in blocks) of the rendered fissure plane above the rock face (~0.14 px, razor-flush above 0.04px crust). */
     public static final double FISSURE_PLANE_HEIGHT = 0.14 / 16.0;
 
+    /** Height (in blocks) of the fissure plane above a protruding single-block boulder ore node (~8.55 px, above boulder crown). */
+    public static final double BOULDER_FISSURE_PLANE_HEIGHT = 8.55 / 16.0;
+
     private final Direction facing;
     private final Direction dirPosU;
     private final Direction dirPosV;
@@ -133,7 +136,11 @@ public final class OreFaceBasis {
      * Returns {@code float[]{uPx, vPx}} in [0..16]x[0..16] if hit within {@code maxDistance}, else {@code null}.
      */
     public float[] raycastPixel(BlockPos pos, Vec3 eyePos, Vec3 lookDir, double maxDistance) {
-        float[] raw = raycastPlaneUnbounded(pos, eyePos, lookDir, maxDistance);
+        return raycastPixel(pos, eyePos, lookDir, maxDistance, FISSURE_PLANE_HEIGHT);
+    }
+
+    public float[] raycastPixel(BlockPos pos, Vec3 eyePos, Vec3 lookDir, double maxDistance, double planeHeight) {
+        float[] raw = raycastPlaneUnbounded(pos, eyePos, lookDir, maxDistance, planeHeight);
         if (raw == null) {
             return null;
         }
@@ -151,11 +158,15 @@ public final class OreFaceBasis {
      * {@code controllerPos}, returning unbounded cluster pixel coordinates {@code (U, V)}.
      */
     public float[] raycastPlaneUnbounded(BlockPos controllerPos, Vec3 eyePos, Vec3 lookDir, double maxDistance) {
+        return raycastPlaneUnbounded(controllerPos, eyePos, lookDir, maxDistance, FISSURE_PLANE_HEIGHT);
+    }
+
+    public float[] raycastPlaneUnbounded(BlockPos controllerPos, Vec3 eyePos, Vec3 lookDir, double maxDistance, double planeHeight) {
         double denom = lookDir.dot(normalN);
         if (denom >= -1.0e-5) {
             return null;
         }
-        Vec3 planeOrigin = toWorld(controllerPos, 0.0, 0.0, FISSURE_PLANE_HEIGHT);
+        Vec3 planeOrigin = toWorld(controllerPos, 0.0, 0.0, planeHeight);
         double t = planeOrigin.subtract(eyePos).dot(normalN) / denom;
         if (t < 0.0 || t > maxDistance) {
             return null;

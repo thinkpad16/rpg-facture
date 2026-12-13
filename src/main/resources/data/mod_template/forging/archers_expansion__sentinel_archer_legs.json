@@ -1,0 +1,22 @@
+{
+  "result": "archers_expansion:sentinel_archer_legs",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 4
+  },
+  "base": "archers_expansion:netherite_war_archer_legs",
+  "parts": [
+    {
+      "item": "armory_rpgs:epic_armor_upgrade",
+      "count": 1
+    },
+    {
+      "item": "mrpg_lib:general_upgrade_crystal",
+      "count": 1
+    }
+  ]
+}

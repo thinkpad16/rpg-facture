@@ -1,0 +1,22 @@
+{
+  "result": "lne_rogues:glacial_double_axe",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 75,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:glacite_ingot",
+    "count": 2
+  },
+  "base": "rogues:netherite_double_axe",
+  "parts": [
+    {
+      "item": "loot_n_explore:frostmonarch_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    }
+  ]
+}

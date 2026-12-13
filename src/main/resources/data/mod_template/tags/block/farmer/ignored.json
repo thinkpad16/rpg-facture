@@ -1,0 +1,70 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:torchflower_crop",
+    "minecraft:sugar_cane",
+    "minecraft:cactus",
+    "minecraft:bamboo",
+    "minecraft:bamboo_sapling",
+    "minecraft:kelp",
+    "minecraft:kelp_plant",
+    "minecraft:twisting_vines",
+    "minecraft:twisting_vines_plant",
+    "minecraft:weeping_vines",
+    "minecraft:weeping_vines_plant",
+    "minecraft:chorus_flower",
+    "minecraft:mangrove_propagule",
+    "minecraft:fire",
+    "minecraft:soul_fire",
+    "minecraft:frosted_ice",
+    "minecraft:melon_stem",
+    "minecraft:pumpkin_stem",
+    "minecraft:attached_melon_stem",
+    "minecraft:attached_pumpkin_stem",
+    "minecraft:sculk_catalyst",
+    {
+      "id": "brewinandchewin:unripe_flaxen_cheese_wheel",
+      "required": false
+    },
+    {
+      "id": "brewinandchewin:unripe_scarlet_cheese_wheel",
+      "required": false
+    },
+    {
+      "id": "trmt:eroded_dirt",
+      "required": false
+    },
+    {
+      "id": "trmt:eroded_coarse_dirt",
+      "required": false
+    },
+    {
+      "id": "trmt:eroded_grass_block",
+      "required": false
+    },
+    {
+      "id": "trmt:eroded_sand",
+      "required": false
+    },
+    {
+      "id": "vinery:grapevine_pot",
+      "required": false
+    },
+    {
+      "id": "yungscavebiomes:ice_sheet",
+      "required": false
+    },
+    {
+      "id": "naturalist:chrysalis",
+      "required": false
+    },
+    {
+      "id": "soulsweapons:withered_dirt",
+      "required": false
+    },
+    {
+      "id": "soulsweapons:withered_grass_block",
+      "required": false
+    }
+  ]
+}

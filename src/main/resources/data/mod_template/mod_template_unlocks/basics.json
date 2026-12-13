@@ -1,0 +1,23 @@
+{
+  "cook": {
+    "minecraft:bread": 0,
+    "minecraft:baked_potato": 0,
+    "minecraft:cooked_beef": 0,
+    "minecraft:cooked_porkchop": 0,
+    "minecraft:cooked_chicken": 0,
+    "minecraft:cooked_mutton": 0,
+    "minecraft:cooked_rabbit": 0,
+    "minecraft:cooked_cod": 0,
+    "minecraft:cooked_salmon": 0,
+    "minecraft:mushroom_stew": 0,
+    "minecraft:beetroot_soup": 0,
+    "minecraft:cookie": 0,
+    "minecraft:pumpkin_pie": 0,
+    "minecraft:cake": 0,
+    "minecraft:dried_kelp": 0,
+    "minecraft:honey_bottle": 0,
+    "minecraft:golden_apple": 0,
+    "minecraft:golden_carrot": 0
+  },
+  "farmer": {}
+}

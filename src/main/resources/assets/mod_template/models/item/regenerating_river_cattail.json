@@ -1,0 +1,22 @@
+{
+  "parent": "mod_template:block/river_cattail_item",
+  "display": {
+    "gui": {
+      "rotation": [
+        22,
+        35,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    }
+  }
+}

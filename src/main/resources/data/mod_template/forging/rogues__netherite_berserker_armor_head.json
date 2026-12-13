@@ -1,0 +1,18 @@
+{
+  "result": "rogues:netherite_berserker_armor_head",
+  "kind": "armor",
+  "tier": 4,
+  "level": 45,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "base": "rogues:berserker_armor_head",
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

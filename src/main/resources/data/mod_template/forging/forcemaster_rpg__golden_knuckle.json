@@ -1,0 +1,12 @@
+{
+  "result": "forcemaster_rpg:golden_knuckle",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 10,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 5
+  },
+  "parts": []
+}

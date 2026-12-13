@@ -217,6 +217,16 @@ public class RpgOreBlockEntity extends BlockEntity {
         return block instanceof RpgOreBlock oreBlock && oreBlock.isRegenerating();
     }
 
+    public boolean isSingleNode() {
+        return getBlockState().getBlock() instanceof RpgOreBlock ob && ob.isSingleNode();
+    }
+
+    public double getFissurePlaneHeight() {
+        return getBlockState().getBlock() instanceof RpgOreBlock ob
+            ? ob.fissurePlaneHeight()
+            : OreFaceBasis.FISSURE_PLANE_HEIGHT;
+    }
+
     public List<Direction> getActiveFaces() {
         BlockState state = getBlockState();
         if (state.getBlock() instanceof RpgOreBlock oreBlock) {
@@ -423,6 +433,44 @@ public class RpgOreBlockEntity extends BlockEntity {
 
         RpgOreTier tier = be.getTier();
         boolean regenerating = be.isRegenerating();
+
+        // Single-block boulder ore nodes have NO fracture minigame yet: only tick regen timer when depleted.
+        if (be.isSingleNode()) {
+            if (regenerating && state.getValue(RpgOreBlock.DEPLETED) && level instanceof ServerLevel serverLevel) {
+                List<Direction> active = be.getActiveFaces();
+                if (!active.isEmpty()) {
+                    Direction face = active.getFirst();
+                    VeinState vs = be.states.get(face);
+                    if (vs == null || vs.respawnTicks <= 0) {
+                        if (vs != null) {
+                            vs.respawnTicks = 0;
+                            vs.respawnDuration = 0;
+                        }
+                        INTERNAL_SHATTERING.set(true);
+                        try {
+                            serverLevel.setBlock(pos, state.setValue(RpgOreBlock.DEPLETED, false), Block.UPDATE_ALL);
+                        } finally {
+                            INTERNAL_SHATTERING.set(false);
+                        }
+                        Vec3 fx = OreFaceBasis.of(face).toWorld(pos, 8.0, 8.0, 0.25);
+                        DustParticleOptions dust = new DustParticleOptions(
+                            new Vector3f(tier.particleR(), tier.particleG(), tier.particleB()), 0.95f);
+                        serverLevel.sendParticles(dust, fx.x, fx.y, fx.z, 8, 0.20, 0.20, 0.20, 0.03);
+                        serverLevel.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.65f, 1.2f);
+                        be.setChanged();
+                        be.syncToClients();
+                    } else {
+                        vs.respawnTicks--;
+                        if (vs.respawnTicks % PERIODIC_SYNC_INTERVAL == 0) {
+                            be.setChanged();
+                            be.syncToClients();
+                        }
+                    }
+                }
+            }
+            return;
+        }
+
         boolean dirty = false;
 
         for (Direction face : be.getActiveFaces()) {
@@ -477,7 +525,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             // If no player is nearby (walked away), cool down twice as fast into the calm resting state.
             int idleTimeout = tier.cooldownTicks();
             SparkSample curSpark = branch.sampleSpark(vs.cursorPos);
-            Vec3 sparkCenter = curSpark.worldPos(OreFaceBasis.FISSURE_PLANE_HEIGHT + 0.04);
+            Vec3 sparkCenter = curSpark.worldPos(be.getFissurePlaneHeight() + 0.04);
             boolean playerNearby = level.hasNearbyAlivePlayer(sparkCenter.x, sparkCenter.y, sparkCenter.z, 10.0);
             vs.idleTicks += playerNearby ? 1 : 2;
 
@@ -521,6 +569,9 @@ public class RpgOreBlockEntity extends BlockEntity {
     }
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, RpgOreBlockEntity be) {
+        if (be.isSingleNode()) {
+            return;
+        }
         be.clientAnimTicks++;
         int currentRev = OreSettingsManager.revision();
         if (be.lastConfigRevision != currentRev) {
@@ -550,7 +601,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                         OreFaceBasis basis = OreFaceBasis.of(face);
                         double u = 3.0 + level.random.nextDouble() * 10.0;
                         double v = 3.0 + level.random.nextDouble() * 10.0;
-                        Vec3 p = basis.toWorld(pos, u, v, OreFaceBasis.FISSURE_PLANE_HEIGHT + 0.05);
+                        Vec3 p = basis.toWorld(pos, u, v, be.getFissurePlaneHeight() + 0.05);
                         Vec3 vel = basis.normalN().scale(0.012);
                         level.addParticle(
                             new DustParticleOptions(new Vector3f(tier.particleR(), tier.particleG(), tier.particleB()), 0.45f),
@@ -578,7 +629,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                 OreFaceBasis spBasis = OreFaceBasis.of(sp.facing());
                 double u = isActive ? sp.u() + (level.random.nextDouble() - 0.5) * 2.0 : 3.0 + level.random.nextDouble() * 10.0;
                 double v = isActive ? sp.v() + (level.random.nextDouble() - 0.5) * 2.0 : 3.0 + level.random.nextDouble() * 10.0;
-                Vec3 p = spBasis.toWorld(sp.pos(), u, v, OreFaceBasis.FISSURE_PLANE_HEIGHT + 0.06);
+                Vec3 p = spBasis.toWorld(sp.pos(), u, v, be.getFissurePlaneHeight() + 0.06);
                 Vec3 vel = spBasis.normalN().scale(0.015);
                 DustParticleOptions dust = new DustParticleOptions(
                     new Vector3f(tier.particleR(), tier.particleG(), tier.particleB()),
@@ -738,7 +789,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             return;
         }
         BlockState blockState = getBlockState();
-        if (!(blockState.getBlock() instanceof RpgOreBlock oreBlock) || !oreBlock.hasFace(blockState, hitFacing)) {
+        if (!(blockState.getBlock() instanceof RpgOreBlock oreBlock) || oreBlock.isSingleNode() || !oreBlock.hasFace(blockState, hitFacing)) {
             return;
         }
 
@@ -751,7 +802,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             return;
         }
 
-        Vec3 hitWorld = OreFaceBasis.of(hitFacing).toWorld(worldPosition, hitU, hitV, OreFaceBasis.FISSURE_PLANE_HEIGHT + 0.02);
+        Vec3 hitWorld = OreFaceBasis.of(hitFacing).toWorld(worldPosition, hitU, hitV, getFissurePlaneHeight() + 0.02);
         ctrlBe.processControllerStrike(serverLevel, player, ctrlNode.facing(), hitWorld, hitFacing);
     }
 
@@ -812,14 +863,15 @@ public class RpgOreBlockEntity extends BlockEntity {
         }
 
         SparkSample spark = branch.sampleSpark(vs.cursorPos);
-        Vec3 sparkWorld = spark.worldPos(OreFaceBasis.FISSURE_PLANE_HEIGHT + 0.02);
+        double planeH = getFissurePlaneHeight();
+        Vec3 sparkWorld = spark.worldPos(planeH + 0.02);
 
         // Exact 3D pixel distance with gentle network-latency grace window along travel direction
         double distPx = hitWorld.distanceTo(sparkWorld) * 16.0;
         if (vs.active) {
             float lagOffset = vs.direction >= 0 ? -1.4f : 1.4f;
             float lagCursor = Math.max(0.0f, Math.min(branch.length() - 1, vs.cursorPos + lagOffset));
-            Vec3 lagWorld = branch.sampleSpark(lagCursor).worldPos(OreFaceBasis.FISSURE_PLANE_HEIGHT + 0.02);
+            Vec3 lagWorld = branch.sampleSpark(lagCursor).worldPos(planeH + 0.02);
             distPx = Math.min(distPx, hitWorld.distanceTo(lagWorld) * 16.0);
         }
 
@@ -864,6 +916,7 @@ public class RpgOreBlockEntity extends BlockEntity {
 
             // Final strike -> IMMEDIATELY shatter the entire vein and award performance-scaled loot!
             if (vs.totalStrikesLanded >= strikesRequired) {
+                com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.MINER, com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
                 completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing);
                 return;
             }
@@ -1040,6 +1093,44 @@ public class RpgOreBlockEntity extends BlockEntity {
         if (flawless) {
             serverLevel.playSound(null, dropAnchor, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.55f, 1.45f);
         }
+    }
+
+    /**
+     * Transitions a regenerating single-block boulder ore node into its hollowed crater state
+     * on normal survival pickaxe mining (no fracture minigame) and schedules automatic regrowth.
+     */
+    public void harvestRegeneratingSingleNode(ServerLevel serverLevel, BlockPos pos, BlockState oldState, ItemStack tool) {
+        if (!(oldState.getBlock() instanceof RpgOreBlock oreBlock) || !oreBlock.isSingleNode() || !oreBlock.isRegenerating()) {
+            return;
+        }
+        List<Direction> faces = oreBlock.activeFaces(oldState);
+        Direction face = faces.isEmpty() ? Direction.UP : faces.getFirst();
+        RpgOreTier tier = oreBlock.getTier();
+        OreTierSettings tierSettings = OreSettingsManager.tier(tier);
+
+        VeinState vs = getOrCreateState(face);
+        vs.resetActiveProgressPreserveMisses();
+        vs.misses = 0;
+        vs.respawnDuration = tierSettings.regenCooldownForVein(1);
+        vs.respawnTicks = vs.respawnDuration;
+
+        int fortune = getFortuneLevel(serverLevel, tool);
+        int rawCount = 1 + (fortune > 0 ? serverLevel.random.nextInt(fortune + 1) : 0);
+        Item rawItem = resolveConfiguredItem(tierSettings.rawItemId(), ModItems.rawFor(tier));
+
+        OreFaceBasis basis = OreFaceBasis.of(face);
+        Vec3 dropPos = basis.toWorld(pos, 8.0, 8.0, 0.28);
+        Vec3 dropVel = basis.normalN().scale(0.14).add(0.0, 0.08, 0.0);
+        if (rawItem != Items.AIR && rawCount > 0) {
+            spawnDrop(serverLevel, dropPos, dropVel, new ItemStack(rawItem, rawCount));
+        }
+        int xp = Math.max(0, Math.round(tierSettings.baseXp() * 0.5f));
+        if (xp > 0) {
+            ExperienceOrb.award(serverLevel, dropPos, xp);
+        }
+        serverLevel.playSound(null, pos, tier.shatterSound(), SoundSource.BLOCKS, 0.9f, 1.0f);
+        setChanged();
+        syncToClients();
     }
 
     private static Item resolveConfiguredItem(String itemId, Item fallback) {

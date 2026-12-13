@@ -1,0 +1,218 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "up": "true",
+        "depleted": "false"
+      },
+      "apply": [
+        {
+          "model": "mod_template:block/parts/mist_moss_face_0"
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_1"
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_2"
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_3"
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/parts/mist_moss_trimmed"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "depleted": "false"
+      },
+      "apply": [
+        {
+          "model": "mod_template:block/parts/mist_moss_face_0",
+          "x": 180
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_1",
+          "x": 180
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_2",
+          "x": 180
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_3",
+          "x": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/parts/mist_moss_trimmed",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "depleted": "false"
+      },
+      "apply": [
+        {
+          "model": "mod_template:block/parts/mist_moss_face_0",
+          "x": 90
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_1",
+          "x": 90
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_2",
+          "x": 90
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_3",
+          "x": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/parts/mist_moss_trimmed",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "depleted": "false"
+      },
+      "apply": [
+        {
+          "model": "mod_template:block/parts/mist_moss_face_0",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_1",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_2",
+          "x": 90,
+          "y": 180
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_3",
+          "x": 90,
+          "y": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/parts/mist_moss_trimmed",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "depleted": "false"
+      },
+      "apply": [
+        {
+          "model": "mod_template:block/parts/mist_moss_face_0",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_1",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_2",
+          "x": 90,
+          "y": 90
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_3",
+          "x": 90,
+          "y": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/parts/mist_moss_trimmed",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "depleted": "false"
+      },
+      "apply": [
+        {
+          "model": "mod_template:block/parts/mist_moss_face_0",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_1",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_2",
+          "x": 90,
+          "y": 270
+        },
+        {
+          "model": "mod_template:block/parts/mist_moss_face_3",
+          "x": 90,
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/parts/mist_moss_trimmed",
+        "x": 90,
+        "y": 270
+      }
+    }
+  ]
+}

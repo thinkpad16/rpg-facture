@@ -1,0 +1,128 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "up": "true",
+        "depleted": "false"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_full"
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_depleted"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "depleted": "false"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_full",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_depleted",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "depleted": "false"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_full",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_depleted",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "depleted": "false"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_full",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_depleted",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "depleted": "false"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_full",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_depleted",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "depleted": "false"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_full",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "depleted": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/sunbrass_node_depleted",
+        "x": 90,
+        "y": 270
+      }
+    }
+  ]
+}

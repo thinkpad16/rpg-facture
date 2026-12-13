@@ -1,0 +1,22 @@
+{
+  "result": "archers_expansion:sentinel_archer_head",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "base": "archers_expansion:netherite_war_archer_head",
+  "parts": [
+    {
+      "item": "armory_rpgs:epic_armor_upgrade",
+      "count": 1
+    },
+    {
+      "item": "mrpg_lib:general_upgrade_crystal",
+      "count": 1
+    }
+  ]
+}

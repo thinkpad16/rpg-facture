@@ -1,0 +1,17 @@
+{
+  "result": "paladins:golden_kite_shield",
+  "kind": "shield",
+  "tier": 2,
+  "level": 15,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 6
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
+}

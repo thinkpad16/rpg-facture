@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=south,water_level=0": {
+      "model": "mod_template:block/quench_barrel"
+    },
+    "facing=south,water_level=1": {
+      "model": "mod_template:block/quench_barrel"
+    },
+    "facing=south,water_level=2": {
+      "model": "mod_template:block/quench_barrel"
+    },
+    "facing=south,water_level=3": {
+      "model": "mod_template:block/quench_barrel"
+    },
+    "facing=west,water_level=0": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 90
+    },
+    "facing=west,water_level=1": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 90
+    },
+    "facing=west,water_level=2": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 90
+    },
+    "facing=west,water_level=3": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 90
+    },
+    "facing=north,water_level=0": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 180
+    },
+    "facing=north,water_level=1": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 180
+    },
+    "facing=north,water_level=2": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 180
+    },
+    "facing=north,water_level=3": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 180
+    },
+    "facing=east,water_level=0": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 270
+    },
+    "facing=east,water_level=1": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 270
+    },
+    "facing=east,water_level=2": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 270
+    },
+    "facing=east,water_level=3": {
+      "model": "mod_template:block/quench_barrel",
+      "y": 270
+    }
+  }
+}

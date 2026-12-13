@@ -1,0 +1,359 @@
+package com.example.mod_template.profession;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Everything a player has achieved in the crafting professions: which ones they took up (at most
+ * {@link TalentRules#MAX_PROFESSIONS}), the level and experience of each, and the learned perk ranks.
+ *
+ * <p>The server owns this (a player attachment, see {@code ProfessionService}); the client receives a copy to draw
+ * the chart. Both sides use the same rules, so the client can plan and the server re-checks every step.
+ */
+public final class PlayerProfessions {
+
+    /** One profession of one player. */
+    public static final class Entry {
+        private boolean chosen;
+        private int level;
+        private long xp;
+        private final Map<String, Integer> ranks = new HashMap<>();
+        private int spentLeft;
+        private int spentRight;
+
+        public boolean chosen() {
+            return chosen;
+        }
+
+        public int level() {
+            return level;
+        }
+
+        public long xp() {
+            return xp;
+        }
+
+        public long xpNeeded() {
+            return xpNeededFor(level);
+        }
+
+        public int rank(String perkId) {
+            return ranks.getOrDefault(perkId, 0);
+        }
+
+        /** Learned ranks by perk id (read-only view). */
+        public Map<String, Integer> ranks() {
+            return java.util.Collections.unmodifiableMap(ranks);
+        }
+
+        public int spent(PerkSide side) {
+            return side == PerkSide.LEFT ? spentLeft : side == PerkSide.RIGHT ? spentRight : 0;
+        }
+
+        private void spend(PerkSide side, int cost) {
+            if (side == PerkSide.LEFT) {
+                spentLeft += cost;
+            } else if (side == PerkSide.RIGHT) {
+                spentRight += cost;
+            }
+        }
+
+        private void clearTalents() {
+            ranks.clear();
+            spentLeft = 0;
+            spentRight = 0;
+        }
+
+        private Entry copy() {
+            Entry e = new Entry();
+            e.chosen = chosen;
+            e.level = level;
+            e.xp = xp;
+            e.ranks.putAll(ranks);
+            e.spentLeft = spentLeft;
+            e.spentRight = spentRight;
+            return e;
+        }
+    }
+
+    /** Saved form of one entry. */
+    private record EntryData(String profession, boolean chosen, int level, long xp, Map<String, Integer> ranks,
+                             int spentLeft, int spentRight) {
+        static final Codec<EntryData> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("profession").forGetter(EntryData::profession),
+            Codec.BOOL.optionalFieldOf("chosen", false).forGetter(EntryData::chosen),
+            Codec.INT.optionalFieldOf("level", 0).forGetter(EntryData::level),
+            Codec.LONG.optionalFieldOf("xp", 0L).forGetter(EntryData::xp),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("ranks", Map.of()).forGetter(EntryData::ranks),
+            Codec.INT.optionalFieldOf("spent_left", 0).forGetter(EntryData::spentLeft),
+            Codec.INT.optionalFieldOf("spent_right", 0).forGetter(EntryData::spentRight)
+        ).apply(i, EntryData::new));
+    }
+
+    public static final Codec<PlayerProfessions> CODEC = EntryData.CODEC.listOf().xmap(
+        PlayerProfessions::fromData, PlayerProfessions::toData);
+
+    private final EnumMap<Profession, Entry> entries = new EnumMap<>(Profession.class);
+
+    public PlayerProfessions() {
+        for (Profession p : Profession.values()) {
+            entries.put(p, new Entry());
+        }
+    }
+
+    private static PlayerProfessions fromData(List<EntryData> list) {
+        PlayerProfessions out = new PlayerProfessions();
+        for (EntryData d : list) {
+            Profession p = Profession.byId(d.profession());
+            if (p == null) {
+                continue; // a profession that no longer exists
+            }
+            Entry e = out.entries.get(p);
+            e.chosen = d.chosen();
+            e.level = clampLevel(d.level());
+            e.xp = Math.max(0, d.xp());
+            e.ranks.putAll(d.ranks());
+            e.spentLeft = Math.max(0, d.spentLeft());
+            e.spentRight = Math.max(0, d.spentRight());
+        }
+        return out;
+    }
+
+    private List<EntryData> toData() {
+        List<EntryData> list = new ArrayList<>();
+        for (Map.Entry<Profession, Entry> me : entries.entrySet()) {
+            Entry e = me.getValue();
+            if (!e.chosen && e.level == 0 && e.ranks.isEmpty()) {
+                continue;
+            }
+            list.add(new EntryData(me.getKey().id(), e.chosen, e.level, e.xp, Map.copyOf(e.ranks), e.spentLeft, e.spentRight));
+        }
+        return list;
+    }
+
+    public PlayerProfessions copy() {
+        PlayerProfessions out = new PlayerProfessions();
+        for (Profession p : Profession.values()) {
+            out.entries.put(p, entries.get(p).copy());
+        }
+        return out;
+    }
+
+    public Entry get(Profession profession) {
+        return entries.get(profession);
+    }
+
+    // ------------------------------------------------------------------ levels and experience
+
+    /** Experience needed to go from this level to the next. */
+    public static long xpNeededFor(int level) {
+        return 100L + (long) level * level * 12L;
+    }
+
+    private static int clampLevel(int level) {
+        return Math.max(0, Math.min(Profession.MAX_LEVEL, level));
+    }
+
+    public List<Profession> chosenProfessions() {
+        List<Profession> out = new ArrayList<>();
+        for (Map.Entry<Profession, Entry> me : entries.entrySet()) {
+            if (me.getValue().chosen) {
+                out.add(me.getKey());
+            }
+        }
+        return out;
+    }
+
+    public boolean isChosen(Profession profession) {
+        return entries.get(profession).chosen;
+    }
+
+    public int level(Profession profession) {
+        return entries.get(profession).level;
+    }
+
+    /** Takes up a profession at level 1. False when it is already taken or both slots are used. */
+    public boolean choose(Profession profession) {
+        Entry e = entries.get(profession);
+        if (e.chosen || chosenProfessions().size() >= TalentRules.MAX_PROFESSIONS) {
+            return false;
+        }
+        e.chosen = true;
+        e.level = Math.max(1, e.level);
+        e.xp = 0;
+        return true;
+    }
+
+    /** Leaves a profession: its level, experience and talents are lost. False when it was not taken. */
+    public boolean abandon(Profession profession) {
+        Entry e = entries.get(profession);
+        if (!e.chosen) {
+            return false;
+        }
+        e.chosen = false;
+        e.level = 0;
+        e.xp = 0;
+        e.clearTalents();
+        return true;
+    }
+
+    /**
+     * Sets the level (admin tool). Lowering it resets the talents of that profession, so no point is ever
+     * spent that the new level has not earned.
+     */
+    public void setLevel(Profession profession, int level) {
+        Entry e = entries.get(profession);
+        int clamped = clampLevel(level);
+        if (clamped < e.level) {
+            e.clearTalents();
+        }
+        e.level = clamped;
+        e.xp = 0;
+    }
+
+    /** Adds experience to a taken profession; returns how many levels were gained. */
+    public int addXp(Profession profession, long amount) {
+        Entry e = entries.get(profession);
+        if (!e.chosen || amount <= 0) {
+            return 0;
+        }
+        int before = e.level;
+        e.xp += amount;
+        while (e.level < Profession.MAX_LEVEL && e.xp >= xpNeededFor(e.level)) {
+            e.xp -= xpNeededFor(e.level);
+            e.level++;
+        }
+        if (e.level >= Profession.MAX_LEVEL) {
+            e.xp = 0;
+        }
+        return e.level - before;
+    }
+
+    public void resetAll() {
+        for (Entry e : entries.values()) {
+            e.chosen = false;
+            e.level = 0;
+            e.xp = 0;
+            e.clearTalents();
+        }
+    }
+
+    // ------------------------------------------------------------------ talent pools
+
+    /** Points of this pool earned by all professions together, capped at {@link TalentRules#POOL_CAP}. */
+    public int earned(PerkSide side) {
+        int sum = 0;
+        for (Entry e : entries.values()) {
+            sum += TalentRules.share(side, e.level);
+        }
+        return Math.min(TalentRules.POOL_CAP, sum);
+    }
+
+    public int used(PerkSide side) {
+        int sum = 0;
+        for (Entry e : entries.values()) {
+            sum += e.spent(side);
+        }
+        return sum;
+    }
+
+    public int free(PerkSide side) {
+        return earned(side) - used(side);
+    }
+
+    // ------------------------------------------------------------------ learning
+
+    /**
+     * Learns the given ranks in order, exactly as the chart planned them. All or nothing: if any step breaks the
+     * rules (level, fork, closed side, rank cap, points) nothing is learned and the reason is returned.
+     *
+     * @return null on success, otherwise a short reason for the log
+     */
+    @Nullable
+    /** Dev and self-test only: sets a perk rank without paying for it (0 forgets it). */
+    public void forceRank(Profession profession, String perkId, int rank) {
+        Entry e = entries.get(profession);
+        if (rank <= 0) {
+            e.ranks.remove(perkId);
+        } else {
+            e.ranks.put(perkId, rank);
+        }
+    }
+
+    public String learnAll(Profession profession, List<String> perkIds) {
+        ProfessionTree tree = ProfessionTrees.get(profession);
+        if (tree == null) {
+            return "no tree";
+        }
+        PlayerProfessions trial = copy();
+        Entry e = trial.entries.get(profession);
+        if (!e.chosen) {
+            return "profession not taken";
+        }
+        for (String id : perkIds) {
+            ProfessionPerk perk = findPerk(tree, id);
+            if (perk == null) {
+                return "unknown perk " + id;
+            }
+            String why = trial.learnOne(tree, e, perk);
+            if (why != null) {
+                return id + ": " + why;
+            }
+        }
+        entries.put(profession, e);
+        return null;
+    }
+
+    @Nullable
+    private String learnOne(ProfessionTree tree, Entry e, ProfessionPerk perk) {
+        if (e.level < perk.unlockLevel()) {
+            return "level too low";
+        }
+        ProfessionPerk rival = tree.forkRival(perk);
+        if (rival != null && e.rank(rival.id()) > 0) {
+            return "fork rival learned";
+        }
+        for (ProfessionPerk other : tree.sideRivals(perk)) {
+            if (e.rank(other.id()) > 0) {
+                return "side closed";
+            }
+        }
+        int r = e.rank(perk.id());
+        if (r >= TalentRules.maxRank(perk, null) || perk.levelForRank(r) > e.level) {
+            return "rank cap";
+        }
+        PerkSide side = perk.classChoice() ? TalentRules.classSide(perk.branch()) : payingSide(perk);
+        int cost = TalentRules.cost(perk, null);
+        if (free(side) < cost) {
+            return "not enough points";
+        }
+        e.spend(side, cost);
+        e.ranks.merge(perk.id(), 1, Integer::sum);
+        return null;
+    }
+
+    /** Pool that pays for this perk; a middle perk takes whichever pool has more free points (left on a tie). */
+    public PerkSide payingSide(ProfessionPerk perk) {
+        PerkSide side = TalentRules.payingSide(perk, null);
+        if (side != PerkSide.CENTER) {
+            return side;
+        }
+        return free(PerkSide.RIGHT) > free(PerkSide.LEFT) ? PerkSide.RIGHT : PerkSide.LEFT;
+    }
+
+    @Nullable
+    public static ProfessionPerk findPerk(ProfessionTree tree, String id) {
+        for (ProfessionPerk perk : tree.perks()) {
+            if (perk.id().equals(id)) {
+                return perk;
+            }
+        }
+        return null;
+    }
+}

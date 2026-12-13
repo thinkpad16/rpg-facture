@@ -1,0 +1,13 @@
+{
+  "result": "archers:aether_spear",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 70,
+  "strikes": 8,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 1
+  },
+  "base": "archers:netherite_spear",
+  "parts": []
+}

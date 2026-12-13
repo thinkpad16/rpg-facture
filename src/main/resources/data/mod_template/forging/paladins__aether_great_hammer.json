@@ -1,0 +1,13 @@
+{
+  "result": "paladins:aether_great_hammer",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 70,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 4
+  },
+  "base": "paladins:netherite_great_hammer",
+  "parts": []
+}

@@ -1,0 +1,12 @@
+{
+  "type": "mod_template:rpg_bamboo_grove",
+  "config": {
+    "tier": "amber_cane",
+    "min_stalks": 1,
+    "max_stalks": 4,
+    "min_height": 3,
+    "max_height": 5,
+    "spread_radius": 4,
+    "underground": false
+  }
+}

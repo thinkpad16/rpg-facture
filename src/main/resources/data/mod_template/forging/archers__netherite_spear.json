@@ -1,0 +1,18 @@
+{
+  "result": "archers:netherite_spear",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 40,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "base": "archers:diamond_spear",
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

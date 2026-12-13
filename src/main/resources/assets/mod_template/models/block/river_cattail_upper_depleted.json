@@ -1,0 +1,55 @@
+{
+  "textures": {
+    "particle": "mod_template:block/river_cattail_head",
+    "stalk": "mod_template:block/river_cattail_stalk",
+    "leaf": "mod_template:block/river_cattail_leaf",
+    "head": "mod_template:block/river_cattail_head",
+    "accent": "mod_template:block/river_cattail_accent"
+  },
+  "elements": [
+    {
+      "from": [
+        4.4,
+        0.0,
+        8.0
+      ],
+      "to": [
+        11.6,
+        3.5,
+        8.0
+      ],
+      "shade": false,
+      "rotation": {
+        "angle": 45.0,
+        "axis": "y",
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ]
+      },
+      "faces": {
+        "north": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#leaf",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

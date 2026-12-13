@@ -1,0 +1,937 @@
+package com.example.mod_template.client.smith;
+
+import com.example.mod_template.ModTemplate;
+import com.example.mod_template.forge.ForgeMetalLogic;
+import com.example.mod_template.mixin.client.SpriteContentsAccessor;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Draws an item as a slab of little cubes, one per pixel of its picture, so the forge can show it the way a smith sees
+ * it: a rough lump of metal that takes the weapon's shape blow by blow, glowing with its heat, with the spot to strike
+ * next shining on the metal itself.
+ *
+ * <p>Drawing works in pixel space: x across the picture, z down it, y up from the anvil (one pixel thick). The caller
+ * puts the picture's centre where it lies and scales one pixel to its size in the world.
+ */
+public final class ForgePixels {
+
+    public static final ResourceLocation WHITE = ModTemplate.id("textures/misc/white.png");
+
+    private ForgePixels() {
+    }
+
+    /** An item's picture, pixel by pixel (ARGB; alpha 0 is empty). */
+    public record Picture(int w, int h, int[] argb, Object key) {
+        public boolean solid(int x, int y) {
+            return x >= 0 && y >= 0 && x < w && y < h && (argb[y * w + x] >>> 24) > 24;
+        }
+
+        public int size() {
+            return Math.max(w, h);
+        }
+    }
+
+    /**
+     * How a picture is beaten out of a blank: its pixels split into as many bands as the blank takes strikes, the
+     * order the bands are worked in, the spot of each band, the rough metal around the unworked ones, and the colour of
+     * raw metal.
+     */
+    public static final class Forming {
+        final Picture pic;
+        final int bands;
+        /** Band of every pixel of the picture and of the rough metal around it; -1 for none. */
+        final int[] band;
+        /** 0 inside the picture, 1 or 2 for rough metal that far out, -1 empty. */
+        final byte[] rim;
+        /** When each band is worked: rank[band] = 0 for the first strike. */
+        final int[] rank;
+        /** The pixel to strike for each band. */
+        final int[] spot;
+        final int raw;
+        /** The colour of beaten metal: the picture's own steel, so a worked band is bright metal, never wood or cloth. */
+        final int metal;
+        /** The diagonal key (x - y) of the grip end and of the tip: how far along the piece a pixel lies. */
+        final int keyMin;
+        final int keyMax;
+
+        private Forming(Picture pic, int bands, int[] band, byte[] rim, int[] rank, int[] spot, int raw, int metal,
+                        int keyMin, int keyMax) {
+            this.pic = pic;
+            this.bands = bands;
+            this.band = band;
+            this.rim = rim;
+            this.rank = rank;
+            this.spot = spot;
+            this.raw = raw;
+            this.metal = metal;
+            this.keyMin = keyMin;
+            this.keyMax = keyMax;
+        }
+
+        /** How far along the piece, grip 0 to tip 1, pixel (x, y) lies. */
+        public float along(int x, int y) {
+            return keyMax == keyMin ? 0.5f : (x - y - keyMin) / (float) (keyMax - keyMin);
+        }
+
+        /** How many marks the piece is beaten out in. */
+        public int markCount() {
+            return bands;
+        }
+
+        /** The pixel (index into the picture) to strike when {@code done} strikes are made, or -1. */
+        public int spotAt(int done) {
+            if (done < 0 || done >= bands) {
+                return -1;
+            }
+            for (int b = 0; b < bands; b++) {
+                if (rank[b] == done) {
+                    return spot[b];
+                }
+            }
+            return -1;
+        }
+
+        public Picture picture() {
+            return pic;
+        }
+    }
+
+    private static final Map<Item, Picture> PICTURES = new HashMap<>();
+    private static final Map<String, Forming> FORMINGS = new HashMap<>();
+
+    // ---------------------------------------------------------------- pictures
+
+    /** The item's flat picture, or null when its model is not a flat sprite (a block, a 3D model). */
+    @Nullable
+    public static Picture picture(Item item) {
+        Minecraft mc = Minecraft.getInstance();
+        BakedModel model = mc.getItemRenderer().getItemModelShaper().getItemModel(item);
+        if (model == null) {
+            return null;
+        }
+        TextureAtlasSprite particle = model.getParticleIcon();
+        Picture cached = PICTURES.get(item);
+        if (cached != null && cached.key() == particle) {
+            return cached.w() == 0 ? null : cached;
+        }
+        Picture built = build(new ItemStack(item), model);
+        if (built == null) {
+            PICTURES.put(item, new Picture(0, 0, new int[0], particle));
+            return null;
+        }
+        Picture keyed = new Picture(built.w(), built.h(), built.argb(), particle);
+        PICTURES.put(item, keyed);
+        FORMINGS.keySet().removeIf(k -> k.startsWith(BuiltInRegistries.ITEM.getKey(item) + "#"));
+        return keyed;
+    }
+
+    @Nullable
+    private static Picture build(ItemStack stack, BakedModel model) {
+        List<BakedQuad> layers = new ArrayList<>();
+        try {
+            for (BakedQuad q : model.getQuads(null, null, RandomSource.create(42L))) {
+                if (q.getDirection() == Direction.SOUTH && coversFace(q)) {
+                    layers.add(q);
+                }
+            }
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (layers.isEmpty()) {
+            return null;
+        }
+        int w = 0;
+        int h = 0;
+        for (BakedQuad q : layers) {
+            w = Math.max(w, q.getSprite().contents().width());
+            h = Math.max(h, q.getSprite().contents().height());
+        }
+        if (w <= 0 || h <= 0 || w > 128 || h > 128) {
+            return null;
+        }
+        int[] out = new int[w * h];
+        for (BakedQuad q : layers) {
+            NativeImage img;
+            try {
+                img = ((SpriteContentsAccessor) q.getSprite().contents()).mod_template$originalImage();
+            } catch (RuntimeException e) {
+                return null;
+            }
+            if (img == null) {
+                return null;
+            }
+            int sw = q.getSprite().contents().width();
+            int sh = q.getSprite().contents().height();
+            net.minecraft.client.color.item.ItemColor colors = q.isTinted()
+                ? net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.get(stack.getItem()) : null;
+            int tint = colors == null ? -1 : colors.getColor(stack, q.getTintIndex());
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int abgr;
+                    try {
+                        abgr = img.getPixelRGBA(x * sw / w, y * sh / h);
+                    } catch (RuntimeException e) {
+                        return null;
+                    }
+                    int a = abgr >>> 24;
+                    if (a < 25) {
+                        continue;
+                    }
+                    int r = abgr & 0xFF;
+                    int g = (abgr >>> 8) & 0xFF;
+                    int b = (abgr >>> 16) & 0xFF;
+                    if (tint != -1) {
+                        r = r * ((tint >> 16) & 0xFF) / 255;
+                        g = g * ((tint >> 8) & 0xFF) / 255;
+                        b = b * (tint & 0xFF) / 255;
+                    }
+                    out[y * w + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
+                }
+            }
+        }
+        boolean any = false;
+        for (int c : out) {
+            any |= c != 0;
+        }
+        return any ? new Picture(w, h, out, null) : null;
+    }
+
+    /** A quad of a flat item: the whole 0..1 square facing the viewer. */
+    private static boolean coversFace(BakedQuad q) {
+        int[] v = q.getVertices();
+        int stride = v.length / 4;
+        float minX = 9;
+        float maxX = -9;
+        float minY = 9;
+        float maxY = -9;
+        for (int i = 0; i < 4; i++) {
+            float x = Float.intBitsToFloat(v[i * stride]);
+            float y = Float.intBitsToFloat(v[i * stride + 1]);
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+        }
+        return minX < 0.01f && maxX > 0.99f && minY < 0.01f && maxY > 0.99f;
+    }
+
+    // ---------------------------------------------------------------- forming
+
+    /** The marks of a piece forged in {@code strikes} steps: all but the last, which is the tempering. */
+    public static int marksOf(int strikes) {
+        return Math.max(1, strikes - 1);
+    }
+
+    /** How {@code item}'s picture is beaten out in {@code strikes} steps: one band per mark, grip to tip. */
+    @Nullable
+    public static Forming forming(Item item, int strikes) {
+        Picture pic = picture(item);
+        if (pic == null || strikes <= 0) {
+            return null;
+        }
+        strikes = marksOf(strikes);
+        String key = BuiltInRegistries.ITEM.getKey(item) + "#" + strikes;
+        Forming f = FORMINGS.get(key);
+        if (f == null || f.pic != pic) {
+            f = buildForming(pic, strikes, key.hashCode());
+            FORMINGS.put(key, f);
+        }
+        return f;
+    }
+
+    /**
+     * Whether a pixel of a weapon's picture is metal: steel greys and the gold of a guard are, the wood, leather and
+     * cloth of a grip and the stones set in it are not. Those are fitted after the quench, so the forge shows the bare
+     * blade.
+     */
+    static boolean metalLike(int c) {
+        int r = (c >> 16) & 0xFF;
+        int g = (c >> 8) & 0xFF;
+        int b = c & 0xFF;
+        int hi = Math.max(r, Math.max(g, b));
+        int lo = Math.min(r, Math.min(g, b));
+        if (hi - lo <= Math.max(18, hi * 0.3f)) {
+            return true; // grey: steel, iron, netherite, the dark outline
+        }
+        // gold and brass: bright yellow, not the dull brown of wood and leather
+        return r > 150 && g > 105 && b < g * 0.75f && (0.3f * r + 0.59f * g + 0.11f * b) > 120;
+    }
+
+    private static Forming buildForming(Picture pic, int strikes, long seed) {
+        int w = pic.w();
+        int h = pic.h();
+        // the blade: the picture's metal pixels (all of it when the picture has too little grey to tell)
+        boolean[] keep = new boolean[w * h];
+        int solid = 0;
+        int metalN = 0;
+        for (int i = 0; i < w * h; i++) {
+            if (pic.solid(i % w, i / w)) {
+                solid++;
+                if (metalLike(pic.argb()[i])) {
+                    keep[i] = true;
+                    metalN++;
+                }
+            }
+        }
+        if (metalN < solid * 0.45f) {
+            for (int i = 0; i < w * h; i++) {
+                keep[i] = pic.solid(i % w, i / w);
+            }
+        }
+        List<Integer> shape = new ArrayList<>();
+        for (int i = 0; i < w * h; i++) {
+            if (keep[i]) {
+                shape.add(i);
+            }
+        }
+        // bands run across the blade: sort along the picture's diagonal, from the grip to the tip
+        shape.sort((a, b) -> {
+            int ka = (a % w - a / w) * 4096 + (a % w + a / w);
+            int kb = (b % w - b / w) * 4096 + (b % w + b / w);
+            return Integer.compare(ka, kb);
+        });
+        int bands = Math.max(1, Math.min(strikes, shape.size()));
+        int[] band = new int[w * h];
+        byte[] rim = new byte[w * h];
+        Arrays.fill(band, -1);
+        Arrays.fill(rim, (byte) -1);
+        for (int r = 0; r < shape.size(); r++) {
+            int i = shape.get(r);
+            band[i] = r * bands / shape.size();
+            rim[i] = 0;
+        }
+        // rough metal: up to two pixels around the shape, belonging to the band of the nearest pixel
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int i = y * w + x;
+                if (rim[i] == 0) {
+                    continue;
+                }
+                int best = -1;
+                int bestD = 99;
+                for (int dy = -2; dy <= 2; dy++) {
+                    for (int dx = -2; dx <= 2; dx++) {
+                        int nx = x + dx;
+                        int ny = y + dy;
+                        if (nx >= 0 && ny >= 0 && nx < w && ny < h && keep[ny * w + nx]) {
+                            int d = Math.max(Math.abs(dx), Math.abs(dy));
+                            if (d < bestD) {
+                                bestD = d;
+                                best = (y + dy) * w + x + dx;
+                            }
+                        }
+                    }
+                }
+                if (best >= 0) {
+                    band[i] = band[best];
+                    rim[i] = (byte) bestD;
+                }
+            }
+        }
+        // the bands are worked from the grip to the tip, as the marks run along the piece
+        int[] rank = new int[bands];
+        for (int b = 0; b < bands; b++) {
+            rank[b] = b;
+        }
+        // each band's spot: the inner pixel nearest the band's middle
+        int[] spot = new int[bands];
+        for (int b = 0; b < bands; b++) {
+            double cx = 0;
+            double cy = 0;
+            int n = 0;
+            for (int i : shape) {
+                if (band[i] == b) {
+                    cx += i % w;
+                    cy += i / w;
+                    n++;
+                }
+            }
+            cx /= Math.max(1, n);
+            cy /= Math.max(1, n);
+            int best = -1;
+            double bestScore = Double.MAX_VALUE;
+            for (int i : shape) {
+                if (band[i] != b) {
+                    continue;
+                }
+                int x = i % w;
+                int y = i / w;
+                int inner = 0;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = x + dx;
+                        int ny = y + dy;
+                        inner += nx >= 0 && ny >= 0 && nx < w && ny < h && keep[ny * w + nx] ? 1 : 0;
+                    }
+                }
+                double score = (x - cx) * (x - cx) + (y - cy) * (y - cy) - inner * 0.6;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = i;
+                }
+            }
+            spot[b] = best;
+        }
+        // raw metal: the picture's own colour, dulled
+        long sr = 0;
+        long sg = 0;
+        long sb = 0;
+        for (int i : shape) {
+            int c = pic.argb()[i];
+            sr += (c >> 16) & 0xFF;
+            sg += (c >> 8) & 0xFF;
+            sb += c & 0xFF;
+        }
+        int n = Math.max(1, shape.size());
+        float r = sr / (float) n;
+        float g = sg / (float) n;
+        float b = sb / (float) n;
+        float grey = 0.3f * r + 0.59f * g + 0.11f * b;
+        int raw = rgb(Mth.lerp(0.5f, r, grey) * 0.78f, Mth.lerp(0.5f, g, grey) * 0.78f, Mth.lerp(0.5f, b, grey) * 0.8f);
+        // beaten metal: the average of the picture's grey, steely pixels (not the grip's wood or leather)
+        long mr = 0;
+        long mg = 0;
+        long mb = 0;
+        int mn = 0;
+        int keyMin = Integer.MAX_VALUE;
+        int keyMax = Integer.MIN_VALUE;
+        for (int i : shape) {
+            int c = pic.argb()[i];
+            int cr = (c >> 16) & 0xFF;
+            int cg = (c >> 8) & 0xFF;
+            int cb = c & 0xFF;
+            int hi = Math.max(cr, Math.max(cg, cb));
+            int lo = Math.min(cr, Math.min(cg, cb));
+            if (hi > 60 && hi - lo < hi * 0.28f) {
+                mr += cr;
+                mg += cg;
+                mb += cb;
+                mn++;
+            }
+            keyMin = Math.min(keyMin, i % w - i / w);
+            keyMax = Math.max(keyMax, i % w - i / w);
+        }
+        int metal = mn < 3 ? shade(raw, 1.25f) : rgb(mr / (float) mn, mg / (float) mn, mb / (float) mn);
+        return new Forming(pic, bands, band, rim, rank, spot, raw, metal, keyMin, keyMax);
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    /** A strike's grade 0..3 (spoiled, rough, fine, exquisite): the colour its mark keeps on the metal. */
+    public static final int[] SCORE_COLOUR = {0xC84640, 0xC88C42, 0xE2DFD8, 0xFFD048};
+
+    /**
+     * The forging game drawn on the metal itself (after the EdenProfessions anvil): the live mark, with a square
+     * closing in on its white heart; the marks already struck, each one pixel in its grade's colour; and while
+     * tempering, the hot spots of the pass, the line of light sweeping from the grip to the tip, the warmth of the
+     * sparks before it.
+     */
+    public static final class Overlay {
+        /** The live mark's heart (pixel index), or -1. */
+        public int mark = -1;
+        /** How far the live mark has run: the square lies on the frame at 0.5, closes into the heart at 1. */
+        public float share;
+        public float zone;
+        public float core;
+        /** Struck marks: pixel index and grade, side by side. */
+        public int[] scored = new int[0];
+        /** The tempering line along the piece (0 grip .. 1 tip), or -1. */
+        public float line = -1;
+        /** This pass's hot spots: from, to (along the piece), and whether each was struck. */
+        public float[] windows = new float[0];
+        public boolean[] hit = new boolean[0];
+        /** Warmth of the sparks before the tempering, 0..1. */
+        public float warm;
+        /** A stray blow's red flash, 0..1. */
+        public float stray;
+    }
+
+    /** How to draw a picture. */
+    public static final class Look {
+        @Nullable
+        Overlay game;
+        /** Strikes made, for a blank being forged; -1 for a finished piece. */
+        int done = -1;
+        float temp = ForgeMetalLogic.AMBIENT_TEMP_C;
+        /** The heat the metal can be worked at: from here on it shimmers. 0 for no shimmer. */
+        float workable;
+        int light = LightTexture.FULL_BRIGHT;
+        /** Below 1: a see-through ghost tinted {@link #tint}. */
+        float alpha = 1f;
+        int tint = 0xFFFFFF;
+        /** The pixel to strike (index), or -1. */
+        int spot = -1;
+        float time;
+
+        public static Look of(int light) {
+            Look l = new Look();
+            l.light = light;
+            return l;
+        }
+
+        public Look forging(int done) {
+            this.done = done;
+            return this;
+        }
+
+        public Look heat(float temp, float workable) {
+            this.temp = temp;
+            this.workable = workable;
+            return this;
+        }
+
+        public Look ghost(float alpha, int tint) {
+            this.alpha = alpha;
+            this.tint = tint;
+            return this;
+        }
+
+        public Look spot(int spot, float time) {
+            this.spot = spot;
+            this.time = time;
+            return this;
+        }
+
+        public Look game(@Nullable Overlay game) {
+            this.game = game;
+            return this;
+        }
+    }
+
+    /**
+     * Draws the picture centred on the pose's origin in pixel units (the caller scales). {@code forming} is needed when
+     * {@code look.done >= 0}.
+     */
+    public static void draw(PoseStack pose, MultiBufferSource buffers, Picture pic, @Nullable Forming forming, Look look) {
+        int w = pic.w();
+        int h = pic.h();
+        int[] col = new int[w * h];
+        boolean[] lit = new boolean[w * h];
+        boolean blank = forming != null && look.done >= 0;
+        boolean hot = look.temp > 560f;
+        float shimmer = look.workable > 0 && look.temp >= look.workable
+            ? 0.5f + 0.5f * Mth.sin(look.time * 6.0f) : 0f;
+        for (int i = 0; i < w * h; i++) {
+            int c;
+            if (blank) {
+                int b = forming.band[i];
+                if (b < 0) {
+                    continue;
+                }
+                boolean worked = forming.rank[b] < look.done;
+                int rim = forming.rim[i];
+                int noise = hash(i * 31 + 7);
+                if (rim == 0) {
+                    // beaten metal keeps the picture's detail in its light and shade, but all of it is metal: the grip,
+                    // the guard's cloth and the rest are fitted only after the quench
+                    int own = pic.argb()[i];
+                    float lum = (0.3f * ((own >> 16) & 0xFF) + 0.59f * ((own >> 8) & 0xFF) + 0.11f * (own & 0xFF)) / 255f;
+                    c = worked ? shade(forming.metal, 0.62f + 0.6f * lum) : mix(forming.raw, forming.metal, 0.18f);
+                    if (!worked) {
+                        c = shade(c, 0.9f + (noise & 15) / 75f);
+                    }
+                } else if (worked) {
+                    continue;
+                } else if (rim == 1 || (noise & 3) == 0) {
+                    c = shade(forming.raw, (rim == 1 ? 0.86f : 0.76f) + (noise & 15) / 90f);
+                } else {
+                    continue;
+                }
+            } else {
+                if (!pic.solid(i % w, i / w)) {
+                    continue;
+                }
+                c = pic.argb()[i];
+            }
+            c = glow(c, look.temp);
+            if (shimmer > 0) {
+                c = mix(c, 0xFFF0C0, 0.12f * shimmer);
+            }
+            if (look.alpha < 1f) {
+                c = mix(c, look.tint, 0.62f);
+            }
+            col[i] = 0xFF000000 | c;
+            lit[i] = hot;
+        }
+        float pulse = 0.5f + 0.5f * Mth.sin(look.time * 9.0f);
+        List<int[]> raised = new ArrayList<>();
+        Overlay game = look.game;
+        if (game != null && blank) {
+            paintGame(pic, forming, game, col, lit, raised, look.time);
+        } else if (look.spot >= 0 && look.spot < w * h) {
+            int sx = look.spot % w;
+            int sy = look.spot / w;
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    int x = sx + dx;
+                    int y = sy + dy;
+                    if (x < 0 || y < 0 || x >= w || y >= h || col[y * w + x] == 0) {
+                        continue;
+                    }
+                    int ring = Math.max(Math.abs(dx), Math.abs(dy));
+                    float k = ring == 0 ? 1f : ring == 1 ? 0.55f + 0.3f * pulse : 0.5f + 0.15f * pulse;
+                    int to = ring == 0 ? 0xFFFBE0 : ring == 1 ? 0xFFC040 : 0x3A1606;
+                    col[y * w + x] = 0xFF000000 | mix(col[y * w + x], to, k);
+                    lit[y * w + x] = true;
+                }
+            }
+        }
+
+        boolean ghost = look.alpha < 1f;
+        VertexConsumer vc = buffers.getBuffer(ghost ? RenderType.entityTranslucent(WHITE) : RenderType.entityCutoutNoCull(WHITE));
+        int a = Mth.clamp(Math.round(look.alpha * 255), 0, 255);
+        PoseStack.Pose p = pose.last();
+        float ox = -w / 2f;
+        float oz = -h / 2f;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int c = col[y * w + x];
+                if (c == 0) {
+                    continue;
+                }
+                int light = lit[y * w + x] ? LightTexture.FULL_BRIGHT : look.light;
+                float x0 = ox + x;
+                float x1 = x0 + 1;
+                float z0 = oz + y;
+                float z1 = z0 + 1;
+                // top and bottom
+                face(p, vc, x0, 1, z0, x0, 1, z1, x1, 1, z1, x1, 1, z0, c, 1f, a, light, 0, 1, 0);
+                face(p, vc, x0, 0, z1, x0, 0, z0, x1, 0, z0, x1, 0, z1, c, 0.55f, a, light, 0, -1, 0);
+                // edges where the neighbour is empty
+                if (x == 0 || col[y * w + x - 1] == 0) {
+                    face(p, vc, x0, 1, z0, x0, 0, z0, x0, 0, z1, x0, 1, z1, c, 0.72f, a, light, -1, 0, 0);
+                }
+                if (x == w - 1 || col[y * w + x + 1] == 0) {
+                    face(p, vc, x1, 1, z1, x1, 0, z1, x1, 0, z0, x1, 1, z0, c, 0.72f, a, light, 1, 0, 0);
+                }
+                if (y == 0 || col[(y - 1) * w + x] == 0) {
+                    face(p, vc, x1, 1, z0, x1, 0, z0, x0, 0, z0, x0, 1, z0, c, 0.82f, a, light, 0, 0, -1);
+                }
+                if (y == h - 1 || col[(y + 1) * w + x] == 0) {
+                    face(p, vc, x0, 1, z1, x0, 0, z1, x1, 0, z1, x1, 1, z1, c, 0.82f, a, light, 0, 0, 1);
+                }
+            }
+        }
+        // the game's marks stand a little proud of the metal, in their own light
+        int fb = LightTexture.FULL_BRIGHT;
+        for (int[] r : raised) {
+            float x0 = ox + r[0] + 0.06f;
+            float z0 = oz + r[1] + 0.06f;
+            float x1 = x0 + 0.88f;
+            float z1 = z0 + 0.88f;
+            float top = 1f + r[3] / 100f;
+            int c = r[2];
+            face(p, vc, x0, top, z0, x0, top, z1, x1, top, z1, x1, top, z0, c, 1f, 255, fb, 0, 1, 0);
+            face(p, vc, x0, top, z0, x0, 0.98f, z0, x0, 0.98f, z1, x0, top, z1, c, 0.8f, 255, fb, -1, 0, 0);
+            face(p, vc, x1, top, z1, x1, 0.98f, z1, x1, 0.98f, z0, x1, top, z0, c, 0.8f, 255, fb, 1, 0, 0);
+            face(p, vc, x1, top, z0, x1, 0.98f, z0, x0, 0.98f, z0, x0, top, z0, c, 0.88f, 255, fb, 0, 0, -1);
+            face(p, vc, x0, top, z1, x0, 0.98f, z1, x1, 0.98f, z1, x1, top, z1, c, 0.88f, 255, fb, 0, 0, 1);
+        }
+        if (game == null && look.spot >= 0 && look.spot < w * h && col[look.spot] != 0) {
+            VertexConsumer glowVc = buffers.getBuffer(RenderType.entityTranslucent(WHITE));
+            float grow = 1.6f + 1.4f * (1 - pulse);
+            ring(p, glowVc, ox + look.spot % w + 0.5f, 1.06f, oz + look.spot / w + 0.5f, grow, grow + 0.55f, 0xFFB030,
+                Math.round(110 * pulse + 40), fb);
+        }
+    }
+
+    /**
+     * Paints the forging game onto the metal: {@code col} and {@code lit} per pixel, and the cells that stand proud
+     * (x, y, colour, height in hundredths of a pixel) into {@code raised}.
+     */
+    private static void paintGame(Picture pic, Forming f, Overlay g, int[] col, boolean[] lit, List<int[]> raised, float time) {
+        int w = pic.w();
+        int h = pic.h();
+        int s = Math.max(1, pic.size() / 16);
+        float glowPulse = 0.5f + 0.5f * Mth.sin(time * 13f);
+        // the sparks' warmth, the tempering's hot spots and the path the line has run
+        boolean tempering = g.line >= 0 || g.windows.length > 0 || g.warm > 0;
+        if (tempering || g.stray > 0) {
+            for (int i = 0; i < w * h; i++) {
+                if (col[i] == 0) {
+                    continue;
+                }
+                int x = i % w;
+                int y = i / w;
+                int base = col[i];
+                int c = base;
+                if (g.warm > 0) {
+                    c = mix(c, 0xFF6824, 0.3f * g.warm);
+                }
+                if (g.windows.length > 0) {
+                    c = shade(c, 0.62f); // the pass dims the rest of the blade, so the hot spots and the line stand out
+                }
+                float u = f.along(x, y);
+                if (g.line >= 0 && u <= g.line) {
+                    c = mix(c, 0xFF5A30, 0.24f);
+                }
+                for (int k = 0; k * 2 + 1 < g.windows.length; k++) {
+                    float z0 = g.windows[k * 2];
+                    float z1 = g.windows[k * 2 + 1];
+                    if (u < z0 || u > z1) {
+                        continue;
+                    }
+                    float mid = (z0 + z1) / 2f;
+                    float half = Math.max(0.001f, (z1 - z0) / 2f);
+                    float centre = Mth.clamp(1f - Math.abs(u - mid) / half, 0f, 1f);
+                    boolean struck = k < g.hit.length && g.hit[k];
+                    if (struck) {
+                        // tempered steel: an orange-gold heart, blue-violet shoulders
+                        c = mix(c, mix(0x9860D0, 0xFF8838, centre), 0.72f);
+                    } else if (g.line >= z0 && g.line <= z1) {
+                        c = mix(c, mix(0xFFD860, 0xFFFFFF, centre), 0.84f + 0.14f * centre);
+                    } else {
+                        // a molten band waiting for the line: orange edges, a golden heart, breathing
+                        c = mix(c, mix(0xFF7824, 0xFFEE90, centre), 0.42f + 0.34f * centre + 0.18f * glowPulse);
+                    }
+                    lit[i] = true;
+                }
+                if (g.stray > 0) {
+                    c = mix(c, 0xE02020, 0.55f * g.stray);
+                }
+                col[i] = 0xFF000000 | c;
+            }
+        }
+        // the line itself, one pixel of white light with a short molten tail behind it
+        if (g.line >= 0) {
+            float lineKey = f.keyMin + g.line * (f.keyMax - f.keyMin);
+            int lk = Math.round(lineKey);
+            boolean onHot = false;
+            for (int k = 0; k * 2 + 1 < g.windows.length; k++) {
+                onHot |= !(k < g.hit.length && g.hit[k]) && g.line >= g.windows[k * 2] && g.line <= g.windows[k * 2 + 1];
+            }
+            for (int i = 0; i < w * h; i++) {
+                if (col[i] == 0) {
+                    continue;
+                }
+                int d = lk - (i % w - i / w);
+                if (d == 0) {
+                    raised.add(new int[] {i % w, i / w, onHot ? 0xFFFFFF : 0xFFFAEE, 30});
+                } else if (d == 1) {
+                    raised.add(new int[] {i % w, i / w, onHot ? 0xFFF4B0 : 0xFFD878, 16});
+                } else if (d > 1 && d <= 3) {
+                    int c = col[i] & 0xFFFFFF;
+                    col[i] = 0xFF000000 | mix(c, d == 1 ? 0xFFD878 : d == 2 ? 0xFF8830 : 0xC84018, d == 1 ? 0.72f : d == 2 ? 0.45f : 0.25f);
+                    lit[i] = true;
+                }
+            }
+        }
+        // marks already struck keep their grade's colour
+        for (int k = 0; k + 1 < g.scored.length; k += 2) {
+            int at = g.scored[k];
+            int grade = Mth.clamp(g.scored[k + 1], 0, 3);
+            if (at >= 0 && at < w * h) {
+                raised.add(new int[] {at % w, at / w, SCORE_COLOUR[grade], 8});
+            }
+        }
+        // the live mark: a gold square with a green band inside closes in on the white heart; on the frame it flares
+        if (g.mark >= 0 && g.mark < w * h) {
+            int hx = g.mark % w;
+            int hy = g.mark / w;
+            int target = 1 + s;
+            int start = target + 3 * s;
+            float share = g.share;
+            float radius = share <= 0.5f ? target + (start - target) * (1 - share / 0.5f) : target * (1 - (share - 0.5f) / 0.5f);
+            int r = Math.max(0, Math.round(radius));
+            float dist = Math.abs(share - 0.5f);
+            boolean inCore = dist <= g.core / 2f;
+            boolean inZone = dist <= g.zone / 2f;
+            boolean late = share > 0.5f + g.zone / 2f;
+            // a warm halo in the metal beneath the mark
+            int haloR = target + 2 * s;
+            int haloCol = late ? 0xD03824 : inCore ? 0xFFF4A8 : 0xFF9838;
+            float haloMax = late ? 0.35f : inCore ? 0.62f : 0.36f;
+            for (int dy = -haloR; dy <= haloR; dy++) {
+                for (int dx = -haloR; dx <= haloR; dx++) {
+                    int x = hx + dx;
+                    int y = hy + dy;
+                    float d = (float) Math.hypot(dx, dy);
+                    if (x < 0 || y < 0 || x >= w || y >= h || col[y * w + x] == 0 || d > haloR + 0.3f) {
+                        continue;
+                    }
+                    float fall = 1f - d / (haloR + 0.5f);
+                    col[y * w + x] = 0xFF000000 | mix(col[y * w + x], haloCol, haloMax * fall * fall);
+                    lit[y * w + x] = true;
+                }
+            }
+            int frameCol = inCore ? 0xFFF8C8 : inZone ? 0xD8B848 : 0x8A7438;
+            int fillCol = inCore ? 0x56E878 : inZone ? 0x38A054 : 0x28683C;
+            int heartCol = inCore ? 0xFFFFFF : 0xF4FFF0;
+            for (int dy = -target; dy <= target; dy++) {
+                for (int dx = -target; dx <= target; dx++) {
+                    int ring = Math.max(Math.abs(dx), Math.abs(dy));
+                    raised.add(new int[] {hx + dx, hy + dy, ring == 0 ? heartCol : ring == target ? frameCol : fillCol,
+                        ring == 0 ? 22 : 6});
+                }
+            }
+            if (inCore) {
+                int t = target + 1;
+                raised.add(new int[] {hx, hy - t, 0xFFFCE0, 10});
+                raised.add(new int[] {hx, hy + t, 0xFFFCE0, 10});
+                raised.add(new int[] {hx - t, hy, 0xFFFCE0, 10});
+                raised.add(new int[] {hx + t, hy, 0xFFFCE0, 10});
+            }
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    int ring = Math.max(Math.abs(dx), Math.abs(dy));
+                    if (ring == r && r > 0) {
+                        int outer = late ? (dx + dy < 0 ? 0xE85A34 : 0xC03824)
+                            : inCore ? (dx + dy < 0 ? 0xFFFFFF : 0xFFF098)
+                            : (dx + dy < 0 ? 0xFFE070 : 0xE8B030);
+                        raised.add(new int[] {hx + dx, hy + dy, outer, 16});
+                    } else if (ring == r - 1 && ring > 0 && !late && ring != target) {
+                        raised.add(new int[] {hx + dx, hy + dy, inCore ? 0x60FF88 : (dx + dy < 0 ? 0x3FB960 : 0x2E8A48), 12});
+                    }
+                }
+            }
+        }
+    }
+
+    private static final Map<Item, Integer> BAR_COLOURS = new HashMap<>();
+
+    /** The colour of a bar of this metal: its picture's own, a little brighter, as polished metal catches the light. */
+    public static int barColour(Item item) {
+        Integer cached = BAR_COLOURS.get(item);
+        if (cached != null) {
+            return cached;
+        }
+        Picture pic = picture(item);
+        int colour = 0xB8BCC4;
+        if (pic != null) {
+            long r = 0;
+            long g = 0;
+            long b = 0;
+            int n = 0;
+            for (int c : pic.argb()) {
+                if ((c >>> 24) > 24) {
+                    int lum = (int) (0.3f * ((c >> 16) & 0xFF) + 0.59f * ((c >> 8) & 0xFF) + 0.11f * (c & 0xFF));
+                    if (lum > 40) { // leave out the dark outline
+                        r += (c >> 16) & 0xFF;
+                        g += (c >> 8) & 0xFF;
+                        b += c & 0xFF;
+                        n++;
+                    }
+                }
+            }
+            if (n > 0) {
+                colour = shade(rgb(r / (float) n, g / (float) n, b / (float) n), 1.08f);
+            }
+        }
+        BAR_COLOURS.put(item, colour);
+        return colour;
+    }
+
+    /**
+     * A bar of metal as an ingot lies: a solid block with sloping sides, its length along z, centred on the origin and
+     * standing on y = 0, glowing with its heat. The top shows a cast mark and a bright rim, so it reads as metal.
+     */
+    public static void drawBar(PoseStack pose, MultiBufferSource buffers, float len, float wid, float hgt, int colour,
+                               float temp, int light) {
+        int c = glow(colour, temp);
+        int lt = temp > 560f ? LightTexture.FULL_BRIGHT : light;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        PoseStack.Pose p = pose.last();
+        float x0 = -wid / 2;
+        float x1 = wid / 2;
+        float z0 = -len / 2;
+        float z1 = len / 2;
+        float tx0 = x0 + wid * 0.17f;
+        float tx1 = x1 - wid * 0.17f;
+        float tz0 = z0 + len * 0.07f;
+        float tz1 = z1 - len * 0.07f;
+        int top = mix(c, 0xFFFFFF, temp > 560f ? 0.05f : 0.12f);
+        face(p, vc, tx0, hgt, tz0, tx0, hgt, tz1, tx1, hgt, tz1, tx1, hgt, tz0, top, 1f, 255, lt, 0, 1, 0);
+        face(p, vc, x0, 0, z1, x0, 0, z0, x1, 0, z0, x1, 0, z1, c, 0.5f, 255, lt, 0, -1, 0);
+        face(p, vc, tx0, hgt, tz0, x0, 0, z0, x0, 0, z1, tx0, hgt, tz1, c, 0.74f, 255, lt, -1, 0.5f, 0);
+        face(p, vc, tx1, hgt, tz1, x1, 0, z1, x1, 0, z0, tx1, hgt, tz0, c, 0.74f, 255, lt, 1, 0.5f, 0);
+        face(p, vc, tx1, hgt, tz0, x1, 0, z0, x0, 0, z0, tx0, hgt, tz0, c, 0.86f, 255, lt, 0, 0.5f, -1);
+        face(p, vc, tx0, hgt, tz1, x0, 0, z1, x1, 0, z1, tx1, hgt, tz1, c, 0.86f, 255, lt, 0, 0.5f, 1);
+        // the cast mark: a shallow darker panel on the top, and a thin bright edge round it
+        float y = hgt + Math.max(0.0005f, hgt * 0.01f);
+        float mx0 = tx0 + (tx1 - tx0) * 0.22f;
+        float mx1 = tx1 - (tx1 - tx0) * 0.22f;
+        float mz0 = tz0 + (tz1 - tz0) * 0.16f;
+        float mz1 = tz1 - (tz1 - tz0) * 0.16f;
+        face(p, vc, mx0, y, mz0, mx0, y, mz1, mx1, y, mz1, mx1, y, mz0, shade(c, 0.84f), 1f, 255, lt, 0, 1, 0);
+    }
+
+    /** A flat square ring around (cx, cz) between half-widths r0 and r1. */
+    private static void ring(PoseStack.Pose p, VertexConsumer vc, float cx, float y, float cz, float r0, float r1, int c, int a, int light) {
+        face(p, vc, cx - r1, y, cz - r1, cx - r1, y, cz - r0, cx + r1, y, cz - r0, cx + r1, y, cz - r1, c, 1f, a, light, 0, 1, 0);
+        face(p, vc, cx - r1, y, cz + r0, cx - r1, y, cz + r1, cx + r1, y, cz + r1, cx + r1, y, cz + r0, c, 1f, a, light, 0, 1, 0);
+        face(p, vc, cx - r1, y, cz - r0, cx - r1, y, cz + r0, cx - r0, y, cz + r0, cx - r0, y, cz - r0, c, 1f, a, light, 0, 1, 0);
+        face(p, vc, cx + r0, y, cz - r0, cx + r0, y, cz + r0, cx + r1, y, cz + r0, cx + r1, y, cz - r0, c, 1f, a, light, 0, 1, 0);
+    }
+
+    private static void face(PoseStack.Pose p, VertexConsumer vc,
+                             float x0, float y0, float z0, float x1, float y1, float z1,
+                             float x2, float y2, float z2, float x3, float y3, float z3,
+                             int c, float shade, int a, int light, float nx, float ny, float nz) {
+        float r = ((c >> 16) & 0xFF) / 255f * shade;
+        float g = ((c >> 8) & 0xFF) / 255f * shade;
+        float b = (c & 0xFF) / 255f * shade;
+        float af = a / 255f;
+        vc.addVertex(p, x0, y0, z0).setColor(r, g, b, af).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        vc.addVertex(p, x1, y1, z1).setColor(r, g, b, af).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        vc.addVertex(p, x2, y2, z2).setColor(r, g, b, af).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+        vc.addVertex(p, x3, y3, z3).setColor(r, g, b, af).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+    }
+
+    // ---------------------------------------------------------------- colour
+
+    /** Metal at this heat: cold it keeps its colour; hot it glows cherry, orange, then near white, keeping its detail. */
+    public static int glow(int c, float temp) {
+        if (temp <= 360f) {
+            return c & 0xFFFFFF;
+        }
+        int hot = ForgeMetalLogic.blackbodyRgb(c & 0xFFFFFF, temp);
+        float lum = (0.3f * ((c >> 16) & 0xFF) + 0.59f * ((c >> 8) & 0xFF) + 0.11f * (c & 0xFF)) / 255f;
+        return shade(hot, 0.72f + 0.42f * lum);
+    }
+
+    static int mix(int a, int b, float t) {
+        float k = Mth.clamp(t, 0f, 1f);
+        return rgb(Mth.lerp(k, (a >> 16) & 0xFF, (b >> 16) & 0xFF), Mth.lerp(k, (a >> 8) & 0xFF, (b >> 8) & 0xFF),
+            Mth.lerp(k, a & 0xFF, b & 0xFF));
+    }
+
+    static int shade(int c, float k) {
+        return rgb(((c >> 16) & 0xFF) * k, ((c >> 8) & 0xFF) * k, (c & 0xFF) * k);
+    }
+
+    private static int rgb(float r, float g, float b) {
+        return (Mth.clamp(Math.round(r), 0, 255) << 16) | (Mth.clamp(Math.round(g), 0, 255) << 8) | Mth.clamp(Math.round(b), 0, 255);
+    }
+
+    private static int hash(int x) {
+        x ^= x >>> 16;
+        x *= 0x7feb352d;
+        x ^= x >>> 15;
+        x *= 0x846ca68b;
+        x ^= x >>> 16;
+        return x;
+    }
+}

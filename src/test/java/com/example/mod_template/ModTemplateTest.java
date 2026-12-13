@@ -1,8 +1,21 @@
 package com.example.mod_template;
 
+import com.example.mod_template.bamboo.BambooMinigameLogic;
+import com.example.mod_template.bamboo.BambooStalk;
+import com.example.mod_template.bamboo.RpgBambooTier;
 import com.example.mod_template.config.OreGlobalSettings;
 import com.example.mod_template.config.OreSettingsManager;
 import com.example.mod_template.config.OreTierSettings;
+import com.example.mod_template.forge.ForgeHearthBlockEntity;
+import com.example.mod_template.forge.ForgeMetalLogic;
+import com.example.mod_template.herb.HerbMinigameLogic;
+import com.example.mod_template.herb.HerbQuality;
+import com.example.mod_template.herb.RpgHerbTier;
+import com.example.mod_template.lily.LilyMinigameLogic;
+import com.example.mod_template.lily.RpgLilyTier;
+import com.example.mod_template.moss.MossCluster;
+import com.example.mod_template.moss.MossMinigameLogic;
+import com.example.mod_template.moss.RpgMossTier;
 import com.example.mod_template.ore.FissureLayout;
 import com.example.mod_template.ore.FissureLayout.SurfacePixel;
 import com.example.mod_template.ore.OreFaceBasis;
@@ -10,6 +23,10 @@ import com.example.mod_template.ore.RpgOreBlockEntity;
 import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.ore.VeinCluster;
 import com.example.mod_template.ore.VeinCluster.SurfaceNode;
+import com.example.mod_template.reed.ReedMinigameLogic;
+import com.example.mod_template.reed.RpgReedTier;
+import com.example.mod_template.resin.ResinMinigameLogic;
+import com.example.mod_template.resin.RpgResinTier;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -462,5 +479,1630 @@ class ModTemplateTest {
             patch
         );
         assertEquals(0.12f, patched.spawnChance(), 1e-5f);
+    }
+
+    @Test
+    void fourMushroomTiersHaveUniqueMechanicsRaritySpawnsVariedModelsAndAccurateMinigame() throws Exception {
+        RpgHerbTier[] mushrooms = RpgHerbTier.values();
+        assertEquals(4, mushrooms.length);
+
+        Set<RpgHerbTier.HerbMechanic> mechs = new HashSet<>();
+        float prevChance = Float.MAX_VALUE;
+        int prevPlacedRarity = 0;
+
+        for (int i = 0; i < mushrooms.length; i++) {
+            RpgHerbTier t = mushrooms[i];
+            assertEquals(i + 1, t.tierLevel());
+            assertTrue(mechs.add(t.mechanic()), "Duplicate mushroom mechanic on " + t);
+            assertTrue(t.defaultSpawnChance() < prevChance, "Higher rarity mushroom must spawn less often: " + t);
+            prevChance = t.defaultSpawnChance();
+
+            try (var in = ModTemplateTest.class.getResourceAsStream(
+                "/data/mod_template/worldgen/placed_feature/" + t.id() + "_herb.json"
+            )) {
+                assertNotNull(in, "Missing mushroom placed_feature JSON for " + t.id());
+                String jsonText = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int rarity = JsonParser.parseString(jsonText).getAsJsonObject()
+                    .getAsJsonArray("placement").get(0).getAsJsonObject().get("chance").getAsInt();
+                assertTrue(rarity > prevPlacedRarity, "Expected rarer placed_feature for " + t);
+                prevPlacedRarity = rarity;
+            }
+
+            try (var bsIn = ModTemplateTest.class.getResourceAsStream(
+                "/assets/mod_template/blockstates/" + t.bushBlockId() + ".json"
+            )) {
+                assertNotNull(bsIn, "Missing blockstate for " + t.bushBlockId());
+                String bsText = new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                JsonObject bs = JsonParser.parseString(bsText).getAsJsonObject();
+                assertEquals(4, bs.getAsJsonObject("variants").getAsJsonArray("stage=2").size(),
+                    "Expected 4 varied 3D models for " + t.id());
+            }
+            for (int v = 0; v < 4; v++) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + t.id() + "_v" + v + ".json"),
+                    "Missing variant model " + t.id() + "_v" + v
+                );
+            }
+        }
+
+        // 1. Browncap: direct hit -> PERFECT, far hit -> MISS
+        Vec3 brownTarget = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.BROWNCAP, 0, 42L);
+        assertEquals(HerbMinigameLogic.CutOutcome.PERFECT,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.BROWNCAP, 0, 42L, 0f, false, brownTarget));
+        assertEquals(HerbMinigameLogic.CutOutcome.MISS,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.BROWNCAP, 0, 42L, 0f, false, new Vec3(0.0, 0.9, 0.0)));
+
+        // 2. Scarletcap: breathing spores open peak -> PERFECT, closed trough -> MISS
+        Vec3 scarletTarget = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.SCARLETCAP, 0, 42L);
+        float openTick = (float) (Math.PI / (2.0 * 0.095));
+        float closedTick = (float) (3.0 * Math.PI / (2.0 * 0.095));
+        assertEquals(HerbMinigameLogic.CutOutcome.PERFECT,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.SCARLETCAP, 0, 42L, openTick, false, scarletTarget));
+        assertEquals(HerbMinigameLogic.CutOutcome.MISS,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.SCARLETCAP, 0, 42L, closedTick, false, scarletTarget));
+
+        // 3. Ambermorel: active golden cap -> PERFECT, rotating mold trap -> THORN_OR_FLARE
+        Vec3 amberTarget = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.AMBERMOREL, 0, 42L);
+        List<Vec3> amberTraps = HerbMinigameLogic.thornTrapLocals(RpgHerbTier.AMBERMOREL, 0, 42L, 0f);
+        assertEquals(1, amberTraps.size());
+        assertEquals(HerbMinigameLogic.CutOutcome.PERFECT,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.AMBERMOREL, 0, 42L, 0f, false, amberTarget));
+        assertEquals(HerbMinigameLogic.CutOutcome.THORN_OR_FLARE,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.AMBERMOREL, 0, 42L, 0f, false, amberTraps.getFirst()));
+
+        // 4. Gloomshroom: aligned spore crossing at t=0 -> PERFECT, far away -> MISS
+        Vec3 gloomTarget = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.GLOOMSHROOM, 0, 42L);
+        assertEquals(HerbMinigameLogic.CutOutcome.PERFECT,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.GLOOMSHROOM, 0, 42L, 0f, false, gloomTarget));
+        float farTick = (float) (Math.PI / (2.0 * 0.080));
+        assertEquals(HerbMinigameLogic.CutOutcome.MISS,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.GLOOMSHROOM, 0, 42L, farTick, false, gloomTarget));
+
+        // 5. Drop quality progression: PRISTINE > CHOICE > STANDARD > CRUSHED
+        HerbMinigameLogic.HerbDropResult pristine = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 6, 0, false, 0.99f);
+        HerbMinigameLogic.HerbDropResult choice = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 1, 0, false, 0.99f);
+        HerbMinigameLogic.HerbDropResult standard = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 1, 2, false, 0.0f);
+        HerbMinigameLogic.HerbDropResult crushed = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 0, 4, false, 0.0f);
+        assertEquals(HerbQuality.PRISTINE, pristine.quality());
+        assertEquals(1, pristine.essenceCount());
+        assertEquals(HerbQuality.CHOICE, choice.quality());
+        assertEquals(HerbQuality.STANDARD, standard.quality());
+        assertEquals(HerbQuality.CRUSHED, crushed.quality());
+        assertEquals(0, crushed.essenceCount());
+        assertTrue(pristine.herbCount() >= choice.herbCount());
+        assertTrue(choice.herbCount() >= standard.herbCount());
+    }
+
+    @Test
+    void fourMossTiersHaveUniqueMechanicsRaritySpawnsSeamlessModelsAndMultiFaceMinigame() throws Exception {
+        RpgMossTier[] tiers = RpgMossTier.values();
+        assertEquals(4, tiers.length);
+
+        Set<String> allIds = new HashSet<>();
+        Set<RpgMossTier.MossMechanic> mechs = new HashSet<>();
+        float prevChance = Float.MAX_VALUE;
+        int prevPlacedRarity = 0;
+        int prevCooldown = 0;
+
+        for (int i = 0; i < tiers.length; i++) {
+            RpgMossTier t = tiers[i];
+            assertEquals(i + 1, t.tierLevel());
+            assertSame(t, RpgMossTier.byId(t.id()));
+            assertTrue(allIds.add(t.blockId()));
+            assertTrue(allIds.add(t.regeneratingBlockId()));
+            assertTrue(allIds.add(t.clumpItemId()));
+            if (t.hasEssenceItem()) {
+                assertTrue(allIds.add(t.essenceItemId()));
+            }
+            assertTrue(mechs.add(t.mechanic()), "Duplicate moss mechanic on " + t);
+            assertTrue(t.defaultSpawnChance() < prevChance, "Higher rarity moss must spawn less often: " + t);
+            prevChance = t.defaultSpawnChance();
+            assertTrue(t.regenCooldownTicks() > prevCooldown, "Higher tier moss regen cooldown should increase: " + t);
+            prevCooldown = t.regenCooldownTicks();
+
+            // Verify placed_feature rarity_filter increases strictly (4 -> 9 -> 18 -> 34)
+            try (var in = ModTemplateTest.class.getResourceAsStream(
+                "/data/mod_template/worldgen/placed_feature/" + t.id() + ".json"
+            )) {
+                assertNotNull(in, "Missing moss placed_feature JSON for " + t.id());
+                String jsonText = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int rarity = JsonParser.parseString(jsonText).getAsJsonObject()
+                    .getAsJsonArray("placement").get(0).getAsJsonObject().get("chance").getAsInt();
+                assertTrue(rarity > prevPlacedRarity, "Expected rarer placed_feature for " + t);
+                prevPlacedRarity = rarity;
+            }
+
+            // Verify 6-face multipart blockstate & 4 varied 3D face models + trimmed + item model
+            try (var bsIn = ModTemplateTest.class.getResourceAsStream(
+                "/assets/mod_template/blockstates/" + t.blockId() + ".json"
+            )) {
+                assertNotNull(bsIn, "Missing blockstate for " + t.blockId());
+                String bsText = new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                JsonObject bs = JsonParser.parseString(bsText).getAsJsonObject();
+                assertEquals(6, bs.getAsJsonArray("multipart").size(), "Expected 6 face multipart entries for " + t.id());
+                assertEquals(4, bs.getAsJsonArray("multipart").get(0).getAsJsonObject().getAsJsonArray("apply").size(),
+                    "Expected 4 varied 3D moss face models for " + t.id());
+            }
+            for (int v = 0; v < 4; v++) {
+                try (var mIn = ModTemplateTest.class.getResourceAsStream(
+                    "/assets/mod_template/models/block/parts/" + t.id() + "_face_" + v + ".json"
+                )) {
+                    assertNotNull(mIn, "Missing moss face variant " + t.id() + "_face_" + v);
+                    String modelText = new String(mIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    JsonObject modelObj = JsonParser.parseString(modelText).getAsJsonObject();
+                    var elements = modelObj.getAsJsonArray("elements");
+                    assertTrue(elements.size() >= 3, "Expected carpet + 3D organic moss tufts in " + t.id() + "_face_" + v);
+                    // Verify strict zero-Z-fight seam-apron invariant: every 3D tuft stays inside [2.5..13.5]!
+                    for (int eIdx = 0; eIdx < elements.size(); eIdx++) {
+                        var el = elements.get(eIdx).getAsJsonObject();
+                        var from = el.getAsJsonArray("from");
+                        var to = el.getAsJsonArray("to");
+                        double x0 = from.get(0).getAsDouble(), y1 = to.get(1).getAsDouble(), z0 = from.get(2).getAsDouble();
+                        double x1 = to.get(0).getAsDouble(), z1 = to.get(2).getAsDouble();
+                        if (y1 > 0.06) {
+                            assertTrue(x0 >= 2.5 && x1 <= 13.5 && z0 >= 2.5 && z1 <= 13.5,
+                                "3D moss tuft entered BER seam apron in " + t.id() + "_face_" + v + " elem " + eIdx);
+                            double margin = Math.min(Math.min(x0, 16.0 - x1), Math.min(z0, 16.0 - z1));
+                            assertTrue(margin >= y1 + 0.05,
+                                "90-degree inside-corner clearance violated in " + t.id() + "_face_" + v + " elem " + eIdx);
+                        }
+                    }
+                }
+            }
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/parts/" + t.id() + "_trimmed.json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + t.id() + "_item.json"));
+        }
+
+        // Test multi-face 3D folded floor + 90° inside wall + 90° outer ledge moss cluster!
+        BlockPos base = new BlockPos(0, 64, 0);
+        List<SurfaceNode> folded = List.of(
+            new SurfaceNode(base, Direction.UP),
+            new SurfaceNode(base.east(1), Direction.UP),
+            new SurfaceNode(base, Direction.SOUTH),
+            new SurfaceNode(base.above(1), Direction.SOUTH),
+            new SurfaceNode(base.above(2).north(1), Direction.UP)
+        );
+        SurfaceNode ctrl = folded.stream().min(SurfaceNode::compareTo).orElseThrow();
+
+        // 1. Sylvan Moss: direct node hit -> PERFECT, far hit -> MISS
+        MossCluster sylvan = new MossCluster(ctrl, RpgMossTier.SYLVAN, false, folded);
+        Vec3 sylvanTarget = MossMinigameLogic.activeTargetWorld(sylvan, 0, sylvan.clusterSeed());
+        assertEquals(MossMinigameLogic.CutOutcome.PERFECT,
+            MossMinigameLogic.evaluateCut(sylvan, 0, sylvan.clusterSeed(), 0f, false, sylvanTarget));
+        assertEquals(MossMinigameLogic.CutOutcome.MISS,
+            MossMinigameLogic.evaluateCut(sylvan, 0, sylvan.clusterSeed(), 0f, false, sylvanTarget.add(2.0, 0.0, 0.0)));
+
+        // 2. Mist Moss: breathing ring open peak -> PERFECT, closed trough -> MISS
+        MossCluster mist = new MossCluster(ctrl, RpgMossTier.MIST, false, folded);
+        Vec3 mistTarget = MossMinigameLogic.activeTargetWorld(mist, 0, mist.clusterSeed());
+        float openTick = (float) (Math.PI / (2.0 * 0.088));
+        float closedTick = (float) (3.0 * Math.PI / (2.0 * 0.088));
+        assertEquals(MossMinigameLogic.CutOutcome.PERFECT,
+            MossMinigameLogic.evaluateCut(mist, 0, mist.clusterSeed(), openTick, false, mistTarget));
+        assertEquals(MossMinigameLogic.CutOutcome.MISS,
+            MossMinigameLogic.evaluateCut(mist, 0, mist.clusterSeed(), closedTick, false, mistTarget));
+
+        // 3. Amber Moss: active node -> PERFECT, crimson blight trap -> THORN_OR_BLIGHT
+        MossCluster amber = new MossCluster(ctrl, RpgMossTier.AMBER, false, folded);
+        Vec3 amberTarget = MossMinigameLogic.activeTargetWorld(amber, 0, amber.clusterSeed());
+        List<Vec3> traps = MossMinigameLogic.blightTrapWorlds(amber, 0, amber.clusterSeed(), 0f);
+        assertEquals(1, traps.size());
+        assertEquals(MossMinigameLogic.CutOutcome.PERFECT,
+            MossMinigameLogic.evaluateCut(amber, 0, amber.clusterSeed(), 0f, false, amberTarget));
+        assertEquals(MossMinigameLogic.CutOutcome.THORN_OR_BLIGHT,
+            MossMinigameLogic.evaluateCut(amber, 0, amber.clusterSeed(), 0f, false, traps.getFirst()));
+
+        // 4. Starlight Moss: aligned orbit crossing -> PERFECT, opposite phase -> MISS
+        MossCluster starlight = new MossCluster(ctrl, RpgMossTier.STARLIGHT, false, folded);
+        Vec3 starTarget = MossMinigameLogic.activeTargetWorld(starlight, 0, starlight.clusterSeed());
+        assertEquals(MossMinigameLogic.CutOutcome.PERFECT,
+            MossMinigameLogic.evaluateCut(starlight, 0, starlight.clusterSeed(), 0f, false, starTarget));
+        float misalignedTick = (float) (Math.PI / 0.078);
+        assertEquals(MossMinigameLogic.CutOutcome.MISS,
+            MossMinigameLogic.evaluateCut(starlight, 0, starlight.clusterSeed(), misalignedTick, false, starTarget));
+
+        // 5. Drop scaling: Pristine guarantees essence & larger clusters drop more clumps (capped at 6!)
+        MossMinigameLogic.MossDropResult smallPristine = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 1, 4, 4, 0, false, 0.99f);
+        MossMinigameLogic.MossDropResult largePristine = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 12, 7, 7, 0, false, 0.99f);
+        MossMinigameLogic.MossDropResult crushed = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 12, 7, 0, 5, false, 0.0f);
+        assertEquals(HerbQuality.PRISTINE, smallPristine.quality());
+        assertEquals(1, smallPristine.essenceCount());
+        assertEquals(HerbQuality.PRISTINE, largePristine.quality());
+        assertEquals(MossMinigameLogic.MAX_CLUSTER_CLUMP_DROPS, largePristine.clumpCount());
+        assertTrue(largePristine.clumpCount() > smallPristine.clumpCount());
+        assertEquals(HerbQuality.CRUSHED, crushed.quality());
+        assertEquals(0, crushed.essenceCount());
+    }
+
+    @Test
+    void fourBambooTiersHaveUniqueVerticalMechanicsRaritySpawnsSectionModelsAndAccurateMinigame() throws Exception {
+        RpgBambooTier[] tiers = RpgBambooTier.values();
+        assertEquals(4, tiers.length);
+
+        Set<String> ids = new HashSet<>();
+        Set<RpgBambooTier.BambooMechanic> mechs = new HashSet<>();
+        float prevChance = Float.MAX_VALUE;
+        int prevPlacedRarity = 0;
+        int prevCooldown = 0;
+
+        for (int i = 0; i < tiers.length; i++) {
+            RpgBambooTier t = tiers[i];
+            assertEquals(i + 1, t.tierLevel());
+            assertSame(t, RpgBambooTier.byId(t.id()));
+            assertTrue(ids.add(t.blockId()));
+            assertTrue(ids.add(t.regeneratingBlockId()));
+            assertTrue(ids.add(t.stalkItemId()));
+            if (t.hasEssenceItem()) {
+                assertTrue(ids.add(t.essenceItemId()));
+            }
+            assertTrue(mechs.add(t.mechanic()), "Duplicate bamboo mechanic on " + t);
+            assertTrue(t.defaultSpawnChance() < prevChance, "Higher rarity bamboo must spawn less often: " + t);
+            prevChance = t.defaultSpawnChance();
+            assertTrue(t.regenCooldownTicks() > prevCooldown, "Higher tier bamboo cooldown should increase: " + t);
+            prevCooldown = t.regenCooldownTicks();
+
+            try (var in = ModTemplateTest.class.getResourceAsStream(
+                "/data/mod_template/worldgen/placed_feature/" + t.id() + ".json"
+            )) {
+                assertNotNull(in, "Missing bamboo placed_feature JSON for " + t.id());
+                String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int rarity = JsonParser.parseString(text).getAsJsonObject()
+                    .getAsJsonArray("placement").get(0).getAsJsonObject().get("chance").getAsInt();
+                assertTrue(rarity > prevPlacedRarity, "Expected rarer placed_feature for " + t);
+                prevPlacedRarity = rarity;
+            }
+
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.blockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.regeneratingBlockId() + ".json"));
+            // Verify off-center twin-stalk Mist Bamboo never rotates Y across vertical sections (0% stalk misalignment!)
+            if (t == RpgBambooTier.MIST) {
+                try (var bsIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.blockId() + ".json")) {
+                    String bsText = new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    assertFalse(bsText.contains("\"y\":"), "Off-center twin-stalk mist_bamboo must not rotate Y across sections!");
+                }
+            }
+            for (String sec : new String[] { "single", "base", "stem", "crown", "depleted" }) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + t.id() + "_" + sec + ".json"),
+                    "Missing bamboo section model " + t.id() + "_" + sec
+                );
+            }
+        }
+
+        BlockPos base = new BlockPos(0, 64, 0);
+
+        // 1. Jade Reed (ASCENDING_JOINTS): joint height rises monotonically up the 4-block stalk!
+        BambooStalk jade = new BambooStalk(base, 4, RpgBambooTier.JADE, false);
+        double prevY = Double.NEGATIVE_INFINITY;
+        for (int c = 0; c < jade.totalCutsRequired(); c++) {
+            double jy = BambooMinigameLogic.activeJointWorldY(jade, c);
+            assertTrue(jy > prevY, "Ascending joints must climb smoothly upward");
+            prevY = jy;
+        }
+        Vec3 jadeTarget = BambooMinigameLogic.activeJointCenter(jade, 0);
+        assertEquals(BambooMinigameLogic.CutOutcome.PERFECT,
+            BambooMinigameLogic.evaluateCut(jade, 0, 0f, false, jadeTarget));
+        assertEquals(BambooMinigameLogic.CutOutcome.MISS,
+            BambooMinigameLogic.evaluateCut(jade, 0, 0f, false, jadeTarget.add(0.0, 2.5, 0.0)));
+
+        // 2. Mist Bamboo (SLIDING_SAP_RING): aligned gliding sap ring -> PERFECT, far away -> MISS
+        BambooStalk mist = new BambooStalk(base, 4, RpgBambooTier.MIST, false);
+        Vec3 mistTarget = BambooMinigameLogic.activeJointCenter(mist, 1);
+        float alignedTick = 0.0f;
+        float bestAlign = -1.0f;
+        float worstTick = 0.0f;
+        float worstAlign = 2.0f;
+        for (int t = 0; t < 200; t++) {
+            float al = BambooMinigameLogic.slidingRingAlignment(mist, t, 1);
+            if (al > bestAlign) { bestAlign = al; alignedTick = t; }
+            if (al < worstAlign) { worstAlign = al; worstTick = t; }
+        }
+        assertTrue(bestAlign >= 0.85f);
+        assertEquals(BambooMinigameLogic.CutOutcome.PERFECT,
+            BambooMinigameLogic.evaluateCut(mist, 1, alignedTick, false, mistTarget));
+        assertEquals(BambooMinigameLogic.CutOutcome.MISS,
+            BambooMinigameLogic.evaluateCut(mist, 1, worstTick, false, mistTarget));
+
+        // 3. Amber Cane (KNOT_DODGE): clean opposite side of ring -> PERFECT, crimson thorn-knot -> THORN_KNOT
+        BambooStalk amber = new BambooStalk(base, 4, RpgBambooTier.AMBER, false);
+        Vec3 amberCenter = BambooMinigameLogic.activeJointCenter(amber, 0);
+        List<Vec3> knots = BambooMinigameLogic.thornKnotWorlds(amber, 0, 0f);
+        assertEquals(1, knots.size());
+        Vec3 knot = knots.getFirst();
+        Vec3 safeSide = amberCenter.add(amberCenter.subtract(knot));
+        assertEquals(BambooMinigameLogic.CutOutcome.THORN_KNOT,
+            BambooMinigameLogic.evaluateCut(amber, 0, 0f, false, knot));
+        assertEquals(BambooMinigameLogic.CutOutcome.PERFECT,
+            BambooMinigameLogic.evaluateCut(amber, 0, 0f, false, safeSide));
+
+        // 4. Moon Bamboo (SPIRAL_SPIRIT): aligned helix crossing -> PERFECT, opposite phase -> MISS
+        BambooStalk moon = new BambooStalk(base, 4, RpgBambooTier.MOON, false);
+        Vec3 moonTarget = BambooMinigameLogic.activeJointCenter(moon, 0);
+        assertEquals(BambooMinigameLogic.CutOutcome.PERFECT,
+            BambooMinigameLogic.evaluateCut(moon, 0, 0f, false, moonTarget));
+        float farTick = (float) (Math.PI / 0.078);
+        assertEquals(BambooMinigameLogic.CutOutcome.MISS,
+            BambooMinigameLogic.evaluateCut(moon, 0, farTick, false, moonTarget));
+
+        // 5. Drop scaling: taller stalks yield more stalks (capped at 6) & Pristine guarantees rare essence
+        BambooMinigameLogic.BambooDropResult shortPristine = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 1, 4, 4, 0, false, 0.99f);
+        BambooMinigameLogic.BambooDropResult tallPristine = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 5, 7, 7, 0, false, 0.99f);
+        BambooMinigameLogic.BambooDropResult crushed = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 5, 7, 0, 5, false, 0.0f);
+        assertEquals(HerbQuality.PRISTINE, shortPristine.quality());
+        assertEquals(1, shortPristine.essenceCount());
+        assertEquals(BambooMinigameLogic.MAX_STALK_DROPS, tallPristine.stalkCount());
+        assertTrue(tallPristine.stalkCount() > shortPristine.stalkCount());
+        assertEquals(HerbQuality.CRUSHED, crushed.quality());
+        assertEquals(0, crushed.essenceCount());
+    }
+
+    @Test
+    void fourDrippingResinTiersHaveUniqueMechanicsRaritySpawnsModelsAndPhysics() throws Exception {
+        RpgResinTier[] tiers = RpgResinTier.values();
+        assertEquals(4, tiers.length);
+
+        Set<String> ids = new HashSet<>();
+        Set<RpgResinTier.ResinMechanic> mechs = new HashSet<>();
+        float prevChance = Float.MAX_VALUE;
+        int prevPlacedRarity = 0;
+        int prevCooldown = 0;
+
+        for (int i = 0; i < tiers.length; i++) {
+            RpgResinTier t = tiers[i];
+            assertEquals(i + 1, t.tierLevel());
+            assertSame(t, RpgResinTier.byId(t.id()));
+            assertTrue(ids.add(t.blockId()));
+            assertTrue(ids.add(t.regeneratingBlockId()));
+            assertTrue(ids.add(t.dropItemId()));
+            if (t.hasEssenceItem()) {
+                assertTrue(ids.add(t.essenceItemId()));
+            }
+            assertTrue(mechs.add(t.mechanic()), "Duplicate resin mechanic on " + t);
+            assertTrue(t.defaultSpawnChance() < prevChance, "Higher rarity resin must spawn less often: " + t);
+            prevChance = t.defaultSpawnChance();
+            assertTrue(t.regenCooldownTicks() > prevCooldown, "Higher tier resin cooldown should increase: " + t);
+            prevCooldown = t.regenCooldownTicks();
+
+            try (var in = ModTemplateTest.class.getResourceAsStream(
+                "/data/mod_template/worldgen/placed_feature/" + t.id() + ".json"
+            )) {
+                assertNotNull(in, "Missing resin placed_feature JSON for " + t.id());
+                String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int rarity = JsonParser.parseString(text).getAsJsonObject()
+                    .getAsJsonArray("placement").get(0).getAsJsonObject().get("chance").getAsInt();
+                assertTrue(rarity > prevPlacedRarity, "Expected rarer placed_feature for " + t);
+                prevPlacedRarity = rarity;
+            }
+
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.blockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.regeneratingBlockId() + ".json"));
+            for (String suffix : new String[] { "_v0", "_v1", "_depleted", "_item" }) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + t.id() + suffix + ".json"),
+                    "Missing resin model " + t.id() + suffix
+                );
+            }
+            for (String tex : new String[] { "_glob.png", "_crust.png", "_seep.png", "_depleted.png" }) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/" + t.id() + tex),
+                    "Missing oak resin texture " + t.id() + tex
+                );
+            }
+            assertNotNull(
+                ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/item/" + t.dropItemId() + ".png"),
+                "Missing oak resin drop icon " + t.dropItemId()
+            );
+            if (t.hasEssenceItem()) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/item/" + t.essenceItemId() + ".png"),
+                    "Missing oak resin essence icon " + t.essenceItemId()
+                );
+            }
+        }
+
+        BlockPos pos = new BlockPos(0, 66, 0);
+        Direction facing = Direction.SOUTH;
+        double dropHeight = 2.0; // Dripping 2 blocks down an oak trunk into a flat organic ground puddle!
+
+        // Droplet falls monotonically down from bark lip to ground puddle across falling phase [0.35 .. 0.95]
+        Vec3 topDrop = ResinMinigameLogic.dropletWorldPos(pos, facing, dropHeight, 0.35f);
+        Vec3 midDrop = ResinMinigameLogic.dropletWorldPos(pos, facing, dropHeight, 0.65f);
+        Vec3 botDrop = ResinMinigameLogic.dropletWorldPos(pos, facing, dropHeight, 0.95f);
+        assertTrue(topDrop.y > midDrop.y && midDrop.y > botDrop.y, "Resin droplet must fall downward along oak trunk");
+
+        Vec3 pocket = ResinMinigameLogic.pocketCenterWorld(pos, facing);
+
+        // 1. Raw Oak Sap (SWELL_CATCH): full ripe swell -> PERFECT, unripe trough -> MISS
+        float rawRipeTick = (float) (Math.PI / (2.0 * 0.072));
+        float rawLowTick = (float) (3.0 * Math.PI / (2.0 * 0.072));
+        assertEquals(ResinMinigameLogic.CutOutcome.PERFECT,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.RAW_SAP, pos, facing, dropHeight, 0, rawRipeTick, false, pocket));
+        assertEquals(ResinMinigameLogic.CutOutcome.MISS,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.RAW_SAP, pos, facing, dropHeight, 0, rawLowTick, false, pocket));
+
+        // 2. Amber Oak Resin (DRIP_INTERCEPT): aligned falling drop crossing catch ring -> PERFECT, far away -> MISS
+        float amberAligned = 0.0f, amberBest = -1.0f, amberWorst = 0.0f, amberMin = 2.0f;
+        for (int t = 0; t < 120; t++) {
+            float al = ResinMinigameLogic.birchInterceptAlignment(pos, facing, dropHeight, t, 0);
+            if (al > amberBest) { amberBest = al; amberAligned = t; }
+            if (al < amberMin) { amberMin = al; amberWorst = t; }
+        }
+        assertTrue(amberBest >= 0.85f);
+        assertEquals(ResinMinigameLogic.CutOutcome.PERFECT,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.AMBER, pos, facing, dropHeight, 0, amberAligned, false, pocket));
+        assertEquals(ResinMinigameLogic.CutOutcome.MISS,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.AMBER, pos, facing, dropHeight, 0, amberWorst, false, pocket));
+
+        // 3. Blood Oak Resin (PUDDLE_RIPPLE): peak splash pulse -> PERFECT, hitting dark bark splinter -> CRUST_TRAP
+        float bloodPeak = (float) (Math.PI / (2.0 * 0.082));
+        Vec3 crustTrap = ResinMinigameLogic.crimsonCrustTrapWorld(pos, facing, bloodPeak, 0);
+        assertEquals(ResinMinigameLogic.CutOutcome.PERFECT,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.BLOOD, pos, facing, dropHeight, 0, bloodPeak, false, pocket));
+        assertEquals(ResinMinigameLogic.CutOutcome.CRUST_TRAP,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.BLOOD, pos, facing, dropHeight, 0, bloodPeak, false, crustTrap));
+
+        // 4. Ancient Oak Amber (DUAL_STREAM_HARMONY): aligned convergence at t=0 -> PERFECT, opposite phase -> MISS
+        assertEquals(ResinMinigameLogic.CutOutcome.PERFECT,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.ANCIENT, pos, facing, dropHeight, 0, 0f, false, pocket));
+        float ancientMissTick = (float) (Math.PI / 0.080);
+        assertEquals(ResinMinigameLogic.CutOutcome.MISS,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.ANCIENT, pos, facing, dropHeight, 0, ancientMissTick, false, pocket));
+
+        // 5. Drop scaling: tall drip-stream bonus + Pristine guarantees rare essence
+        ResinMinigameLogic.ResinDropResult shortRes = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 0.0, 4, 4, 0, false, 0.99f);
+        ResinMinigameLogic.ResinDropResult tallRes = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 2.5, 4, 4, 0, false, 0.99f);
+        ResinMinigameLogic.ResinDropResult crushed = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 2.5, 4, 0, 5, false, 0.0f);
+        assertEquals(HerbQuality.PRISTINE, shortRes.quality());
+        assertEquals(1, shortRes.essenceCount());
+        assertTrue(tallRes.dropCount() > shortRes.dropCount());
+        assertTrue(tallRes.dropCount() <= ResinMinigameLogic.MAX_RESIN_DROPS);
+        assertEquals(HerbQuality.CRUSHED, crushed.quality());
+        assertEquals(0, crushed.essenceCount());
+    }
+
+    @Test
+    void allInventoryItemSpritesAreCrispSixteenBySixteenWithModels() throws Exception {
+        List<String> itemIds = new ArrayList<>();
+        for (RpgOreTier t : RpgOreTier.values()) {
+            itemIds.add(t.rawItemId());
+            itemIds.add(t.coreItemId());
+        }
+        for (RpgHerbTier t : RpgHerbTier.values()) {
+            itemIds.add(t.herbItemId());
+            itemIds.add(t.essenceItemId());
+        }
+        for (RpgMossTier t : RpgMossTier.values()) {
+            itemIds.add(t.clumpItemId());
+            if (t.hasEssenceItem()) {
+                itemIds.add(t.essenceItemId());
+            }
+        }
+        for (RpgBambooTier t : RpgBambooTier.values()) {
+            itemIds.add(t.stalkItemId());
+            if (t.hasEssenceItem()) {
+                itemIds.add(t.essenceItemId());
+            }
+        }
+        for (RpgResinTier t : RpgResinTier.values()) {
+            itemIds.add(t.dropItemId());
+            if (t.hasEssenceItem()) {
+                itemIds.add(t.essenceItemId());
+            }
+        }
+        for (RpgReedTier t : RpgReedTier.values()) {
+            itemIds.add(t.dropItemId());
+            if (t.hasEssenceItem()) {
+                itemIds.add(t.essenceItemId());
+            }
+        }
+        for (RpgLilyTier t : RpgLilyTier.values()) {
+            itemIds.add(t.dropItemId());
+            if (t.hasEssenceItem()) {
+                itemIds.add(t.essenceItemId());
+            }
+        }
+
+        assertEquals(38, itemIds.size(), "Expected all 38 inventory item textures across 7 resource families");
+        for (String id : itemIds) {
+            try (var modelIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + id + ".json")) {
+                assertNotNull(modelIn, "Missing item model JSON for " + id);
+            }
+            try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/item/" + id + ".png")) {
+                assertNotNull(texIn, "Missing item texture PNG for " + id);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                assertNotNull(img, "Unreadable PNG for " + id);
+                assertEquals(16, img.getWidth(), "Item texture must be 16px wide: " + id);
+                assertEquals(16, img.getHeight(), "Item texture must be 16px tall: " + id);
+                int opaque = 0;
+                for (int y = 0; y < 16; y++) {
+                    for (int x = 0; x < 16; x++) {
+                        if (((img.getRGB(x, y) >>> 24) & 0xFF) > 0) {
+                            opaque++;
+                        }
+                    }
+                }
+                assertTrue(opaque >= 45 && opaque <= 215, "Item sprite fill ratio out of clean Minecraft bounds for " + id + ": " + opaque);
+            }
+        }
+    }
+
+    @Test
+    void fourCattailReedTiersHaveUniqueMechanicsRaritySpawnsAlignedModelsAndPhysics() throws Exception {
+        RpgReedTier[] tiers = RpgReedTier.values();
+        assertEquals(4, tiers.length);
+
+        Set<String> ids = new HashSet<>();
+        Set<RpgReedTier.ReedMechanic> mechs = new HashSet<>();
+        float prevChance = Float.MAX_VALUE;
+        int prevPlacedRarity = 0;
+        int prevCooldown = 0;
+
+        for (int i = 0; i < tiers.length; i++) {
+            RpgReedTier t = tiers[i];
+            assertEquals(i + 1, t.tierLevel());
+            assertSame(t, RpgReedTier.byId(t.id()));
+            assertTrue(ids.add(t.blockId()));
+            assertTrue(ids.add(t.regeneratingBlockId()));
+            assertTrue(ids.add(t.dropItemId()));
+            if (t.hasEssenceItem()) {
+                assertTrue(ids.add(t.essenceItemId()));
+            }
+            assertTrue(mechs.add(t.mechanic()), "Duplicate reed mechanic on " + t);
+            assertTrue(t.defaultSpawnChance() < prevChance, "Higher rarity cattail must spawn less often: " + t);
+            prevChance = t.defaultSpawnChance();
+            assertTrue(t.regenCooldownTicks() > prevCooldown, "Higher tier cattail cooldown should increase: " + t);
+            prevCooldown = t.regenCooldownTicks();
+
+            try (var in = ModTemplateTest.class.getResourceAsStream(
+                "/data/mod_template/worldgen/placed_feature/" + t.id() + ".json"
+            )) {
+                assertNotNull(in, "Missing cattail placed_feature JSON for " + t.id());
+                String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int rarity = JsonParser.parseString(text).getAsJsonObject()
+                    .getAsJsonArray("placement").get(0).getAsJsonObject().get("chance").getAsInt();
+                assertTrue(rarity > prevPlacedRarity, "Expected rarer placed_feature for " + t);
+                prevPlacedRarity = rarity;
+            }
+
+            // Blockstates MUST NOT contain random y rotations so LOWER & UPPER stalks stay 100% aligned!
+            for (String bid : new String[] { t.blockId(), t.regeneratingBlockId() }) {
+                try (var bsIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + bid + ".json")) {
+                    assertNotNull(bsIn, "Missing cattail blockstate " + bid);
+                    String bsText = new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    assertFalse(bsText.contains("\"y\""), "Cattail blockstate must lock y=0 for seamless half alignment: " + bid);
+                }
+            }
+
+            for (String suffix : new String[] { "_lower_v0", "_lower_v1", "_upper_v0", "_upper_v1", "_lower_depleted", "_upper_depleted", "_item" }) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + t.id() + suffix + ".json"),
+                    "Missing cattail model " + t.id() + suffix
+                );
+            }
+            for (String tex : new String[] { "_stalk.png", "_leaf.png", "_head.png", "_accent.png" }) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/" + t.id() + tex),
+                    "Missing cattail block texture " + t.id() + tex
+                );
+            }
+        }
+
+        BlockPos basePos = new BlockPos(12, 63, -8);
+
+        // 1. River Cattail (TUFT_BRUSH): ripe swell on target -> PERFECT, far away -> MISS
+        float ripeTick = (float) (Math.PI / (2.0 * 0.058));
+        Vec3 cattailNode = ReedMinigameLogic.nodeWorldPos(RpgReedTier.RIVER_CATTAIL, basePos, 0, 0, ripeTick);
+        assertEquals(ReedMinigameLogic.CutOutcome.PERFECT,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.RIVER_CATTAIL, basePos, 0, 0, ripeTick, false, cattailNode));
+        assertEquals(ReedMinigameLogic.CutOutcome.MISS,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.RIVER_CATTAIL, basePos, 0, 0, ripeTick, false, cattailNode.add(1.0, 0.0, 0.0)));
+
+        // 2. Golden Sedge (BREEZE_SWAY): breeze crest peak -> PERFECT, calm trough -> MISS
+        float breezePeak = (float) (Math.PI / (2.0 * 0.072));
+        float breezeLow = (float) (3.0 * Math.PI / (2.0 * 0.072));
+        Vec3 sedgeNodePeak = ReedMinigameLogic.nodeWorldPos(RpgReedTier.GOLDEN_SEDGE, basePos, 0, 0, breezePeak);
+        Vec3 sedgeNodeLow = ReedMinigameLogic.nodeWorldPos(RpgReedTier.GOLDEN_SEDGE, basePos, 0, 0, breezeLow);
+        assertEquals(ReedMinigameLogic.CutOutcome.PERFECT,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.GOLDEN_SEDGE, basePos, 0, 0, breezePeak, false, sedgeNodePeak));
+        assertEquals(ReedMinigameLogic.CutOutcome.MISS,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.GOLDEN_SEDGE, basePos, 0, 0, breezeLow, false, sedgeNodeLow));
+
+        // 3. Russet Bulrush (BRAMBLE_TRIM): hitting bulrush -> PERFECT, hitting orbiting saw-sedge -> THORN_TRAP
+        Vec3 bulrushNode = ReedMinigameLogic.nodeWorldPos(RpgReedTier.RUSSET_BULRUSH, basePos, 0, 0, 20.0f);
+        Vec3 thornPos = ReedMinigameLogic.bulrushThornTrapWorld(basePos, 0, 0, 20.0f);
+        assertEquals(ReedMinigameLogic.CutOutcome.PERFECT,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.RUSSET_BULRUSH, basePos, 0, 0, 20.0f, false, bulrushNode));
+        assertEquals(ReedMinigameLogic.CutOutcome.THORN_TRAP,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.RUSSET_BULRUSH, basePos, 0, 0, 20.0f, false, thornPos));
+
+        // 4. Lantern Reed (FIREFLY_CONVERGENCE): firefly settled onto husk at t=0 -> PERFECT, farthest swing -> MISS
+        Vec3 husk = ReedMinigameLogic.nodeWorldPos(RpgReedTier.LANTERN_REED, basePos, 0, 0, 0.0f);
+        float flyFarTick = (float) (Math.PI / (2.0 * 0.074));
+        assertEquals(ReedMinigameLogic.CutOutcome.PERFECT,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.LANTERN_REED, basePos, 0, 0, 0.0f, false, husk));
+        assertEquals(ReedMinigameLogic.CutOutcome.MISS,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.LANTERN_REED, basePos, 0, 0, flyFarTick, false, husk));
+
+        // 5. Waterlogged shoreline bonus & Pristine essence guarantee
+        ReedMinigameLogic.ReedDropResult dryRes = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, false, 5, 4, 0, false, 0.99f);
+        ReedMinigameLogic.ReedDropResult waterRes = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, true, 5, 4, 0, false, 0.99f);
+        ReedMinigameLogic.ReedDropResult crushed = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, true, 5, 0, 5, false, 0.0f);
+        assertEquals(HerbQuality.PRISTINE, dryRes.quality());
+        assertEquals(1, dryRes.essenceCount());
+        assertTrue(waterRes.dropCount() > dryRes.dropCount(), "Waterlogged shoreline cattails should grant +1 fertile drop");
+        assertTrue(waterRes.dropCount() <= ReedMinigameLogic.MAX_REED_DROPS);
+        assertEquals(HerbQuality.CRUSHED, crushed.quality());
+        assertEquals(0, crushed.essenceCount());
+    }
+
+    @Test
+    void fourWaterLilyTiersHaveUniqueMechanicsRaritySpawnsModelsRotationsAndPhysics() throws Exception {
+        RpgLilyTier[] tiers = RpgLilyTier.values();
+        assertEquals(4, tiers.length);
+
+        Set<String> ids = new HashSet<>();
+        Set<RpgLilyTier.LilyMechanic> mechs = new HashSet<>();
+        float prevChance = Float.MAX_VALUE;
+        int prevPlacedRarity = 0;
+        int prevCooldown = 0;
+
+        for (int i = 0; i < tiers.length; i++) {
+            RpgLilyTier t = tiers[i];
+            assertEquals(i + 1, t.tierLevel());
+            assertSame(t, RpgLilyTier.byId(t.id()));
+            assertTrue(ids.add(t.blockId()));
+            assertTrue(ids.add(t.regeneratingBlockId()));
+            assertTrue(ids.add(t.dropItemId()));
+            if (t.hasEssenceItem()) {
+                assertTrue(ids.add(t.essenceItemId()));
+            }
+            assertTrue(mechs.add(t.mechanic()), "Duplicate water lily mechanic on " + t);
+            assertTrue(t.defaultSpawnChance() < prevChance, "Higher rarity water lily must spawn less often: " + t);
+            prevChance = t.defaultSpawnChance();
+            assertTrue(t.regenCooldownTicks() > prevCooldown, "Higher tier water lily cooldown should increase: " + t);
+            prevCooldown = t.regenCooldownTicks();
+
+            try (var in = ModTemplateTest.class.getResourceAsStream(
+                "/data/mod_template/worldgen/placed_feature/" + t.id() + ".json"
+            )) {
+                assertNotNull(in, "Missing water lily placed_feature JSON for " + t.id());
+                String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int rarity = JsonParser.parseString(text).getAsJsonObject()
+                    .getAsJsonArray("placement").get(0).getAsJsonObject().get("chance").getAsInt();
+                assertTrue(rarity > prevPlacedRarity, "Expected rarer placed_feature for " + t);
+                prevPlacedRarity = rarity;
+            }
+
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.blockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.regeneratingBlockId() + ".json"));
+            for (String suffix : new String[] { "_v0", "_v1", "_depleted", "_item" }) {
+                try (var modelIn = ModTemplateTest.class.getResourceAsStream(
+                    "/assets/mod_template/models/block/" + t.id() + suffix + ".json"
+                )) {
+                    assertNotNull(modelIn, "Missing water lily model " + t.id() + suffix);
+                    JsonObject obj = JsonParser.parseString(
+                        new String(modelIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                    ).getAsJsonObject();
+                    assertFalse(obj.get("ambientocclusion").getAsBoolean(), "Water lily model must disable AO like vanilla lily_pad: " + t.id() + suffix);
+                    for (var el : obj.getAsJsonArray("elements")) {
+                        JsonObject elObj = el.getAsJsonObject();
+                        var from = elObj.getAsJsonArray("from");
+                        var to = elObj.getAsJsonArray("to");
+                        double dx = to.get(0).getAsDouble() - from.get(0).getAsDouble();
+                        double dy = to.get(1).getAsDouble() - from.get(1).getAsDouble();
+                        double dz = to.get(2).getAsDouble() - from.get(2).getAsDouble();
+                        JsonObject faces = elObj.getAsJsonObject("faces");
+                        for (String key : faces.keySet()) {
+                            JsonObject faceObj = faces.getAsJsonObject(key);
+                            assertTrue(faceObj.has("uv"), "Every lily face must declare explicit UV: " + t.id() + suffix);
+                            var uv = faceObj.getAsJsonArray("uv");
+                            double uSpan = Math.abs(uv.get(2).getAsDouble() - uv.get(0).getAsDouble());
+                            double vSpan = Math.abs(uv.get(3).getAsDouble() - uv.get(1).getAsDouble());
+                            double maxDim = Math.max(Math.max(dx, dy), dz);
+                            assertTrue(uSpan <= Math.max(maxDim * 1.7, 2.0) && vSpan <= Math.max(maxDim * 1.7, 2.0),
+                                "Lily face must maintain 1:1 Minecraft texel density (no mixels): " + t.id() + suffix);
+                        }
+                    }
+                }
+            }
+            for (String tex : new String[] { "_pad.png", "_petal.png", "_center.png", "_stem.png" }) {
+                assertNotNull(
+                    ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/" + t.id() + tex),
+                    "Missing water lily texture " + t.id() + tex
+                );
+            }
+        }
+
+        BlockPos pos = new BlockPos(4, 63, -6);
+
+        // Verify 90-degree clockwise facing rotation math matches Minecraft blockstate Y rotations
+        Vec3 northPt = LilyMinigameLogic.rotatedLocalPoint(pos, Direction.NORTH, 12.0, 4.0, 8.0);
+        Vec3 eastPt = LilyMinigameLogic.rotatedLocalPoint(pos, Direction.EAST, 12.0, 4.0, 8.0);
+        Vec3 southPt = LilyMinigameLogic.rotatedLocalPoint(pos, Direction.SOUTH, 12.0, 4.0, 8.0);
+        Vec3 westPt = LilyMinigameLogic.rotatedLocalPoint(pos, Direction.WEST, 12.0, 4.0, 8.0);
+        assertEquals(pos.getX() + 0.75, northPt.x, 1e-6);
+        assertEquals(pos.getZ() + 0.75, eastPt.z, 1e-6);
+        assertEquals(pos.getX() + 0.25, southPt.x, 1e-6);
+        assertEquals(pos.getZ() + 0.25, westPt.z, 1e-6);
+
+        // 1. Meadow Water Lily (PETAL_BLOOM): ripe bloom -> PERFECT, far away -> MISS
+        float meadowPeak = (float) (Math.PI / (2.0 * 0.056));
+        Vec3 meadowFlower = LilyMinigameLogic.flowerCenterWorld(RpgLilyTier.MEADOW, pos, Direction.NORTH, 0, 0);
+        assertEquals(LilyMinigameLogic.CutOutcome.PERFECT,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.MEADOW, pos, Direction.NORTH, 0, 0, meadowPeak, false, meadowFlower));
+        assertEquals(LilyMinigameLogic.CutOutcome.MISS,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.MEADOW, pos, Direction.NORTH, 0, 0, meadowPeak, false, meadowFlower.add(1.0, 0.0, 0.0)));
+
+        // 2. Pond Lotus (RIPPLE_SYNC): expanding ripple crossing target ring -> PERFECT, off-phase -> MISS
+        Vec3 lotusFlower = LilyMinigameLogic.flowerCenterWorld(RpgLilyTier.LOTUS, pos, Direction.EAST, 0, 0);
+        float lotusPeakTick = 0.64f * 52.0f;
+        float lotusMissTick = 0.05f * 52.0f;
+        assertEquals(LilyMinigameLogic.CutOutcome.PERFECT,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.LOTUS, pos, Direction.EAST, 0, 0, lotusPeakTick, false, lotusFlower));
+        assertEquals(LilyMinigameLogic.CutOutcome.MISS,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.LOTUS, pos, Direction.EAST, 0, 0, lotusMissTick, false, lotusFlower));
+
+        // 3. Golden Spatterdock (WATER_STRIDER_DODGE): hitting goblet -> PERFECT, hitting skittering pond-beetle -> BEETLE_TRAP
+        Vec3 goblet = LilyMinigameLogic.flowerCenterWorld(RpgLilyTier.SPATTERDOCK, pos, Direction.SOUTH, 0, 0);
+        Vec3 beetle = LilyMinigameLogic.spatterdockBeetleWorld(pos, Direction.SOUTH, 0, 0, 18.0f);
+        assertEquals(LilyMinigameLogic.CutOutcome.PERFECT,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.SPATTERDOCK, pos, Direction.SOUTH, 0, 0, 18.0f, false, goblet));
+        assertEquals(LilyMinigameLogic.CutOutcome.BEETLE_TRAP,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.SPATTERDOCK, pos, Direction.SOUTH, 0, 0, 18.0f, false, beetle));
+
+        // 4. Moondew Water Lily (MOONDEW_DRIFT): moon-dew orb settled at t=0 -> PERFECT, farthest swing -> MISS
+        Vec3 chalice = LilyMinigameLogic.flowerCenterWorld(RpgLilyTier.MOONDEW, pos, Direction.WEST, 0, 0);
+        float farTick = (float) (Math.PI / (2.0 * 0.072));
+        assertEquals(LilyMinigameLogic.CutOutcome.PERFECT,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.MOONDEW, pos, Direction.WEST, 0, 0, 0.0f, false, chalice));
+        assertEquals(LilyMinigameLogic.CutOutcome.MISS,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.MOONDEW, pos, Direction.WEST, 0, 0, farTick, false, chalice));
+
+        // 5. Pond-cluster drop bonus & Pristine essence guarantee
+        LilyMinigameLogic.LilyDropResult solo = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 0, 5, 4, 0, false, 0.99f);
+        LilyMinigameLogic.LilyDropResult cluster = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 3, 5, 4, 0, false, 0.99f);
+        LilyMinigameLogic.LilyDropResult crushed = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 3, 5, 0, 5, false, 0.0f);
+        assertEquals(HerbQuality.PRISTINE, solo.quality());
+        assertEquals(1, solo.essenceCount());
+        assertTrue(cluster.dropCount() > solo.dropCount(), "Water lilies blooming in a pond cluster should grant +1 drop");
+        assertTrue(cluster.dropCount() <= LilyMinigameLogic.MAX_LILY_DROPS);
+        assertEquals(HerbQuality.CRUSHED, crushed.quality());
+        assertEquals(0, crushed.essenceCount());
+    }
+
+    @Test
+    void forgeAnvilModelHasValidOrientationBlockstateLootAndOneToOneTexels() throws Exception {
+        try (var bsIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/forge_anvil.json")) {
+            assertNotNull(bsIn, "Missing forge_anvil blockstate");
+            JsonObject variants = JsonParser.parseString(new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonObject("variants");
+            for (String facing : new String[] { "north", "east", "south", "west" }) {
+                for (String part : new String[] { "back", "front" }) {
+                    String key = "facing=" + facing + ",part=" + part;
+                    assertTrue(variants.has(key), "Missing 2-block anvil blockstate variant " + key);
+                }
+            }
+        }
+
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/forge_anvil.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/forge_anvil_item.json"));
+        try (var lootIn = ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/forge_anvil.json")) {
+            assertNotNull(lootIn, "Missing forge_anvil loot table");
+            String text = new String(lootIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(text.contains("mod_template:forge_anvil"));
+            assertTrue(text.contains("\"part\": \"back\""));
+        }
+
+        for (String tex : new String[] { "top", "heel", "body", "base" }) {
+            try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/forge_anvil_" + tex + ".png")) {
+                assertNotNull(texIn, "Missing forge_anvil texture " + tex);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                assertNotNull(img);
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+            }
+        }
+
+        for (String part : new String[] { "back", "front" }) {
+            try (var modelIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/forge_anvil_" + part + ".json")) {
+                assertNotNull(modelIn, "Missing forge_anvil block model " + part);
+                JsonObject obj = JsonParser.parseString(new String(modelIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                var elements = obj.getAsJsonArray("elements");
+                assertTrue(elements.size() >= 6, "Expected detailed multi-part medieval anvil half: " + part);
+                for (int i = 0; i < elements.size(); i++) {
+                    JsonObject elObj = elements.get(i).getAsJsonObject();
+                    var from = elObj.getAsJsonArray("from");
+                    var to = elObj.getAsJsonArray("to");
+                    double dx = to.get(0).getAsDouble() - from.get(0).getAsDouble();
+                    double dy = to.get(1).getAsDouble() - from.get(1).getAsDouble();
+                    double dz = to.get(2).getAsDouble() - from.get(2).getAsDouble();
+                    for (int k = 0; k < 3; k++) {
+                        assertTrue(from.get(k).getAsDouble() >= 0.0 && to.get(k).getAsDouble() <= 16.0);
+                    }
+                    JsonObject faces = elObj.getAsJsonObject("faces");
+                    for (String key : faces.keySet()) {
+                        var uv = faces.getAsJsonObject(key).getAsJsonArray("uv");
+                        double uSpan = Math.abs(uv.get(2).getAsDouble() - uv.get(0).getAsDouble());
+                        double vSpan = Math.abs(uv.get(3).getAsDouble() - uv.get(1).getAsDouble());
+                        double fw = (key.equals("north") || key.equals("south")) ? dx : ((key.equals("east") || key.equals("west")) ? dz : dx);
+                        double fh = (key.equals("north") || key.equals("south") || key.equals("east") || key.equals("west")) ? dy : dz;
+                        assertEquals(fw, uSpan, 0.06, "Anvil " + part + " face " + key + " must maintain 1:1 U texel density");
+                        assertEquals(fh, vSpan, 0.06, "Anvil " + part + " face " + key + " must maintain 1:1 V texel density");
+                    }
+                    // Verify zero volumetric box overlap with any sibling element in this half
+                    for (int j = i + 1; j < elements.size(); j++) {
+                        JsonObject other = elements.get(j).getAsJsonObject();
+                        var of = other.getAsJsonArray("from");
+                        var ot = other.getAsJsonArray("to");
+                        double ox = Math.min(to.get(0).getAsDouble(), ot.get(0).getAsDouble()) - Math.max(from.get(0).getAsDouble(), of.get(0).getAsDouble());
+                        double oy = Math.min(to.get(1).getAsDouble(), ot.get(1).getAsDouble()) - Math.max(from.get(1).getAsDouble(), of.get(1).getAsDouble());
+                        double oz = Math.min(to.get(2).getAsDouble(), ot.get(2).getAsDouble()) - Math.max(from.get(2).getAsDouble(), of.get(2).getAsDouble());
+                        assertFalse(ox > 0.005 && oy > 0.005 && oz > 0.005,
+                            "Anvil " + part + " boxes #" + i + " and #" + j + " must not overlap");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void forgeTongsHandheldModelHasValidTexturesPartsAndDisplayTransforms() throws Exception {
+        for (String tex : new String[] { "iron", "wood", "hot" }) {
+            try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/item/forge_tongs_" + tex + ".png")) {
+                assertNotNull(texIn, "Missing forge_tongs texture " + tex);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                assertNotNull(img);
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+            }
+        }
+
+        try (var modelIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/forge_tongs.json")) {
+            assertNotNull(modelIn, "Missing forge_tongs 3D item model");
+            JsonObject obj = JsonParser.parseString(new String(modelIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject();
+
+            JsonObject display = obj.getAsJsonObject("display");
+            assertNotNull(display, "forge_tongs must define display transforms for hand & GUI rendering");
+            for (String slot : new String[] {
+                "firstperson_righthand", "firstperson_lefthand",
+                "thirdperson_righthand", "thirdperson_lefthand",
+                "gui", "ground", "fixed"
+            }) {
+                assertTrue(display.has(slot), "Missing forge_tongs display transform: " + slot);
+            }
+
+            var elements = obj.getAsJsonArray("elements");
+            assertTrue(elements.size() >= 12, "Expected sculpted multi-part 3D forge tongs model");
+            int hotTipCount = 0;
+            for (var el : elements) {
+                JsonObject elObj = el.getAsJsonObject();
+                var from = elObj.getAsJsonArray("from");
+                var to = elObj.getAsJsonArray("to");
+                for (int i = 0; i < 3; i++) {
+                    double lo = from.get(i).getAsDouble();
+                    double hi = to.get(i).getAsDouble();
+                    assertTrue(hi > lo, "Invalid tongs element dimension");
+                    assertTrue(lo >= -16.0 && hi <= 32.0, "Tongs coordinate out of Minecraft [-16, 32] bounds");
+                }
+                JsonObject faces = elObj.getAsJsonObject("faces");
+                assertTrue(faces.size() >= 1 && faces.size() <= 6, "Every tongs voxel part must have 1..6 visible faces (occluded coplanar faces culled)");
+                for (String key : faces.keySet()) {
+                    JsonObject face = faces.getAsJsonObject(key);
+                    assertTrue(face.has("uv"), "Missing explicit UV on forge_tongs face " + key);
+                    var uv = face.getAsJsonArray("uv");
+                    for (int k = 0; k < 4; k++) {
+                        double c = uv.get(k).getAsDouble();
+                        assertTrue(c >= 0.0 && c <= 16.0, "UV out of [0, 16] bounds");
+                    }
+                }
+                if (elObj.has("shade") && !elObj.get("shade").getAsBoolean()) {
+                    hotTipCount++;
+                    // Verify Minecraft 1.21.1 FaceInfo/BlockFaceUV rotations align white-hot tips strictly to -Z!
+                    assertEquals(90, faces.getAsJsonObject("east").get("rotation").getAsInt());
+                    assertEquals(270, faces.getAsJsonObject("west").get("rotation").getAsInt());
+                    assertEquals(180, faces.getAsJsonObject("down").get("rotation").getAsInt());
+                }
+            }
+            assertEquals(2, hotTipCount, "Expected twin glowing red-hot jaw tips");
+        }
+
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var langIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
+                assertNotNull(langIn);
+                JsonObject map = JsonParser.parseString(new String(langIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertTrue(map.has("item.mod_template.forge_tongs"), "Missing forge_tongs name in " + lang);
+                assertTrue(map.has("tooltip.mod_template.forge_tongs"), "Missing forge_tongs tooltip in " + lang);
+            }
+        }
+    }
+
+    @Test
+    void forgeHearthThermodynamicsAssetsAndMultiBlockGeometryWorkCleanly() throws Exception {
+        // 1. Real-life thermodynamics: natural draft plateaus ~520 C, pumping bellows drives blast >= 1150 C!
+        float draftTemp = ForgeMetalLogic.AMBIENT_TEMP_C;
+        for (int t = 0; t < 400; t++) {
+            draftTemp = ForgeMetalLogic.stepHearthTemp(draftTemp, true, 0.0f);
+        }
+        assertTrue(draftTemp >= 490.0f && draftTemp <= 530.0f,
+            "Natural coal draft without bellows should settle near ~520 C, got " + draftTemp);
+        assertTrue(ForgeMetalLogic.heatStageFor(true, draftTemp) <= 2);
+
+        float airflow = 0.0f;
+        airflow = ForgeMetalLogic.pumpAirflow(airflow);
+        airflow = ForgeMetalLogic.pumpAirflow(airflow);
+        airflow = ForgeMetalLogic.pumpAirflow(airflow);
+        assertEquals(1.0f, airflow, 1e-5f);
+        assertTrue(ForgeMetalLogic.fuelBurnPerTick(airflow) > ForgeMetalLogic.fuelBurnPerTick(0.0f));
+
+        float blastTemp = draftTemp;
+        for (int t = 0; t < 200; t++) {
+            blastTemp = ForgeMetalLogic.stepHearthTemp(blastTemp, true, 1.0f);
+        }
+        assertTrue(blastTemp >= 1200.0f, "Active bellows blast should exceed 1200 C, got " + blastTemp);
+        assertEquals(4, ForgeMetalLogic.heatStageFor(true, blastTemp));
+        assertEquals(15, ForgeMetalLogic.lightLevelForStage(4));
+
+        // Workpiece heating inside blazing coal bed enters Forging Heat window, then cools cleanly in air
+        ForgeMetalLogic.MetalProfile steel = new ForgeMetalLogic.MetalProfile(850, 1150, 1260, 0.017f, 0xB8C0C8);
+        float barTemp = ForgeMetalLogic.AMBIENT_TEMP_C;
+        for (int t = 0; t < 160; t++) {
+            barTemp = ForgeMetalLogic.stepWorkpieceTemp(barTemp, blastTemp, steel);
+        }
+        assertTrue(barTemp >= 950.0f && barTemp <= 1260.0f, "Iron bar should reach forging heat, got " + barTemp);
+        assertEquals(ForgeMetalLogic.HeatBand.FORGING, ForgeMetalLogic.classifyHeat(barTemp, steel));
+        assertNotEquals(steel.coldRgb(), ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), barTemp));
+
+        float cooled = ForgeMetalLogic.coolInAir(barTemp, 2000L);
+        assertEquals(ForgeMetalLogic.AMBIENT_TEMP_C, cooled, 1e-5f);
+        assertEquals(ForgeMetalLogic.HeatBand.COLD, ForgeMetalLogic.classifyHeat(cooled, steel));
+
+        // 2. Multi-block 3x3x2 coordinate consistency & inverse round-trip across all 4 facings and all 18 cells
+        BlockPos origin = new BlockPos(10, 64, -20);
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            Set<BlockPos> uniqueCells = new HashSet<>();
+            for (int ix = 0; ix < 3; ix++) {
+                for (int iy = 0; iy < 3; iy++) {
+                    for (int iz = 0; iz < 2; iz++) {
+                        BlockPos p = ForgeMetalLogic.hearthPartPos(origin, facing, ix, iy, iz);
+                        assertTrue(uniqueCells.add(p), "Duplicate forge cell for " + facing);
+                        assertEquals(origin, ForgeMetalLogic.hearthOriginFrom(p, facing, ix, iy, iz),
+                            "Inverse controller lookup failed for " + facing + " (" + ix + "," + iy + "," + iz + ")");
+                    }
+                }
+            }
+            assertEquals(18, uniqueCells.size());
+            // Tall centered flue exit (GX=16, GY=48, GZ=8.5) must sit cleanly at Y + 3.0!
+            double[] flue = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, 16.0, 48.0, 8.5);
+            assertEquals(origin.getY() + 3.0, flue[1], 1e-6);
+        }
+
+        // 3. Verify all 10 crisp 16x16 forge hearth textures, 360 blockstate variants, loot table, and 1:1 texel models
+        for (String tex : new String[] { "stone", "brick", "iron", "wood", "leather", "coal_0", "coal_1", "coal_2", "coal_3", "coal_4" }) {
+            try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/forge_hearth_" + tex + ".png")) {
+                assertNotNull(texIn, "Missing forge_hearth texture " + tex);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                assertNotNull(img);
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+            }
+        }
+
+        try (var bsIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/forge_hearth.json")) {
+            assertNotNull(bsIn, "Missing forge_hearth blockstate");
+            JsonObject variants = JsonParser.parseString(new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(360, variants.size(), "Expected 4 facings x 5 heat stages x 18 parts = 360 variants");
+        }
+
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/forge_hearth.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/forge_hearth_item.json"));
+        try (var lootIn = ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/forge_hearth.json")) {
+            assertNotNull(lootIn, "Missing forge_hearth loot table");
+            String text = new String(lootIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(text.contains("mod_template:forge_hearth"));
+            assertTrue(text.contains("x0_y0_z0"));
+        }
+
+        List<String> modelNames = new ArrayList<>();
+        for (int ix = 0; ix < 3; ix++) {
+            for (int iy = 0; iy < 3; iy++) {
+                for (int iz = 0; iz < 2; iz++) {
+                    String cell = "x" + ix + "_y" + iy + "_z" + iz;
+                    if (iy == 1 && ix <= 1) {
+                        for (int h = 0; h < 5; h++) {
+                            modelNames.add(cell + "_" + h);
+                        }
+                    } else {
+                        modelNames.add(cell);
+                    }
+                }
+            }
+        }
+        assertEquals(34, modelNames.size());
+        for (String m : modelNames) {
+            try (var mIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/forge_hearth_" + m + ".json")) {
+                assertNotNull(mIn, "Missing forge_hearth block model " + m);
+                JsonObject obj = JsonParser.parseString(new String(mIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                var elements = obj.getAsJsonArray("elements");
+                assertTrue(elements.size() >= 1, "Empty geometry in forge_hearth_" + m);
+                for (var el : elements) {
+                    JsonObject elObj = el.getAsJsonObject();
+                    var from = elObj.getAsJsonArray("from");
+                    var to = elObj.getAsJsonArray("to");
+                    double dx = to.get(0).getAsDouble() - from.get(0).getAsDouble();
+                    double dy = to.get(1).getAsDouble() - from.get(1).getAsDouble();
+                    double dz = to.get(2).getAsDouble() - from.get(2).getAsDouble();
+                    for (int i = 0; i < 3; i++) {
+                        assertTrue(from.get(i).getAsDouble() >= 0.0 && to.get(i).getAsDouble() <= 16.0);
+                    }
+                    JsonObject faces = elObj.getAsJsonObject("faces");
+                    for (String key : faces.keySet()) {
+                        var uv = faces.getAsJsonObject(key).getAsJsonArray("uv");
+                        double uSpan = Math.abs(uv.get(2).getAsDouble() - uv.get(0).getAsDouble());
+                        double vSpan = Math.abs(uv.get(3).getAsDouble() - uv.get(1).getAsDouble());
+                        double fw = (key.equals("north") || key.equals("south")) ? dx : ((key.equals("east") || key.equals("west")) ? dz : dx);
+                        double fh = (key.equals("north") || key.equals("south") || key.equals("east") || key.equals("west")) ? dy : dz;
+                        assertEquals(fw, uSpan, 0.06, "Hearth " + m + " face " + key + " must maintain 1:1 U texel density");
+                        assertEquals(fh, vSpan, 0.06, "Hearth " + m + " face " + key + " must maintain 1:1 V texel density");
+                    }
+                }
+            }
+        }
+
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var langIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
+                assertNotNull(langIn);
+                JsonObject map = JsonParser.parseString(new String(langIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertTrue(map.has("block.mod_template.forge_hearth"), "Missing forge_hearth name in " + lang);
+                assertTrue(map.has("tooltip.mod_template.forge_hearth"), "Missing forge_hearth tooltip in " + lang);
+                assertTrue(map.has("tooltip.mod_template.tongs_holding"), "Missing tongs_holding in " + lang);
+                assertTrue(map.has("heat.mod_template.forging"), "Missing forging heat state in " + lang);
+            }
+        }
+    }
+
+    @Test
+    void quenchBarrelWaterCoolingPhysicsModelsTexturesAndTranslationsAreValid() throws Exception {
+        // 1. Water quenching cools dramatically faster than open air and settles cleanly at AMBIENT_TEMP_C
+        float start = 1100.0f;
+        float after10Water = start;
+        for (int t = 0; t < 10; t++) {
+            after10Water = ForgeMetalLogic.coolInWaterStep(after10Water);
+        }
+        float after10Air = ForgeMetalLogic.coolInAir(start, 10L);
+        assertTrue(after10Water < after10Air - 50.0f, "Water quenching must cool dramatically faster than open air");
+
+        float cur = start;
+        for (int t = 0; t < 200; t++) {
+            cur = ForgeMetalLogic.coolInWaterStep(cur);
+        }
+        assertEquals(ForgeMetalLogic.AMBIENT_TEMP_C, cur, 1e-5f);
+
+        // 2. Verify all 4 crisp 16x16 barrel textures (wood, inside, iron, translucent water)
+        for (String tex : new String[] { "wood", "inside", "iron", "water" }) {
+            try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/quench_barrel_" + tex + ".png")) {
+                assertNotNull(texIn, "Missing quench_barrel texture " + tex);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                assertNotNull(img);
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+            }
+        }
+
+        // 3. Verify blockstate (4 facings x 4 water levels = 16 variants), loot table, axe tag & models
+        try (var bsIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/quench_barrel.json")) {
+            assertNotNull(bsIn, "Missing quench_barrel blockstate");
+            JsonObject variants = JsonParser.parseString(new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(16, variants.size(), "Expected 4 facings x 4 water levels = 16 blockstate variants");
+        }
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/quench_barrel.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/quench_barrel_item.json"));
+        try (var lootIn = ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/quench_barrel.json")) {
+            assertNotNull(lootIn, "Missing quench_barrel loot table");
+            assertTrue(new String(lootIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("mod_template:quench_barrel"));
+        }
+        try (var axeIn = ModTemplateTest.class.getResourceAsStream("/data/minecraft/tags/block/mineable/axe.json")) {
+            assertNotNull(axeIn, "Missing mineable/axe tag");
+            assertTrue(new String(axeIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("mod_template:quench_barrel"));
+        }
+
+        // 4. Verify quench_barrel.json maintains strict 1:1 Minecraft texel density & [0..16] bounds
+        try (var mIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/quench_barrel.json")) {
+            assertNotNull(mIn);
+            JsonObject obj = JsonParser.parseString(new String(mIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject();
+            var elements = obj.getAsJsonArray("elements");
+            assertTrue(elements.size() >= 15, "Expected detailed coopered oak + iron hoops + ring handles barrel model");
+            for (var el : elements) {
+                JsonObject elObj = el.getAsJsonObject();
+                var from = elObj.getAsJsonArray("from");
+                var to = elObj.getAsJsonArray("to");
+                double dx = to.get(0).getAsDouble() - from.get(0).getAsDouble();
+                double dy = to.get(1).getAsDouble() - from.get(1).getAsDouble();
+                double dz = to.get(2).getAsDouble() - from.get(2).getAsDouble();
+                for (int i = 0; i < 3; i++) {
+                    assertTrue(from.get(i).getAsDouble() >= 0.0 && to.get(i).getAsDouble() <= 16.0);
+                }
+                JsonObject faces = elObj.getAsJsonObject("faces");
+                for (String key : faces.keySet()) {
+                    var uv = faces.getAsJsonObject(key).getAsJsonArray("uv");
+                    double uSpan = Math.abs(uv.get(2).getAsDouble() - uv.get(0).getAsDouble());
+                    double vSpan = Math.abs(uv.get(3).getAsDouble() - uv.get(1).getAsDouble());
+                    double fw = (key.equals("north") || key.equals("south")) ? dx : ((key.equals("east") || key.equals("west")) ? dz : dx);
+                    double fh = (key.equals("north") || key.equals("south") || key.equals("east") || key.equals("west")) ? dy : dz;
+                    assertEquals(fw, uSpan, 0.06, "Barrel face " + key + " must maintain 1:1 U texel density");
+                    assertEquals(fh, vSpan, 0.06, "Barrel face " + key + " must maintain 1:1 V texel density");
+                }
+            }
+        }
+
+        // 5. Translations
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var langIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
+                assertNotNull(langIn);
+                JsonObject map = JsonParser.parseString(new String(langIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertTrue(map.has("block.mod_template.quench_barrel"), "Missing quench_barrel name in " + lang);
+                assertTrue(map.has("tooltip.mod_template.quench_barrel"), "Missing quench_barrel tooltip in " + lang);
+                assertTrue(map.has("tooltip.mod_template.quench_barrel_use"), "Missing quench_barrel_use in " + lang);
+            }
+        }
+    }
+
+    @Test
+    void forgeHammerAndToolRackHaveValidModelsZeroOverlapsAndTranslations() throws Exception {
+        // 1. Verify all 3 crisp 16x16 hammer textures & tool rack iron texture
+        for (String tex : new String[] { "item/forge_hammer_head", "item/forge_hammer_wood", "item/forge_hammer_iron", "block/forge_tool_rack_iron" }) {
+            try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/" + tex + ".png")) {
+                assertNotNull(texIn, "Missing texture " + tex);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                assertNotNull(img);
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+            }
+        }
+
+        // 2. Verify forge_hammer.json display transforms, bounds & zero overlapping boxes
+        try (var mIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/forge_hammer.json")) {
+            assertNotNull(mIn, "Missing forge_hammer 3D model");
+            JsonObject obj = JsonParser.parseString(new String(mIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject();
+            JsonObject display = obj.getAsJsonObject("display");
+            for (String slot : new String[] {
+                "firstperson_righthand", "firstperson_lefthand",
+                "thirdperson_righthand", "thirdperson_lefthand",
+                "gui", "ground", "fixed"
+            }) {
+                assertTrue(display.has(slot), "Missing forge_hammer display slot " + slot);
+            }
+            assertNoBoxOverlapOrSamePlaneZFight(obj.getAsJsonArray("elements"), "forge_hammer");
+        }
+
+        // 3. Verify 2-block forge_tool_rack blockstate (4 facings x 2 halves = 8), loot table, pickaxe tag & item wrapper
+        try (var bsIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/forge_tool_rack.json")) {
+            assertNotNull(bsIn, "Missing forge_tool_rack blockstate");
+            JsonObject variants = JsonParser.parseString(new String(bsIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonObject("variants");
+            assertEquals(8, variants.size(), "Expected 4 facings x 2 halves = 8 tool rack blockstate variants");
+            for (String f : new String[] { "north", "east", "south", "west" }) {
+                assertTrue(variants.has("facing=" + f + ",half=lower"), "Missing forge_tool_rack lower " + f);
+                assertTrue(variants.has("facing=" + f + ",half=upper"), "Missing forge_tool_rack upper " + f);
+            }
+        }
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/forge_tool_rack.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/forge_tool_rack_item.json"));
+        try (var lootIn = ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/forge_tool_rack.json")) {
+            assertNotNull(lootIn);
+            String lootText = new String(lootIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(lootText.contains("mod_template:forge_tool_rack"));
+            assertTrue(lootText.contains("\"half\": \"lower\""));
+        }
+        try (var pickIn = ModTemplateTest.class.getResourceAsStream("/data/minecraft/tags/block/mineable/pickaxe.json")) {
+            assertNotNull(pickIn);
+            assertTrue(new String(pickIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("mod_template:forge_tool_rack"));
+        }
+
+        // 4. Verify zero volume overlap & zero same-side coplanar Z-fighting across ALL key forge models!
+        for (String path : new String[] {
+            "/assets/mod_template/models/item/forge_tongs.json",
+            "/assets/mod_template/models/item/forge_hammer.json",
+            "/assets/mod_template/models/block/forge_tool_rack_lower.json",
+            "/assets/mod_template/models/block/forge_tool_rack_upper.json",
+            "/assets/mod_template/models/block/forge_anvil_back.json",
+            "/assets/mod_template/models/block/forge_anvil_front.json",
+            "/assets/mod_template/models/block/quench_barrel.json"
+        }) {
+            try (var in = ModTemplateTest.class.getResourceAsStream(path)) {
+                assertNotNull(in, "Missing model " + path);
+                JsonObject obj = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertNoBoxOverlapOrSamePlaneZFight(obj.getAsJsonArray("elements"), path);
+            }
+        }
+
+        // 5. Translations
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var langIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
+                assertNotNull(langIn);
+                JsonObject map = JsonParser.parseString(new String(langIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertTrue(map.has("item.mod_template.forge_hammer"), "Missing forge_hammer name in " + lang);
+                assertTrue(map.has("tooltip.mod_template.forge_hammer"), "Missing forge_hammer tooltip in " + lang);
+                assertTrue(map.has("block.mod_template.forge_tool_rack"), "Missing forge_tool_rack name in " + lang);
+                assertTrue(map.has("tooltip.mod_template.forge_tool_rack"), "Missing forge_tool_rack tooltip in " + lang);
+            }
+        }
+    }
+
+    private static void assertNoBoxOverlapOrSamePlaneZFight(com.google.gson.JsonArray elements, String label) {
+        assertTrue(elements.size() >= 6, "Expected multi-part geometry in " + label);
+        double[][] froms = new double[elements.size()][3];
+        double[][] tos = new double[elements.size()][3];
+        for (int i = 0; i < elements.size(); i++) {
+            JsonObject el = elements.get(i).getAsJsonObject();
+            var f = el.getAsJsonArray("from");
+            var t = el.getAsJsonArray("to");
+            for (int k = 0; k < 3; k++) {
+                froms[i][k] = f.get(k).getAsDouble();
+                tos[i][k] = t.get(k).getAsDouble();
+                assertTrue(tos[i][k] > froms[i][k], "Invalid box dim in " + label + " #" + i);
+                assertTrue(froms[i][k] >= -16.0 && tos[i][k] <= 32.0, "Out-of-bounds coord in " + label + " #" + i);
+            }
+        }
+        for (int i = 0; i < elements.size(); i++) {
+            for (int j = i + 1; j < elements.size(); j++) {
+                double ox = Math.min(tos[i][0], tos[j][0]) - Math.max(froms[i][0], froms[j][0]);
+                double oy = Math.min(tos[i][1], tos[j][1]) - Math.max(froms[i][1], froms[j][1]);
+                double oz = Math.min(tos[i][2], tos[j][2]) - Math.max(froms[i][2], froms[j][2]);
+                assertFalse(ox > 0.005 && oy > 0.005 && oz > 0.005,
+                    "Overlapping 3D boxes in " + label + " #" + i + " vs #" + j);
+            }
+        }
+    }
+
+    @Test
+    void integratedPotionsLdEntrypointsMixinsAssetsDataAndMergedTagsAreIntact() throws Exception {
+        // 1. Verify fabric.mod.json declares both mod_template and Potions_LD entrypoints, mixins, and provides
+        try (var modJsonIn = ModTemplateTest.class.getResourceAsStream("/fabric.mod.json")) {
+            assertNotNull(modJsonIn, "Missing fabric.mod.json");
+            JsonObject modJson = JsonParser.parseString(new String(modJsonIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject();
+            String raw = modJson.toString();
+            assertTrue(raw.contains("net.ledok.potions_ld.PotionsLdMod"), "Missing Potions_LD main entrypoint");
+            assertTrue(raw.contains("net.ledok.potions_ld.client.Potions_ldClient"), "Missing Potions_LD client entrypoint");
+            assertTrue(raw.contains("net.ledok.potions_ld.compat.jei.PotionsLdJeiPlugin"), "Missing JEI plugin entrypoint");
+            assertTrue(raw.contains("net.ledok.potions_ld.compat.emi.PotionsLdEmiPlugin"), "Missing EMI plugin entrypoint");
+            assertTrue(raw.contains("potions_ld.mixins.json"), "Missing potions_ld.mixins.json");
+            assertTrue(modJson.has("provides") && modJson.getAsJsonArray("provides").toString().contains("potions_ld"),
+                "fabric.mod.json must declare provides=[potions_ld]");
+        }
+
+        // 2. Verify Potions_LD mixin config & merged mineable/axe tag preserve BOTH mods' blocks!
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/potions_ld.mixins.json"));
+        try (var axeIn = ModTemplateTest.class.getResourceAsStream("/data/minecraft/tags/block/mineable/axe.json")) {
+            assertNotNull(axeIn);
+            String text = new String(axeIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(text.contains("mod_template:quench_barrel"), "Merged axe tag lost mod_template:quench_barrel");
+            assertTrue(text.contains("potions_ld:alchemy_table"), "Merged axe tag missing potions_ld:alchemy_table");
+        }
+
+        // 3. Verify key Potions_LD assets, separate Creative tab translations, recipes, loot tables & worldgen
+        assertEquals("potions_ld", net.ledok.potions_ld.PotionsLdMod.MOD_ID);
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/blockstates/alchemy_table.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/textures/gui/alchemy_table.png"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/potions_ld/recipe/alchemy_table.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/potions_ld/recipe/healing_potion_1.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/potions_ld/loot_table/blocks/alchemy_table.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/potions_ld/worldgen/placed_feature/vitality_bush_placed.json"));
+
+        // Verify all 3 Alchemy Station upgrades have placeable floor blockstates, grounded floor models (minY == 0), and loot tables
+        for (String upg : new String[] { "speed_upgrade", "efficiency_upgrade", "fortune_upgrade" }) {
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/blockstates/" + upg + ".json"),
+                "Missing upgrade blockstate: " + upg);
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/potions_ld/loot_table/blocks/" + upg + ".json"),
+                "Missing upgrade block loot table: " + upg);
+            try (var mIn = ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/models/block/" + upg + "_floor.json")) {
+                assertNotNull(mIn, "Missing grounded floor model for " + upg);
+                JsonObject obj = JsonParser.parseString(new String(mIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                double minY = Double.MAX_VALUE;
+                for (var el : obj.getAsJsonArray("elements")) {
+                    var f = el.getAsJsonObject().getAsJsonArray("from");
+                    var t = el.getAsJsonObject().getAsJsonArray("to");
+                    minY = Math.min(minY, Math.min(f.get(1).getAsDouble(), t.get(1).getAsDouble()));
+                }
+                assertEquals(0.0, minY, 0.001, "Floor upgrade model must sit flush at y=0: " + upg);
+            }
+        }
+
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var langIn = ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/lang/" + lang + ".json")) {
+                assertNotNull(langIn, "Missing Potions_LD lang " + lang);
+                JsonObject map = JsonParser.parseString(new String(langIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertTrue(map.has("itemGroup.potions_ld.potions_ld_group"), "Missing Potions_LD creative tab name in " + lang);
+                assertTrue(map.has("block.potions_ld.alchemy_table"), "Missing alchemy_table in " + lang);
+                assertTrue(map.has("item.potions_ld.healing_potion_1"), "Missing healing_potion_1 in " + lang);
+            }
+        }
+    }
+
+    @Test
+    void fiveRpgVitalityBushTiersHaveUniqueMechanicsInfiniteVariantsZeroOverlapModelsAndWorldgen() throws Exception {
+        net.ledok.potions_ld.vitality.RpgVitalityTier[] tiers = net.ledok.potions_ld.vitality.RpgVitalityTier.values();
+        assertEquals(5, tiers.length);
+
+        Set<String> ids = new HashSet<>();
+        Set<net.ledok.potions_ld.vitality.RpgVitalityTier.VitalityMechanic> mechs = new HashSet<>();
+        float prevChance = Float.MAX_VALUE;
+        int prevPlacedRarity = 0;
+        int prevCooldown = 0;
+
+        String[] placedFiles = {
+            "vitality_bush_placed",
+            "vitality_bush_2_placed",
+            "vitality_bush_3_placed",
+            "vitality_bush_4_placed",
+            "vitality_bush_5_placed"
+        };
+
+        for (int i = 0; i < tiers.length; i++) {
+            var t = tiers[i];
+            assertEquals(i + 1, t.tierLevel());
+            assertSame(t, net.ledok.potions_ld.vitality.RpgVitalityTier.byId(t.id()));
+            assertSame(t, net.ledok.potions_ld.vitality.RpgVitalityTier.byId(t.bushBlockId()));
+            assertTrue(ids.add(t.bushBlockId()));
+            assertTrue(ids.add(t.regeneratingBushBlockId()));
+            assertTrue(ids.add(t.herbItemId()));
+            assertTrue(ids.add(t.seedItemId()));
+            assertTrue(mechs.add(t.mechanic()), "Duplicate vitality mechanic on " + t);
+            assertTrue(t.defaultSpawnChance() < prevChance, "Higher rarity vitality bush must spawn less often: " + t);
+            prevChance = t.defaultSpawnChance();
+            assertTrue(t.regenCooldownTicks() > prevCooldown, "Higher tier vitality cooldown must increase: " + t);
+            prevCooldown = t.regenCooldownTicks();
+
+            try (var in = ModTemplateTest.class.getResourceAsStream(
+                "/data/potions_ld/worldgen/placed_feature/" + placedFiles[i] + ".json"
+            )) {
+                assertNotNull(in, "Missing vitality placed_feature JSON: " + placedFiles[i]);
+                String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                int rarity = JsonParser.parseString(text).getAsJsonObject()
+                    .getAsJsonArray("placement").get(0).getAsJsonObject().get("chance").getAsInt();
+                assertTrue(rarity > prevPlacedRarity, "Expected strictly rarer placed_feature for " + t);
+                prevPlacedRarity = rarity;
+            }
+
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/blockstates/" + t.bushBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/blockstates/" + t.regeneratingBushBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/models/item/" + t.bushBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/models/item/" + t.regeneratingBushBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/potions_ld/loot_table/blocks/" + t.bushBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/potions_ld/loot_table/blocks/" + t.regeneratingBushBlockId() + ".json"));
+
+            for (String suffix : new String[] { "_stage0", "_stage1", "_stage2" }) {
+                String path = "/assets/potions_ld/models/block/" + t.bushBlockId() + suffix + ".json";
+                try (var modelIn = ModTemplateTest.class.getResourceAsStream(path)) {
+                    assertNotNull(modelIn, "Missing vitality bush model " + path);
+                    JsonObject obj = JsonParser.parseString(
+                        new String(modelIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                    ).getAsJsonObject();
+                    assertEquals("minecraft:block/cross", obj.get("parent").getAsString());
+                    String crossTex = obj.getAsJsonObject("textures").get("cross").getAsString();
+                    String texRel = crossTex.replace("potions_ld:", "/assets/potions_ld/textures/") + ".png";
+                    assertNotNull(ModTemplateTest.class.getResourceAsStream(texRel), "Missing original bush texture " + texRel);
+                }
+            }
+        }
+
+        // Verify all 5 distinct harvesting mechanics deterministically!
+        long seed = 42L;
+        // 1. Tier I (BERRY_SEQUENCE): direct berry hit -> PERFECT, far miss -> MISS
+        Vec3 t1Target = net.ledok.potions_ld.vitality.VitalityMinigameLogic.activeTargetLocal(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_1, 0, seed);
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.PERFECT,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_1, 0, seed, 0f, false, t1Target));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.MISS,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_1, 0, seed, 0f, false, t1Target.add(0.8, 0, 0)));
+
+        // 2. Tier II (BREATHING_PULSE): open peak -> PERFECT, closed trough -> MISS
+        Vec3 t2Target = net.ledok.potions_ld.vitality.VitalityMinigameLogic.activeTargetLocal(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_2, 0, seed);
+        float peakTick = (float) (Math.PI / (2.0 * 0.092));
+        float closedTick = (float) (3.0 * Math.PI / (2.0 * 0.092));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.PERFECT,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_2, 0, seed, peakTick, false, t2Target));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.MISS,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_2, 0, seed, closedTick, false, t2Target));
+
+        // 3. Tier III (BRAMBLE_DODGE): active target -> PERFECT, crimson bramble -> BRAMBLE_THORN
+        Vec3 t3Target = net.ledok.potions_ld.vitality.VitalityMinigameLogic.activeTargetLocal(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed);
+        Vec3 t3Thorn = net.ledok.potions_ld.vitality.VitalityMinigameLogic.brambleTrapLocals(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed, 0f).getFirst();
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.PERFECT,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed, 0f, false, t3Target));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.BRAMBLE_THORN,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed, 0f, false, t3Thorn));
+
+        // 4. Tier IV (ORBIT_BLOOM): aligned crown crossing at t=0 -> PERFECT, wide excursion -> MISS
+        Vec3 t4Target = net.ledok.potions_ld.vitality.VitalityMinigameLogic.activeTargetLocal(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_4, 0, seed);
+        float t4FarTick = (float) (Math.PI / (2.0 * 0.078));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.PERFECT,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_4, 0, seed, 0f, false, t4Target));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.MISS,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_4, 0, seed, t4FarTick, false, t4Target));
+
+        // 5. Tier V (STARBURST_GUARD): aligned crown -> PERFECT, flank void-bramble -> BRAMBLE_THORN, far phase -> MISS
+        Vec3 t5Target = net.ledok.potions_ld.vitality.VitalityMinigameLogic.activeTargetLocal(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 0, seed);
+        Vec3 t5Thorn = net.ledok.potions_ld.vitality.VitalityMinigameLogic.brambleTrapLocals(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 0, seed, 0f).getFirst();
+        float t5FarTick = (float) (Math.PI / (2.0 * 0.088));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.PERFECT,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 0, seed, 0f, false, t5Target));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.BRAMBLE_THORN,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 0, seed, 0f, false, t5Thorn));
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.MISS,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 0, seed, t5FarTick, false, t5Target));
+
+        // 6. Drop scaling: Pristine guarantees 3-4 fruits + 1 rare seed; Crushed yields 1 fruit + 0 seeds
+        var pristine = net.ledok.potions_ld.vitality.VitalityMinigameLogic.computeDrops(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 6, 6, 0, false, 0.99f);
+        var crushed = net.ledok.potions_ld.vitality.VitalityMinigameLogic.computeDrops(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 6, 0, 5, false, 0.0f);
+        assertEquals(HerbQuality.PRISTINE, pristine.quality());
+        assertEquals(4, pristine.herbCount());
+        assertEquals(1, pristine.seedCount());
+        assertEquals(HerbQuality.CRUSHED, crushed.quality());
+        assertEquals(1, crushed.herbCount());
+        assertEquals(0, crushed.seedCount());
+
+        // 7. Verify translations for all 5 wild + 5 infinite regenerating Vitality Bushes
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var langIn = ModTemplateTest.class.getResourceAsStream("/assets/potions_ld/lang/" + lang + ".json")) {
+                assertNotNull(langIn);
+                JsonObject map = JsonParser.parseString(new String(langIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                for (var t : tiers) {
+                    assertTrue(map.has("block.potions_ld." + t.bushBlockId()), "Missing wild bush name in " + lang);
+                    assertTrue(map.has("block.potions_ld." + t.regeneratingBushBlockId()), "Missing regen bush name in " + lang);
+                    assertTrue(map.has("tooltip.potions_ld.vitality_mechanic." + t.id()), "Missing mechanic tooltip in " + lang);
+                }
+            }
+        }
+    }
+
+    @Test
+    void decorBlocksHaveValidAssetsLootAndTranslations() throws Exception {
+        var specs = com.example.mod_template.registry.ModDecorBlocks.specs();
+        assertEquals(16, specs.length, "Expected 16 selected decorative blocks in RPG Decor tab");
+
+        JsonObject enMap;
+        JsonObject ukMap;
+        try (var enIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/en_us.json");
+             var ukIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/uk_ua.json")) {
+            assertNotNull(enIn);
+            assertNotNull(ukIn);
+            enMap = JsonParser.parseString(new String(enIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            ukMap = JsonParser.parseString(new String(ukIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        assertTrue(enMap.has("itemGroup.mod_template.rpg_decor"));
+        assertTrue(ukMap.has("itemGroup.mod_template.rpg_decor"));
+
+        for (var spec : specs) {
+            String bid = spec.blockId();
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + bid + ".json"), "Missing blockstate " + bid);
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + bid + ".json"), "Missing block model " + bid);
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + bid + ".json"), "Missing item model " + bid);
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/" + bid + ".json"), "Missing loot table " + bid);
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/" + spec.textureName() + ".png"), "Missing texture " + spec.textureName());
+            assertTrue(enMap.has("block.mod_template." + bid), "Missing en_us key for " + bid);
+            assertTrue(ukMap.has("block.mod_template." + bid), "Missing uk_ua key for " + bid);
+        }
+    }
+
+    @Test
+    void jewelerTableAndUpgradesHaveValidModelsAndOneToOneTexels() throws Exception {
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/jeweler_table.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/jeweler_table.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/jeweler_table_item.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/jeweler_table.json"));
+
+        for (String tex : new String[] { "brass", "steel", "glass", "details" }) {
+            try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/jeweler_" + tex + ".png")) {
+                assertNotNull(texIn, "Missing jeweler texture " + tex);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                assertNotNull(img);
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+            }
+        }
+
+        for (String part : new String[] { "left", "right" }) {
+            try (var modelIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/jeweler_table_" + part + ".json")) {
+                assertNotNull(modelIn, "Missing jeweler_table_" + part);
+                JsonObject obj = JsonParser.parseString(new String(modelIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                var elements = obj.getAsJsonArray("elements");
+                assertTrue(elements.size() >= 10, "Expected clean multi-part jeweler half: " + part);
+                for (int i = 0; i < elements.size(); i++) {
+                    JsonObject elObj = elements.get(i).getAsJsonObject();
+                    var from = elObj.getAsJsonArray("from");
+                    var to = elObj.getAsJsonArray("to");
+                    double dx = to.get(0).getAsDouble() - from.get(0).getAsDouble();
+                    double dy = to.get(1).getAsDouble() - from.get(1).getAsDouble();
+                    double dz = to.get(2).getAsDouble() - from.get(2).getAsDouble();
+                    JsonObject faces = elObj.getAsJsonObject("faces");
+                    for (String key : faces.keySet()) {
+                        var uv = faces.getAsJsonObject(key).getAsJsonArray("uv");
+                        double uSpan = Math.abs(uv.get(2).getAsDouble() - uv.get(0).getAsDouble());
+                        double vSpan = Math.abs(uv.get(3).getAsDouble() - uv.get(1).getAsDouble());
+                        double fw = (key.equals("north") || key.equals("south")) ? dx : ((key.equals("east") || key.equals("west")) ? dz : dx);
+                        double fh = (key.equals("north") || key.equals("south") || key.equals("east") || key.equals("west")) ? dy : dz;
+                        assertEquals(fw, uSpan, 0.06, "Jeweler " + part + " face " + key + " must maintain 1:1 U texel density");
+                        assertEquals(fh, vSpan, 0.06, "Jeweler " + part + " face " + key + " must maintain 1:1 V texel density");
+                    }
+                }
+            }
+        }
+
+        for (var kind : com.example.mod_template.jeweler.JewelerUpgradeKind.values()) {
+            String uid = kind.blockId();
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + uid + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + uid + "_floor.json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + uid + "_mount.json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + uid + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/" + uid + ".json"));
+        }
+    }
+
+    @Test
+    void singleBlockBoulderOreNodesHaveValidFullAndDepletedModels() throws Exception {
+        for (var tier : com.example.mod_template.ore.RpgOreTier.values()) {
+            String id = tier.id();
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + tier.nodeBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + tier.regeneratingNodeBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + tier.nodeBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + tier.regeneratingNodeBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/" + tier.nodeBlockId() + ".json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/data/mod_template/loot_table/blocks/" + tier.regeneratingNodeBlockId() + ".json"));
+            for (String tex : new String[] { "shell", "chunk", "crystal" }) {
+                try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/" + id + "_node_" + tex + ".png")) {
+                    assertNotNull(texIn, "Missing node texture " + id + "_node_" + tex);
+                    java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
+                    assertEquals(16, img.getWidth());
+                    assertEquals(16, img.getHeight());
+                }
+            }
+            for (String variant : new String[] { "full", "depleted" }) {
+                try (var mIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/" + id + "_node_" + variant + ".json")) {
+                    assertNotNull(mIn, "Missing " + id + "_node_" + variant);
+                    JsonObject obj = JsonParser.parseString(new String(mIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                    var elements = obj.getAsJsonArray("elements");
+                    assertTrue(elements.size() >= 20, "Expected sculpted 3D boulder node elements for " + id + "_" + variant);
+                    for (int i = 0; i < elements.size(); i++) {
+                        JsonObject faces = elements.get(i).getAsJsonObject().getAsJsonObject("faces");
+                        assertEquals(6, faces.size(), "All 6 faces must be watertight on " + id + "_node_" + variant);
+                    }
+                }
+            }
+        }
     }
 }

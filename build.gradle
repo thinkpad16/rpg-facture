@@ -30,6 +30,14 @@ fabricApi {
 repositories {
     // Fabric comes from the Loom-provided repositories; mavenCentral supplies JUnit 5 for unit tests.
     mavenCentral()
+    maven {
+        name = "Jared's maven"
+        url = "https://maven.blamejared.com/"
+    }
+    maven {
+        name = "TerraformersMC"
+        url = "https://maven.terraformersmc.com/releases/"
+    }
 }
 
 dependencies {
@@ -39,6 +47,37 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Optional JEI & EMI compile-time APIs for integrated Potions_LD recipe viewers (never required at runtime)
+    modClientCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
+    modClientCompileOnly "dev.emi:emi-fabric:${emi_version}:api"
+
+    // RPG Series (Spell Engine, Spell Power, classes, add-ons) + Attributes_LD, taken from the Fallen Eden pack.
+    // The jars live in libs/rpg-series (git-ignored: copy them from the pack's mods folder).
+    // Loom does not unpack jar-in-jar libraries of file dependencies, so the nested ones
+    // (tiny_config, cardinal-components, shield_api, bundle_api...) sit unpacked in libs/rpg-series/nested.
+    // Compile against them and load them in runClient/runServer, but never publish them as a dependency.
+    // SpellEngineExpansion_LD is built with Loom 1.18 (needs Gradle 9.7), so it goes in run/mods instead,
+    // where Fabric Loader remaps it at launch; it is runtime-only for now.
+    // They are NOT loaded by default, so runClient starts with this mod (+ Fabric API) only.
+    // To load them again:  ./gradlew runClient -PrpgMods   (and move run/mods-disabled/*.jar back to run/mods)
+    def rpgSeriesJars = fileTree(dir: 'libs/rpg-series', include: '**/*.jar')
+    modCompileOnly rpgSeriesJars
+    if (project.hasProperty('rpgMods')) {
+        modLocalRuntime rpgSeriesJars
+    }
+
+    // Food mods of the pack the cook works with: FloraFare (food buffs, scaled by stars) and Farmer's Delight
+    // (cooking pot, cutting board, skillet). Compile-only: the mixins into them are @Pseudo, so without them in the
+    // game nothing breaks. With -PdevMods=libs/pack-plants Farmer's Delight is loaded from there; FloraFare from
+    // libs/florafare (copy it from the pack's mods folder; git-ignored like the rest of libs/).
+    def cookCompatJars = fileTree(dir: 'libs/florafare', include: '*.jar') + files('libs/pack-plants/FarmersDelight-1.21.1-3.3.6+refabricated.jar',
+        'libs/pack-plants/BrewinAndChewin-fabric-4.5.0+1.21.1.jar', 'libs/pack-plants/letsdo-herbalbrews-fabric-1.1.4.jar',
+        'libs/pack-plants/emi-1.1.24+1.21.1+fabric.jar')
+    modCompileOnly cookCompatJars
+    if (project.hasProperty('devMods')) {
+        modLocalRuntime fileTree(dir: 'libs/florafare', include: '*.jar')
+    }
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.3"
@@ -124,6 +163,33 @@ if (project.hasProperty('devMods')) {
         modLocalRuntime fileTree(dir: project.property('devMods').toString(), include: '*.jar')
     }
 }
+
+// Mods built with a newer Loom than ours cannot go through devMods; they are loaded as plain jars instead. Put them
+// in libs/pack-runtime: with -PdevMods they are copied into run/mods for that run, and removed again on the next
+// run without it, so a plain ./gradlew runClient still loads only this mod.
+//   ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-plants -PfarmerSelfTest
+def packRuntimeDir = file('libs/pack-runtime')
+def devModsOn = project.hasProperty('devMods')
+def runModsDir = file('run/mods')
+tasks.matching { it.name == 'runClient' }.configureEach {
+    doFirst {
+        runModsDir.mkdirs()
+        def marker = new File(runModsDir, '.from-pack-runtime')
+        if (marker.exists()) {
+            marker.readLines().each { new File(runModsDir, it).delete() }
+            marker.delete()
+        }
+        if (devModsOn && packRuntimeDir.isDirectory()) {
+            def names = []
+            packRuntimeDir.listFiles().findAll { it.name.endsWith('.jar') }.each { f ->
+                java.nio.file.Files.copy(f.toPath(), new File(runModsDir, f.name).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                names << f.name
+            }
+            marker.text = names.join('\n')
+        }
+    }
+}
 loom {
     runs {
         client {
@@ -138,6 +204,16 @@ loom {
             }
             if (project.hasProperty('demoShowcase')) {
                 vmArg('-Dmod_template.demo=true')
+            }
+            // ./gradlew runClient -PquickPlay="New World" -PfarmerSelfTest  - on joining, grows every crop of the
+            // loaded mods ripe, harvests it by hand and by machine, and writes run/mod_template/farmer_selftest.txt
+            if (project.hasProperty('farmerSelfTest')) {
+                vmArg('-Dmod_template.farmerSelfTest=true')
+            }
+            // ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-rpg -PgearDump  - writes every weapon and
+            // armour piece of the loaded mods with its stats and recipes to run/mod_template/gear_dump.txt
+            if (project.hasProperty('gearDump')) {
+                vmArg('-Dmod_template.gearDump=true')
             }
         }
     }

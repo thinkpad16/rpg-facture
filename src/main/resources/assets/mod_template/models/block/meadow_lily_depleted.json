@@ -1,0 +1,176 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "mod_template:block/meadow_lily_pad",
+    "pad": "mod_template:block/meadow_lily_pad",
+    "petal": "mod_template:block/meadow_lily_petal",
+    "center": "mod_template:block/meadow_lily_center",
+    "stem": "mod_template:block/meadow_lily_stem"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "to": [
+        16.0,
+        0.25,
+        16.0
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#pad",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#pad",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        6.25,
+        0.45,
+        6.05
+      ],
+      "to": [
+        8.55,
+        1.65,
+        8.35
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stem",
+          "uv": [
+            0.0,
+            0.0,
+            2.3,
+            1.2
+          ]
+        },
+        "south": {
+          "texture": "#stem",
+          "uv": [
+            0.0,
+            0.0,
+            2.3,
+            1.2
+          ]
+        },
+        "east": {
+          "texture": "#stem",
+          "uv": [
+            0.0,
+            0.0,
+            2.3,
+            1.2
+          ]
+        },
+        "west": {
+          "texture": "#stem",
+          "uv": [
+            0.0,
+            0.0,
+            2.3,
+            1.2
+          ]
+        },
+        "up": {
+          "texture": "#stem",
+          "uv": [
+            0.0,
+            0.0,
+            2.3,
+            2.3
+          ]
+        },
+        "down": {
+          "texture": "#stem",
+          "uv": [
+            0.0,
+            0.0,
+            2.3,
+            2.3
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.6,
+        1.65,
+        6.4
+      ],
+      "to": [
+        8.2,
+        2.55,
+        8.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#petal",
+          "uv": [
+            0.0,
+            0.0,
+            1.6,
+            1.0
+          ]
+        },
+        "south": {
+          "texture": "#petal",
+          "uv": [
+            0.0,
+            0.0,
+            1.6,
+            1.0
+          ]
+        },
+        "east": {
+          "texture": "#petal",
+          "uv": [
+            0.0,
+            0.0,
+            1.6,
+            1.0
+          ]
+        },
+        "west": {
+          "texture": "#petal",
+          "uv": [
+            0.0,
+            0.0,
+            1.6,
+            1.0
+          ]
+        },
+        "up": {
+          "texture": "#petal",
+          "uv": [
+            0.0,
+            0.0,
+            1.6,
+            1.6
+          ]
+        }
+      }
+    }
+  ]
+}

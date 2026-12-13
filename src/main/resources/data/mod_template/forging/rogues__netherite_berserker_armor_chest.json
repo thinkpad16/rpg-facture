@@ -1,0 +1,18 @@
+{
+  "result": "rogues:netherite_berserker_armor_chest",
+  "kind": "armor",
+  "tier": 4,
+  "level": 45,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "base": "rogues:berserker_armor_chest",
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

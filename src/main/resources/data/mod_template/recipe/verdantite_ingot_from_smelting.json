@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "verdantite_ingot",
+  "ingredient": {
+    "item": "mod_template:verdantite_chunk"
+  },
+  "result": {
+    "id": "mod_template:verdantite_ingot"
+  },
+  "experience": 0.7,
+  "cookingtime": 200
+}

@@ -1,0 +1,211 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "south",
+        "part": "left"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "right"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "left",
+        "has_magnifier": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_magnifier_upgrade_mount"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "left",
+        "has_scale": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_scale_upgrade_mount"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "left",
+        "has_vise": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_vise_upgrade_mount"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "left"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "right"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "left",
+        "has_magnifier": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_magnifier_upgrade_mount",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "left",
+        "has_scale": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_scale_upgrade_mount",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "left",
+        "has_vise": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_vise_upgrade_mount",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "left"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "right"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "left",
+        "has_magnifier": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_magnifier_upgrade_mount",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "left",
+        "has_scale": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_scale_upgrade_mount",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "left",
+        "has_vise": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_vise_upgrade_mount",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "left"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "right"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_table_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "left",
+        "has_magnifier": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_magnifier_upgrade_mount",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "left",
+        "has_scale": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_scale_upgrade_mount",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "left",
+        "has_vise": "true"
+      },
+      "apply": {
+        "model": "mod_template:block/jeweler_vise_upgrade_mount",
+        "y": 270
+      }
+    }
+  ]
+}

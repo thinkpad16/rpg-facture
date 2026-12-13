@@ -1,0 +1,22 @@
+{
+  "result": "armory_rpgs:onslaught_armor_head",
+  "kind": "armor",
+  "tier": 5,
+  "level": 85,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "base": "rogues:netherite_berserker_armor_head",
+  "parts": [
+    {
+      "item": "armory_rpgs:epic_armor_upgrade",
+      "count": 1
+    },
+    {
+      "item": "armory_rpgs:champion_forgotten_upgrade_crystal",
+      "count": 1
+    }
+  ]
+}

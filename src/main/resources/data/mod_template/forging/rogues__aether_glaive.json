@@ -1,0 +1,13 @@
+{
+  "result": "rogues:aether_glaive",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 70,
+  "strikes": 8,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 3
+  },
+  "base": "rogues:netherite_glaive",
+  "parts": []
+}

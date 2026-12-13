@@ -1,0 +1,33 @@
+{
+  "variants": {
+    "section=single,depleted=false": {
+      "model": "mod_template:block/mist_bamboo_single"
+    },
+    "section=single,depleted=true": {
+      "model": "mod_template:block/mist_bamboo_depleted"
+    },
+    "section=base,depleted=false": {
+      "model": "mod_template:block/mist_bamboo_base"
+    },
+    "section=base,depleted=true": {
+      "model": "mod_template:block/mist_bamboo_depleted"
+    },
+    "section=stem,depleted=false": [
+      {
+        "model": "mod_template:block/mist_bamboo_stem"
+      },
+      {
+        "model": "mod_template:block/mist_bamboo_stem_alt"
+      }
+    ],
+    "section=stem,depleted=true": {
+      "model": "mod_template:block/mist_bamboo_depleted"
+    },
+    "section=crown,depleted=false": {
+      "model": "mod_template:block/mist_bamboo_crown"
+    },
+    "section=crown,depleted=true": {
+      "model": "mod_template:block/mist_bamboo_depleted"
+    }
+  }
+}

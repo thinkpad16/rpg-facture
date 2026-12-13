@@ -1,0 +1,22 @@
+{
+  "result": "lne_archers:glacial_spear",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 75,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:glacite_ingot",
+    "count": 1
+  },
+  "base": "archers:netherite_spear",
+  "parts": [
+    {
+      "item": "loot_n_explore:frostmonarch_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    }
+  ]
+}

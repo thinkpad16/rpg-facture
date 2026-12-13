@@ -1,0 +1,231 @@
+{
+  "textures": {
+    "particle": "mod_template:block/starlight_moss_tuft",
+    "carpet": "mod_template:block/starlight_moss_carpet_1",
+    "mat": "mod_template:block/starlight_moss_mat",
+    "tuft": "mod_template:block/starlight_moss_tuft",
+    "accent": "mod_template:block/starlight_moss_accent"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.032,
+        0.0
+      ],
+      "to": [
+        16.0,
+        0.032,
+        16.0
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#carpet",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0.15,
+        0.04,
+        10.95
+      ],
+      "to": [
+        4.79,
+        1.24,
+        15.85
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            0.15,
+            10.95,
+            4.79,
+            15.85
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#tuft",
+          "uv": [
+            4.4,
+            6.4,
+            9.4,
+            9.4
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#tuft",
+          "uv": [
+            7.6,
+            0.6,
+            12.6,
+            3.6
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#tuft",
+          "uv": [
+            9.8,
+            6.4,
+            14.8,
+            9.4
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#tuft",
+          "uv": [
+            4.2,
+            7.9,
+            9.2,
+            10.9
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0.15,
+        1.24,
+        11.81
+      ],
+      "to": [
+        3.74,
+        2.09,
+        15.48
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            0.15,
+            11.81,
+            3.74,
+            15.48
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#tuft",
+          "uv": [
+            5.4,
+            10.3,
+            9.4,
+            12.3
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#tuft",
+          "uv": [
+            4.8,
+            12.2,
+            8.8,
+            14.2
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#tuft",
+          "uv": [
+            8.9,
+            9.4,
+            12.9,
+            11.4
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#tuft",
+          "uv": [
+            5.3,
+            9.3,
+            9.3,
+            11.3
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        1.04,
+        2.09,
+        12.88
+      ],
+      "to": [
+        2.69,
+        2.69,
+        14.4
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            1.04,
+            12.88,
+            2.69,
+            14.4
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#tuft",
+          "uv": [
+            10.6,
+            10.2,
+            12.6,
+            12.2
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#tuft",
+          "uv": [
+            8.2,
+            6.5,
+            10.2,
+            8.5
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#tuft",
+          "uv": [
+            12.7,
+            8.1,
+            14.7,
+            10.1
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#tuft",
+          "uv": [
+            7.1,
+            2.1,
+            9.1,
+            4.1
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

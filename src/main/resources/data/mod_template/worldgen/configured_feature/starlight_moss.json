@@ -1,0 +1,10 @@
+{
+  "type": "mod_template:rpg_moss_carpet",
+  "config": {
+    "tier": "starlight_moss",
+    "min_faces": 5,
+    "max_faces": 14,
+    "search_radius": 6,
+    "underground": true
+  }
+}

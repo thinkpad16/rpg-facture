@@ -112,15 +112,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            5,
-            3
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -181,15 +172,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            5,
-            3
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [

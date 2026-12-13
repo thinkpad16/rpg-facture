@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "fertility=0,moisture=0": {
+      "model": "mod_template:block/tended_farmland_0"
+    },
+    "fertility=0,moisture=1": {
+      "model": "mod_template:block/tended_farmland_0"
+    },
+    "fertility=0,moisture=2": {
+      "model": "mod_template:block/tended_farmland_0"
+    },
+    "fertility=0,moisture=3": {
+      "model": "mod_template:block/tended_farmland_0"
+    },
+    "fertility=0,moisture=4": {
+      "model": "mod_template:block/tended_farmland_0"
+    },
+    "fertility=0,moisture=5": {
+      "model": "mod_template:block/tended_farmland_0"
+    },
+    "fertility=0,moisture=6": {
+      "model": "mod_template:block/tended_farmland_0"
+    },
+    "fertility=0,moisture=7": {
+      "model": "mod_template:block/tended_farmland_0_moist"
+    },
+    "fertility=1,moisture=0": {
+      "model": "mod_template:block/tended_farmland_1"
+    },
+    "fertility=1,moisture=1": {
+      "model": "mod_template:block/tended_farmland_1"
+    },
+    "fertility=1,moisture=2": {
+      "model": "mod_template:block/tended_farmland_1"
+    },
+    "fertility=1,moisture=3": {
+      "model": "mod_template:block/tended_farmland_1"
+    },
+    "fertility=1,moisture=4": {
+      "model": "mod_template:block/tended_farmland_1"
+    },
+    "fertility=1,moisture=5": {
+      "model": "mod_template:block/tended_farmland_1"
+    },
+    "fertility=1,moisture=6": {
+      "model": "mod_template:block/tended_farmland_1"
+    },
+    "fertility=1,moisture=7": {
+      "model": "mod_template:block/tended_farmland_1_moist"
+    },
+    "fertility=2,moisture=0": {
+      "model": "mod_template:block/tended_farmland_2"
+    },
+    "fertility=2,moisture=1": {
+      "model": "mod_template:block/tended_farmland_2"
+    },
+    "fertility=2,moisture=2": {
+      "model": "mod_template:block/tended_farmland_2"
+    },
+    "fertility=2,moisture=3": {
+      "model": "mod_template:block/tended_farmland_2"
+    },
+    "fertility=2,moisture=4": {
+      "model": "mod_template:block/tended_farmland_2"
+    },
+    "fertility=2,moisture=5": {
+      "model": "mod_template:block/tended_farmland_2"
+    },
+    "fertility=2,moisture=6": {
+      "model": "mod_template:block/tended_farmland_2"
+    },
+    "fertility=2,moisture=7": {
+      "model": "mod_template:block/tended_farmland_2_moist"
+    },
+    "fertility=3,moisture=0": {
+      "model": "mod_template:block/tended_farmland_3"
+    },
+    "fertility=3,moisture=1": {
+      "model": "mod_template:block/tended_farmland_3"
+    },
+    "fertility=3,moisture=2": {
+      "model": "mod_template:block/tended_farmland_3"
+    },
+    "fertility=3,moisture=3": {
+      "model": "mod_template:block/tended_farmland_3"
+    },
+    "fertility=3,moisture=4": {
+      "model": "mod_template:block/tended_farmland_3"
+    },
+    "fertility=3,moisture=5": {
+      "model": "mod_template:block/tended_farmland_3"
+    },
+    "fertility=3,moisture=6": {
+      "model": "mod_template:block/tended_farmland_3"
+    },
+    "fertility=3,moisture=7": {
+      "model": "mod_template:block/tended_farmland_3_moist"
+    }
+  }
+}

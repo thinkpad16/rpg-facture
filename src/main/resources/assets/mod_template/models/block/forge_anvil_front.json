@@ -1,0 +1,396 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mod_template:block/forge_anvil_body",
+    "top": "mod_template:block/forge_anvil_top",
+    "heel": "mod_template:block/forge_anvil_heel",
+    "body": "mod_template:block/forge_anvil_body",
+    "base": "mod_template:block/forge_anvil_base"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        14.0,
+        2.5,
+        5.5
+      ],
+      "shade": true,
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            1.5,
+            14.0,
+            7.0
+          ]
+        },
+        "up": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            0.0,
+            14.0,
+            5.5
+          ]
+        },
+        "south": {
+          "texture": "#base",
+          "uv": [
+            2.0,
+            11.0,
+            14.0,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#base",
+          "uv": [
+            9.25,
+            11.0,
+            14.75,
+            13.5
+          ]
+        },
+        "east": {
+          "texture": "#base",
+          "uv": [
+            1.25,
+            11.0,
+            6.75,
+            13.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.4,
+        2.5,
+        0.0
+      ],
+      "to": [
+        12.6,
+        3.5,
+        4.3
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#base",
+          "uv": [
+            3.4,
+            0.0,
+            12.6,
+            4.3
+          ]
+        },
+        "south": {
+          "texture": "#base",
+          "uv": [
+            3.4,
+            8.5,
+            12.6,
+            9.5
+          ]
+        },
+        "west": {
+          "texture": "#base",
+          "uv": [
+            9.25,
+            8.5,
+            13.55,
+            9.5
+          ]
+        },
+        "east": {
+          "texture": "#base",
+          "uv": [
+            2.45,
+            8.5,
+            6.75,
+            9.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.8,
+        3.5,
+        0.0
+      ],
+      "to": [
+        11.2,
+        10.5,
+        3.1
+      ],
+      "shade": true,
+      "faces": {
+        "south": {
+          "texture": "#body",
+          "uv": [
+            4.8,
+            8.0,
+            11.2,
+            15.0
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            9.25,
+            8.0,
+            12.35,
+            15.0
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            3.65,
+            8.0,
+            6.75,
+            15.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.6,
+        10.5,
+        0.0
+      ],
+      "to": [
+        12.4,
+        11.5,
+        4.4
+      ],
+      "shade": true,
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            3.6,
+            1.5,
+            12.4,
+            5.9
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            3.6,
+            6.0,
+            12.4,
+            7.0
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            9.25,
+            6.0,
+            13.65,
+            7.0
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            2.35,
+            6.0,
+            6.75,
+            7.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.0,
+        11.5,
+        0.0
+      ],
+      "to": [
+        13.0,
+        16.0,
+        5.0
+      ],
+      "shade": true,
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            3.0,
+            1.5,
+            13.0,
+            6.5
+          ]
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            3.0,
+            9.75,
+            13.0,
+            14.75
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            3.0,
+            0.0,
+            13.0,
+            4.5
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            9.25,
+            0.0,
+            14.25,
+            4.5
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            1.75,
+            0.0,
+            6.75,
+            4.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.4,
+        12.4,
+        5.0
+      ],
+      "to": [
+        11.6,
+        16.0,
+        9.5
+      ],
+      "shade": true,
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            4.4,
+            1.5,
+            11.6,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#heel",
+          "uv": [
+            0.0,
+            5.0,
+            7.2,
+            9.5
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            4.4,
+            0.0,
+            11.6,
+            3.6
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            5.75,
+            0.0,
+            10.25,
+            3.6
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            5.75,
+            0.0,
+            10.25,
+            3.6
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.0,
+        13.8,
+        9.5
+      ],
+      "to": [
+        10.0,
+        16.0,
+        13.6
+      ],
+      "shade": true,
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            6.0,
+            1.5,
+            10.0,
+            5.6
+          ]
+        },
+        "up": {
+          "texture": "#heel",
+          "uv": [
+            11.0,
+            5.0,
+            15.0,
+            9.1
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            6.0,
+            0.0,
+            10.0,
+            2.2
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            5.95,
+            0.0,
+            10.05,
+            2.2
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            5.95,
+            0.0,
+            10.05,
+            2.2
+          ]
+        }
+      }
+    }
+  ]
+}

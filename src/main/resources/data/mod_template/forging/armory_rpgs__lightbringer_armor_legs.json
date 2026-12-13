@@ -1,0 +1,22 @@
+{
+  "result": "armory_rpgs:lightbringer_armor_legs",
+  "kind": "armor",
+  "tier": 5,
+  "level": 85,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 4
+  },
+  "base": "paladins:netherite_crusader_armor_legs",
+  "parts": [
+    {
+      "item": "armory_rpgs:epic_armor_upgrade",
+      "count": 1
+    },
+    {
+      "item": "armory_rpgs:redeemer_forgotten_upgrade_crystal",
+      "count": 1
+    }
+  ]
+}

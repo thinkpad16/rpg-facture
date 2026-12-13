@@ -3,31 +3,42 @@
   "id": "mod_template",
   "version": "${version}",
   "name": "Fabric Mod Template",
-  "description": "Fabric 1.21.1 mod template using Official Mojang mappings.",
+  "description": "Fabric 1.21.1 modular RPG professions mod (with integrated Potions_LD).",
   "authors": [
-    "Tend1tnuy"
+    "Tend1tnuy",
+    "ledokua"
   ],
-  "contact": {
-    "homepage": "",
-    "sources": "",
-    "issues": ""
-  },
+  "contact": {},
   "license": "All-Rights-Reserved",
   "icon": "assets/mod_template/icon.png",
   "environment": "*",
+  "provides": [
+    "potions_ld"
+  ],
   "entrypoints": {
     "main": [
-      "com.example.mod_template.ModTemplate"
+      "com.example.mod_template.ModTemplate",
+      "net.ledok.potions_ld.PotionsLdMod"
     ],
     "client": [
-      "com.example.mod_template.client.ModTemplateClient"
+      "com.example.mod_template.client.ModTemplateClient",
+      "net.ledok.potions_ld.client.Potions_ldClient"
     ],
     "fabric-datagen": [
-      "com.example.mod_template.client.ModTemplateDataGenerator"
+      "com.example.mod_template.client.ModTemplateDataGenerator",
+      "net.ledok.potions_ld.client.Potions_ldDataGenerator"
+    ],
+    "jei_mod_plugin": [
+      "net.ledok.potions_ld.compat.jei.PotionsLdJeiPlugin"
+    ],
+    "emi": [
+      "net.ledok.potions_ld.compat.emi.PotionsLdEmiPlugin",
+      "com.example.mod_template.client.compat.emi.EmiUnlocks"
     ]
   },
   "mixins": [
     "mod_template.mixins.json",
+    "potions_ld.mixins.json",
     {
       "config": "mod_template.client.mixins.json",
       "environment": "client"

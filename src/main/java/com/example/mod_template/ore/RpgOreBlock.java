@@ -67,6 +67,8 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
 
     private static final Map<Direction, BooleanProperty> FACE_PROPS = new EnumMap<>(Direction.class);
     private static final VoxelShape[] SHAPE_BY_MASK = new VoxelShape[64];
+    private static final VoxelShape[] BOULDER_FULL_SHAPES = new VoxelShape[6];
+    private static final VoxelShape[] BOULDER_DEPLETED_SHAPES = new VoxelShape[6];
 
     static {
         FACE_PROPS.put(Direction.UP, UP);
@@ -80,6 +82,9 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
         for (Direction dir : Direction.values()) {
             // Sleek flush 1.5px hitbox matching the thin mineral crust & low-profile chunks
             faceSlabs[dir.ordinal()] = OreFaceBasis.slabShape(dir, 0.0, 1.5);
+            // Chunky 3D single-block boulder/geode hitbox (full vs hollowed crater)
+            BOULDER_FULL_SHAPES[dir.ordinal()] = OreFaceBasis.slabShape(dir, 0.4, 7.2);
+            BOULDER_DEPLETED_SHAPES[dir.ordinal()] = OreFaceBasis.slabShape(dir, 0.4, 4.2);
         }
         for (int mask = 0; mask < 64; mask++) {
             VoxelShape combined = Shapes.empty();
@@ -94,17 +99,23 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
 
     private final RpgOreTier tier;
     private final boolean regenerating;
+    private final boolean singleNode;
     private final MapCodec<RpgOreBlock> codec;
 
     public RpgOreBlock(RpgOreTier tier, Properties properties) {
-        this(tier, false, properties);
+        this(tier, false, false, properties);
     }
 
     public RpgOreBlock(RpgOreTier tier, boolean regenerating, Properties properties) {
+        this(tier, regenerating, false, properties);
+    }
+
+    public RpgOreBlock(RpgOreTier tier, boolean regenerating, boolean singleNode, Properties properties) {
         super(properties);
         this.tier = tier;
         this.regenerating = regenerating;
-        this.codec = simpleCodec(props -> new RpgOreBlock(tier, regenerating, props));
+        this.singleNode = singleNode;
+        this.codec = simpleCodec(props -> new RpgOreBlock(tier, regenerating, singleNode, props));
         registerDefaultState(stateDefinition.any()
             .setValue(UP, false)
             .setValue(DOWN, false)
@@ -121,6 +132,14 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
 
     public boolean isRegenerating() {
         return regenerating;
+    }
+
+    public boolean isSingleNode() {
+        return singleNode;
+    }
+
+    public double fissurePlaneHeight() {
+        return singleNode ? OreFaceBasis.BOULDER_FISSURE_PLANE_HEIGHT : OreFaceBasis.FISSURE_PLANE_HEIGHT;
     }
 
     public static BooleanProperty faceProp(Direction facing) {
@@ -190,6 +209,15 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (singleNode) {
+            boolean depleted = state.getValue(DEPLETED);
+            for (Direction dir : Direction.values()) {
+                if (hasFace(state, dir)) {
+                    return depleted ? BOULDER_DEPLETED_SHAPES[dir.ordinal()] : BOULDER_FULL_SHAPES[dir.ordinal()];
+                }
+            }
+            return depleted ? BOULDER_DEPLETED_SHAPES[Direction.UP.ordinal()] : BOULDER_FULL_SHAPES[Direction.UP.ordinal()];
+        }
         return SHAPE_BY_MASK[faceMask(state)];
     }
 
@@ -214,7 +242,7 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
      */
     @Override
     protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
-        if (context.isSecondaryUseActive()) {
+        if (singleNode || context.isSecondaryUseActive()) {
             return false;
         }
         if (!context.getItemInHand().is(this.asItem())) {
@@ -289,7 +317,34 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
     }
 
     @Override
+    public void playerDestroy(
+        Level level,
+        Player player,
+        BlockPos pos,
+        BlockState state,
+        @Nullable BlockEntity blockEntity,
+        ItemStack tool
+    ) {
+        if (singleNode && regenerating && !state.getValue(DEPLETED) && level instanceof ServerLevel serverLevel) {
+            if (tool.is(ItemTags.PICKAXES) && RpgOreBlockEntity.getPickaxeLevel(tool) >= tier.requiredPickaxeLevel()) {
+                super.playerDestroy(level, player, pos, state, blockEntity, tool);
+                BlockState depletedState = state.setValue(DEPLETED, true);
+                serverLevel.setBlock(pos, depletedState, Block.UPDATE_ALL);
+                if (serverLevel.getBlockEntity(pos) instanceof RpgOreBlockEntity newBe) {
+                    newBe.harvestRegeneratingSingleNode(serverLevel, pos, state, tool);
+                }
+                return;
+            }
+        }
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+    }
+
+    @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (singleNode) {
+            super.onRemove(state, level, pos, newState, movedByPiston);
+            return;
+        }
         List<Direction> removedFaces = new ArrayList<>(6);
         for (Direction dir : Direction.values()) {
             boolean hadFace = hasFace(state, dir);
@@ -384,16 +439,18 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
             "tooltip.mod_template.tier_badge",
             tier.romanNumeral(),
             Component.translatable("tier.mod_template.pickaxe." + tier.requiredPickaxeLevel())
-        ).withStyle(tier.chatColor()));
+        ).withStyle(ChatFormatting.GRAY));
         if (regenerating) {
             tooltip.add(Component.translatable(
                 "tooltip.mod_template.regenerating_info",
                 tier.regenCooldownTicks() / 20
-            ).withStyle(ChatFormatting.AQUA));
+            ).withStyle(ChatFormatting.GRAY));
         } else {
             tooltip.add(Component.translatable("tooltip.mod_template.ore." + tier.id()).withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("tooltip.mod_template.connect_hint").withStyle(ChatFormatting.DARK_AQUA));
-        tooltip.add(Component.translatable("tooltip.mod_template.minigame_hint").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        if (!singleNode) {
+            tooltip.add(Component.translatable("tooltip.mod_template.connect_hint").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.mod_template.minigame_hint").withStyle(ChatFormatting.GRAY));
+        }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "result": "rogues:iron_glaive",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 5,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    }
+  ]
+}

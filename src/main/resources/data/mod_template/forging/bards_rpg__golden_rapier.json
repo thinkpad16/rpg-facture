@@ -1,0 +1,17 @@
+{
+  "result": "bards_rpg:golden_rapier",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 10,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
+}

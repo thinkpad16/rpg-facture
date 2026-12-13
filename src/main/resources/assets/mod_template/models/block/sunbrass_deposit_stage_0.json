@@ -217,15 +217,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#accent",
-          "uv": [
-            1,
-            1,
-            5,
-            5
-          ]
-        },
         "up": {
           "texture": "#accent",
           "uv": [
@@ -286,15 +277,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            5,
-            3
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -355,15 +337,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            2,
-            2,
-            5,
-            3
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [
@@ -493,15 +466,6 @@
       ],
       "shade": true,
       "faces": {
-        "down": {
-          "texture": "#ore",
-          "uv": [
-            3,
-            3,
-            5,
-            4
-          ]
-        },
         "up": {
           "texture": "#ore",
           "uv": [

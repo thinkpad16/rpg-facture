@@ -1,0 +1,17 @@
+{
+  "result": "paladins:paladin_armor_chest",
+  "kind": "armor",
+  "tier": 2,
+  "level": 5,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 7
+  },
+  "parts": [
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 1
+    }
+  ]
+}

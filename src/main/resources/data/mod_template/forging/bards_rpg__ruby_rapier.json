@@ -1,0 +1,13 @@
+{
+  "result": "bards_rpg:ruby_rapier",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 60,
+  "strikes": 8,
+  "metal": {
+    "item": "mod_template:sunbrass_ingot",
+    "count": 3
+  },
+  "base": "bards_rpg:netherite_rapier",
+  "parts": []
+}

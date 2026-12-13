@@ -1,0 +1,22 @@
+{
+  "result": "berserker_rpg:warlord_chest",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 4
+  },
+  "base": "berserker_rpg:netherite_northling_chest",
+  "parts": [
+    {
+      "item": "armory_rpgs:epic_armor_upgrade",
+      "count": 1
+    },
+    {
+      "item": "mrpg_lib:ravager_upgrade_crystal",
+      "count": 1
+    }
+  ]
+}

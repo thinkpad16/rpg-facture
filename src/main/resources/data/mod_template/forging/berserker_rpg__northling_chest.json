@@ -1,0 +1,22 @@
+{
+  "result": "berserker_rpg:northling_chest",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:chain",
+    "count": 2
+  },
+  "base": "berserker_rpg:wildling_chest",
+  "parts": [
+    {
+      "item": "#mrpg_lib:polar_bear_fur",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
+}

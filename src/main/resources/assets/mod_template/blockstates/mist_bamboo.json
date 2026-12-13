@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "section=single": {
+      "model": "mod_template:block/mist_bamboo_single"
+    },
+    "section=base": {
+      "model": "mod_template:block/mist_bamboo_base"
+    },
+    "section=stem": [
+      {
+        "model": "mod_template:block/mist_bamboo_stem"
+      },
+      {
+        "model": "mod_template:block/mist_bamboo_stem_alt"
+      }
+    ],
+    "section=crown": {
+      "model": "mod_template:block/mist_bamboo_crown"
+    }
+  }
+}

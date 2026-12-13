@@ -1,0 +1,22 @@
+{
+  "result": "paladins:crusader_armor_legs",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 2
+  },
+  "base": "paladins:paladin_armor_legs",
+  "parts": [
+    {
+      "item": "minecraft:ghast_tear",
+      "count": 1
+    },
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    }
+  ]
+}

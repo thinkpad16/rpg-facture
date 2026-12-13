@@ -1,0 +1,217 @@
+{
+  "credit": "RPG Facture Monumental 3x3x2 Medieval Forge Hearth",
+  "textures": {
+    "particle": "mod_template:block/forge_hearth_stone",
+    "iron": "mod_template:block/forge_hearth_iron",
+    "wood": "mod_template:block/forge_hearth_wood"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.0,
+        12.2
+      ],
+      "to": [
+        3.0,
+        3.6,
+        16.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            12.4,
+            3.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            12.4,
+            3.0,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#iron",
+          "uv": [
+            12.2,
+            12.4,
+            16.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#iron",
+          "uv": [
+            12.2,
+            12.4,
+            16.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            12.2,
+            3.0,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            12.2,
+            3.0,
+            16.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.0,
+        0.0,
+        8.0
+      ],
+      "to": [
+        15.0,
+        1.2,
+        16.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            14.8,
+            15.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            14.8,
+            15.0,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            8.0,
+            14.8,
+            16.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            8.0,
+            14.8,
+            16.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            8.0,
+            15.0,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            8.0,
+            15.0,
+            16.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        14.5,
+        13.5
+      ],
+      "to": [
+        5.0,
+        16.0,
+        16.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            0.0,
+            5.0,
+            1.5
+          ]
+        },
+        "south": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            0.0,
+            5.0,
+            1.5
+          ]
+        },
+        "east": {
+          "texture": "#iron",
+          "uv": [
+            13.5,
+            0.0,
+            16.0,
+            1.5
+          ]
+        },
+        "west": {
+          "texture": "#iron",
+          "uv": [
+            13.5,
+            0.0,
+            16.0,
+            1.5
+          ]
+        },
+        "up": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            13.5,
+            5.0,
+            16.0
+          ]
+        },
+        "down": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            13.5,
+            5.0,
+            16.0
+          ]
+        }
+      }
+    }
+  ]
+}

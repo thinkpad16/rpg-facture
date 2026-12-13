@@ -1,0 +1,410 @@
+package com.example.mod_template.smith;
+
+import com.example.mod_template.forge.ForgeAnvilBlockEntity;
+import com.example.mod_template.forge.ForgeHammerItem;
+import com.example.mod_template.forge.ForgeMetalLogic;
+import com.example.mod_template.forge.ForgeTongsItem;
+import com.example.mod_template.net.ForgePayloads;
+import com.example.mod_template.profession.Profession;
+import com.example.mod_template.unlock.Unlocks;
+import java.util.List;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/**
+ * The rules of the forge anvil.
+ *
+ * <ul>
+ *   <li>Right-click with any material: lay one on the anvil (sneaking: the whole stack). Empty hand: take the last back.</li>
+ *   <li>Hammer, sneaking: switch the design among the pieces these materials make.</li>
+ *   <li>Hammer: fuse the materials into a blank of the chosen design. With a hot blank on the anvil: beat it (the strike
+ *       game). With a finished piece: a reminder to quench it.</li>
+ *   <li>Tongs: take the blank or the finished piece, put a blank from the hearth back on the anvil.</li>
+ * </ul>
+ * Every click answers in the action bar with what the anvil holds and what is still missing.
+ */
+public final class AnvilWork {
+
+    private AnvilWork() {
+    }
+
+    public static ItemInteractionResult use(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand,
+                                            ForgeAnvilBlockEntity anvil) {
+        if (level.isClientSide) {
+            return ItemInteractionResult.SUCCESS;
+        }
+        ServerPlayer sp = (ServerPlayer) player;
+        long now = level.getGameTime();
+        ItemStack work = anvil.work();
+
+        if (stack.getItem() instanceof ForgeHammerItem) {
+            if (!work.isEmpty()) {
+                if (ForgeWork.isBlank(work) && !ForgeWork.isForged(work)) {
+                    startStriking(sp, anvil, pos, now);
+                } else {
+                    cue(level, pos, Cue.READY);
+                }
+                return ItemInteractionResult.SUCCESS;
+            }
+            List<ForgingRecipe> ready = ForgingRecipes.SERVER.ready(anvil.materials());
+            if (player.isShiftKeyDown() && ready.size() > 1) {
+                anvil.setChoice((anvil.choice() + 1) % ready.size());
+                level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.5f, 1.4f);
+                return ItemInteractionResult.SUCCESS;
+            }
+            if (ready.isEmpty()) {
+                cue(level, pos, Cue.NOPE);
+                return ItemInteractionResult.SUCCESS;
+            }
+            ForgingRecipe recipe = ready.get(Math.floorMod(anvil.choice(), ready.size()));
+            if (!Unlocks.canForge(player, recipe.result())) {
+                cue(level, pos, Cue.LOCKED);
+                return ItemInteractionResult.SUCCESS;
+            }
+            List<ItemStack> taken = ForgingRecipes.take(recipe, anvil.materials());
+            ItemStack blank = ForgeWork.makeBlank(recipe, taken, isSmith(sp), level.registryAccess());
+            ForgeMetalLogic.writeStackTemperature(blank, ForgeMetalLogic.AMBIENT_TEMP_C, now);
+            anvil.setChoice(0);
+            anvil.setWork(blank);
+            level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.45f, 1.3f);
+            return ItemInteractionResult.SUCCESS;
+        }
+
+        if (stack.getItem() instanceof ForgeTongsItem) {
+            if (ForgeTongsItem.hasHeldMetal(stack)) {
+                float temp = ForgeTongsItem.getHeldTemperature(stack, now);
+                ItemStack held = ForgeTongsItem.getHeldMetal(stack, level.registryAccess());
+                if (ForgeWork.isBlank(held) || ForgeWork.isUnsettled(held)) {
+                    if (!work.isEmpty()) {
+                        cue(level, pos, Cue.NOPE);
+                        return ItemInteractionResult.SUCCESS;
+                    }
+                    ForgeTongsItem.clearHeldMetal(stack);
+                    ForgeMetalLogic.writeStackTemperature(held, temp, now);
+                    anvil.setWork(held);
+                    level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.35f, 1.6f);
+                    if (ForgeWork.isBlank(held)) {
+                        startStriking(sp, anvil, pos, now);
+                    }
+                    return ItemInteractionResult.SUCCESS;
+                }
+                if (!work.isEmpty()) {
+                    cue(level, pos, Cue.NOPE);
+                    return ItemInteractionResult.SUCCESS;
+                }
+                ForgeMetalLogic.clearStackTemperature(held);
+                if (anvil.addMaterial(held)) {
+                    ForgeTongsItem.clearHeldMetal(stack);
+                    level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6f, 0.8f);
+                }
+                return ItemInteractionResult.SUCCESS;
+            }
+            if (!work.isEmpty()) {
+                float temp = ForgeMetalLogic.readStackTemperature(work, now);
+                ForgeMetalLogic.clearStackTemperature(work);
+                ForgeTongsItem.clampMetal(stack, work, temp, now, level.registryAccess());
+                anvil.setWork(ItemStack.EMPTY);
+                anvil.setStriker(null);
+                level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.4f);
+                return ItemInteractionResult.SUCCESS;
+            }
+            return ItemInteractionResult.SUCCESS;
+        }
+
+        if (stack.isEmpty()) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!work.isEmpty()) {
+            cue(level, pos, Cue.NOPE);
+            return ItemInteractionResult.SUCCESS;
+        }
+        lay(stack, level, pos, sp, anvil);
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    /**
+     * Left click on the anvil with a material: lays it like a right click. A weapon with a spell (Spell Engine) casts
+     * the spell on right click and never reaches the anvil, so this is how the piece to upgrade gets onto it.
+     */
+    public static boolean attack(ItemStack stack, Level level, BlockPos pos, Player player, ForgeAnvilBlockEntity anvil) {
+        if (!(player instanceof ServerPlayer sp) || !anvil.work().isEmpty()) {
+            return false;
+        }
+        return lay(stack, level, pos, sp, anvil);
+    }
+
+    private static boolean lay(ItemStack stack, Level level, BlockPos pos, ServerPlayer sp, ForgeAnvilBlockEntity anvil) {
+        Player player = sp;
+        ItemStack lay = player.isShiftKeyDown() ? stack.copy() : stack.copyWithCount(1);
+        if (!anvil.addMaterial(lay)) {
+            cue(level, pos, Cue.NOPE);
+            return true;
+        }
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(lay.getCount());
+        }
+        anvil.setChoice(0);
+        level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6f, 0.8f);
+        return true;
+    }
+
+    /** Empty hand: take back the last material, or a cold piece. */
+    public static void takeBack(Level level, BlockPos pos, Player player, ForgeAnvilBlockEntity anvil) {
+        if (level.isClientSide) {
+            return;
+        }
+        ItemStack work = anvil.work();
+        long now = level.getGameTime();
+        if (!work.isEmpty()) {
+            float temp = ForgeMetalLogic.readStackTemperature(work, now);
+            if (temp >= ForgeMetalLogic.BURN_HAZARD_TEMP_C) {
+                player.hurt(level.damageSources().hotFloor(), 1.5f);
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.4f);
+                return;
+            }
+            ForgeMetalLogic.clearStackTemperature(work);
+            ForgeWork.settle(work);
+            // a forged blade left to cool in the air: it becomes the piece, a star short of a quenched one
+            give(player, ForgeWork.isForged(work) ? ForgeWork.finish(work, false, level.registryAccess()) : work);
+            anvil.setWork(ItemStack.EMPTY);
+            return;
+        }
+        ItemStack back = anvil.takeLastMaterial();
+        if (!back.isEmpty()) {
+            give(player, back);
+            anvil.setChoice(0);
+            level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6f, 0.9f);
+        }
+    }
+
+    private static void startStriking(ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, long now) {
+        ItemStack blank = anvil.work();
+        ForgeWork.Work w = ForgeWork.read(blank);
+        ForgingRecipe recipe = w == null ? null : ForgeWork.recipeOf(w, ForgingRecipes.SERVER);
+        if (recipe == null) {
+            return;
+        }
+        if (anvil.striker() != null && !anvil.striker().equals(player.getUUID()) && now - anvil.lastStrike() < 60) {
+            cue(player.serverLevel(), pos, Cue.NOPE);
+            return;
+        }
+        ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(blank);
+        float temp = ForgeMetalLogic.readStackTemperature(blank, now);
+        if (temp < profile.minForgeTempC()) {
+            cue(player.serverLevel(), pos, Cue.COLD);
+            return;
+        }
+        if (ForgeWork.isForged(blank)) {
+            cue(player.serverLevel(), pos, Cue.READY);
+            return;
+        }
+        anvil.setStriker(player.getUUID());
+        anvil.setLastStrike(now);
+        // the forging game's pace (as on the EdenProfessions anvil): finer tiers are quicker and tighter, a smith well
+        // past the piece's level gets a little more time and room
+        int lead = Math.max(0, Unlocks.level(player, Profession.BLACKSMITH) - recipe.level());
+        float ease = Math.min(0.3f, lead * 0.01f);
+        // finer metal is harder to forge well (EdenProfessions' starHarder): every star of the ingots above plain metal
+        // makes the game 9 % quicker and tighter, so ★★★★ from ★★★ ingots is a real feat
+        float stars = Math.max(0.8f, Math.min(1.1f, 1f - 0.09f * (w.material() - 2f)));
+        float time = Math.max(0.74f, 1f - 0.045f * recipe.tier()) * (1f + ease) * stars;
+        float size = Math.max(0.64f, 1f - 0.065f * recipe.tier()) * (1f + ease) * stars;
+        int extraSpots = Math.min(2, recipe.level() / 25);
+        ServerPlayNetworking.send(player, new ForgePayloads.Start(pos, BuiltInRegistries.ITEM.getKey(recipe.result()), w.done(),
+            w.strikes(), recipe.tier(), temp, profile.minForgeTempC(), extraSpots, size, time,
+            ForgeMetalLogic.AIR_COOL_C_PER_TICK));
+    }
+
+    /** What a {@link ForgePayloads.Strike} reports. */
+    public static final int BLOW = 0;
+    public static final int PASSED = 1;
+    public static final int TEMPER_BLOW = 2;
+
+    /**
+     * A step of the client's forging game: {@link #BLOW} a hammer blow that settles a mark with this grade,
+     * {@link #PASSED} a step that settled without a blow (a mark let pass, a tempering pass with its grade),
+     * {@link #TEMPER_BLOW} a blow during a tempering pass (heard and felt, graded at the end of the pass).
+     */
+    public static void strike(ServerPlayer player, BlockPos pos, float accuracy, int kind) {
+        ServerLevel level = player.serverLevel();
+        if (!(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil) || player.distanceToSqr(pos.getCenter()) > 49) {
+            return;
+        }
+        long now = level.getGameTime();
+        ItemStack blank = anvil.work();
+        boolean blow = kind != PASSED;
+        if (!ForgeWork.isBlank(blank) || ForgeWork.isForged(blank) || !player.getUUID().equals(anvil.striker())
+            || (blow && now - anvil.lastStrike() < 3)) {
+            return;
+        }
+        if (kind == TEMPER_BLOW) {
+            ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(blank);
+            float temp = ForgeMetalLogic.readStackTemperature(blank, now) - 4;
+            anvil.setLastStrike(now);
+            ForgeMetalLogic.writeStackTemperature(blank, temp, now);
+            anvil.setWork(blank);
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f + 0.25f * accuracy, 1.2f + 0.4f * accuracy);
+            if (temp < profile.minForgeTempC()) {
+                anvil.setStriker(null);
+                ServerPlayNetworking.send(player, new ForgePayloads.State(pos, ForgeWork.read(blank).done(), temp, 2));
+                cue(level, pos, Cue.COLD);
+            }
+            return;
+        }
+        ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(blank);
+        float temp = ForgeMetalLogic.readStackTemperature(blank, now);
+        if (temp < profile.minForgeTempC()) {
+            ServerPlayNetworking.send(player, new ForgePayloads.State(pos, ForgeWork.read(blank).done(), temp, 2));
+            cue(level, pos, Cue.COLD);
+            return;
+        }
+        if (blow) {
+            anvil.setLastStrike(now);
+        }
+        ForgeWork.Work before = ForgeWork.read(blank);
+        ForgingRecipe recipe = ForgeWork.recipeOf(before, ForgingRecipes.SERVER);
+        float a = Math.max(0, Math.min(1, accuracy));
+        if (blow) {
+            temp -= 10 + 2 * (recipe == null ? 2 : recipe.tier()); // a blow takes some heat, not much: one good heat forges most pieces
+        }
+        ItemStack after = ForgeWork.strike(blank, a, ForgingRecipes.SERVER, level.registryAccess(), now);
+        ForgeMetalLogic.writeStackTemperature(after, temp, now);
+        anvil.setWork(after);
+
+        if (blow) {
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.35f + 0.25f * a, 0.9f + 0.5f * a);
+        }
+
+        if (ForgeWork.isForged(after)) {
+            ForgeWork.Work w = ForgeWork.read(after);
+            if (recipe != null && w != null && w.smith()) {
+                ForgeWork.award(player, recipe, w);
+            }
+            anvil.setStriker(null);
+            ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done() + 1, temp, 1));
+            level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.9f, 1.0f);
+            level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.35f, 1.6f);
+            return;
+        }
+        int state = temp < profile.minForgeTempC() ? 2 : 0;
+        ServerPlayNetworking.send(player, new ForgePayloads.State(pos, ForgeWork.read(after).done(), temp, state));
+        if (state == 2) {
+            anvil.setStriker(null);
+            cue(level, pos, Cue.COLD);
+        }
+    }
+
+    public static void stop(ServerPlayer player, BlockPos pos) {
+        if (player.serverLevel().getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil && player.getUUID().equals(anvil.striker())) {
+            anvil.setStriker(null);
+        }
+    }
+
+    /** The action-bar line: what the anvil makes of its materials, or what is missing. */
+    public static void status(ServerPlayer player, ForgeAnvilBlockEntity anvil) {
+        // the anvil shows it itself: the ghost of the design, or the ghosts of what is still missing
+    }
+
+    public static Component describe(List<ItemStack> materials, int choice, ForgingRecipes.Book book, Player player) {
+        if (materials.isEmpty()) {
+            return Component.translatable("message.mod_template.anvil.empty").withStyle(ChatFormatting.GRAY);
+        }
+        List<ForgingRecipe> ready = book.ready(materials);
+        if (!ready.isEmpty()) {
+            ForgingRecipe r = ready.get(Math.floorMod(choice, ready.size()));
+            MutableComponent line = Component.translatable("message.mod_template.anvil.design", r.result().getDescription())
+                .withStyle(ChatFormatting.GOLD);
+            if (ready.size() > 1) {
+                line.append(Component.translatable("message.mod_template.anvil.more", Math.floorMod(choice, ready.size()) + 1,
+                    ready.size()).withStyle(ChatFormatting.GRAY));
+            }
+            if (!Unlocks.canForge(player, r.result())) {
+                line.append(Component.translatable("message.mod_template.anvil.lock", r.level()).withStyle(ChatFormatting.RED));
+            }
+            return line;
+        }
+        List<ForgingRecipe> started = book.started(materials);
+        if (started.isEmpty()) {
+            return Component.translatable("message.mod_template.anvil.nothing").withStyle(ChatFormatting.RED);
+        }
+        ForgingRecipe r = started.get(0);
+        MutableComponent missing = Component.empty();
+        boolean first = true;
+        for (ForgingRecipe.Part p : ForgingRecipes.missing(r, materials)) {
+            if (!first) {
+                missing.append(", ");
+            }
+            first = false;
+            ItemStack pic = p.picture();
+            missing.append(p.count() + "× ").append(pic.isEmpty() ? Component.literal(p.key()) : pic.getHoverName());
+        }
+        return Component.translatable("message.mod_template.anvil.missing", r.result().getDescription(), missing)
+            .withStyle(ChatFormatting.YELLOW);
+    }
+
+    static boolean isSmith(ServerPlayer player) {
+        return Unlocks.level(player, Profession.BLACKSMITH) > 0;
+    }
+
+    /** What the anvil answers with instead of words. */
+    enum Cue { NOPE, LOCKED, COLD, READY }
+
+    static void cue(Level level, BlockPos pos, Cue cue) {
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
+        switch (cue) {
+            case NOPE -> level.playSound(null, pos, SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.5f, 0.6f);
+            case LOCKED -> {
+                level.playSound(null, pos, SoundEvents.CHAIN_FALL, SoundSource.BLOCKS, 0.8f, 0.6f);
+                server.sendParticles(ParticleTypes.SMOKE, mid.x, mid.y + 0.05, mid.z, 6, 0.2, 0.02, 0.2, 0.01);
+            }
+            case COLD -> {
+                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25f, 0.5f);
+                server.sendParticles(ParticleTypes.SMOKE, mid.x, mid.y + 0.05, mid.z, 5, 0.15, 0.02, 0.15, 0.01);
+            }
+            case READY -> level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.2f, 1.9f);
+        }
+    }
+
+    /** The middle of the work on the anvil: toward the horn from the anvil's back block. */
+    static net.minecraft.world.phys.Vec3 workCentre(Level level, BlockPos pos) {
+        net.minecraft.world.level.block.state.BlockState st = level.getBlockState(pos);
+        net.minecraft.core.Direction horn = st.getBlock() instanceof com.example.mod_template.forge.ForgeAnvilBlock
+            ? st.getValue(com.example.mod_template.forge.ForgeAnvilBlock.FACING) : net.minecraft.core.Direction.SOUTH;
+        return new net.minecraft.world.phys.Vec3(pos.getX() + 0.5 + horn.getStepX() * 0.42, pos.getY() + 1.05,
+            pos.getZ() + 0.5 + horn.getStepZ() * 0.42);
+    }
+
+    /** A left click with the hammer from the client: the same as a right click. */
+    public static void hammer(ServerPlayer player, BlockPos pos) {
+        ServerLevel level = player.serverLevel();
+        ItemStack hammer = player.getMainHandItem();
+        if (!(hammer.getItem() instanceof ForgeHammerItem) || player.distanceToSqr(pos.getCenter()) > 49
+            || !(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil)) {
+            return;
+        }
+        use(hammer, level, pos, player, InteractionHand.MAIN_HAND, anvil);
+    }
+
+    private static void give(Player player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
+    }
+}

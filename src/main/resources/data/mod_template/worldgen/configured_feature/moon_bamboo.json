@@ -1,0 +1,12 @@
+{
+  "type": "mod_template:rpg_bamboo_grove",
+  "config": {
+    "tier": "moon_bamboo",
+    "min_stalks": 1,
+    "max_stalks": 3,
+    "min_height": 3,
+    "max_height": 5,
+    "spread_radius": 5,
+    "underground": true
+  }
+}

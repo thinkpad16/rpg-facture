@@ -1,0 +1,9 @@
+{
+  "type": "mod_template:rpg_reed_patch",
+  "config": {
+    "tier": "river_cattail",
+    "min_count": 3,
+    "max_count": 6,
+    "search_radius": 4
+  }
+}

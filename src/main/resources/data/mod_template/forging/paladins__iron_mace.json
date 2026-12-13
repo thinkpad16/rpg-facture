@@ -1,0 +1,17 @@
+{
+  "result": "paladins:iron_mace",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 0,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    }
+  ]
+}

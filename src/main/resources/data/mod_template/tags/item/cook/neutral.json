@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bowl",
+    "minecraft:bucket",
+    "minecraft:water_bucket",
+    "minecraft:glass_bottle",
+    "minecraft:potion",
+    "minecraft:bone_meal",
+    "minecraft:bone",
+    "minecraft:stick",
+    {
+      "id": "#c:salt",
+      "required": false
+    },
+    {
+      "id": "#c:salts",
+      "required": false
+    },
+    {
+      "id": "#c:dusts/salt",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:straw",
+      "required": false
+    },
+    {
+      "id": "#c:tools",
+      "required": false
+    }
+  ]
+}

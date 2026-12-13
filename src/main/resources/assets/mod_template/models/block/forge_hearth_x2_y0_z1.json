@@ -1,0 +1,378 @@
+{
+  "credit": "RPG Facture Monumental 3x3x2 Medieval Forge Hearth",
+  "textures": {
+    "particle": "mod_template:block/forge_hearth_stone",
+    "wood": "mod_template:block/forge_hearth_wood"
+  },
+  "elements": [
+    {
+      "from": [
+        11.0,
+        0.0,
+        4.0
+      ],
+      "to": [
+        14.0,
+        15.5,
+        7.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            11.0,
+            0.5,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            11.0,
+            0.5,
+            14.0,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            0.5,
+            7.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            4.0,
+            0.5,
+            7.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            11.0,
+            4.0,
+            14.0,
+            7.0
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            11.0,
+            4.0,
+            14.0,
+            7.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        3.0,
+        4.5
+      ],
+      "to": [
+        11.0,
+        5.5,
+        6.5
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            10.5,
+            11.0,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            10.5,
+            11.0,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            4.5,
+            10.5,
+            6.5,
+            13.0
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            4.5,
+            11.0,
+            6.5
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            4.5,
+            11.0,
+            6.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11.4,
+        3.0,
+        0.0
+      ],
+      "to": [
+        13.6,
+        5.5,
+        4.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            11.4,
+            10.5,
+            13.6,
+            13.0
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            10.5,
+            4.0,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            10.5,
+            4.0,
+            13.0
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            11.4,
+            0.0,
+            13.6,
+            4.0
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            11.4,
+            0.0,
+            13.6,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        13.0,
+        4.5
+      ],
+      "to": [
+        11.0,
+        15.5,
+        6.5
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            0.5,
+            11.0,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            0.5,
+            11.0,
+            3.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            4.5,
+            0.5,
+            6.5,
+            3.0
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            4.5,
+            11.0,
+            6.5
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            4.5,
+            11.0,
+            6.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11.4,
+        13.0,
+        0.0
+      ],
+      "to": [
+        13.6,
+        15.5,
+        4.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            11.4,
+            0.5,
+            13.6,
+            3.0
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            0.5,
+            4.0,
+            3.0
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            0.5,
+            4.0,
+            3.0
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            11.4,
+            0.0,
+            13.6,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.0,
+        15.5,
+        0.0
+      ],
+      "to": [
+        15.0,
+        16.0,
+        6.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            0.0,
+            15.0,
+            0.5
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            0.0,
+            15.0,
+            0.5
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            0.5
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            0.5
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            0.0,
+            15.0,
+            6.0
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            3.0,
+            0.0,
+            15.0,
+            6.0
+          ]
+        }
+      }
+    }
+  ]
+}

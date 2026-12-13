@@ -1,0 +1,225 @@
+package net.ledok.potions_ld.vitality;
+
+import com.example.mod_template.herb.HerbQuality;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Deterministic 3D Vitality Bush harvesting minigame math shared identically by the server validator,
+ * the client diegetic 3D renderer, and headless JUnit 5 tests across all 5 Vitality Bush tiers.
+ */
+public final class VitalityMinigameLogic {
+
+    public record VitalityDropResult(int herbCount, int seedCount, HerbQuality quality, int xp) { }
+
+    public enum CutOutcome {
+        PERFECT,
+        GOOD,
+        MISS,
+        BRAMBLE_THORN
+    }
+
+    // 3D berry-cluster harvest anchors aligned directly to the protruding 3D berry clusters on the canopy
+    private static final Vec3[] CANOPY_BERRIES = new Vec3[] {
+        px(4.2, 9.8, 4.8),
+        px(11.8, 10.6, 5.4),
+        px(5.2, 11.4, 11.6),
+        px(11.6, 8.2, 11.4)
+    };
+
+    private static final Vec3 CROWN_CENTER = px(8.0, 12.6, 8.0);
+
+    private VitalityMinigameLogic() { }
+
+    private static Vec3 px(double x, double y, double z) {
+        return new Vec3(x / 16.0, y / 16.0, z / 16.0);
+    }
+
+    /** Returns the block-local 3D position of the currently active vitality berry harvest node. */
+    public static Vec3 activeTargetLocal(RpgVitalityTier tier, int stepIndex, long seed) {
+        int s = Math.max(0, stepIndex);
+        int rot = Math.floorMod(seed, CANOPY_BERRIES.length);
+        return switch (tier.mechanic()) {
+            case BERRY_SEQUENCE, BREATHING_PULSE, BRAMBLE_DODGE -> CANOPY_BERRIES[(s + rot) % CANOPY_BERRIES.length];
+            case ORBIT_BLOOM, STARBURST_GUARD -> CROWN_CENTER;
+        };
+    }
+
+    /**
+     * Returns shifting crimson bramble-thorn positions for {@code BRAMBLE_DODGE} (Tier III)
+     * and {@code STARBURST_GUARD} (Tier V). Never overlaps the active harvest target!
+     */
+    public static List<Vec3> brambleTrapLocals(RpgVitalityTier tier, int stepIndex, long seed, float animTicks) {
+        RpgVitalityTier.VitalityMechanic mech = tier.mechanic();
+        if (mech != RpgVitalityTier.VitalityMechanic.BRAMBLE_DODGE
+            && mech != RpgVitalityTier.VitalityMechanic.STARBURST_GUARD) {
+            return List.of();
+        }
+        int rot = Math.floorMod(seed, CANOPY_BERRIES.length);
+        if (mech == RpgVitalityTier.VitalityMechanic.BRAMBLE_DODGE) {
+            int activeSlot = (Math.max(0, stepIndex) + rot) % CANOPY_BERRIES.length;
+            int phase = ((int) Math.floor(animTicks / 28.0f) + rot) % CANOPY_BERRIES.length;
+            int trapSlot = (phase == activeSlot) ? (phase + 1) % CANOPY_BERRIES.length : phase;
+            return List.of(CANOPY_BERRIES[trapSlot]);
+        }
+        // Tier V STARBURST_GUARD: rotating void-bramble orbits the lower-flank perimeter clear of CROWN_CENTER
+        int flankSlot = ((int) Math.floor(animTicks / 24.0f) + rot) % CANOPY_BERRIES.length;
+        return List.of(CANOPY_BERRIES[flankSlot]);
+    }
+
+    /** Rhythmic breathing bloom openness {@code [0.0 .. 1.0]} for Tier II {@code BREATHING_PULSE}. */
+    public static float pulseOpenness(RpgVitalityTier tier, float animTicks, int cutsLanded) {
+        if (tier.mechanic() != RpgVitalityTier.VitalityMechanic.BREATHING_PULSE) {
+            return 1.0f;
+        }
+        float speed = 0.092f + Math.min(4, cutsLanded) * 0.010f;
+        return 0.5f + 0.5f * (float) Math.sin(animTicks * speed);
+    }
+
+    /** Smooth 3D figure-8 wisp trajectory around the bush crown for Tier IV & Tier V. */
+    public static Vec3 orbitWispLocal(RpgVitalityTier tier, float animTicks, int cutsLanded, boolean nightOrRain) {
+        boolean tier5 = tier.mechanic() == RpgVitalityTier.VitalityMechanic.STARBURST_GUARD;
+        float baseSpeed = tier5
+            ? (nightOrRain ? 0.072f : 0.088f)
+            : (nightOrRain ? 0.064f : 0.078f);
+        float speed = baseSpeed + Math.min(6, cutsLanded) * 0.007f;
+        double t = animTicks * speed;
+
+        double radiusXZ = tier5 ? 0.36 : 0.33;
+        double radiusY = 0.10;
+        double dx = Math.sin(t) * radiusXZ;
+        double dz = Math.sin(t) * Math.cos(t) * radiusXZ * 1.15;
+        double dy = Math.sin(t * 2.0) * radiusY;
+        return CROWN_CENTER.add(dx, dy, dz);
+    }
+
+    /** Orbit alignment {@code [0.0 .. 1.0]} ({@code 1.0} = dead-center crossing through crown). */
+    public static float orbitAlignment(RpgVitalityTier tier, float animTicks, int cutsLanded, boolean nightOrRain) {
+        RpgVitalityTier.VitalityMechanic mech = tier.mechanic();
+        if (mech != RpgVitalityTier.VitalityMechanic.ORBIT_BLOOM
+            && mech != RpgVitalityTier.VitalityMechanic.STARBURST_GUARD) {
+            return 1.0f;
+        }
+        Vec3 wisp = orbitWispLocal(tier, animTicks, cutsLanded, nightOrRain);
+        double d = wisp.distanceTo(CROWN_CENTER);
+        return (float) Math.max(0.0, Math.min(1.0, 1.0 - d / 0.38));
+    }
+
+    public static CutOutcome evaluateCut(
+        RpgVitalityTier tier,
+        int stepIndex,
+        long seed,
+        float animTicks,
+        boolean nightOrRain,
+        Vec3 hitLocal
+    ) {
+        for (Vec3 thorn : brambleTrapLocals(tier, stepIndex, seed, animTicks)) {
+            if (hitLocal.distanceTo(thorn) <= 0.17) {
+                return CutOutcome.BRAMBLE_THORN;
+            }
+        }
+
+        Vec3 target = activeTargetLocal(tier, stepIndex, seed);
+        double dist = hitLocal.distanceTo(target);
+
+        RpgVitalityTier.VitalityMechanic mech = tier.mechanic();
+        if (mech == RpgVitalityTier.VitalityMechanic.ORBIT_BLOOM
+            || mech == RpgVitalityTier.VitalityMechanic.STARBURST_GUARD) {
+            Vec3 wisp = orbitWispLocal(tier, animTicks, stepIndex, nightOrRain);
+            dist = Math.min(dist, hitLocal.distanceTo(wisp));
+        }
+
+        if (dist > tier.hitRadiusBlocks()) {
+            return CutOutcome.MISS;
+        }
+
+        boolean spatialPerfect = dist <= tier.perfectRadiusBlocks();
+
+        return switch (mech) {
+            case BERRY_SEQUENCE, BRAMBLE_DODGE -> spatialPerfect ? CutOutcome.PERFECT : CutOutcome.GOOD;
+            case BREATHING_PULSE -> {
+                float open = pulseOpenness(tier, animTicks, stepIndex);
+                if (open < 0.42f) {
+                    yield CutOutcome.MISS;
+                }
+                yield (open >= 0.76f && spatialPerfect) ? CutOutcome.PERFECT : CutOutcome.GOOD;
+            }
+            case ORBIT_BLOOM, STARBURST_GUARD -> {
+                float align = orbitAlignment(tier, animTicks, stepIndex, nightOrRain);
+                float minGood = nightOrRain ? 0.34f : 0.44f;
+                float minPerfect = nightOrRain ? 0.66f : 0.76f;
+                if (align < minGood) {
+                    yield CutOutcome.MISS;
+                }
+                yield align >= minPerfect ? CutOutcome.PERFECT : CutOutcome.GOOD;
+            }
+        };
+    }
+
+    public static VitalityDropResult computeDrops(
+        RpgVitalityTier tier,
+        int cutsRequired,
+        int perfectCuts,
+        int misses,
+        boolean nightOrRainBonus,
+        float seedRoll
+    ) {
+        int safeCuts = Math.max(1, cutsRequired);
+        float perfectRatio = Math.max(0.0f, Math.min(1.0f, (float) perfectCuts / (float) safeCuts));
+        float pristineThreshold = (tier.tierLevel() >= 4 && nightOrRainBonus) ? 0.50f : 0.65f;
+
+        HerbQuality quality;
+        int herbCount;
+        int seedCount = 0;
+
+        if (misses == 0 && perfectRatio >= pristineThreshold) {
+            quality = HerbQuality.PRISTINE;
+            herbCount = 3 + (perfectRatio >= 0.90f ? 1 : 0);
+            seedCount = 1;
+        } else if (misses == 0) {
+            quality = HerbQuality.CHOICE;
+            herbCount = 2 + (perfectRatio >= 0.40f ? 1 : 0);
+            if (seedRoll < (nightOrRainBonus ? 0.75f : 0.55f)) {
+                seedCount = 1;
+            }
+        } else if (misses <= 2) {
+            quality = HerbQuality.STANDARD;
+            herbCount = misses == 1 ? 2 : 1;
+            if (misses == 1 && seedRoll < 0.22f) {
+                seedCount = 1;
+            }
+        } else {
+            quality = HerbQuality.CRUSHED;
+            herbCount = 1;
+        }
+
+        float xpMult = switch (quality) {
+            case PRISTINE -> 1.5f;
+            case CHOICE -> 1.15f;
+            case STANDARD -> 0.75f;
+            case CRUSHED -> 0.35f;
+        };
+        int xp = Math.max(1, Math.round((tier.baseXp() + perfectCuts * 2) * xpMult));
+        return new VitalityDropResult(herbCount, seedCount, quality, xp);
+    }
+
+    public static Vec3 raySphereHit(Vec3 rayOrigin, Vec3 rayDir, Vec3 center, double radius, double maxDist) {
+        Vec3 oc = rayOrigin.subtract(center);
+        double b = oc.dot(rayDir);
+        double c = oc.dot(oc) - radius * radius;
+        double disc = b * b - c;
+        if (disc < 0.0) {
+            return null;
+        }
+        double sqrtD = Math.sqrt(disc);
+        double t = -b - sqrtD;
+        if (t < 0.0) {
+            t = -b + sqrtD;
+        }
+        if (t < 0.0 || t > maxDist) {
+            return null;
+        }
+        return rayOrigin.add(rayDir.scale(t));
+    }
+}

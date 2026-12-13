@@ -1,0 +1,22 @@
+{
+  "result": "lne_paladins:elder_guardian_claymore",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 80,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "base": "paladins:netherite_claymore",
+  "parts": [
+    {
+      "item": "loot_n_explore:guardian_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:elder_guardian_eye",
+      "count": 1
+    }
+  ]
+}

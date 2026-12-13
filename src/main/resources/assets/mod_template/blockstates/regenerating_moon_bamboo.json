@@ -1,0 +1,84 @@
+{
+  "variants": {
+    "section=single,depleted=false": [
+      {
+        "model": "mod_template:block/moon_bamboo_single"
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_single",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_single",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_single",
+        "y": 270
+      }
+    ],
+    "section=single,depleted=true": {
+      "model": "mod_template:block/moon_bamboo_depleted"
+    },
+    "section=base,depleted=false": [
+      {
+        "model": "mod_template:block/moon_bamboo_base"
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_base",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_base",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_base",
+        "y": 270
+      }
+    ],
+    "section=base,depleted=true": {
+      "model": "mod_template:block/moon_bamboo_depleted"
+    },
+    "section=stem,depleted=false": [
+      {
+        "model": "mod_template:block/moon_bamboo_stem"
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_stem",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_stem",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_stem",
+        "y": 270
+      }
+    ],
+    "section=stem,depleted=true": {
+      "model": "mod_template:block/moon_bamboo_depleted"
+    },
+    "section=crown,depleted=false": [
+      {
+        "model": "mod_template:block/moon_bamboo_crown"
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_crown",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_crown",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/moon_bamboo_crown",
+        "y": 270
+      }
+    ],
+    "section=crown,depleted=true": {
+      "model": "mod_template:block/moon_bamboo_depleted"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "result": "lne_paladins:ender_dragon_great_hammer",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 90,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "base": "paladins:netherite_great_hammer",
+  "parts": [
+    {
+      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    }
+  ]
+}

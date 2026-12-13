@@ -1,0 +1,10 @@
+{
+  "type": "mod_template:rpg_herb_patch",
+  "config": {
+    "tier": "scarletcap",
+    "min_count": 1,
+    "max_count": 3,
+    "spread_radius": 4,
+    "underground": false
+  }
+}

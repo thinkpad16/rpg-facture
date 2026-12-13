@@ -1,0 +1,10 @@
+{
+  "type": "mod_template:rpg_herb_patch",
+  "config": {
+    "tier": "gloomshroom",
+    "min_count": 1,
+    "max_count": 2,
+    "spread_radius": 5,
+    "underground": true
+  }
+}

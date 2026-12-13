@@ -1,0 +1,9 @@
+{
+  "type": "mod_template:rpg_lily_patch",
+  "config": {
+    "tier": "golden_spatterdock",
+    "min_count": 2,
+    "max_count": 4,
+    "search_radius": 4
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "result": "archers:iron_spear",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 0,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    }
+  ]
+}

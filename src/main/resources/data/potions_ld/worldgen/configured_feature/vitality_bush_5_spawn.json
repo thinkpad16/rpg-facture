@@ -1,0 +1,10 @@
+{
+  "type": "potions_ld:rpg_vitality_patch",
+  "config": {
+    "tier": "vitality_5",
+    "min_count": 1,
+    "max_count": 2,
+    "spread_radius": 3,
+    "underground": true
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "result": "lne_rogues:ender_dragon_glaive",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 90,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "base": "rogues:netherite_glaive",
+  "parts": [
+    {
+      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "result": "archers_expansion:war_archer_head",
+  "kind": "armor",
+  "tier": 2,
+  "level": 5,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:netherite_scrap",
+      "count": 1
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 2
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "result": "rogues:diamond_double_axe",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 25,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "base": "rogues:iron_double_axe",
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 4
+    }
+  ]
+}

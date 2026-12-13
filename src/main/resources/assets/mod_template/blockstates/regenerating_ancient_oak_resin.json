@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "facing=north,depleted=false": [
+      {
+        "model": "mod_template:block/ancient_oak_resin_v0"
+      },
+      {
+        "model": "mod_template:block/ancient_oak_resin_v1"
+      }
+    ],
+    "facing=north,depleted=true": {
+      "model": "mod_template:block/ancient_oak_resin_depleted"
+    },
+    "facing=east,depleted=false": [
+      {
+        "model": "mod_template:block/ancient_oak_resin_v0",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/ancient_oak_resin_v1",
+        "y": 90
+      }
+    ],
+    "facing=east,depleted=true": {
+      "model": "mod_template:block/ancient_oak_resin_depleted",
+      "y": 90
+    },
+    "facing=south,depleted=false": [
+      {
+        "model": "mod_template:block/ancient_oak_resin_v0",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/ancient_oak_resin_v1",
+        "y": 180
+      }
+    ],
+    "facing=south,depleted=true": {
+      "model": "mod_template:block/ancient_oak_resin_depleted",
+      "y": 180
+    },
+    "facing=west,depleted=false": [
+      {
+        "model": "mod_template:block/ancient_oak_resin_v0",
+        "y": 270
+      },
+      {
+        "model": "mod_template:block/ancient_oak_resin_v1",
+        "y": 270
+      }
+    ],
+    "facing=west,depleted=true": {
+      "model": "mod_template:block/ancient_oak_resin_depleted",
+      "y": 270
+    }
+  }
+}

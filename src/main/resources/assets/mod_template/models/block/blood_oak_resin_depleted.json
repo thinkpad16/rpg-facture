@@ -1,0 +1,32 @@
+{
+  "textures": {
+    "particle": "mod_template:block/blood_oak_resin_glob",
+    "depleted": "mod_template:block/blood_oak_resin_depleted"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.0,
+        15.93
+      ],
+      "to": [
+        16.0,
+        16.0,
+        15.93
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#depleted",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

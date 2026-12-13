@@ -1,0 +1,22 @@
+{
+  "result": "bards_rpg:glacial_rapier",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 75,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:glacite_ingot",
+    "count": 2
+  },
+  "base": "bards_rpg:netherite_rapier",
+  "parts": [
+    {
+      "item": "loot_n_explore:frostmonarch_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    }
+  ]
+}

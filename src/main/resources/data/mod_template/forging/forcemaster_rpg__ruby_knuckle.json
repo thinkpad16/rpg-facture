@@ -1,0 +1,13 @@
+{
+  "result": "forcemaster_rpg:ruby_knuckle",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 60,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:sunbrass_ingot",
+    "count": 4
+  },
+  "base": "forcemaster_rpg:netherite_knuckle",
+  "parts": []
+}

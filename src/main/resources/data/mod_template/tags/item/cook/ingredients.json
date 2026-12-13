@@ -1,0 +1,85 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:milk_bucket",
+    "minecraft:egg",
+    "minecraft:sugar",
+    "minecraft:cocoa_beans",
+    "minecraft:wheat",
+    "minecraft:honeycomb",
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:pumpkin",
+    "minecraft:melon",
+    "minecraft:sugar_cane",
+    "minecraft:sweet_berries",
+    {
+      "id": "#c:milks",
+      "required": false
+    },
+    {
+      "id": "#c:eggs",
+      "required": false
+    },
+    {
+      "id": "#c:crops",
+      "required": false
+    },
+    {
+      "id": "#c:foods",
+      "required": false
+    },
+    {
+      "id": "#c:flours",
+      "required": false
+    },
+    {
+      "id": "#c:doughs",
+      "required": false
+    },
+    {
+      "id": "#c:dough",
+      "required": false
+    },
+    {
+      "id": "#c:flour",
+      "required": false
+    },
+    {
+      "id": "#c:mushrooms",
+      "required": false
+    },
+    {
+      "id": "#c:vegetables",
+      "required": false
+    },
+    {
+      "id": "#c:fruits",
+      "required": false
+    },
+    {
+      "id": "#c:grains",
+      "required": false
+    },
+    {
+      "id": "#c:berries",
+      "required": false
+    },
+    {
+      "id": "#c:nuts",
+      "required": false
+    },
+    {
+      "id": "#c:spices",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:milk_bottle",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:wheat_dough",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "type": "mod_template:rpg_lily_patch",
+  "config": {
+    "tier": "pond_lotus",
+    "min_count": 2,
+    "max_count": 5,
+    "search_radius": 4
+  }
+}

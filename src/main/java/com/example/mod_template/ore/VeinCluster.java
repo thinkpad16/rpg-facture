@@ -135,6 +135,9 @@ public final class VeinCluster {
 
     public static VeinCluster discover(BlockGetter level, SurfaceNode start, RpgOreTier tier, boolean regenerating) {
         SurfaceNode startImm = new SurfaceNode(start.pos().immutable(), start.facing());
+        if (level.getBlockState(startImm.pos()).getBlock() instanceof RpgOreBlock ob && ob.isSingleNode()) {
+            return new VeinCluster(startImm, tier, List.of(startImm));
+        }
         List<SurfaceNode> full = bfs(level, startImm, tier, regenerating, CANONICAL_SCAN_CAP);
         full.sort(SurfaceNode::compareTo);
         SurfaceNode ctrl = full.getFirst();
@@ -187,7 +190,8 @@ public final class VeinCluster {
         if (!(state.getBlock() instanceof RpgOreBlock oreBlock)) {
             return false;
         }
-        return oreBlock.getTier() == tier
+        return !oreBlock.isSingleNode()
+            && oreBlock.getTier() == tier
             && oreBlock.isRegenerating() == regenerating
             && oreBlock.hasFace(state, facing);
     }

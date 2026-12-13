@@ -1,0 +1,18 @@
+{
+  "result": "paladins:netherite_claymore",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "base": "paladins:diamond_claymore",
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

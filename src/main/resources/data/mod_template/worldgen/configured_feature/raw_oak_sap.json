@@ -1,0 +1,9 @@
+{
+  "type": "mod_template:rpg_resin_seep",
+  "config": {
+    "tier": "raw_oak_sap",
+    "min_count": 1,
+    "max_count": 3,
+    "search_radius": 7
+  }
+}

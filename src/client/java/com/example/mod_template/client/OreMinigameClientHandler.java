@@ -41,7 +41,7 @@ public final class OreMinigameClientHandler {
                 return InteractionResult.PASS;
             }
             BlockState state = world.getBlockState(pos);
-            if (!(state.getBlock() instanceof RpgOreBlock oreBlock)) {
+            if (!(state.getBlock() instanceof RpgOreBlock oreBlock) || oreBlock.isSingleNode()) {
                 return InteractionResult.PASS;
             }
 
@@ -63,7 +63,7 @@ public final class OreMinigameClientHandler {
 
                     SparkSample sp = ctrlBe.getSparkForControllerFace(ctrl.facing(), 1.0f);
                     OreFaceBasis spBasis = OreFaceBasis.of(sp.facing());
-                    float[] aimOnSparkPlane = spBasis.raycastPlaneUnbounded(sp.pos(), eye, look, 8.5);
+                    float[] aimOnSparkPlane = spBasis.raycastPlaneUnbounded(sp.pos(), eye, look, 8.5, oreBlock.fissurePlaneHeight());
                     if (aimOnSparkPlane != null) {
                         double distPx = Math.hypot(aimOnSparkPlane[0] - sp.u(), aimOnSparkPlane[1] - sp.v());
                         double lockRadius = oreBlock.getTier().hitRadiusPixels() + 0.75;
@@ -83,11 +83,12 @@ public final class OreMinigameClientHandler {
             float bestV = 8.0f;
             double bestDistSqr = Double.MAX_VALUE;
 
+            double planeH = oreBlock.fissurePlaneHeight();
             for (Direction face : faces) {
                 OreFaceBasis basis = OreFaceBasis.of(face);
-                float[] hit = basis.raycastPixel(pos, eye, look, 8.0);
+                float[] hit = basis.raycastPixel(pos, eye, look, 8.0, planeH);
                 if (hit != null) {
-                    Vec3 hitWorld = basis.toWorld(pos, hit[0], hit[1], OreFaceBasis.FISSURE_PLANE_HEIGHT);
+                    Vec3 hitWorld = basis.toWorld(pos, hit[0], hit[1], planeH);
                     double d2 = eye.distanceToSqr(hitWorld);
                     if (d2 < bestDistSqr) {
                         bestDistSqr = d2;

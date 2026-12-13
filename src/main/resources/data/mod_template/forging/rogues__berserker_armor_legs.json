@@ -1,0 +1,18 @@
+{
+  "result": "rogues:berserker_armor_legs",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:chain",
+    "count": 3
+  },
+  "base": "rogues:warrior_armor_legs",
+  "parts": [
+    {
+      "item": "minecraft:netherite_scrap",
+      "count": 1
+    }
+  ]
+}

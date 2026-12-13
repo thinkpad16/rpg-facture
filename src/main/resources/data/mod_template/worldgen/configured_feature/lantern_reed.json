@@ -1,0 +1,9 @@
+{
+  "type": "mod_template:rpg_reed_patch",
+  "config": {
+    "tier": "lantern_reed",
+    "min_count": 1,
+    "max_count": 3,
+    "search_radius": 3
+  }
+}

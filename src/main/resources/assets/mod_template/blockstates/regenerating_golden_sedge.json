@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "half=lower,variant=0,depleted=false": {
+      "model": "mod_template:block/golden_sedge_lower_v0"
+    },
+    "half=lower,variant=0,depleted=true": {
+      "model": "mod_template:block/golden_sedge_lower_depleted"
+    },
+    "half=lower,variant=1,depleted=false": {
+      "model": "mod_template:block/golden_sedge_lower_v1"
+    },
+    "half=lower,variant=1,depleted=true": {
+      "model": "mod_template:block/golden_sedge_lower_depleted"
+    },
+    "half=upper,variant=0,depleted=false": {
+      "model": "mod_template:block/golden_sedge_upper_v0"
+    },
+    "half=upper,variant=0,depleted=true": {
+      "model": "mod_template:block/golden_sedge_upper_depleted"
+    },
+    "half=upper,variant=1,depleted=false": {
+      "model": "mod_template:block/golden_sedge_upper_v1"
+    },
+    "half=upper,variant=1,depleted=true": {
+      "model": "mod_template:block/golden_sedge_upper_depleted"
+    }
+  }
+}

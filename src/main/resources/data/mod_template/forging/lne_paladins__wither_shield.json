@@ -1,0 +1,22 @@
+{
+  "result": "lne_paladins:wither_shield",
+  "kind": "shield",
+  "tier": 5,
+  "level": 85,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 3
+  },
+  "base": "paladins:netherite_kite_shield",
+  "parts": [
+    {
+      "item": "loot_n_explore:wither_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:wither_spine",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "variants": {
+    "facing=north": [
+      {
+        "model": "mod_template:block/blood_oak_resin_v0"
+      },
+      {
+        "model": "mod_template:block/blood_oak_resin_v1"
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "mod_template:block/blood_oak_resin_v0",
+        "y": 90
+      },
+      {
+        "model": "mod_template:block/blood_oak_resin_v1",
+        "y": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "mod_template:block/blood_oak_resin_v0",
+        "y": 180
+      },
+      {
+        "model": "mod_template:block/blood_oak_resin_v1",
+        "y": 180
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "mod_template:block/blood_oak_resin_v0",
+        "y": 270
+      },
+      {
+        "model": "mod_template:block/blood_oak_resin_v1",
+        "y": 270
+      }
+    ]
+  }
+}

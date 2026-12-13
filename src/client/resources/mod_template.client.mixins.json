@@ -4,6 +4,10 @@
   "package": "com.example.mod_template.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GameRendererMixin",
+    "ItemRendererMixin",
+    "RecipeBookLockMixin",
+    "SpriteContentsAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

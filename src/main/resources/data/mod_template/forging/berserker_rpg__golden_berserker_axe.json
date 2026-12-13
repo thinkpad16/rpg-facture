@@ -1,0 +1,17 @@
+{
+  "result": "berserker_rpg:golden_berserker_axe",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 10,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:bone",
+      "count": 2
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "result": "rogues:netherite_glaive",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 40,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "base": "rogues:diamond_glaive",
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

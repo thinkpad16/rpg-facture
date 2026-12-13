@@ -1,0 +1,250 @@
+{
+  "credit": "RPG Facture Monumental 3x3x2 Medieval Forge Hearth",
+  "textures": {
+    "particle": "mod_template:block/forge_hearth_stone",
+    "stone": "mod_template:block/forge_hearth_stone",
+    "iron": "mod_template:block/forge_hearth_iron"
+  },
+  "elements": [
+    {
+      "from": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        1.5,
+        10.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stone",
+          "uv": [
+            1.0,
+            14.5,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#stone",
+          "uv": [
+            1.0,
+            14.5,
+            16.0,
+            16.0
+          ]
+        },
+        "east": {
+          "texture": "#stone",
+          "uv": [
+            0.0,
+            14.5,
+            10.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#stone",
+          "uv": [
+            0.0,
+            14.5,
+            10.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#stone",
+          "uv": [
+            1.0,
+            0.0,
+            16.0,
+            10.0
+          ]
+        },
+        "down": {
+          "texture": "#stone",
+          "uv": [
+            1.0,
+            0.0,
+            16.0,
+            10.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3.0,
+        1.5,
+        0.0
+      ],
+      "to": [
+        16.0,
+        4.5,
+        6.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stone",
+          "uv": [
+            3.0,
+            11.5,
+            16.0,
+            14.5
+          ]
+        },
+        "south": {
+          "texture": "#stone",
+          "uv": [
+            3.0,
+            11.5,
+            16.0,
+            14.5
+          ]
+        },
+        "east": {
+          "texture": "#stone",
+          "uv": [
+            0.0,
+            11.5,
+            6.0,
+            14.5
+          ]
+        },
+        "west": {
+          "texture": "#stone",
+          "uv": [
+            0.0,
+            11.5,
+            6.0,
+            14.5
+          ]
+        },
+        "up": {
+          "texture": "#stone",
+          "uv": [
+            3.0,
+            0.0,
+            16.0,
+            6.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        4.5,
+        0.0
+      ],
+      "to": [
+        16.0,
+        7.0,
+        2.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#stone",
+          "uv": [
+            5.5,
+            9.0,
+            16.0,
+            11.5
+          ]
+        },
+        "south": {
+          "texture": "#stone",
+          "uv": [
+            5.5,
+            9.0,
+            16.0,
+            11.5
+          ]
+        },
+        "east": {
+          "texture": "#stone",
+          "uv": [
+            0.0,
+            9.0,
+            2.0,
+            11.5
+          ]
+        },
+        "west": {
+          "texture": "#stone",
+          "uv": [
+            0.0,
+            9.0,
+            2.0,
+            11.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        7.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        8.5,
+        2.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#iron",
+          "uv": [
+            5.5,
+            7.5,
+            16.0,
+            9.0
+          ]
+        },
+        "south": {
+          "texture": "#iron",
+          "uv": [
+            5.5,
+            7.5,
+            16.0,
+            9.0
+          ]
+        },
+        "east": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            7.5,
+            2.0,
+            9.0
+          ]
+        },
+        "west": {
+          "texture": "#iron",
+          "uv": [
+            0.0,
+            7.5,
+            2.0,
+            9.0
+          ]
+        },
+        "up": {
+          "texture": "#iron",
+          "uv": [
+            5.5,
+            0.0,
+            16.0,
+            2.0
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "mod_template:block/ambermorel_stage_0"
+    },
+    "stage=1": {
+      "model": "mod_template:block/ambermorel_stage_1"
+    },
+    "stage=2": [
+      {
+        "model": "mod_template:block/ambermorel_v0"
+      },
+      {
+        "model": "mod_template:block/ambermorel_v1"
+      },
+      {
+        "model": "mod_template:block/ambermorel_v2"
+      },
+      {
+        "model": "mod_template:block/ambermorel_v3"
+      }
+    ]
+  }
+}

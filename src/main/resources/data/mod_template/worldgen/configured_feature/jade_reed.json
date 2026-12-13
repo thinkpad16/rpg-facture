@@ -1,0 +1,12 @@
+{
+  "type": "mod_template:rpg_bamboo_grove",
+  "config": {
+    "tier": "jade_reed",
+    "min_stalks": 2,
+    "max_stalks": 5,
+    "min_height": 2,
+    "max_height": 5,
+    "spread_radius": 4,
+    "underground": false
+  }
+}

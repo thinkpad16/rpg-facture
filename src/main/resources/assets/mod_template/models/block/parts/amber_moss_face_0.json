@@ -1,0 +1,231 @@
+{
+  "textures": {
+    "particle": "mod_template:block/amber_moss_tuft",
+    "carpet": "mod_template:block/amber_moss_carpet_0",
+    "mat": "mod_template:block/amber_moss_mat",
+    "tuft": "mod_template:block/amber_moss_tuft",
+    "accent": "mod_template:block/amber_moss_accent"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.02,
+        0.0
+      ],
+      "to": [
+        16.0,
+        0.02,
+        16.0
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#carpet",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        9.94,
+        0.03,
+        0.15
+      ],
+      "to": [
+        15.85,
+        1.23,
+        6.0
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            9.94,
+            0.15,
+            15.85,
+            6.0
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#tuft",
+          "uv": [
+            7.8,
+            0.4,
+            13.8,
+            3.4
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#tuft",
+          "uv": [
+            2.9,
+            1.9,
+            8.9,
+            4.9
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#tuft",
+          "uv": [
+            8.1,
+            6.4,
+            14.1,
+            9.4
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#tuft",
+          "uv": [
+            2.9,
+            6.3,
+            8.9,
+            9.3
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        10.99,
+        1.23,
+        0.84
+      ],
+      "to": [
+        15.29,
+        2.08,
+        5.09
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            10.99,
+            0.84,
+            15.29,
+            5.09
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#tuft",
+          "uv": [
+            9.6,
+            5.9,
+            13.6,
+            7.9
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#tuft",
+          "uv": [
+            10.1,
+            7.4,
+            14.1,
+            9.4
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#tuft",
+          "uv": [
+            9.0,
+            5.0,
+            13.0,
+            7.0
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#tuft",
+          "uv": [
+            2.5,
+            13.3,
+            6.5,
+            15.3
+          ],
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        12.04,
+        2.08,
+        1.92
+      ],
+      "to": [
+        14.24,
+        2.68,
+        4.02
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            12.04,
+            1.92,
+            14.24,
+            4.02
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#tuft",
+          "uv": [
+            7.1,
+            0.0,
+            9.1,
+            2.0
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#tuft",
+          "uv": [
+            0.4,
+            9.4,
+            2.4,
+            11.4
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#tuft",
+          "uv": [
+            12.0,
+            9.9,
+            14.0,
+            11.9
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#tuft",
+          "uv": [
+            2.9,
+            11.5,
+            4.9,
+            13.5
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}
