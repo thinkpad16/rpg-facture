@@ -36,6 +36,7 @@ public class ModTemplate implements ModInitializer {
         ModItems.init();
         com.example.mod_template.farmer.FarmerContent.init();
         com.example.mod_template.farmer.FarmerSelfTest.init();
+        com.example.mod_template.smith.SmithSelfTest.init();
         com.example.mod_template.farmer.HarvestDiary.init();
         com.example.mod_template.farmer.BonemealMarks.init();
         com.example.mod_template.farmer.Pedigree.init();

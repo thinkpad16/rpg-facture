@@ -283,6 +283,10 @@ public final class AnvilWork {
         }
         ItemStack after = ForgeWork.strike(blank, a, ForgingRecipes.SERVER, level.registryAccess(), now);
         ForgeMetalLogic.writeStackTemperature(after, temp, now);
+        if (ForgeWork.isForged(after)) {
+            // the piece will come out at the level of who forged it
+            ForgeWork.stampMaker(after, com.example.mod_template.compat.ItemLevels.characterLevel(player));
+        }
         anvil.setWork(after);
 
         if (blow) {

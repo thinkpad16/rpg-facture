@@ -409,6 +409,7 @@
   "emi.mod_template.forging.step.heat": "%s. Кліщами в розпалений горн, піддувай міхами, поки метал не розжариться до %s °C",
   "emi.mod_template.forging.step.carry": "%s. Кліщами — розжарену заготовку на ковадло",
   "emi.mod_template.forging.step.forge": "%s. Куй молотом: розмітка й гартування, %s кроків. Вистигла — знову в горн",
+  "emi.mod_template.forging.step.level": "Виріб отримує твій рівень персонажа: чим він вищий, тим сильніший виріб",
   "emi.mod_template.forging.step.quench": "%s. Кліщами — гарячий клинок у бочку з водою, річку чи казан (від %s °C). Виріб — з бочки рукою",
   "emi.category.mod_template.forging": "Кування",
   "emi.mod_template.forging.info": "%s кроків · Коваль %s+",

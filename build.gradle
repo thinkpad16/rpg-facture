@@ -210,6 +210,11 @@ loom {
             if (project.hasProperty('farmerSelfTest')) {
                 vmArg('-Dmod_template.farmerSelfTest=true')
             }
+            // ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-rpg -PsmithSelfTest  - on joining, runs the
+            // forging check alone (stars, upgrades, levels) and writes run/mod_template/smith_selftest.txt
+            if (project.hasProperty('smithSelfTest')) {
+                vmArg('-Dmod_template.smithSelfTest=true')
+            }
             // ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-rpg -PgearDump  - writes every weapon and
             // armour piece of the loaded mods with its stats and recipes to run/mod_template/gear_dump.txt
             if (project.hasProperty('gearDump')) {

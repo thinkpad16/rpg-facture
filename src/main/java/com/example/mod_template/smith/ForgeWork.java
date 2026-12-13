@@ -160,7 +160,31 @@ public final class ForgeWork {
             CropQuality.writeToStack(piece, CropQuality.byLevel(stars));
             scaleStats(piece, multiplier(stars));
         }
+        // the maker's level, as loot has it (an upgrade gets the higher of its old level and the maker's)
+        int level = makerLevel(blade);
+        if (w.base() != null) {
+            level = Math.max(level, com.example.mod_template.compat.ItemLevels.levelOf(piece));
+            com.example.mod_template.compat.ItemLevels.clear(piece);
+        }
+        com.example.mod_template.compat.ItemLevels.apply(piece, level);
         return piece;
+    }
+
+    /** Notes on the blank the level of who forged it, for the finished piece. */
+    public static void stampMaker(ItemStack blank, int level) {
+        if (read(blank) != null && level > 0) {
+            CustomData.update(DataComponents.CUSTOM_DATA, blank, tag -> {
+                net.minecraft.nbt.CompoundTag work = tag.getCompound(KEY);
+                work.putInt("maker_level", level);
+                tag.put(KEY, work);
+            });
+        }
+    }
+
+    /** The level of who forged the blank, 0 if not noted. */
+    public static int makerLevel(ItemStack blank) {
+        CustomData data = blank.get(DataComponents.CUSTOM_DATA);
+        return data == null ? 0 : data.copyTag().getCompound(KEY).getInt("maker_level");
     }
 
     /**

@@ -36,7 +36,8 @@
     "compat.TeaKettleMixin",
     "FurnaceLockMixin",
     "CrafterLockMixin",
-    "PlantLockMixin"
+    "PlantLockMixin",
+    "CraftedLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

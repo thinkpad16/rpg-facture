@@ -409,6 +409,7 @@
   "emi.mod_template.forging.step.heat": "%s. Tongs: into the lit hearth, work the bellows until the metal glows at %s °C",
   "emi.mod_template.forging.step.carry": "%s. Tongs: the hot blank onto the anvil",
   "emi.mod_template.forging.step.forge": "%s. Forge with the hammer: marking and tempering, %s steps. Gone cold: back to the hearth",
+  "emi.mod_template.forging.step.level": "The piece comes out at your character level: the higher it is, the stronger the piece",
   "emi.mod_template.forging.step.quench": "%s. Tongs: the hot blade into a water barrel, a river or a cauldron (%s °C+). Take the piece out of the barrel by hand",
   "emi.category.mod_template.forging": "Forging",
   "emi.mod_template.forging.info": "%s steps · Blacksmith %s+",

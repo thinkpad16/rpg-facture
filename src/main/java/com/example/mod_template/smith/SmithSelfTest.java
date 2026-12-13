@@ -44,6 +44,39 @@ public final class SmithSelfTest {
     private SmithSelfTest() {
     }
 
+    /**
+     * Runs this check alone on joining when the game starts with {@code -Dmod_template.smithSelfTest=true}
+     * ({@code ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-rpg -PsmithSelfTest}), and writes the
+     * result to the log and to {@code run/mod_template/smith_selftest.txt}.
+     */
+    public static void init() {
+        if (!Boolean.getBoolean("mod_template.smithSelfTest")) {
+            return;
+        }
+        ServerPlayer[] pending = new ServerPlayer[1];
+        int[] countdown = new int[1];
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            pending[0] = handler.getPlayer();
+            countdown[0] = 60;
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (pending[0] != null && --countdown[0] <= 0) {
+                ServerPlayer player = pending[0];
+                pending[0] = null;
+                String result = run(player.serverLevel(), player, player.blockPosition().offset(-3, 0, 2));
+                ModTemplate.LOGGER.info("Smith self-test: {}", result);
+                try {
+                    java.nio.file.Path file = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
+                        .resolve("mod_template").resolve("smith_selftest.txt");
+                    java.nio.file.Files.createDirectories(file.getParent());
+                    java.nio.file.Files.writeString(file, result.replace("; ", "\n") + "\n");
+                } catch (java.io.IOException e) {
+                    ModTemplate.LOGGER.warn("Could not write the smith self-test", e);
+                }
+            }
+        });
+    }
+
     public static String run(ServerLevel level, ServerPlayer player, BlockPos pos) {
         List<String> out = new ArrayList<>();
         boolean ok = true;
@@ -58,6 +91,12 @@ public final class SmithSelfTest {
         }
         GameType mode = player.gameMode.getGameModeForPlayer();
         player.setGameMode(GameType.SURVIVAL);
+        // level 0 for the star checks (their stats are the stars' alone); the level check sets its own
+        net.minecraft.world.entity.ai.attributes.AttributeInstance stage = com.example.mod_template.compat.ItemLevels.stageOf(player);
+        double stageWas = stage == null ? 0 : stage.getBaseValue();
+        if (stage != null) {
+            stage.setBaseValue(0);
+        }
         BlockPos back = pos;
         try {
             int recipes = ForgingRecipes.SERVER.all().size();
@@ -168,6 +207,39 @@ public final class SmithSelfTest {
             boolean heats = ForgeMetalLogic.isHeatableMetal(blank);
             ok &= heats;
             out.add("blank heats " + heats);
+
+            // 7. made gear comes out at the maker's level (the loot stage), by Dungeon Difficulty's config
+            if (stage != null && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("dungeon_difficulty")) {
+                stage.setBaseValue(20);
+                data.choose(Profession.BLACKSMITH);
+                data.setLevel(Profession.BLACKSMITH, 100);
+                ItemStack lv = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+                    claymore, 1f, true);
+                int forgedLevel = com.example.mod_template.compat.ItemLevels.levelOf(lv);
+                double lvDmg = damage(lv);
+                ItemStack sword = new ItemStack(Items.IRON_SWORD);
+                double swordPlain = damage(sword);
+                sword.getItem().onCraftedBy(sword, level, player);
+                int craftedLevel = com.example.mod_template.compat.ItemLevels.levelOf(sword);
+                ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+                chest.getItem().onCraftedBy(chest, level, player);
+                int armorLevel = com.example.mod_template.compat.ItemLevels.levelOf(chest);
+                ItemStack stick = new ItemStack(Items.STICK);
+                stick.getItem().onCraftedBy(stick, level, player);
+                boolean stickPlain = com.example.mod_template.compat.ItemLevels.levelOf(stick) == 0;
+                // a piece that has a level keeps it when crafted on (a smithing upgrade)
+                stage.setBaseValue(5);
+                sword.getItem().onCraftedBy(sword, level, player);
+                boolean kept = com.example.mod_template.compat.ItemLevels.levelOf(sword) == 20;
+                boolean lvOk = forgedLevel == 20 && lvDmg > dmg * 1.5 && craftedLevel == 20 && damage(sword) > swordPlain * 1.5
+                    && armorLevel == 20 && stickPlain && kept;
+                ok &= lvOk;
+                out.add("at character level 20: forged claymore level " + forgedLevel + " dmg " + round(dmg) + "→" + round(lvDmg)
+                    + ", crafted sword level " + craftedLevel + " dmg " + round(swordPlain) + "→" + round(damage(sword))
+                    + ", chestplate level " + armorLevel + ", stick none " + stickPlain + ", level kept " + kept + (lvOk ? " ok" : " FAIL"));
+            } else {
+                out.add("no loot stage or Dungeon Difficulty: item levels not checked");
+            }
         } catch (RuntimeException e) {
             ModTemplate.LOGGER.warn("Smith self-test threw", e);
             out.add("threw " + e);
@@ -183,6 +255,9 @@ public final class SmithSelfTest {
                 data.setLevel(p, l);
             });
             player.setGameMode(mode);
+            if (stage != null) {
+                stage.setBaseValue(stageWas);
+            }
             player.getInventory().clearContent();
             level.setBlock(back, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(back.relative(Direction.EAST), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
