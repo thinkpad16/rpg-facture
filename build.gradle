@@ -221,6 +221,11 @@ loom {
             }
             // ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-rpg -PgearDump  - writes every weapon and
             // armour piece of the loaded mods with its stats and recipes to run/mod_template/gear_dump.txt
+            // ./gradlew runClient -PquickPlay="Poligon" -PdevMods=libs/pack-rpg -PtestGround  - on joining, builds the
+            // test ground (/testground) in the sky above the player, once per launch
+            if (project.hasProperty('testGround')) {
+                vmArg('-Dmod_template.testGround=true')
+            }
             if (project.hasProperty('gearDump')) {
                 vmArg('-Dmod_template.gearDump=true')
             }

@@ -199,6 +199,7 @@ public final class Jewelcraft {
             }
         }
         ItemStack piece = build(recipe, base, p.getRandom(), grade, ItemLevels.characterLevel(p), cap(taken));
+        com.example.mod_template.craft.Maker.sign(piece, p);
         int stars = CropQuality.readFromStack(piece).level();
         if (!focus.isEmpty()) {
             GemKind kind = Gems.cutKind(focus);

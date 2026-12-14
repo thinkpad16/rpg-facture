@@ -209,6 +209,9 @@ public final class AnvilWork {
         float temp = ForgeMetalLogic.readStackTemperature(blank, now);
         if (temp < profile.minForgeTempC()) {
             cue(player.serverLevel(), pos, Cue.COLD);
+            // say why nothing happens: how hot the metal is, how hot it must be, and what heats it
+            player.displayClientMessage(Component.translatable("message.mod_template.forge.too_cold", Math.round(temp),
+                profile.minForgeTempC()).withStyle(ChatFormatting.GOLD), true);
             return;
         }
         if (ForgeWork.isForged(blank)) {
@@ -300,8 +303,9 @@ public final class AnvilWork {
         ItemStack after = ForgeWork.strike(blank, a, ForgingRecipes.SERVER, level.registryAccess(), now);
         ForgeMetalLogic.writeStackTemperature(after, temp, now);
         if (ForgeWork.isForged(after)) {
-            // the game is over: its grade rolls the piece's level (the maker's −3..+10) and its stars
-            ForgeWork.roll(after, com.example.mod_template.compat.ItemLevels.characterLevel(player), level.random);
+            // the game is over: its grade rolls the piece's level (the maker's −5..+10) and its stars
+            ForgeWork.roll(after, com.example.mod_template.compat.ItemLevels.characterLevel(player),
+                player.getGameProfile().getName(), level.random);
             if (ForgeWork.legendPending(after)) {
                 ForgeWork.noteHeat(after, temp);
             }

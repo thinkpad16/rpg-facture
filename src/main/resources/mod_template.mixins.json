@@ -34,6 +34,8 @@
     "compat.KegMixin",
     "compat.SkilletMixin",
     "compat.TeaKettleMixin",
+    "compat.DungeonRescaleMixin",
+    "compat.JewelryStarsMixin",
     "FurnaceLockMixin",
     "CrafterLockMixin",
     "PlantLockMixin",

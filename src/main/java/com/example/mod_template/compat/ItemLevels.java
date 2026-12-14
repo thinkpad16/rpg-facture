@@ -10,6 +10,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import com.example.mod_template.smith.SmithPerks;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
@@ -33,7 +36,10 @@ public final class ItemLevels {
     public static final int CAP = 100;
 
     private static Method scale;
+    private static Method unscale;
     private static boolean looked;
+    /** The piece's stats and what Dungeon Difficulty alone made of them, held across one {@code rescale}. */
+    private static final ThreadLocal<ItemAttributeModifiers[]> HELD = new ThreadLocal<>();
     private static boolean warned;
 
     private ItemLevels() {
@@ -64,10 +70,16 @@ public final class ItemLevels {
         return data == null ? 0 : data.copyTag().getInt(LEVEL_KEY);
     }
 
-    /** Gives a piece the maker's level, unless it already has one (a smithing upgrade keeps its own). */
+    /**
+     * Gives a piece made without a game (crafting grid, furnace) a level by the maker's: like a middling game's, most
+     * often a little below theirs, never more than −5..+10 from it. A piece that has a level keeps it (a smithing
+     * upgrade keeps its own).
+     */
     public static void stamp(ServerPlayer maker, ItemStack stack) {
-        if (levelOf(stack) <= 0) {
-            apply(stack, characterLevel(maker));
+        int own = characterLevel(maker);
+        if (levelOf(stack) <= 0 && own > 0) {
+            int offset = com.example.mod_template.smith.ForgeWork.rollOffset(0.5f, maker.getRandom().nextGaussian());
+            apply(stack, Math.max(1, Math.min(CAP, own + offset)));
         }
     }
 
@@ -100,6 +112,77 @@ public final class ItemLevels {
         }
     }
 
+    /**
+     * Before Dungeon Difficulty rescales a piece: notes its stats as they are, and what the same piece would have at its
+     * level with Dungeon Difficulty's scaling alone. What is more than that is ours (stars, perks, gems).
+     */
+    public static void beforeRescale(ItemStack stack) {
+        HELD.remove();
+        if (!canHaveLevel(stack) || scaler() == null || unscale == null) {
+            return;
+        }
+        ItemAttributeModifiers mine = SmithPerks.modifiers(stack);
+        ItemStack bare = stack.copy();
+        int level = levelOf(stack);
+        try {
+            unscale.invoke(null, bare);
+            if (level > 0) {
+                scale.invoke(null, bare, level);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return;
+        }
+        ItemAttributeModifiers plain = SmithPerks.modifiers(bare);
+        if (!plain.modifiers().equals(mine.modifiers())) {
+            HELD.set(new ItemAttributeModifiers[] {mine, plain});
+        }
+    }
+
+    /**
+     * After the rescale: every stat Dungeon Difficulty set anew gets back what ours added to it (the same share), and
+     * the stats that are only ours come back as they were.
+     */
+    public static void afterRescale(ItemStack stack) {
+        ItemAttributeModifiers[] held = HELD.get();
+        HELD.remove();
+        if (held == null) {
+            return;
+        }
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, carry(held[0], held[1], SmithPerks.modifiers(stack)));
+    }
+
+    /** {@code mine} was {@code plain} with our bonuses on it; puts the same bonuses on {@code next}. */
+    public static ItemAttributeModifiers carry(ItemAttributeModifiers mine, ItemAttributeModifiers plain,
+                                               ItemAttributeModifiers next) {
+        ItemAttributeModifiers.Builder b = ItemAttributeModifiers.builder();
+        for (ItemAttributeModifiers.Entry e : next.modifiers()) {
+            ItemAttributeModifiers.Entry was = find(plain, e);
+            ItemAttributeModifiers.Entry ours = find(mine, e);
+            if (was != null && ours == null) {
+                continue; // a stat our bonuses took off (a fitted armour's slowness)
+            }
+            double k = was != null && was.modifier().amount() != 0 ? ours.modifier().amount() / was.modifier().amount() : 1;
+            AttributeModifier m = e.modifier();
+            b.add(e.attribute(), k == 1 ? m : new AttributeModifier(m.id(), m.amount() * k, m.operation()), e.slot());
+        }
+        for (ItemAttributeModifiers.Entry e : mine.modifiers()) {
+            if (find(plain, e) == null && find(next, e) == null) {
+                b.add(e.attribute(), e.modifier(), e.slot());
+            }
+        }
+        return b.build().withTooltip(next.showInTooltip());
+    }
+
+    private static ItemAttributeModifiers.Entry find(ItemAttributeModifiers in, ItemAttributeModifiers.Entry like) {
+        for (ItemAttributeModifiers.Entry e : in.modifiers()) {
+            if (e.attribute().equals(like.attribute()) && e.modifier().id().equals(like.modifier().id())
+                && e.slot() == like.slot()) {
+                return e;
+            }
+        }
+        return null;
+    }
+
     /** The loot stage attribute, for tests that set a level; null without the loot-stage add-on. */
     @org.jetbrains.annotations.Nullable
     public static AttributeInstance stageOf(ServerPlayer player) {
@@ -111,8 +194,9 @@ public final class ItemLevels {
             looked = true;
             if (FabricLoader.getInstance().isModLoaded("dungeon_difficulty")) {
                 try {
-                    scale = Class.forName("net.dungeon_difficulty.logic.ItemScaling")
-                        .getMethod("scale", ItemStack.class, int.class);
+                    Class<?> scaling = Class.forName("net.dungeon_difficulty.logic.ItemScaling");
+                    scale = scaling.getMethod("scale", ItemStack.class, int.class);
+                    unscale = scaling.getMethod("removeScaling", ItemStack.class);
                 } catch (ReflectiveOperationException | LinkageError e) {
                     ModTemplate.LOGGER.warn("Dungeon Difficulty is here but its item scaling is not: crafted gear keeps level 0", e);
                 }

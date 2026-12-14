@@ -131,9 +131,9 @@ public final class SmithSelfTest {
             data.setLevel(Profession.BLACKSMITH, 100);
             ForgeAnvilBlockEntity anvil = placeAnvil(level, back);
 
-            // 0. the roll: a flawless game +10 levels and the metal's best stars, a spoiled one −3 and ★
-            boolean rolls = ForgeWork.rollOffset(1f, 0) == 10 && ForgeWork.rollOffset(0f, 0) == -3
-                && ForgeWork.rollOffset(1f, 9) == 10 && ForgeWork.rollOffset(0f, -9) == -3
+            // 0. the roll: a flawless game +10 levels and the metal's best stars, a spoiled one −5 and ★
+            boolean rolls = ForgeWork.rollOffset(1f, 0) == 10 && ForgeWork.rollOffset(0f, 0) == -5
+                && ForgeWork.rollOffset(1f, 9) == 10 && ForgeWork.rollOffset(0f, -9) == -5
                 && ForgeWork.rollStars(1f, 4, 0) == 4 && ForgeWork.rollStars(1f, 3, 0) == 3 && ForgeWork.rollStars(0f, 4, 0) == 1;
             ok &= rolls;
             out.add("rolls " + (rolls ? "ok" : "FAIL"));
@@ -144,7 +144,7 @@ public final class SmithSelfTest {
             int stars = CropQuality.readFromStack(piece).level();
             double dmg = damage(piece);
             double plain = damage(new ItemStack(claymore));
-            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.17) < 0.01;
+            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.30) < 0.01;
             ok &= first;
             out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + (first ? " ok" : " FAIL"));
 
@@ -158,7 +158,7 @@ public final class SmithSelfTest {
             int sLost = CropQuality.readFromStack(lost).level();
             int s2 = CropQuality.readFromStack(aired).level();
             boolean legendOk = legendRolled && s1 == 4 && sLost == 3 && s2 == 3
-                && Math.abs(damage(best) - plain * 1.30) < 0.01;
+                && Math.abs(damage(best) - plain * 1.50) < 0.01;
             ok &= legendOk;
             out.add("★★★★ metal: seal played " + legendRolled + ", won → " + s1 + "★ dmg " + round(damage(best)) + ", lost → " + sLost
                 + "★, left in the air → " + s2 + "★" + (legendOk ? " ok" : " FAIL"));
@@ -251,7 +251,7 @@ public final class SmithSelfTest {
                 // a piece that has a level keeps it when crafted on (a smithing upgrade)
                 stage.setBaseValue(5);
                 sword.getItem().onCraftedBy(sword, level, player);
-                boolean kept = com.example.mod_template.compat.ItemLevels.levelOf(sword) == 20;
+                boolean kept = com.example.mod_template.compat.ItemLevels.levelOf(sword) == craftedLevel;
                 // the stars come on top of the level: a level-20 sword, then ★★ = +10 % of it, rough = −5 %
                 ItemStack lv2 = new ItemStack(Items.IRON_SWORD);
                 com.example.mod_template.compat.ItemLevels.apply(lv2, 20);
@@ -259,20 +259,41 @@ public final class SmithSelfTest {
                 ItemStack rough = lv2.copy();
                 ForgeWork.applyStars(lv2, 2);
                 ForgeWork.applyStars(rough, 0);
-                boolean onTop = Math.abs(damage(lv2) - atLevel * 1.10) < 0.01 && Math.abs(damage(rough) - atLevel * 0.95) < 0.01;
-                // the level: a flawless game makes the maker's +8..+10, a spoiled one about −3 (the maker at level 20 again)
+                boolean onTop = Math.abs(damage(lv2) - atLevel * 1.18) < 0.01 && Math.abs(damage(rough) - atLevel * 0.95) < 0.01;
+                // Dungeon Difficulty's /power_level rescales the piece: the stars stay on top of the new level
+                ItemStack plain30 = new ItemStack(Items.IRON_SWORD);
+                com.example.mod_template.compat.ItemLevels.apply(plain30, 30);
+                boolean rescaled = false;
+                try {
+                    Class.forName("net.dungeon_difficulty.logic.ItemScaling").getMethod("rescale", ItemStack.class, int.class)
+                        .invoke(null, lv2, 30);
+                    rescaled = com.example.mod_template.compat.ItemLevels.levelOf(lv2) == 30
+                        && Math.abs(damage(lv2) - damage(plain30) * 1.18) < 0.02;
+                } catch (ReflectiveOperationException e) {
+                    out.add("rescale threw " + e);
+                }
+                out.add("★★ sword rescaled 20→30: dmg " + round(damage(lv2)) + " (plain 30: " + round(damage(plain30)) + ")"
+                    + (rescaled ? " ok" : " FAIL"));
+                onTop &= rescaled;
+                // the maker's name stays on what they made
+                String name = player.getGameProfile().getName();
+                boolean signed = name.equals(com.example.mod_template.craft.Maker.nameOf(lv))
+                    && name.equals(com.example.mod_template.craft.Maker.nameOf(sword));
+                out.add("maker signed " + signed);
+                onTop &= signed;
+                // the level: a flawless game makes the maker's +8..+10, a spoiled one about −5 (the maker at level 20 again)
                 stage.setBaseValue(20);
                 ItemStack poor = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
                     claymore, 0.05f, true);
                 int poorLevel = com.example.mod_template.compat.ItemLevels.levelOf(poor);
-                boolean levelRange = forgedLevel >= 28 && forgedLevel <= 30 && poorLevel >= 17 && poorLevel <= 22;
+                boolean levelRange = forgedLevel >= 28 && forgedLevel <= 30 && poorLevel >= 15 && poorLevel <= 22;
                 onTop &= levelRange;
                 out.add("forged at level 20: flawless → level " + forgedLevel + ", spoiled → level " + poorLevel
                     + (levelRange ? " ok" : " FAIL"));
                 out.add("level-20 sword dmg " + round(atLevel) + ", ★★ " + round(damage(lv2)) + ", rough " + round(damage(rough))
                     + (onTop ? " ok" : " FAIL"));
-                boolean lvOk = onTop && lvDmg > dmg * 1.5 && craftedLevel == 20 && damage(sword) > swordPlain * 1.5
-                    && armorLevel == 20 && stickPlain && kept;
+                boolean lvOk = onTop && lvDmg > dmg * 1.5 && craftedLevel >= 15 && craftedLevel <= 30
+                    && damage(sword) > swordPlain * 1.4 && armorLevel >= 15 && armorLevel <= 30 && stickPlain && kept;
                 ok &= lvOk;
                 out.add("at character level 20: forged claymore level " + forgedLevel + " dmg " + round(dmg) + "→" + round(lvDmg)
                     + ", crafted sword level " + craftedLevel + " dmg " + round(swordPlain) + "→" + round(damage(sword))

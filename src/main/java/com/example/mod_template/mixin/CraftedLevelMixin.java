@@ -22,6 +22,7 @@ abstract class CraftedLevelMixin {
     private void mod_template$makersLevel(ItemStack stack, Level level, Player player, CallbackInfo ci) {
         if (player instanceof ServerPlayer maker && ItemLevels.canHaveLevel(stack)) {
             ItemLevels.stamp(maker, stack);
+            com.example.mod_template.craft.Maker.sign(stack, maker);
         }
     }
 }

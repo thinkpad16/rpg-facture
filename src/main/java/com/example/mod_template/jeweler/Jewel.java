@@ -127,7 +127,12 @@ public final class Jewel {
         return i >= 0 && i < grades.length ? socketWeight(grades[i]) : 1.0;
     }
 
-    static boolean ours(ResourceLocation id) {
+    /** The stars a jeweler made the piece with at the table, 0 for one not made there. */
+    public static int jewelcraftStars(ItemStack stack) {
+        return tag(stack).getInt(JEWELCRAFT);
+    }
+
+    public static boolean ours(ResourceLocation id) {
         return id.getNamespace().equals(ModTemplate.MOD_ID) && id.getPath().startsWith("gem_");
     }
 

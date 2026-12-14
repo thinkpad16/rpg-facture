@@ -42,7 +42,7 @@ public final class ForgeWork {
     /** Marks a piece forged by a non-blacksmith: no stars, weaker than a plain levelled piece. */
     public static final String ROUGH_KEY = "mod_template_rough";
     /** The piece's level against the maker's: from this far below... */
-    public static final int LEVEL_BELOW = 3;
+    public static final int LEVEL_BELOW = 5;
     /** ...to this far above. */
     public static final int LEVEL_ABOVE = 10;
     /** The Seal of Legend: not played, waiting, won, lost. */
@@ -178,8 +178,9 @@ public final class ForgeWork {
         com.example.mod_template.compat.ItemLevels.apply(piece, level);
         // ...then the stars add their strength on top of it
         applyStars(piece, w.smith() ? Math.max(1, outcomeStars(blade, w) - (quenched ? 0 : 1)) : 0);
-        // ...and last the maker's perks stamped on the blank
+        // ...and last the maker's perks stamped on the blank, and their name
         SmithPerks.bake(blade, piece, quenched, legend(blade) == LEGEND_WON, net.minecraft.util.RandomSource.create());
+        com.example.mod_template.craft.Maker.sign(piece, workTag(blade).getString("maker_name"));
         return piece;
     }
 
@@ -215,9 +216,14 @@ public final class ForgeWork {
     /**
      * Rolls what the forged blade becomes, once its last step is struck: its level against the maker's ({@code makerLevel},
      * 0 for none: no level) and its stars. Both depend on the game's grade: a flawless game makes +10 levels and the
-     * best stars the metal allows, a spoiled one −3 and ★. A roll of ★★★★ waits for the Seal of Legend.
+     * best stars the metal allows, a spoiled one −5 and ★. A roll of ★★★★ waits for the Seal of Legend.
      */
     public static void roll(ItemStack forged, int makerLevel, net.minecraft.util.RandomSource random) {
+        roll(forged, makerLevel, "", random);
+    }
+
+    /** As {@link #roll(ItemStack, int, net.minecraft.util.RandomSource)}, noting who forged it for the finished piece. */
+    public static void roll(ItemStack forged, int makerLevel, String makerName, net.minecraft.util.RandomSource random) {
         Work w = read(forged);
         if (w == null) {
             return;
@@ -229,6 +235,9 @@ public final class ForgeWork {
         int stars = w.smith() ? rollStars(p, starCap(w), random.nextGaussian()) : 0;
         editWork(forged, t -> {
             t.putInt("maker_level", makerLevel);
+            if (!makerName.isEmpty()) {
+                t.putString("maker_name", makerName);
+            }
             t.putInt("level_out", level);
             t.putInt("stars_out", stars);
             t.putInt("legend", stars >= 4 ? LEGEND_PENDING : LEGEND_NONE);
@@ -237,7 +246,7 @@ public final class ForgeWork {
 
     /**
      * The level against the maker's for a game graded {@code p} (0..1) and a normal deviate {@code g}: around
-     * −3 + 13·p², spread wider the worse the game, within −3..+10.
+     * −5 + 15·p², spread wider the worse the game, within −5..+10.
      */
     public static int rollOffset(float p, double g) {
         double q = Math.max(0, Math.min(1, p));
@@ -361,10 +370,10 @@ public final class ForgeWork {
     public static double multiplier(int stars) {
         return switch (stars) {
             case 0 -> 0.95;
-            case 1 -> 1.03;
-            case 2 -> 1.10;
-            case 3 -> 1.17;
-            case 4 -> 1.30;
+            case 1 -> 1.08;
+            case 2 -> 1.18;
+            case 3 -> 1.30;
+            case 4 -> 1.50;
             default -> 1.0;
         };
     }

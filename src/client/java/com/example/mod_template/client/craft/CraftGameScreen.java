@@ -93,6 +93,8 @@ public final class CraftGameScreen extends Screen {
     private float bead;
     private float prevBead;
     private int pauseUntil;
+    // engraving: each stroke waits for the graver to be set on the light (button held on it), at most 8 s
+    private boolean engraveArmed;
     private int strokeGood;
     private int strokeTicks;
     private double lastMouseX = -1;
@@ -325,6 +327,18 @@ public final class CraftGameScreen extends Screen {
         if (ticks < pauseUntil) {
             return;
         }
+        if (!engraveArmed) {
+            float[] st = along(round, 0);
+            boolean set = held && lastMouseX >= 0
+                && Math.hypot(lastMouseX - (cx() + st[0]), lastMouseY - (engraveY() + st[1])) <= engraveTol() * 1.4;
+            if (!set && ticks - pauseUntil < 20 * 8) {
+                return;
+            }
+            engraveArmed = true;
+            if (set) {
+                sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f);
+            }
+        }
         bead += beadSpeed();
         float[] at = along(round, bead);
         boolean on = false;
@@ -363,6 +377,7 @@ public final class CraftGameScreen extends Screen {
             strokeGood = 0;
             strokeTicks = 0;
             pauseUntil = ticks + 18;
+            engraveArmed = false;
             if (round >= roundResult.length) {
                 finish();
             }
@@ -1472,7 +1487,7 @@ public final class CraftGameScreen extends Screen {
             g.fill(cx + p[0] - 1, cy + p[1] - 1, cx + p[0] + 2, cy + p[1] + 2, c);
         }
         if (round < strokes.length) {
-            boolean waiting = ticks < pauseUntil;
+            boolean waiting = ticks < pauseUntil || !engraveArmed;
             float d = waiting ? 0 : Mth.lerp(partial, prevBead, bead);
             float[] at = along(round, d);
             int bx = cx + Math.round(at[0]);
