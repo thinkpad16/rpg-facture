@@ -1,0 +1,17 @@
+{
+  "result": "elemental_wizards_rpg:wand_feather",
+  "kind": "wand",
+  "tier": 1,
+  "level": 0,
+  "strikes": 3,
+  "metal": {
+    "item": "minecraft:feather",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    }
+  ]
+}

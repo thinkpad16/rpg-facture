@@ -50,14 +50,14 @@ public final class JewelerWork {
     static final int[] SOCKET_LEVEL = {5, 20, 40};
 
     public static int openingAt(int level) {
-        int n = GemKind.openingAt(level);
+        int n = GemKind.openingAt(level) + Jewelcraft.openingAt(level);
         for (int l : SOCKET_LEVEL) {
             n += level > 0 && l == level ? 1 : 0;
         }
         return n;
     }
 
-    private static boolean practises(ServerPlayer p) {
+    static boolean practises(ServerPlayer p) {
         if (!p.getAbilities().instabuild && !ProfessionXp.practises(p, Profession.JEWELER)) {
             p.displayClientMessage(Component.translatable("message.mod_template.jeweler.not_jeweler"), true);
             return false;
@@ -77,7 +77,7 @@ public final class JewelerWork {
         return true;
     }
 
-    private static float ease(ServerPlayer p, BlockState table, float extra) {
+    static float ease(ServerPlayer p, BlockState table, float extra) {
         float e = CraftGame.ease(Unlocks.effectiveLevel(p, Profession.JEWELER)) + 0.1f * rank(p, "fine_files")
             + (table.getValue(JewelerTableBlock.HAS_MAGNIFIER) ? 0.1f : 0f) + extra;
         return Mth.clamp(e, 0f, 0.7f);
@@ -517,7 +517,7 @@ public final class JewelerWork {
             Jewel.maxSockets(piece)).withStyle(ChatFormatting.AQUA), true);
     }
 
-    private static void give(ServerPlayer p, ItemStack s) {
+    static void give(ServerPlayer p, ItemStack s) {
         if (!p.getInventory().add(s)) {
             p.drop(s, false);
         }

@@ -201,6 +201,7 @@ public class RpgLilyBlockEntity extends BlockEntity {
         switch (outcome) {
             case PERFECT -> {
                 cutsLanded++;
+                com.example.mod_template.gather.GameWords.hit(player, true, cutsLanded, tier.requiredCuts());
                 perfectCuts++;
                 combo++;
                 flashTicks = 8;
@@ -212,12 +213,14 @@ public class RpgLilyBlockEntity extends BlockEntity {
             }
             case GOOD -> {
                 cutsLanded++;
+                com.example.mod_template.gather.GameWords.hit(player, false, cutsLanded, tier.requiredCuts());
                 combo = 0;
                 flashTicks = 6;
                 serverLevel.playSound(null, worldPosition, tier.cutSound(), SoundSource.BLOCKS, 0.72f, 0.94f);
                 spawnColorDust(serverLevel, flowerPos, tier.primaryRgb(), 7, 0.14);
             }
             case BEETLE_TRAP -> {
+                com.example.mod_template.gather.GameWords.say(player, "beetle_trap", cutsLanded, tier.requiredCuts());
                 misses += 2;
                 combo = 0;
                 missFlashTicks = 12;
@@ -228,6 +231,7 @@ public class RpgLilyBlockEntity extends BlockEntity {
                 return;
             }
             case MISS -> {
+                com.example.mod_template.gather.GameWords.say(player, "miss", cutsLanded, tier.requiredCuts());
                 if (!com.example.mod_template.gather.Gathering.forgive()) {
                     misses++;
                 }

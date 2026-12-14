@@ -44,6 +44,7 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.cook.CookSeal.init();
         com.example.mod_template.gather.GatherContent.init();
         com.example.mod_template.craft.CraftGame.init();
+        com.example.mod_template.gather.GameWords.init();
         com.example.mod_template.alchemy.AlchemyContent.init();
         com.example.mod_template.mining.MiningContent.init();
         com.example.mod_template.jeweler.JewelerContent.init();
@@ -62,6 +63,7 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.unlock.UnlockService.init();
         com.example.mod_template.smith.GearDump.init();
         com.example.mod_template.smith.SmithService.init();
+        com.example.mod_template.jeweler.Jewelcraft.init();
         OreSettingsManager.init();
         ModWorldGen.init();
         OreDemoShowcase.init();

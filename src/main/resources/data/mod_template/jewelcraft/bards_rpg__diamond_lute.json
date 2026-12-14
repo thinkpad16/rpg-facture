@@ -1,0 +1,21 @@
+{
+  "result": "bards_rpg:diamond_lute",
+  "kind": "instrument",
+  "tier": 3,
+  "level": 30,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 3
+    }
+  ]
+}

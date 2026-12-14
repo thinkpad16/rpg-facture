@@ -1,0 +1,17 @@
+{
+  "result": "paladins:holy_wand",
+  "kind": "wand",
+  "tier": 2,
+  "level": 10,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    }
+  ]
+}

@@ -346,6 +346,7 @@ public class RpgMossBlockEntity extends BlockEntity {
             ms.flashTicks = 7;
             ms.cutsLanded++;
             ms.combo++;
+            com.example.mod_template.gather.GameWords.hit(player, perfect, ms.cutsLanded, cluster.totalCutsRequired());
             if (perfect) {
                 ms.perfectCuts++;
             }
@@ -372,6 +373,7 @@ public class RpgMossBlockEntity extends BlockEntity {
             ms.hitCooldownTicks = 7;
             ms.missFlashTicks = 10;
             ms.combo = 0;
+            com.example.mod_template.gather.GameWords.say(player, "miss", ms.cutsLanded, cluster.totalCutsRequired());
             if (!com.example.mod_template.gather.Gathering.forgive()) {
                 ms.misses++;
             }

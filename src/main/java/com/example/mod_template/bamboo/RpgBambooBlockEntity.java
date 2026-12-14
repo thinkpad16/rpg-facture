@@ -238,6 +238,7 @@ public class RpgBambooBlockEntity extends BlockEntity {
             if (perfect) {
                 perfectCuts++;
             }
+            com.example.mod_template.gather.GameWords.hit(player, perfect, cutsLanded, stalk.totalCutsRequired());
 
             spawnCutParticles(serverLevel, hitWorld, tier, perfect);
             float pitch = Math.min(1.95f, 0.90f + combo * 0.11f + (perfect ? 0.14f : 0.0f));
@@ -261,6 +262,7 @@ public class RpgBambooBlockEntity extends BlockEntity {
             hitCooldownTicks = 7;
             missFlashTicks = 10;
             combo = 0;
+            com.example.mod_template.gather.GameWords.say(player, "miss", cutsLanded, stalk.totalCutsRequired());
             if (!com.example.mod_template.gather.Gathering.forgive()) {
                 misses++;
             }

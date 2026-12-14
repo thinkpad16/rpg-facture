@@ -1,0 +1,21 @@
+{
+  "result": "paladins:holy_staff",
+  "kind": "staff",
+  "tier": 2,
+  "level": 20,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

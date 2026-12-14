@@ -122,12 +122,14 @@ public class ModTemplateClient implements ClientModInitializer {
         com.example.mod_template.client.smith.ClientSmith.register();
         com.example.mod_template.client.cook.ClientCookSeal.register();
         com.example.mod_template.client.gather.ClientGather.register();
+        com.example.mod_template.client.gather.ClientGameWords.register();
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
             com.example.mod_template.craft.CraftGame.Start.TYPE, (payload, context) -> net.minecraft.client.Minecraft.getInstance()
                 .setScreen(new com.example.mod_template.client.craft.CraftGameScreen(payload)));
         com.example.mod_template.client.alchemy.ClientAlchemy.register();
         com.example.mod_template.client.mining.ClientMining.register();
         com.example.mod_template.client.jeweler.ClientJeweler.register();
+        com.example.mod_template.client.jeweler.ClientJewelcraft.register();
         com.example.mod_template.client.smith.ClientSmithPerks.register();
         OreMinigameClientHandler.register();
         HerbMinigameClientHandler.register();

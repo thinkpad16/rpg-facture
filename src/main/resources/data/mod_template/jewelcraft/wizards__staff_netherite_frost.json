@@ -1,0 +1,18 @@
+{
+  "result": "wizards:staff_netherite_frost",
+  "kind": "staff",
+  "tier": 4,
+  "level": 50,
+  "strikes": 5,
+  "base": "wizards:staff_frost",
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

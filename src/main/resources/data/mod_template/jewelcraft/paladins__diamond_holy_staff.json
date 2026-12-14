@@ -1,0 +1,21 @@
+{
+  "result": "paladins:diamond_holy_staff",
+  "kind": "staff",
+  "tier": 3,
+  "level": 35,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 3
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

@@ -241,6 +241,7 @@ public class RpgHerbBlockEntity extends BlockEntity {
             if (perfect) {
                 perfectCuts++;
             }
+            com.example.mod_template.gather.GameWords.hit(player, perfect, cutsLanded, tier.cutsRequired());
 
             spawnCutParticles(serverLevel, fxWorld, tier, perfect);
             float pitch = Math.min(1.9f, 0.92f + combo * 0.10f + (perfect ? 0.14f : 0.0f));
@@ -264,6 +265,7 @@ public class RpgHerbBlockEntity extends BlockEntity {
             hitCooldownTicks = 7;
             missFlashTicks = 10;
             combo = 0;
+            com.example.mod_template.gather.GameWords.say(player, outcome == CutOutcome.THORN_OR_FLARE ? "thorn" : "miss", cutsLanded, tier.cutsRequired());
             if (!com.example.mod_template.gather.Gathering.forgive()) {
                 misses++;
             }

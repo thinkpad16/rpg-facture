@@ -242,6 +242,7 @@ public class RpgResinBlockEntity extends BlockEntity {
             flashTicks = 7;
             cutsLanded++;
             combo++;
+            com.example.mod_template.gather.GameWords.hit(player, perfect, cutsLanded, tier.cutsRequired());
             if (perfect) {
                 perfectCuts++;
             }
@@ -267,6 +268,7 @@ public class RpgResinBlockEntity extends BlockEntity {
             hitCooldownTicks = 7;
             missFlashTicks = 10;
             combo = 0;
+            com.example.mod_template.gather.GameWords.say(player, "miss", cutsLanded, tier.cutsRequired());
             if (!com.example.mod_template.gather.Gathering.forgive()) {
                 misses++;
             }

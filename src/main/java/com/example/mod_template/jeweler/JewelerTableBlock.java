@@ -213,7 +213,15 @@ public final class JewelerTableBlock extends HorizontalDirectionalBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.isShiftKeyDown()) {
-            return InteractionResult.PASS;
+            // an empty hand opens the list of pieces the jeweler makes here
+            BlockPos controller = leftPos(pos, state);
+            if (!level.getBlockState(controller).is(this)) {
+                return InteractionResult.PASS;
+            }
+            if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                Jewelcraft.open(sp, controller);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         BlockPos controllerPos = leftPos(pos, state);
         BlockState controllerState = level.getBlockState(controllerPos);

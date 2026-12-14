@@ -1,0 +1,21 @@
+{
+  "result": "jewelry:tanzanite_necklace",
+  "kind": "necklace",
+  "tier": 2,
+  "level": 40,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 1
+    },
+    {
+      "item": "jewelry:tanzanite",
+      "count": 1
+    }
+  ]
+}

@@ -80,7 +80,7 @@ public final class SmithService {
             RecipeType<?> type = h.value().getType();
             ItemStack out = h.value().getResultItem(server.registryAccess());
             if ((type == RecipeType.CRAFTING || type == RecipeType.SMITHING) && !out.isEmpty()
-                && ForgingRecipes.SERVER.isForged(out.getItem())) {
+                && (ForgingRecipes.SERVER.isForged(out.getItem()) || ForgingRecipes.JEWEL_SERVER.isForged(out.getItem()))) {
                 removed++;
                 continue;
             }

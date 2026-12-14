@@ -62,8 +62,9 @@ public final class JewelerSelfTest {
         List<String> out = new ArrayList<>();
         boolean ok = true;
 
-        boolean levels = JewelerWork.level(RpgOreTier.GLACITE) == 10 && JewelerWork.openingAt(10) == 1 && JewelerWork.openingAt(5) == 1
-            && JewelerWork.openingAt(15) == 2 && JewelerWork.openingAt(7) == 0;
+        boolean levels = JewelerWork.level(RpgOreTier.GLACITE) == 10 && JewelerWork.openingAt(10) == 1 + Jewelcraft.openingAt(10)
+            && JewelerWork.openingAt(5) == 1 + Jewelcraft.openingAt(5)
+            && JewelerWork.openingAt(15) == 2 + Jewelcraft.openingAt(15) && JewelerWork.openingAt(7) == 0;
         ok &= levels;
         out.add("levels " + levels);
 
@@ -192,7 +193,58 @@ public final class JewelerSelfTest {
         out.add("raw kinds " + rawKinds + (jewelryRuby.isPresent() ? " (jewelry)" : ""));
         player.getInventory().clearContent();
 
+        // jewelcraft: a wizard's arcane staff from its materials and a pure gem, a perfect engraving
+        com.example.mod_template.smith.ForgingRecipe staffRecipe = net.minecraft.core.registries.BuiltInRegistries.ITEM
+            .getOptional(net.minecraft.resources.ResourceLocation.parse("wizards:staff_arcane"))
+            .map(com.example.mod_template.smith.ForgingRecipes.JEWEL_SERVER::forResult).orElse(null);
+        if (staffRecipe != null) {
+            data.setLevel(Profession.JEWELER, 100);
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(Items.GOLD_INGOT, 2));
+            player.getInventory().add(new ItemStack(Items.AMETHYST_SHARD, 2));
+            player.getInventory().add(new ItemStack(Items.ENDER_PEARL));
+            player.getInventory().add(new ItemStack(Items.STICK));
+            ItemStack focus = Gems.cutGem(GemKind.byId("topaz"));
+            OreQuality.write(focus, OreQuality.PURE);
+            player.getInventory().add(focus);
+            // a slip first: the gold is spent, the gem is kept
+            Jewelcraft.make(player, staffRecipe, 0);
+            boolean slip = count(player, Items.GOLD_INGOT) == 1 && count(player, JewelerContent.CUT_GEMS.get("topaz")) == 1
+                && count(player, staffRecipe.result()) == 0;
+            player.getInventory().add(new ItemStack(Items.AMETHYST_SHARD, 2));
+            player.getInventory().add(new ItemStack(Items.ENDER_PEARL));
+            player.getInventory().add(new ItemStack(Items.STICK));
+            Jewelcraft.make(player, staffRecipe, 3);
+            ItemStack staff = find(player, staffRecipe.result());
+            int stars = staff.isEmpty() ? 0 : staff.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().getInt(Jewel.JEWELCRAFT);
+            double plainArc = arcane(new ItemStack(staffRecipe.result()), false);
+            double madeArc = arcane(staff, false);
+            boolean focusSet = Jewel.gems(staff).size() == 1 && Jewel.gems(staff).get(0).kind() == GemKind.byId("topaz");
+            boolean craftGone = level.getServer().getRecipeManager().getRecipes().stream()
+                .noneMatch(h -> h.value().getType() == net.minecraft.world.item.crafting.RecipeType.CRAFTING
+                    && h.value().getResultItem(level.registryAccess()).is(staffRecipe.result()));
+            boolean jc = slip && !staff.isEmpty() && stars >= 3 && madeArc > plainArc && focusSet && craftGone && count(player, Items.GOLD_INGOT) == 0;
+            ok &= jc;
+            out.add("jewelcraft: slip " + slip + ", staff ★" + stars + " arcane " + String.format(java.util.Locale.ROOT, "%.2f>%.2f", madeArc, plainArc)
+                + ", focus " + focusSet + ", old recipe gone " + craftGone + (jc ? " ok" : " FAIL"));
+            player.getInventory().clearContent();
+        } else {
+            out.add("jewelcraft: no wizards");
+        }
+
         player.setGameMode(mode);
         return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
+    }
+
+    /** The staff's own arcane spell power (gems left out). */
+    private static double arcane(ItemStack stack, boolean gems) {
+        double v = 0;
+        for (var e : com.example.mod_template.smith.SmithPerks.modifiers(stack).modifiers()) {
+            if (e.attribute().unwrapKey().map(k -> k.location().toString().equals("spell_power:arcane")).orElse(false)
+                && (gems || !e.modifier().id().getPath().startsWith("gem_"))) {
+                v += e.modifier().amount();
+            }
+        }
+        return v;
     }
 }

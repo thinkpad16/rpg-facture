@@ -1,0 +1,22 @@
+{
+  "result": "lne_wizards:wither_staff_fire",
+  "kind": "staff",
+  "tier": 5,
+  "level": 85,
+  "strikes": 7,
+  "base": "wizards:staff_netherite_fire",
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "loot_n_explore:wither_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:wither_spine",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:cut_sunbrass",
+    "mod_template:cut_glacite",
+    "mod_template:cut_verdantite",
+    "mod_template:cut_astralite",
+    "mod_template:cut_draconite",
+    "mod_template:cut_ruby",
+    "mod_template:cut_jade",
+    "mod_template:cut_sapphire",
+    "mod_template:cut_topaz",
+    "mod_template:cut_citrine",
+    "mod_template:cut_tanzanite"
+  ]
+}

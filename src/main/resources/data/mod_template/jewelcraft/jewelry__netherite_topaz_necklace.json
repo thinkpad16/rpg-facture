@@ -1,0 +1,25 @@
+{
+  "result": "jewelry:netherite_topaz_necklace",
+  "kind": "necklace",
+  "tier": 4,
+  "level": 60,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "jewelry:topaz",
+      "count": 1
+    }
+  ]
+}

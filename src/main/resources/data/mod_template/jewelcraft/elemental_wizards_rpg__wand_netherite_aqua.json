@@ -1,0 +1,18 @@
+{
+  "result": "elemental_wizards_rpg:wand_netherite_aqua",
+  "kind": "wand",
+  "tier": 4,
+  "level": 45,
+  "strikes": 5,
+  "base": "elemental_wizards_rpg:wand_aqua",
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

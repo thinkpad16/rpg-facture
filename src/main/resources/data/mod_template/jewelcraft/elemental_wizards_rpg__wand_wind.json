@@ -1,0 +1,17 @@
+{
+  "result": "elemental_wizards_rpg:wand_wind",
+  "kind": "wand",
+  "tier": 2,
+  "level": 10,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:phantom_membrane",
+      "count": 1
+    }
+  ]
+}

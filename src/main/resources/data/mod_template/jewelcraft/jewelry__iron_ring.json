@@ -1,0 +1,12 @@
+{
+  "result": "jewelry:iron_ring",
+  "kind": "ring",
+  "tier": 1,
+  "level": 0,
+  "strikes": 3,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 4
+  },
+  "parts": []
+}

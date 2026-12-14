@@ -900,6 +900,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             if (perfect) {
                 vs.perfectHits++;
             }
+            com.example.mod_template.gather.GameWords.hit(player, perfect, vs.totalStrikesLanded, strikesRequired);
 
             int strikeDurability = OreSettingsManager.global().strikePickaxeDurabilityCost();
             if (!player.isCreative() && strikeDurability > 0 && !com.example.mod_template.mining.Mining.spareTool(player)) {
@@ -976,6 +977,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             vs.missFlashTicks = 9;
             vs.combo = 0;
             vs.misses++;
+            com.example.mod_template.gather.GameWords.say(player, "miss_spark", vs.totalStrikesLanded, strikesRequired);
 
             int missDurability = OreSettingsManager.global().missPickaxeDurabilityPenalty();
             if (!player.isCreative() && missDurability > 0 && !com.example.mod_template.mining.Mining.spareTool(player)) {

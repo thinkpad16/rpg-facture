@@ -30,9 +30,11 @@ public final class CraftGame {
     public static final int CUT = 6;
     public static final int SET = 7;
     public static final int SHARPEN = 8;
+    /** The jeweler's engraving: a rune traced along its line, keeping pace with the guide. */
+    public static final int ENGRAVE = 9;
 
     /** How long an answer is waited for. */
-    private static final int ANSWER_TICKS = 20 * 60;
+    private static final int ANSWER_TICKS = 20 * 120;
 
     /** What started a game (a block, an item in hand), told its grade. */
     public interface Host {

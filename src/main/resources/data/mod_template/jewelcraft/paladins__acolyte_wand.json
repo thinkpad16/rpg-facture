@@ -1,0 +1,17 @@
+{
+  "result": "paladins:acolyte_wand",
+  "kind": "wand",
+  "tier": 1,
+  "level": 0,
+  "strikes": 3,
+  "metal": {
+    "item": "minecraft:stick",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 1
+    }
+  ]
+}

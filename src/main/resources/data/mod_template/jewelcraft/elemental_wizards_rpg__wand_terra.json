@@ -1,0 +1,17 @@
+{
+  "result": "elemental_wizards_rpg:wand_terra",
+  "kind": "wand",
+  "tier": 2,
+  "level": 10,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:raw_iron",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "result": "jewelry:emerald_necklace",
+  "kind": "necklace",
+  "tier": 3,
+  "level": 30,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 1
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "result": "wizards:wand_netherite_frost",
+  "kind": "wand",
+  "tier": 4,
+  "level": 45,
+  "strikes": 5,
+  "base": "wizards:wand_frost",
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

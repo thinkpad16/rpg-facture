@@ -1,0 +1,18 @@
+{
+  "result": "paladins:netherite_holy_wand",
+  "kind": "wand",
+  "tier": 4,
+  "level": 45,
+  "strikes": 5,
+  "base": "paladins:diamond_holy_wand",
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

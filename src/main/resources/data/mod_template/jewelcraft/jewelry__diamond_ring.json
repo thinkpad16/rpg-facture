@@ -1,0 +1,17 @@
+{
+  "result": "jewelry:diamond_ring",
+  "kind": "ring",
+  "tier": 3,
+  "level": 25,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ]
+}

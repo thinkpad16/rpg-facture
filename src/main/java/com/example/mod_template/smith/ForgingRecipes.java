@@ -27,9 +27,18 @@ public final class ForgingRecipes {
 
     /** A side's set of recipes. */
     public static final class Book {
+        private final String name;
         private volatile Map<Item, ForgingRecipe> byResult = Map.of();
         private volatile List<ForgingRecipe> all = List.of();
         private volatile List<String> json = List.of();
+
+        public Book(String name) {
+            this.name = name;
+        }
+
+        public Book() {
+            this("Forging");
+        }
 
         public List<ForgingRecipe> all() {
             return all;
@@ -97,7 +106,7 @@ public final class ForgingRecipes {
             byResult = map;
             all = List.copyOf(list);
             json = List.copyOf(raw);
-            ModTemplate.LOGGER.info("Forging: {} recipes ({} for mods not installed)", list.size(), skipped);
+            ModTemplate.LOGGER.info("{}: {} recipes ({} for mods not installed)", name, list.size(), skipped);
         }
 
         /** Loads what the server sent. */
@@ -146,6 +155,9 @@ public final class ForgingRecipes {
 
     public static final Book SERVER = new Book();
     public static final Book CLIENT = new Book();
+    /** The jeweler's work at the table ({@code data/<ns>/jewelcraft/*.json}): wands, staves, instruments, rings, necklaces. */
+    public static final Book JEWEL_SERVER = new Book("Jewelcraft");
+    public static final Book JEWEL_CLIENT = new Book("Jewelcraft");
 
     private ForgingRecipes() {
     }
@@ -195,16 +207,20 @@ public final class ForgingRecipes {
 
     /** The reload listener for {@code data/<ns>/forging/*.json}. */
     public static SimpleSynchronousResourceReloadListener listener() {
+        return listener("forging", SERVER);
+    }
+
+    public static SimpleSynchronousResourceReloadListener listener(String folder, Book book) {
         return new SimpleSynchronousResourceReloadListener() {
             @Override
             public ResourceLocation getFabricId() {
-                return ModTemplate.id("forging");
+                return ModTemplate.id(folder);
             }
 
             @Override
             public void onResourceManagerReload(ResourceManager manager) {
                 Map<ResourceLocation, String> sources = new LinkedHashMap<>();
-                for (Map.Entry<ResourceLocation, Resource> e : manager.listResources("forging",
+                for (Map.Entry<ResourceLocation, Resource> e : manager.listResources(folder,
                     id -> id.getPath().endsWith(".json")).entrySet()) {
                     try (Reader reader = e.getValue().openAsReader()) {
                         StringBuilder b = new StringBuilder();
@@ -218,7 +234,7 @@ public final class ForgingRecipes {
                         ModTemplate.LOGGER.warn("Could not read forging recipe {}", e.getKey(), ex);
                     }
                 }
-                SERVER.load(sources);
+                book.load(sources);
             }
         };
     }

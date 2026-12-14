@@ -1,0 +1,18 @@
+{
+  "result": "elemental_wizards_rpg:staff_aether",
+  "kind": "staff",
+  "tier": 5,
+  "level": 72,
+  "strikes": 6,
+  "base": "elemental_wizards_rpg:staff_elemental",
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

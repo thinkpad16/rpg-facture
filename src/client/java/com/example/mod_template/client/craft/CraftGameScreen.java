@@ -16,12 +16,15 @@ import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The alchemist's four little games on one parchment, each short (5–10 seconds) and graded 0–3:
+ * The professions' little games on one parchment, each short and graded 0–3. Before each, a card tells the rules,
+ * what earns the stars and how hard this one is; while playing, words pop up for every move (perfect, early, late...).
+ * Among them:
  * <ul>
  * <li>«Помішування» (alchemy table): the ladle circles the cauldron; click as it passes the golden mark.</li>
  * <li>«Розтирання» (mortar): rings close on the herbs; click as each ring meets its mark.</li>
  * <li>«Перегонка» (alembic): hold to heat, let go to cool; keep the heat inside the moving band.</li>
  * <li>«Руни кола» (transmutation circle): the runes light in turn; touch them in the same order.</li>
+ * <li>«Гравіювання» (jeweler's table): hold the button and follow the running guide along each stroke of the rune.</li>
  * </ul>
  */
 public final class CraftGameScreen extends Screen {
@@ -84,6 +87,24 @@ public final class CraftGameScreen extends Screen {
     private int ground;
     private double lastMouseY = -1;
 
+    // Engrave: strokes of the rune (points relative to the centre), the guide bead's place along the current one
+    private float[][][] strokes = new float[0][][];
+    private float[] strokeLen = new float[0];
+    private float bead;
+    private float prevBead;
+    private int pauseUntil;
+    private int strokeGood;
+    private int strokeTicks;
+    private double lastMouseX = -1;
+    private final List<int[]> trail = new ArrayList<>();
+
+    // the rules card before the game, the words that pop up, the streak of good moves
+    private boolean intro = true;
+    private int introTicks;
+    private final List<Object[]> pops = new ArrayList<>();
+    private int streak;
+    private int bestStreak;
+
     // Runes
     private final int[] order;
     private final int[][] glyphs;
@@ -107,13 +128,16 @@ public final class CraftGameScreen extends Screen {
             p[0] = Mth.cos(a) * r;
             p[1] = Mth.sin(a) * r;
         }
-        int rounds = start.kind() == CraftGame.CUT || start.kind() == CraftGame.SET ? n : 0;
+        int rounds = start.kind() == CraftGame.CUT || start.kind() == CraftGame.SET || start.kind() == CraftGame.ENGRAVE ? n : 0;
         this.roundAngle = new float[rounds];
         this.roundTarget = new float[rounds];
         this.roundResult = new int[rounds];
         for (int i = 0; i < rounds; i++) {
             roundAngle[i] = random.nextFloat() * Mth.PI;
             roundTarget[i] = start.kind() == CraftGame.CUT ? (random.nextFloat() - 0.5f) * 1.2f : 0.6f + random.nextFloat() * 0.25f;
+        }
+        if (start.kind() == CraftGame.ENGRAVE) {
+            buildStrokes(n);
         }
         int runes = start.kind() == CraftGame.RUNES ? Math.max(3, n) : 0;
         this.order = new int[runes];
@@ -192,17 +216,21 @@ public final class CraftGameScreen extends Screen {
         return 0.018f + 0.003f * round;
     }
 
+    /** The word a miss of this round shows (set by the game just before it is scored). */
+    private String missWord = "miss";
+
     private void scoreRound(float err, float window) {
         int r = err <= window / 3 ? 2 : err <= window ? 1 : -1;
         roundResult[round] = r;
         if (r > 0) {
             hits++;
             perfect += r == 2 ? 1 : 0;
-            flash(true);
+            flash(true, r == 2 ? "perfect" : "good");
         } else {
             misses++;
-            flash(false);
+            flash(false, missWord);
         }
+        missWord = "miss";
         round++;
         roundStart = ticks;
         if (round >= roundResult.length) {
@@ -210,8 +238,140 @@ public final class CraftGameScreen extends Screen {
         }
     }
 
+    // ------------------------------------------------------------------ engrave
+
+    /** The rune: n strokes, each a smooth curve through random points, bendier the more strokes there are. */
+    private void buildStrokes(int n) {
+        strokes = new float[n][][];
+        strokeLen = new float[n];
+        for (int i = 0; i < n; i++) {
+            int ctrl = 3 + Math.min(3, n / 3);
+            float[][] c = new float[ctrl][2];
+            float x = -80 + random.nextFloat() * 30;
+            for (int k = 0; k < ctrl; k++) {
+                c[k][0] = Mth.clamp(x, -100f, 100f);
+                c[k][1] = Mth.clamp((random.nextFloat() - 0.5f) * (70 + 8 * n), -(58 + 4 * n), 58 + 4 * n);
+                x += (150f / (ctrl - 1)) * (0.75f + random.nextFloat() * 0.5f);
+            }
+            if (random.nextBoolean()) {          // some strokes run right to left
+                for (int a = 0, b = ctrl - 1; a < b; a++, b--) {
+                    float[] tmp = c[a];
+                    c[a] = c[b];
+                    c[b] = tmp;
+                }
+            }
+            List<float[]> pts = new ArrayList<>();
+            for (int k = 0; k < ctrl - 1; k++) {
+                float[] p0 = c[Math.max(0, k - 1)];
+                float[] p1 = c[k];
+                float[] p2 = c[k + 1];
+                float[] p3 = c[Math.min(ctrl - 1, k + 2)];
+                for (int j = 0; j < 16; j++) {
+                    float u = j / 16f;
+                    pts.add(new float[]{catmull(p0[0], p1[0], p2[0], p3[0], u), catmull(p0[1], p1[1], p2[1], p3[1], u)});
+                }
+            }
+            pts.add(c[ctrl - 1].clone());
+            strokes[i] = pts.toArray(new float[0][]);
+            float len = 0;
+            for (int k = 1; k < strokes[i].length; k++) {
+                len += (float) Math.hypot(strokes[i][k][0] - strokes[i][k - 1][0], strokes[i][k][1] - strokes[i][k - 1][1]);
+            }
+            strokeLen[i] = len;
+        }
+        pauseUntil = 25;
+    }
+
+    private static float catmull(float p0, float p1, float p2, float p3, float u) {
+        float u2 = u * u;
+        float u3 = u2 * u;
+        return 0.5f * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3);
+    }
+
+    /** A point at arc length d along stroke i. */
+    private float[] along(int i, float d) {
+        float[][] pts = strokes[i];
+        float left = Math.max(0, d);
+        for (int k = 1; k < pts.length; k++) {
+            float seg = (float) Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+            if (left <= seg || k == pts.length - 1) {
+                float u = seg <= 0 ? 0 : Math.min(1, left / seg);
+                return new float[]{Mth.lerp(u, pts[k - 1][0], pts[k][0]), Mth.lerp(u, pts[k - 1][1], pts[k][1])};
+            }
+            left -= seg;
+        }
+        return pts[pts.length - 1];
+    }
+
+    /** How fast the guide runs (px a tick): faster each stroke, slower with skill. */
+    private float beadSpeed() {
+        return (2.3f + 0.18f * round) / (1 + start.ease() * 0.8f);
+    }
+
+    /** How near the graver must keep to the guide (px): a perfect touch is within half of it. */
+    private float engraveTol() {
+        return 9f + start.ease() * 10f;
+    }
+
+    private int engraveY() {
+        return cy() - 4;
+    }
+
+    private void tickEngrave() {
+        prevBead = bead;
+        if (round >= roundResult.length) {
+            return;
+        }
+        if (ticks < pauseUntil) {
+            return;
+        }
+        bead += beadSpeed();
+        float[] at = along(round, bead);
+        boolean on = false;
+        boolean fine = false;
+        if (held && lastMouseX >= 0) {
+            double d = Math.hypot(lastMouseX - (cx() + at[0]), lastMouseY - (engraveY() + at[1]));
+            on = d <= engraveTol();
+            fine = d <= engraveTol() * 0.5;
+            trail.add(new int[]{(int) Math.round(lastMouseX - cx()), (int) Math.round(lastMouseY - engraveY()), on ? (fine ? 2 : 1) : 0, round});
+        }
+        strokeTicks++;
+        strokeGood += fine ? 2 : on ? 1 : 0;
+        if (on && ticks % 3 == 0) {
+            sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.6f + 0.05f * round);
+        } else if (held && !on && ticks % 5 == 0) {
+            sound(SoundEvents.CHAIN_STEP, 0.8f);
+        }
+        if (bead >= strokeLen[round]) {
+            float share = strokeGood / (2f * Math.max(1, strokeTicks));
+            // the stroke's grade: a fine line most of the way is perfect, a steady one good, else it is spoiled
+            int r = share >= 0.7f ? 2 : share >= 0.45f ? 1 : -1;
+            roundResult[round] = r;
+            if (r > 0) {
+                hits++;
+                perfect += r == 2 ? 1 : 0;
+                flash(true, r == 2 ? "perfect" : "good");
+                sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f + 0.1f * round);
+            } else {
+                misses++;
+                flash(false, held ? "off_line" : "lifted");
+                sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.7f);
+            }
+            round++;
+            bead = 0;
+            prevBead = 0;
+            strokeGood = 0;
+            strokeTicks = 0;
+            pauseUntil = ticks + 18;
+            if (round >= roundResult.length) {
+                finish();
+            }
+        }
+    }
+
     private int limit() {
         return switch (start.kind()) {
+            case CraftGame.ENGRAVE -> 20 * 60;
             case CraftGame.CUT, CraftGame.SET -> 20 * (6 + 4 * roundResult.length);
             case CraftGame.SHARPEN -> Math.max(100, start.size());
             case CraftGame.STIR -> 20 * 20;
@@ -225,6 +385,14 @@ public final class CraftGameScreen extends Screen {
 
     @Override
     public void tick() {
+        pops.removeIf(p -> ticks + 1 - (int) p[2] > 22);
+        if (intro) {
+            // the rules card waits for a click, or starts by itself after ten seconds
+            if (++introTicks > 200) {
+                intro = false;
+            }
+            return;
+        }
         ticks++;
         prevHeat = heat;
         prevBend = bend;
@@ -236,12 +404,13 @@ public final class CraftGameScreen extends Screen {
         }
         switch (start.kind()) {
             case CraftGame.STIR -> ladle += speed;
+            case CraftGame.ENGRAVE -> tickEngrave();
             case CraftGame.GRIND -> {
                 for (int i = 0; i < pulses.length; i++) {
                     if (taken[i] == 0 && ticks > pulseAt(i) + pulseWindow()) {
                         taken[i] = -1;
                         misses++;
-                        flash(false);
+                        flash(false, "late");
                     }
                 }
                 if (hits + misses >= pulses.length) {
@@ -253,7 +422,7 @@ public final class CraftGameScreen extends Screen {
                     if (taken[i] == 0 && ticks >= grainAt(i) && grainR(i, ticks) > PAN_R - 12) {
                         taken[i] = -1;
                         misses++;
-                        flash(false);
+                        flash(false, "lost");
                         sound(SoundEvents.GENERIC_SPLASH, 1.5f);
                     }
                 }
@@ -265,6 +434,7 @@ public final class CraftGameScreen extends Screen {
                 swing += cutSpeed();
                 if (ticks - roundStart > 20 * 6) {
                     sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.6f);
+                    missWord = "too_slow";
                     scoreRound(99f, cutWindow());
                 }
             }
@@ -280,6 +450,7 @@ public final class CraftGameScreen extends Screen {
                 }
                 if (wasHeld && !held) {
                     float err = Math.abs(bend - roundTarget[round]);
+                    missWord = bend < roundTarget[round] ? "too_little" : "too_much";
                     sound(err <= setWindow() ? SoundEvents.ANVIL_USE : SoundEvents.CHAIN_BREAK, 1.8f);
                     scoreRound(err, setWindow());
                     bend = 0f;
@@ -370,14 +541,15 @@ public final class CraftGameScreen extends Screen {
         }
         doneAt = ticks;
         grade = switch (start.kind()) {
-            case CraftGame.STIR -> hits >= start.size() - 1 ? 3 : hits >= start.size() - 2 ? 2 : hits * 2 >= start.size() ? 1 : 0;
-            case CraftGame.GRIND -> hits >= pulses.length - 1 ? 3 : hits >= pulses.length - 3 ? 2 : hits * 8 >= pulses.length * 3 ? 1 : 0;
+            // the best grade asks for a game without a single slip; the middle ones forgive a little
+            case CraftGame.STIR -> misses == 0 && hits >= start.size() ? 3 : hits >= start.size() - 2 ? 2 : hits * 2 >= start.size() ? 1 : 0;
+            case CraftGame.GRIND -> hits >= pulses.length ? 3 : hits >= pulses.length - 2 ? 2 : hits * 8 >= pulses.length * 3 ? 1 : 0;
             case CraftGame.PAN -> misses == 0 ? 3 : misses == 1 ? 2 : misses <= 3 ? 1 : 0;
             case CraftGame.SHARPEN -> {
                 float share = ground / (float) Math.max(1, limit());
                 yield share >= 0.65f ? 3 : share >= 0.45f ? 2 : share >= 0.25f ? 1 : 0;
             }
-            case CraftGame.CUT, CraftGame.SET -> {
+            case CraftGame.CUT, CraftGame.SET, CraftGame.ENGRAVE -> {
                 int n = Math.max(1, roundResult.length);
                 float ratio = (hits + perfect) / (2f * n);
                 yield misses == 0 && ratio >= 0.75f ? 3 : ratio >= 0.5f ? 2 : ratio >= 0.25f ? 1 : 0;
@@ -406,8 +578,21 @@ public final class CraftGameScreen extends Screen {
     }
 
     private void flash(boolean good) {
+        flash(good, good ? "good" : "miss");
+    }
+
+    /** Lights the window's edges and pops a word up: what just happened, so the player sees why. */
+    private void flash(boolean good, String word) {
         flashAt = ticks;
         flashGood = good;
+        if (good) {
+            streak++;
+            bestStreak = Math.max(bestStreak, streak);
+        } else {
+            streak = 0;
+        }
+        int c = word.equals("perfect") ? GOLD : good ? 0xFF3E9E50 : MISS;
+        pops.add(new Object[]{Component.translatable("screen.mod_template.craft.word." + word), c, ticks});
     }
 
     private static void sound(SoundEvent event, float pitch) {
@@ -417,6 +602,11 @@ public final class CraftGameScreen extends Screen {
     // ------------------------------------------------------------------ input
 
     private void press(double mx, double my) {
+        if (intro) {
+            intro = false;
+            sound(SoundEvents.UI_BUTTON_CLICK.value(), 1.2f);
+            return;
+        }
         if (doneAt >= 0) {
             return;
         }
@@ -425,13 +615,14 @@ public final class CraftGameScreen extends Screen {
                 float diff = Math.abs(Mth.wrapDegrees((ladle - zone) * Mth.RAD_TO_DEG)) * Mth.DEG_TO_RAD;
                 if (diff <= stirZone()) {
                     hits++;
-                    flash(true);
+                    flash(true, diff <= stirZone() / 3 ? "perfect" : "good");
                     sound(SoundEvents.BREWING_STAND_BREW, 1.2f + hits * 0.05f);
                     zone = ladle + Mth.PI + (random.nextFloat() - 0.5f) * 1.6f;
                     speed += 0.012f;
                 } else {
                     misses++;
-                    flash(false);
+                    // before the mark or past it, by the way the ladle runs (it turns with growing angle)
+                    flash(false, Mth.wrapDegrees((ladle - zone) * Mth.RAD_TO_DEG) < 0 ? "early" : "late");
                     sound(SoundEvents.GENERIC_SPLASH, 1.3f);
                 }
                 if (hits + misses >= start.size()) {
@@ -443,12 +634,12 @@ public final class CraftGameScreen extends Screen {
                     if (taken[i] == 0 && Math.abs(ticks - pulseAt(i)) <= pulseWindow()) {
                         taken[i] = 1;
                         hits++;
-                        flash(true);
+                        flash(true, Math.abs(ticks - pulseAt(i)) <= 1 ? "perfect" : "good");
                         sound(SoundEvents.STONE_HIT, 0.8f + random.nextFloat() * 0.3f);
                         return;
                     }
                 }
-                flash(false);
+                flash(false, "early");
                 sound(SoundEvents.GRAVEL_STEP, 0.6f);
             }
             case CraftGame.DISTILL -> held = true;
@@ -457,10 +648,11 @@ public final class CraftGameScreen extends Screen {
                     held = true;
                 }
             }
-            case CraftGame.SHARPEN -> held = true;
+            case CraftGame.SHARPEN, CraftGame.ENGRAVE -> held = true;
             case CraftGame.CUT -> {
                 if (round < roundResult.length) {
                     float pos = Mth.sin(swing);
+                    missWord = Mth.cos(swing) * (pos - roundTarget[round]) < 0 ? "early" : "late";
                     sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.0f + 0.1f * round);
                     scoreRound(Math.abs(pos - roundTarget[round]), cutWindow());
                 }
@@ -500,12 +692,12 @@ public final class CraftGameScreen extends Screen {
                 if (!facets[f] && off <= facetWindow()) {
                     facets[f] = true;
                     hits++;
-                    flash(true);
+                    flash(true, off <= facetWindow() / 3 ? "perfect" : "good");
                     sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f + hits * 0.12f);
                     markerSpeed += 0.008f;
                 } else {
                     misses++;
-                    flash(false);
+                    flash(false, facets[f] ? "done_already" : "miss");
                     sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.7f);
                 }
                 if (hits >= facets.length || misses >= 3) {
@@ -530,7 +722,7 @@ public final class CraftGameScreen extends Screen {
                 } else {
                     misses++;
                     wrongRune = r;
-                    flash(false);
+                    flash(false, "wrong_rune");
                     sound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.7f);
                 }
             }
@@ -549,6 +741,7 @@ public final class CraftGameScreen extends Screen {
 
     @Override
     public void mouseMoved(double mx, double my) {
+        lastMouseX = mx;
         lastMouseY = my;
     }
 
@@ -603,7 +796,12 @@ public final class CraftGameScreen extends Screen {
         float t = ticks + partial;
         drawWindow(g, x0, y0, w, h);
         g.drawCenteredString(font, title, cx(), y0 + 7, 0xFF5A2A8A);
+        if (intro) {
+            drawRules(g, x0, y0, w, h, introTicks + partial);
+            return;
+        }
         switch (start.kind()) {
+            case CraftGame.ENGRAVE -> drawEngrave(g, t, partial);
             case CraftGame.STIR -> drawStir(g, t);
             case CraftGame.GRIND -> drawGrind(g, t);
             case CraftGame.DISTILL -> drawDistill(g, t);
@@ -620,6 +818,10 @@ public final class CraftGameScreen extends Screen {
         }
         g.drawCenteredString(font, Component.translatable(hintKey), cx(), y0 + h - 14, SOFT_INK);
         drawScore(g, x0 + w - 8, y0 + 8);
+        drawPops(g, y0, t);
+        if (streak >= 3 && doneAt < 0) {
+            g.drawString(font, Component.translatable("screen.mod_template.craft.streak", streak), x0 + 8, y0 + 8, 0xFFB07A18, false);
+        }
         if (doneAt >= 0) {
             float k = Mth.clamp((t - doneAt) / 6f, 0f, 1f);
             float ease = 1 - (1 - k) * (1 - k) * (1 - k);
@@ -699,7 +901,7 @@ public final class CraftGameScreen extends Screen {
             case CraftGame.GRIND, CraftGame.PAN -> pulses.length;
             case CraftGame.RUNES -> 3;
             case CraftGame.POLISH -> facets.length;
-            case CraftGame.CUT, CraftGame.SET -> roundResult.length;
+            case CraftGame.CUT, CraftGame.SET, CraftGame.ENGRAVE -> roundResult.length;
             default -> 0;
         };
         for (int i = 0; i < n; i++) {
@@ -707,7 +909,7 @@ public final class CraftGameScreen extends Screen {
             int c;
             if (start.kind() == CraftGame.RUNES) {
                 c = i < misses ? MISS : GOLD;
-            } else if (start.kind() == CraftGame.CUT || start.kind() == CraftGame.SET) {
+            } else if (start.kind() == CraftGame.CUT || start.kind() == CraftGame.SET || start.kind() == CraftGame.ENGRAVE) {
                 c = roundResult[i] == 2 ? GOLD : roundResult[i] == 1 ? HIT : roundResult[i] < 0 ? MISS : 0xFFB8A888;
             } else if (start.kind() == CraftGame.GRIND || start.kind() == CraftGame.PAN) {
                 c = taken[i] > 0 ? HIT : taken[i] < 0 ? MISS : 0xFFB8A888;
@@ -1174,6 +1376,123 @@ public final class CraftGameScreen extends Screen {
     }
 
     // ------------------------------------------------------------------ shapes
+
+    // ------------------------------------------------------------------ rules card, words
+
+    /** Before the game: what to do, what earns the stars, how hard this one is; a click starts it. */
+    private void drawRules(GuiGraphics g, int x0, int y0, int w, int h, float t) {
+        int k = start.kind();
+        int y = y0 + 30;
+        g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.rules.head"), cx(), y, 0xFF8A5A18);
+        y += 16;
+        for (int i = 1; i <= 3; i++) {
+            String key = "screen.mod_template.craft.rules." + k + "." + i;
+            for (var line : font.split(Component.translatable(key), w - 30)) {
+                g.drawString(font, line, x0 + 15, y, INK, false);
+                y += 10;
+            }
+            y += 4;
+        }
+        y += 4;
+        g.fill(x0 + 15, y, x0 + w - 15, y + 1, 0xFFC8B48C);
+        y += 7;
+        for (int st = 3; st >= 1; st--) {
+            for (int i = 0; i < 3; i++) {
+                star(g, x0 + 20 + i * 8, y + 3, 3, i < st ? GOLD : 0xFFB8A888);
+            }
+            for (var line : font.split(Component.translatable("screen.mod_template.craft.goal." + k + "." + st), w - 60)) {
+                g.drawString(font, line, x0 + 48, y, SOFT_INK, false);
+                y += 10;
+            }
+            y += 2;
+        }
+        // how hard: the more steps and the narrower the window, the more pips
+        int steps = Math.max(1, start.size());
+        int pips = Mth.clamp(Math.round(steps / 2f + (0.5f - start.ease()) * 4) - 1, 1, 5);
+        int dy = y0 + h - 40;
+        g.drawString(font, Component.translatable("screen.mod_template.craft.difficulty"), x0 + 15, dy, SOFT_INK, false);
+        int px = x0 + 15 + font.width(Component.translatable("screen.mod_template.craft.difficulty")) + 6;
+        for (int i = 0; i < 5; i++) {
+            g.fill(px + i * 9, dy, px + i * 9 + 7, dy + 7, i < pips ? (pips >= 4 ? MISS : 0xFFC88A30) : 0xFFD8CCB0);
+        }
+        int a = 160 + Math.round(95 * (0.5f + 0.5f * Mth.sin(t * 0.25f)));
+        g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.rules.start"), cx(), y0 + h - 22,
+            (a << 24) | 0x3A7A2A);
+    }
+
+    /** The words that pop up over the game and drift away. */
+    private void drawPops(GuiGraphics g, int y0, float t) {
+        for (Object[] p : pops) {
+            float age = t - (int) p[2];
+            if (age < 0 || age > 22) {
+                continue;
+            }
+            int alpha = Mth.clamp(Math.round(255 * (1 - age / 22f)), 16, 255);
+            int c = ((int) p[1] & 0xFFFFFF) | alpha << 24;
+            int y = y0 + 28 - Math.round(age * 0.6f);
+            g.pose().pushPose();
+            float scale = age < 3 ? 1f + (3 - age) * 0.12f : 1f;
+            g.pose().translate(cx(), y, 0);
+            g.pose().scale(scale, scale, 1);
+            g.drawCenteredString(font, (Component) p[0], 0, 0, c);
+            g.pose().popPose();
+        }
+    }
+
+    // ------------------------------------------------------------------ engrave drawing
+
+    private void drawEngrave(GuiGraphics g, float t, float partial) {
+        int cx = cx();
+        int cy = engraveY();
+        // the plate: a polished metal slab with a bevel
+        int pw = 112;
+        int ph = 66 + 4 * strokes.length;
+        g.fill(cx - pw - 3, cy - ph - 3, cx + pw + 3, cy + ph + 3, 0xFF5A4A30);
+        g.fill(cx - pw, cy - ph, cx + pw, cy + ph, 0xFFB8AE98);
+        g.fill(cx - pw, cy - ph, cx + pw, cy - ph + 2, 0xFFE0D8C4);
+        g.fill(cx - pw, cy + ph - 2, cx + pw, cy + ph, 0xFF8A806A);
+        // strokes already engraved, as ink; the current one as the guide; the rest faint
+        for (int i = 0; i < strokes.length; i++) {
+            int c = i < round ? (roundResult[i] > 0 ? darker(color, 0.6f) : 0xFF9A7A70) : i == round ? 0xFF6E6656 : 0x30605848;
+            int thick = i == round ? 3 : 2;
+            for (int k = 1; k < strokes[i].length; k++) {
+                if (i == round && k % 2 == 0) {
+                    continue;                   // the guide is dotted: it is to be followed, not yet cut
+                }
+                line(g, cx + Math.round(strokes[i][k - 1][0]), cy + Math.round(strokes[i][k - 1][1]),
+                    cx + Math.round(strokes[i][k][0]), cy + Math.round(strokes[i][k][1]), thick, c);
+            }
+        }
+        // the player's graver line in this stroke: gold when fine, ink when near, red when off
+        for (int[] p : trail) {
+            if (p[3] != round) {
+                continue;
+            }
+            int c = p[2] == 2 ? GOLD : p[2] == 1 ? lighter(color, 0.2f) : MISS;
+            g.fill(cx + p[0] - 1, cy + p[1] - 1, cx + p[0] + 2, cy + p[1] + 2, c);
+        }
+        if (round < strokes.length) {
+            boolean waiting = ticks < pauseUntil;
+            float d = waiting ? 0 : Mth.lerp(partial, prevBead, bead);
+            float[] at = along(round, d);
+            int bx = cx + Math.round(at[0]);
+            int by = cy + Math.round(at[1]);
+            int tol = Math.round(engraveTol());
+            ring(g, bx, by, tol, 1, waiting ? 0x90FFFFFF : 0x80FFF0B0);
+            ring(g, bx, by, Math.max(2, tol / 2), 1, 0xA0FFC83C);
+            float pulse = 0.5f + 0.5f * Mth.sin(t * 0.6f);
+            disc(g, bx, by, 3 + Math.round(pulse), lighter(color, 0.5f));
+            disc(g, bx, by, 2, 0xFFFFFFFF);
+            if (waiting) {
+                // where the stroke goes: a small arrow along its first steps
+                float[] ahead = along(round, 18);
+                line(g, bx, by, cx + Math.round(ahead[0]), cy + Math.round(ahead[1]), 1, 0xFF3A7A2A);
+                g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.engrave.ready"), cx, cy + ph + 6, 0xFF3A7A2A);
+            } else if (!held) {
+                g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.engrave.hold"), cx, cy + ph + 6, MISS);
+            }
+        }
+    }
 
     private static void disc(GuiGraphics g, int cx, int cy, int r, int c) {
         for (int dy = -r; dy <= r; dy++) {

@@ -1,0 +1,17 @@
+{
+  "result": "bards_rpg:diamond_lyre",
+  "kind": "instrument",
+  "tier": 3,
+  "level": 30,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:diamond",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    }
+  ]
+}

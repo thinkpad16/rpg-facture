@@ -1,0 +1,18 @@
+{
+  "result": "bards_rpg:ruby_lute",
+  "kind": "instrument",
+  "tier": 5,
+  "level": 60,
+  "strikes": 6,
+  "base": "bards_rpg:netherite_lute",
+  "metal": {
+    "item": "mod_template:sunbrass_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

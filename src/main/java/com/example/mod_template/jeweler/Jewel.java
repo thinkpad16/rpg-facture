@@ -35,6 +35,8 @@ public final class Jewel {
 
     /** Sockets the jeweler fitted, with each one's grade (it weighs the gem set in it). */
     public static final String SOCKET_GRADES = "mod_template_socket_grades";
+    /** A piece the jeweler made at the table (its stars, 1..4): one socket of its own, as good as the piece. */
+    public static final String JEWELCRAFT = "mod_template_jewelcraft";
     /** Most sockets a piece of armour (or another piece) can carry. */
     public static final int MAX_ARMOR_SOCKETS = 3;
     public static final int MAX_OTHER_SOCKETS = 2;
@@ -118,6 +120,10 @@ public final class Jewel {
         int[] grades = socketGrades(stack);
         int own = sockets(stack) - grades.length;
         int i = gems(stack).size() - own;
+        if (i < 0 && tag(stack).contains(JEWELCRAFT)) {
+            // the socket of a piece the jeweler made weighs as the piece's stars: ★ 0.85 .. ★★★★ 1.25
+            return socketWeight(tag(stack).getInt(JEWELCRAFT) - 1);
+        }
         return i >= 0 && i < grades.length ? socketWeight(grades[i]) : 1.0;
     }
 
@@ -143,7 +149,7 @@ public final class Jewel {
             return 5;
         }
         // rings and necklaces have one; forged gear has one of its own; other gear only what the jeweler fits
-        return trinket(stack) || t.contains(com.example.mod_template.smith.SmithPerks.MARK) ? 1 : 0;
+        return trinket(stack) || t.contains(com.example.mod_template.smith.SmithPerks.MARK) || t.contains(JEWELCRAFT) ? 1 : 0;
     }
 
     public static void setSockets(ItemStack stack, int n) {

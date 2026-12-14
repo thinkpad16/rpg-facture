@@ -1,0 +1,21 @@
+{
+  "result": "bards_rpg:wooden_lute",
+  "kind": "instrument",
+  "tier": 1,
+  "level": 0,
+  "strikes": 3,
+  "metal": {
+    "item": "minecraft:birch_planks",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:string",
+      "count": 2
+    }
+  ]
+}

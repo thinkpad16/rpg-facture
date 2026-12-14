@@ -1,0 +1,18 @@
+{
+  "result": "bards_rpg:aeternium_lyre",
+  "kind": "instrument",
+  "tier": 5,
+  "level": 65,
+  "strikes": 6,
+  "base": "bards_rpg:netherite_lyre",
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

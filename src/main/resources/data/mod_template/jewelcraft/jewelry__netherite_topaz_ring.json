@@ -1,0 +1,21 @@
+{
+  "result": "jewelry:netherite_topaz_ring",
+  "kind": "ring",
+  "tier": 4,
+  "level": 55,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "jewelry:topaz",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 2
+    }
+  ]
+}

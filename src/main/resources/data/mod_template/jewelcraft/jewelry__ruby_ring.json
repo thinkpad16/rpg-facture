@@ -1,0 +1,17 @@
+{
+  "result": "jewelry:ruby_ring",
+  "kind": "ring",
+  "tier": 2,
+  "level": 15,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "jewelry:ruby",
+      "count": 1
+    }
+  ]
+}

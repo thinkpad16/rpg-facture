@@ -1,0 +1,25 @@
+{
+  "result": "elemental_wizards_rpg:staff_elemental",
+  "kind": "staff",
+  "tier": 3,
+  "level": 40,
+  "strikes": 5,
+  "metal": {
+    "item": "elemental_wizards_rpg:elemental_essence",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:nether_star",
+      "count": 1
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

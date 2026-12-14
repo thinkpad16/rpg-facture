@@ -1,0 +1,18 @@
+{
+  "result": "wizards:staff_ruby_fire",
+  "kind": "staff",
+  "tier": 5,
+  "level": 60,
+  "strikes": 6,
+  "base": "wizards:staff_netherite_fire",
+  "metal": {
+    "item": "mod_template:sunbrass_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

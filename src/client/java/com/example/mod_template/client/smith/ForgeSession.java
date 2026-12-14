@@ -37,8 +37,9 @@ import org.jetbrains.annotations.Nullable;
  * </ol>
  * The mean grade rolls the piece's level and stars. A legendary roll (★★★★) is then decided by the <b>Seal of
  * Legend</b> ({@link LegendFinale}), played on the same metal: runes light one by one and are struck back in order from
- * memory, then a quick chain of sparks closes in like the marks. The view leans over the work and every blow jolts it. No window, no words: the metal
- * shows it all. The steps run one after another, not by the clock, so when the metal goes cold the game waits: back to
+ * memory, then a quick chain of sparks closes in like the marks. The view leans over the work and every blow jolts it. A
+ * small panel at the top of the screen names the step, says what to do, shows the heat left and how far the work is;
+ * every blow pops a word by the crosshair (exquisite, fine, early, late, missed), so the smith sees why. The steps run one after another, not by the clock, so when the metal goes cold the game waits: back to
  * the hearth, and the game goes on from the same step.
  */
 public final class ForgeSession {
@@ -57,6 +58,26 @@ public final class ForgeSession {
 
     @Nullable
     private static ForgeSession active;
+
+    /** The game being played, if any (for the panel on screen). */
+    @Nullable
+    public static ForgeSession current() {
+        ForgeSession a = active;
+        return a != null && a.state != 3 ? a : null;
+    }
+
+    // the word of the last blow, and the heat the work began with (the panel's scale)
+    private String word = "";
+    private int wordColor;
+    private int wordAt = -100;
+    private final float startTemp;
+    private int streak;
+
+    private void say(String key, int color) {
+        word = key;
+        wordColor = color;
+        wordAt = ticks;
+    }
 
     // the camera springs outlive a session, so the view eases back afterwards
     private static float lean;
@@ -110,6 +131,7 @@ public final class ForgeSession {
         this.start = start;
         this.done = start.done();
         this.temp = start.temp();
+        this.startTemp = Math.max(start.temp(), start.minTemp() + 1);
         this.marks = ForgePixels.marksOf(start.strikes());
         this.firstStage = (marks + 1) / 2;
         this.unitAt = LEAD_IN;
@@ -226,7 +248,8 @@ public final class ForgeSession {
             temp = legend != null ? temp : Math.max(20f, temp - start.coolPerTick());
             if (legend == null && temp < start.minTemp()) {
                 state = 2;
-                endIn = 4;
+                endIn = 40;
+                say("cold", 0xFF80A0E0);
             }
             boolean there = mc.level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil && ForgeWork.isBlank(anvil.work());
             if (there) {
@@ -270,7 +293,9 @@ public final class ForgeSession {
     }
 
     private int markTicks() {
-        return Math.max(12, Math.round(MARK_TICKS[stage()] * start.time()));
+        // from tier 4 up the rhythm quickens with every mark (to four fifths of the pace)
+        float quicken = start.tier() >= 4 ? Math.max(0.8f, 1f - 0.025f * done) : 1f;
+        return Math.max(12, Math.round(MARK_TICKS[stage()] * start.time() * quicken));
     }
 
     /** How far the live mark has run (0 lit, 0.5 on the frame, 1 in the heart), or -1 before it lights. */
@@ -321,6 +346,8 @@ public final class ForgeSession {
                 int spot = spotPixel(mc);
                 scored.add(new int[] {spot, 0});
                 send(0f, AnvilWork.PASSED);
+                say("passed", 0xFFE05040);
+                streak = 0;
                 Vec3 at = markPoint(mc, spot);
                 if (at != null) {
                     for (int i = 0; i < 4; i++) {
@@ -534,6 +561,16 @@ public final class ForgeSession {
         if (d > 2.6f) {
             grade = Math.max(1, grade - 1); // on the band but off the heart
         }
+        if (grade == 3) {
+            streak++;
+            say("exquisite", 0xFFFFC83C);
+        } else if (grade == 2) {
+            streak++;
+            say("fine", 0xFF7AD070);
+        } else {
+            streak = 0;
+            say(d > 2.6f && off <= zone / 2 ? "off_heart" : share < 0.5f ? "early" : "late", 0xFFE08A40);
+        }
         scored.add(new int[] {spot, grade});
         send(grade / 3f, AnvilWork.BLOW);
         hit(mc, grade / 3f, ForgeVisuals.workPoint(pos, facing, pic, sx, sy));
@@ -556,6 +593,8 @@ public final class ForgeSession {
             if ((hits & (1 << w)) == 0 && line >= windowsAll[w * 2] && line <= windowsAll[w * 2 + 1]) {
                 hits |= 1 << w;
                 send(1f, AnvilWork.TEMPER_BLOW);
+                streak++;
+                say("tempered", 0xFFFFC83C);
                 // the hot spot under the line takes the blow
                 float u = (windowsAll[w * 2] + windowsAll[w * 2 + 1]) / 2f;
                 hit(mc, 1f, ForgeVisuals.workPoint(pos, facing(mc, pos), pic, pic.w() * u, pic.h() * (1 - u)));
@@ -565,6 +604,8 @@ public final class ForgeSession {
         }
         strays++;
         strayAt = ticks;
+        streak = 0;
+        say("stray", 0xFFE05040);
         send(0.2f, AnvilWork.TEMPER_BLOW);
         hit(mc, 0.2f, where);
     }
@@ -604,6 +645,9 @@ public final class ForgeSession {
 
     /** The hammer comes down on the bare anvil: a dull ring, no blow counted. */
     private void whiff(Minecraft mc, BlockPos pos) {
+        if (legend == null && waitFor < 0) {
+            say("whiff", 0xFFB0A090);
+        }
         mc.level.playLocalSound(pos, SoundEvents.ANVIL_STEP, SoundSource.PLAYERS, 0.5f, 0.7f, false);
         kick = 1.2f;
         roll = side * 0.6f;
@@ -835,5 +879,71 @@ public final class ForgeSession {
         }
         pose.mulPose(Axis.ZP.rotationDegrees(-3.0f * l + r));
         pose.mulPose(Axis.XP.rotationDegrees(k));
+    }
+
+    // ---------------------------------------------------------------- the panel on screen
+
+    /** The panel at the top: the step and what to do in it, the heat left, the work done; and the word of the last blow. */
+    public void renderHud(net.minecraft.client.gui.GuiGraphics g, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        var font = mc.font;
+        int sw = g.guiWidth();
+        int w = 230;
+        int x0 = sw / 2 - w / 2;
+        int y0 = 6;
+        String step;
+        String how;
+        String progress;
+        if (legend != null) {
+            step = "legend";
+            how = "legend";
+            progress = "";
+        } else if (state == 2) {
+            step = "cold";
+            how = "cold";
+            progress = "";
+        } else if (!tempering()) {
+            step = stage() == 0 ? "mark1" : "mark2";
+            how = "mark";
+            progress = (done + 1) + "/" + marks;
+        } else {
+            int run = Math.max(0, run(partial));
+            step = "temper";
+            how = run(partial) < 0 && ticks - unitAt < TEMPER_INTRO ? "temper_wait" : "temper";
+            progress = Math.min(sweeps, run + 1) + "/" + sweeps + "  " + Integer.bitCount(hits) + "/" + sweeps * spots + " ✦";
+        }
+        g.fill(x0, y0, x0 + w, y0 + 40, 0xA0201008);
+        g.fill(x0, y0 + 40, x0 + w, y0 + 41, 0xC0C89A40);
+        g.drawString(font, net.minecraft.network.chat.Component.translatable("hud.mod_template.forge.step." + step), x0 + 6, y0 + 4,
+            0xFFFFC83C, true);
+        if (!progress.isEmpty()) {
+            g.drawString(font, progress, x0 + w - 6 - font.width(progress), y0 + 4, 0xFFE8DCC0, true);
+        }
+        g.drawString(font, net.minecraft.network.chat.Component.translatable("hud.mod_template.forge.how." + how), x0 + 6, y0 + 16,
+            0xFFD8CCB0, false);
+        // heat: from the work's start down to where it can no longer be worked
+        float heat = Mth.clamp((temp - start.minTemp()) / (startTemp - start.minTemp()), 0f, 1f);
+        int bx = x0 + 6;
+        int bw = w - 12;
+        int by = y0 + 30;
+        g.fill(bx, by, bx + bw, by + 5, 0xFF302820);
+        int hc = heat > 0.5f ? 0xFFFF8A30 : heat > 0.25f ? 0xFFE8B040 : (ticks / 4 % 2 == 0 ? 0xFFE04030 : 0xFF902018);
+        g.fill(bx, by, bx + Math.round(bw * heat), by + 5, hc);
+        if (streak >= 3) {
+            String st = "×" + streak;
+            g.drawString(font, st, x0 + w + 4, y0 + 4, 0xFFFFC83C, true);
+        }
+        // the word of the last blow, by the crosshair
+        float age = ticks + partial - wordAt;
+        if (!word.isEmpty() && age < 24) {
+            int alpha = Mth.clamp(Math.round(255 * (1 - age / 24f)), 16, 255);
+            float scale = age < 4 ? 1.4f - age * 0.1f : 1f;
+            g.pose().pushPose();
+            g.pose().translate(sw / 2f, g.guiHeight() / 2f + 14 - age * 0.4f, 0);
+            g.pose().scale(scale, scale, 1);
+            g.drawCenteredString(font, net.minecraft.network.chat.Component.translatable("hud.mod_template.forge.word." + word), 0, 0,
+                (wordColor & 0xFFFFFF) | alpha << 24);
+            g.pose().popPose();
+        }
     }
 }

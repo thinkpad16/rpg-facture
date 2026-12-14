@@ -35,6 +35,12 @@ public final class ClientSmith {
         ClientPlayNetworking.registerGlobalReceiver(ForgePayloads.Start.TYPE, (payload, context) -> ForgeSession.begin(payload));
         ClientPlayNetworking.registerGlobalReceiver(ForgePayloads.State.TYPE, (payload, context) -> ForgeSession.update(payload));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ForgeSession::tick);
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, counter) -> {
+            ForgeSession s = ForgeSession.current();
+            if (s != null && Minecraft.getInstance().screen == null) {
+                s.renderHud(g, counter.getGameTimeDeltaPartialTick(false));
+            }
+        });
         // left click on the anvil with the hammer: a blow in the strike game, or else the hammer's work (forge, begin)
         net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             if (!world.isClientSide || hand != net.minecraft.world.InteractionHand.MAIN_HAND
