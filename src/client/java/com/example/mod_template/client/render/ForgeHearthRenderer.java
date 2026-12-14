@@ -180,18 +180,18 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
     }
 
     /**
-     * The coal in the lower opening: the hearth's stepped mound, built up only as high as the fuel reaches (empty at
-     * first, a layer more for every piece of coal, sinking as it burns). Lit, it glows with the hearth's heat and
-     * flickers, a little brighter with the bellows.
+     * The coal in the lower opening: the hearth's stepped mound, built up as high as the coal laid in (empty at first,
+     * a layer more for every piece; it keeps its size while it burns and is gone once burnt out). Lit, it is red-hot:
+     * the same coal with embers glowing between the lumps, breathing brighter and darker, more with the bellows.
      */
     private static void renderCoalBed(ForgeHearthBlockEntity be, PoseStack poseStack, MultiBufferSource bufferSource,
                                       float now, int heat, int worldLight) {
-        float top = ForgeCoalPile.top(be.fuelTicks());
+        float top = ForgeCoalPile.top(be.heapTicks());
         if (top <= ForgeCoalPile.MOUND[0][1] + 0.01f) {
             return;
         }
         boolean lit = be.isLit() && heat > 0;
-        int tex = lit ? Mth.clamp(heat, 1, 3) : 0;
+        int tex = lit ? 1 : 0;
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(COAL_TEX[tex]));
         float r;
         float g;
@@ -199,7 +199,7 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         int light;
         if (lit) {
             float flicker = 0.5f + 0.5f * Mth.sin(now * 0.21f) * Mth.sin(now * 0.067f + 1.3f);
-            float k = Mth.clamp(0.74f + 0.2f * flicker + 0.12f * be.airflow(), 0.0f, 1.0f);
+            float k = Mth.clamp(0.62f + 0.06f * heat + 0.14f * flicker + 0.18f * be.airflow(), 0.0f, 1.0f);
             r = k;
             g = k * 0.95f;
             b = k * 0.9f;

@@ -539,7 +539,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
             // the fuel burning in the opening below: small flames off its lumps, more with the bellows
             if (level.getBlockEntity(origin) instanceof ForgeHearthBlockEntity be && be.isLit()) {
                 float air = be.airflow();
-                float[] s = ForgeCoalPile.surface(be.fuelTicks(), random.nextFloat(), random.nextFloat());
+                float[] s = ForgeCoalPile.surface(be.heapTicks(), random.nextFloat(), random.nextFloat());
                 if (s != null && random.nextFloat() < 0.35f + air * 0.5f) {
                     double[] p = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, s[0], s[1], s[2]);
                     level.addParticle(ParticleTypes.SMALL_FLAME, p[0], p[1], p[2], 0.0, 0.012 + air * 0.02, 0.0);

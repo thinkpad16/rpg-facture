@@ -32,6 +32,8 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
     public static final int BELLOWS_ANIM_DURATION = 16;
 
     private int fuelTicks;
+    /** How much coal was laid in since the hearth was last empty: the heap keeps that size while it burns. */
+    private int heapTicks;
     private boolean lit;
     private float hearthTempC = ForgeMetalLogic.AMBIENT_TEMP_C;
     private float airflow;
@@ -68,7 +70,9 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
             be.fuelTicks = Math.max(0, be.fuelTicks - burn);
             if (be.fuelTicks <= 0) {
                 be.lit = false;
+                be.heapTicks = 0; // burnt out: the heap is gone
                 dirty = true;
+                be.syncToClients();
             }
         }
 
@@ -149,6 +153,7 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
             fuelTicks = Math.min(ForgeMetalLogic.MAX_FUEL_TICKS, fuelTicks + ticks);
             used++;
         }
+        heapTicks = Math.max(heapTicks, fuelTicks);
         if (used > 0) {
             setChanged();
             syncToClients();
@@ -294,9 +299,15 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
         return fuelTicks;
     }
 
-    /** Sets the fuel outright (tests and showcases). */
+    /** The coal heap's size: what was laid in, until it has burnt out. */
+    public int heapTicks() {
+        return fuelTicks > 0 ? Math.max(heapTicks, fuelTicks) : 0;
+    }
+
+    /** Sets the fuel outright, as if burnt down to it (tests and showcases); 0 empties the hearth. */
     public void setFuelTicks(int ticks) {
         fuelTicks = Math.max(0, Math.min(ForgeMetalLogic.MAX_FUEL_TICKS, ticks));
+        heapTicks = fuelTicks == 0 ? 0 : Math.max(heapTicks, fuelTicks);
         setChanged();
         syncToClients();
     }
@@ -358,6 +369,7 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("FuelTicks", fuelTicks);
+        tag.putInt("HeapTicks", heapTicks);
         tag.putBoolean("Lit", lit);
         tag.putFloat("HearthTempC", hearthTempC);
         tag.putFloat("Airflow", airflow);
@@ -383,6 +395,7 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         fuelTicks = Math.max(0, tag.getInt("FuelTicks"));
+        heapTicks = tag.contains("HeapTicks") ? Math.max(0, tag.getInt("HeapTicks")) : fuelTicks;
         lit = tag.getBoolean("Lit");
         hearthTempC = Mth.clamp(tag.getFloat("HearthTempC"), ForgeMetalLogic.AMBIENT_TEMP_C, ForgeMetalLogic.MAX_BLAST_TEMP_C);
         airflow = Mth.clamp(tag.getFloat("Airflow"), 0.0f, 1.0f);
