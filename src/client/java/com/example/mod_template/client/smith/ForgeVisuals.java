@@ -203,6 +203,10 @@ public final class ForgeVisuals {
     private static final float TONGS_LONGEST = 2.6f;
     /** Where the gripped end of a piece sits: deep in the jaws (they run z = -5..0 model pixels, open end at -5). */
     private static final float TONGS_SEAT_Z = -0.8f / 16f;
+    /** Where an upright blade crosses the jaws: between their mouth and their root. */
+    private static final float TONGS_ACROSS_Z = -3.0f / 16f;
+    /** How far up a blade, from its grip end, the jaws take it: just above the hilt. */
+    private static final float TONGS_HOLD_AT = 0.3f;
 
     /**
      * Called with the pose in the tongs model's own 0..1 space: draw what the jaws hold, as a smith holds it. The jaws
@@ -241,22 +245,29 @@ public final class ForgeVisuals {
         Shown shown = shown(held);
         float time = (now + mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20f;
         if (shown == null) {
-            // a model with no flat picture (a rough blank for a modelled hammer or shield): laid along the tongs, its
-            // end in the jaws, reaching out
+            // a model with no flat picture (a rough blank for a modelled hammer or shield): upright across the jaws
+            // like a blade
             pose.mulPose(Axis.ZP.rotationDegrees(-90));
-            pose.translate(0, -0.03f, 0.45f);
+            pose.translate(0, 0, TONGS_SEAT_Z - TONGS_ACROSS_Z);
+            // (its own model lies across the tongs: turned about their line, it stands up)
+            pose.mulPose(Axis.ZP.rotationDegrees(90));
+            pose.translate(0, -0.03f, 0);
             drawLying(pose, buffers, held, 1.0f, temp, light, time, -1, -1);
             pose.popPose();
             return;
         }
         float size = Math.min(TONGS_LONGEST, shown.pic().size() * TONGS_PIXEL);
-        // held by the start of its metal: a blade by its tang, a glaive blank by its head (its shaft still to come)
-        int grip = gripStart(shown);
-        float out = size * gripReach(shown.pic(), grip);
+        // a blade stands upright across the jaws, gripped just above its hilt: the grip hangs below them, the blade
+        // rises above (a glaive blank, its shaft still to come, by the foot of its head)
+        int[] span = gripSpan(shown);
+        float grip = span[0] + TONGS_HOLD_AT * (span[1] - span[0]);
         float px = size / shown.pic().size();
-        pose.translate(0, -px / 2, out);
+        // (local +z runs out of the jaws, so this goes deeper toward their mouth)
+        pose.translate(0, 0, TONGS_SEAT_Z - TONGS_ACROSS_Z);
+        pose.mulPose(Axis.YP.rotationDegrees(90));
+        pose.translate(0, -px / 2, size * gripReach(shown.pic(), grip));
         // a bit left behind the jaws (a glaive blank's butt spike) is not drawn on the tongs
-        drawLying(pose, buffers, held, size, temp, light, time, -1, null, -1, Math.max(-1, grip - 1));
+        drawLying(pose, buffers, held, size, temp, light, time, -1, null, -1, Math.max(-1, span[0] - 1));
         pose.popPose();
     }
 
@@ -264,7 +275,8 @@ public final class ForgeVisuals {
      * How far, as a share of the picture's size, its centre lies ahead of the handle end along the diagonal the piece
      * is laid on (items are drawn handle bottom-left, tip top-right), its gripped end.
      */
-    private static int gripStart(Shown shown) {
+    /** The first and last diagonal steps of the piece's main part (see the body), for where the jaws take it. */
+    private static int[] gripSpan(Shown shown) {
         ForgePixels.Picture pic = shown.pic();
         // a blank shows only its metal (a glaive's wooden shaft is fitted after the quench): grip what is drawn
         int[] band = shown.forming() != null && shown.done() >= 0 ? shown.forming().band : null;
@@ -281,6 +293,7 @@ public final class ForgeVisuals {
             }
         }
         int least = -1;
+        int most = -1;
         int best = 0;
         for (int i = 0; i < filled.length; ) {
             if (!filled[i]) {
@@ -306,18 +319,19 @@ public final class ForgeVisuals {
             if (i - start > best) {
                 best = i - start;
                 least = start;
+                most = i - 1;
             }
         }
-        return least;
+        return least < 0 ? new int[] {0, w + h - 2} : new int[] {least, most};
     }
 
-    private static float gripReach(ForgePixels.Picture pic, int least) {
+    private static float gripReach(ForgePixels.Picture pic, float least) {
         int w = pic.w();
         int h = pic.h();
         float centre = (w - 1) / 2f + (h - 1) / 2f;
         // along the diagonal, one step of x + (h - y) is 1/sqrt(2) of a pixel
         float reach = (centre - least) * 0.70710677f;
-        return Math.max(0.05f, reach / pic.size());
+        return reach / pic.size();
     }
 
     private static ItemStack lastTongsKey = ItemStack.EMPTY;
