@@ -119,6 +119,70 @@ public final class ForgingRecipes {
             load(map);
         }
 
+        /**
+         * All the fittings the piece needs after the quench: its own, and for a piece forged up from an earlier one
+         * the grip and straps of that one anew (they would burn in the fire; its stones and trophies stay in the metal).
+         */
+        public List<ForgingRecipe.Part> fittings(ForgingRecipe recipe) {
+            List<ForgingRecipe.Part> out = new ArrayList<>(recipe.ownFittings());
+            ForgingRecipe at = recipe;
+            for (int guard = 0; guard < 8 && at.base() != null; guard++) {
+                ForgingRecipe earlier = forResult(at.base());
+                if (earlier == null) {
+                    break;
+                }
+                for (ForgingRecipe.Part p : earlier.ownFittings()) {
+                    if (p.grip() && out.stream().noneMatch(o -> o.key().equals(p.key()))) {
+                        out.add(p);
+                    }
+                }
+                at = earlier;
+            }
+            return out;
+        }
+
+        /** Everything a piece takes, the fire's and the fittings, for the recipe pages. */
+        public List<ForgingRecipe.Part> everything(ForgingRecipe recipe) {
+            List<ForgingRecipe.Part> out = new ArrayList<>(recipe.forgedNeeds());
+            out.addAll(fittings(recipe));
+            return out;
+        }
+
+        /**
+         * Recipes whose blank can be made of these materials (base, metal, metal parts; the fittings come after the
+         * quench). Those that use more of what lies here come first: an iron sword before an iron dagger when the
+         * smith laid a stick and leather beside the iron.
+         */
+        public List<ForgingRecipe> readyToForge(List<ItemStack> materials) {
+            List<ForgingRecipe> out = new ArrayList<>();
+            for (ForgingRecipe r : all) {
+                if (missingFrom(r.forgedNeeds(), materials).isEmpty()) {
+                    out.add(r);
+                }
+            }
+            out.sort(Comparator.comparingInt((ForgingRecipe r) -> unused(everything(r), materials))
+                .thenComparingInt(r -> -r.forgedNeeds().stream().mapToInt(ForgingRecipe.Part::count).sum()));
+            return out;
+        }
+
+        /**
+         * Recipes whose blank uses every kind of material lying here (a fitting laid beside the metal counts) but still
+         * misses something of the blank, fewest missing first.
+         */
+        public List<ForgingRecipe> startedToForge(List<ItemStack> materials) {
+            List<ForgingRecipe> out = new ArrayList<>();
+            if (materials.isEmpty()) {
+                return out;
+            }
+            for (ForgingRecipe r : all) {
+                if (unused(everything(r), materials) == 0) {
+                    out.add(r);
+                }
+            }
+            out.sort(Comparator.comparingInt(r -> missingToForge(r, materials).stream().mapToInt(ForgingRecipe.Part::count).sum()));
+            return out;
+        }
+
         /** Recipes everything of which lies among these materials. */
         public List<ForgingRecipe> ready(List<ItemStack> materials) {
             List<ForgingRecipe> out = new ArrayList<>();
@@ -164,12 +228,32 @@ public final class ForgingRecipes {
 
     /** What still has to be laid on the anvil for this recipe: parts with the missing count. */
     public static List<ForgingRecipe.Part> missing(ForgingRecipe recipe, List<ItemStack> materials) {
+        return missingFrom(recipe.needs(), materials);
+    }
+
+    /** What is still missing for the blank: the base, metal and metal parts. */
+    public static List<ForgingRecipe.Part> missingToForge(ForgingRecipe recipe, List<ItemStack> materials) {
+        return missingFrom(recipe.forgedNeeds(), materials);
+    }
+
+    /** How many of the laid stacks no part of {@code parts} takes. */
+    static int unused(List<ForgingRecipe.Part> parts, List<ItemStack> materials) {
+        int n = 0;
+        for (ItemStack m : materials) {
+            if (parts.stream().noneMatch(p -> p.test(m))) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    public static List<ForgingRecipe.Part> missingFrom(List<ForgingRecipe.Part> needs, List<ItemStack> materials) {
         int[] left = new int[materials.size()];
         for (int i = 0; i < left.length; i++) {
             left[i] = materials.get(i).getCount();
         }
         List<ForgingRecipe.Part> miss = new ArrayList<>();
-        for (ForgingRecipe.Part p : recipe.needs()) {
+        for (ForgingRecipe.Part p : needs) {
             int need = p.count();
             for (int i = 0; i < left.length && need > 0; i++) {
                 if (left[i] > 0 && p.test(materials.get(i))) {
@@ -187,8 +271,17 @@ public final class ForgingRecipes {
 
     /** Takes the recipe's materials out of the list (which must hold them); returns what was taken. */
     public static List<ItemStack> take(ForgingRecipe recipe, List<ItemStack> materials) {
+        return takeFrom(recipe.needs(), materials);
+    }
+
+    /** Takes what the blank is made of off the anvil; the fittings laid beside it stay for after the quench. */
+    public static List<ItemStack> takeToForge(ForgingRecipe recipe, List<ItemStack> materials) {
+        return takeFrom(recipe.forgedNeeds(), materials);
+    }
+
+    private static List<ItemStack> takeFrom(List<ForgingRecipe.Part> needs, List<ItemStack> materials) {
         List<ItemStack> taken = new ArrayList<>();
-        for (ForgingRecipe.Part p : recipe.needs()) {
+        for (ForgingRecipe.Part p : needs) {
             int need = p.count();
             for (ItemStack m : materials) {
                 if (need <= 0) {

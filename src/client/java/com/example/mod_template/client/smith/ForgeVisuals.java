@@ -39,8 +39,15 @@ public final class ForgeVisuals {
     private ForgeVisuals() {
     }
 
-    /** What a stack shows as: its own picture, or for a blank the picture of what it becomes and how far it is. */
-    public record Shown(ForgePixels.Picture pic, @Nullable ForgePixels.Forming forming, int done) {
+    /**
+     * What a stack shows as: its own picture, or for a blank the picture of what it becomes and how far it is; for a
+     * bare blade also its fitting pixels and how many of them show.
+     */
+    public record Shown(ForgePixels.Picture pic, @Nullable ForgePixels.Forming forming, int done,
+                        @Nullable ForgePixels.Fitting fit, int[] revealed) {
+        Shown(ForgePixels.Picture pic, @Nullable ForgePixels.Forming forming, int done) {
+            this(pic, forming, done, null, new int[2]);
+        }
     }
 
     @Nullable
@@ -52,6 +59,15 @@ public final class ForgeVisuals {
             ForgeWork.Work w = ForgeWork.read(stack);
             Item result = BuiltInRegistries.ITEM.get(w.recipe());
             ForgePixels.Forming f = ForgePixels.forming(result, w.strikes());
+            if (f != null && ForgeWork.isBare(stack)) {
+                int[] units = ForgeWork.fittedUnits(stack, com.example.mod_template.smith.ForgingRecipes.CLIENT);
+                com.example.mod_template.smith.ForgingRecipe r = ForgeWork.recipeOf(w, com.example.mod_template.smith.ForgingRecipes.CLIENT);
+                ForgePixels.Fitting fit = ForgePixels.fitting(result, units[1] > 0, units[3] > 0,
+                    r != null && "armor".equals(r.kind()));
+                if (fit != null) {
+                    return new Shown(f.picture(), f, -1, fit, fit.revealed(units));
+                }
+            }
             return f == null ? null : new Shown(f.picture(), f, w.done());
         }
         ForgePixels.Picture pic = ForgePixels.picture(stack.getItem());
@@ -94,6 +110,16 @@ public final class ForgeVisuals {
     private static void drawLying(PoseStack pose, MultiBufferSource buffers, ItemStack stack, float size, float temp,
                                   int light, float time, int spot, @Nullable ForgePixels.Overlay game, int doneOverride,
                                   @Nullable boolean[] only) {
+        drawLying(pose, buffers, stack, size, temp, light, time, spot, game, doneOverride, only, null, 1f);
+    }
+
+    /**
+     * As above; for a bare blade whose fittings from {@code fitFrom} on (pixels shown, per group) are just going on,
+     * {@code fitProgress} 0..1 of the way.
+     */
+    public static void drawLying(PoseStack pose, MultiBufferSource buffers, ItemStack stack, float size, float temp,
+                                 int light, float time, int spot, @Nullable ForgePixels.Overlay game, int doneOverride,
+                                 @Nullable boolean[] only, @Nullable int[] fitFrom, float fitProgress) {
         if (isBar(stack)) {
             // an ingot: a solid bar of metal, not a flat picture
             pose.pushPose();
@@ -121,12 +147,61 @@ public final class ForgeVisuals {
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(stack);
         float workable = profile == null || shown.forming() == null ? 0 : profile.minForgeTempC();
         int done = doneOverride >= 0 && shown.forming() != null ? doneOverride : shown.done();
-        ForgePixels.Look look = ForgePixels.Look.of(light).heat(temp, workable).spot(spot, time).game(game).only(only);
-        if (shown.forming() != null) {
+        ForgePixels.Look look = ForgePixels.Look.of(light).heat(temp, workable).spot(spot, time).game(game).only(only)
+            .metal(metalColour(stack));
+        if (shown.fit() != null) {
+            look.bare(shown.fit(), shown.revealed());
+            if (fitFrom != null && fitProgress < 1f) {
+                look.fitting(fitFrom, fitProgress);
+            }
+        } else if (shown.forming() != null) {
             look.forging(done);
         }
         ForgePixels.draw(pose, buffers, shown.pic(), shown.forming(), look);
         pose.popPose();
+    }
+
+    /**
+     * Draws a blank as an item (in a slot, the hand, on the ground) in place of its plain icon: the picture of its piece
+     * standing up as an item does, as it looks on the anvil, glowing with its heat. False when it has no flat picture.
+     */
+    public static boolean drawBlankItem(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose,
+                                        MultiBufferSource buffers, int light,
+                                        net.minecraft.client.resources.model.BakedModel model) {
+        if (!ForgeWork.isBlank(stack)) {
+            return false;
+        }
+        Shown shown = shown(stack);
+        Minecraft mc = Minecraft.getInstance();
+        if (shown == null || mc.level == null) {
+            return false;
+        }
+        long now = mc.level.getGameTime();
+        float temp = ForgeMetalLogic.readStackTemperature(stack, now);
+        pose.pushPose();
+        model.getTransforms().getTransform(context).apply(leftHand, pose);
+        // the item's own 0..1 box, its face toward +z: the picture's rows run down, its one pixel of depth toward us
+        pose.mulPose(Axis.XP.rotationDegrees(90));
+        float ps = 1f / shown.pic().size();
+        pose.scale(ps, ps, ps);
+        pose.translate(0, -0.5f, 0);
+        ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(stack);
+        float workable = profile == null || shown.forming() == null ? 0 : profile.minForgeTempC();
+        ForgePixels.Look look = ForgePixels.Look.of(light).heat(temp, workable).spot(-1, now / 20f).metal(metalColour(stack));
+        if (shown.fit() != null) {
+            look.bare(shown.fit(), shown.revealed());
+        } else if (shown.forming() != null) {
+            look.forging(shown.done());
+        }
+        ForgePixels.draw(pose, buffers, shown.pic(), shown.forming(), look);
+        pose.popPose();
+        return true;
+    }
+
+    /** The colour of the metal a blank is forged of (its ingot's), or -1 when it is no blank. */
+    private static int metalColour(ItemStack stack) {
+        ForgeWork.Work w = ForgeWork.isBlank(stack) ? ForgeWork.read(stack) : null;
+        return w == null ? -1 : ForgePixels.barColour(w.metal());
     }
 
     /** A see-through picture of an item, for what the anvil will make or still needs. */

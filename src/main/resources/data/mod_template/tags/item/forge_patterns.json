@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:netherite_upgrade_smithing_template",
+    {"id": "armory_rpgs:epic_armor_upgrade", "required": false},
+    {"id": "loot_n_explore:guardian_upgrade_smithing_template", "required": false},
+    {"id": "loot_n_explore:dragon_upgrade_smithing_template", "required": false},
+    {"id": "loot_n_explore:wither_upgrade_smithing_template", "required": false},
+    {"id": "loot_n_explore:frostmonarch_upgrade_smithing_template", "required": false}
+  ]
+}

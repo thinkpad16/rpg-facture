@@ -147,6 +147,9 @@ public final class SmithSelfTest {
             boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.30) < 0.01;
             ok &= first;
             out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + (first ? " ok" : " FAIL"));
+            // the stick laid with the iron did not go into the fire: the quenched blade was bare and took it cold
+            ok &= lastBare;
+            out.add("quenched blade bare, grip fitted cold " + (lastBare ? "ok" : "FAIL"));
 
             // 2. starred metal (★★★★ ingots) and perfect strikes: a legendary roll, won in the seal ★★★★, lost ★★★;
             // not quenched: one less
@@ -342,7 +345,7 @@ public final class SmithSelfTest {
         clearAnvil(anvil);
         lay(level, player, anvil, pos, materials);
         // pick the wanted design among what these materials make
-        List<ForgingRecipe> ready = ForgingRecipes.SERVER.ready(anvil.materials());
+        List<ForgingRecipe> ready = ForgingRecipes.SERVER.readyToForge(anvil.materials());
         for (int i = 0; i < ready.size(); i++) {
             if (ready.get(i).result() == want) {
                 anvil.setChoice(i);
@@ -373,8 +376,28 @@ public final class SmithSelfTest {
             : ForgeTongsItem.releaseMetal(tongs, now + 2000, level.registryAccess());
         ForgeMetalLogic.clearStackTemperature(result);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        lastBare = ForgeWork.isBare(result);
+        if (lastBare) {
+            // the bare blade back on the anvil, cold: the fittings laid out on the heel go on with the hammer, the rest
+            // from the hand
+            anvil.setWork(result);
+            for (int i = 0; i < 16 && ForgeWork.isBare(anvil.work()); i++) {
+                List<ForgingRecipe.Part> miss = ForgeWork.missingFittings(anvil.work(), ForgingRecipes.SERVER);
+                boolean onHeel = anvil.materials().stream().anyMatch(m -> miss.stream().anyMatch(p -> p.test(m)));
+                if (onHeel) {
+                    use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER));
+                } else if (!miss.isEmpty()) {
+                    use(level, player, anvil, pos, miss.get(0).picture());
+                }
+            }
+            result = anvil.work();
+            anvil.setWork(ItemStack.EMPTY);
+        }
         return result;
     }
+
+    /** Whether the last {@link #forge} came out of the quench a bare blade that took its fittings cold. */
+    private static boolean lastBare;
 
     private static void lay(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, List<ItemStack> materials) {
         player.setShiftKeyDown(true);

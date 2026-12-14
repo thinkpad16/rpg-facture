@@ -16,8 +16,13 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * One thing the blacksmith forges on the anvil ({@code data/<ns>/forging/*.json}): the hot metal it is beaten from,
- * the earlier piece it is forged up from (the previous tier), the cold parts laid with it (a haft, gems, an upgrade
- * template, a boss trophy), how many hammer strikes it takes and the blacksmith level that opens it.
+ * the earlier piece it is forged up from (the previous tier), the other parts (a haft, gems, an upgrade template, a
+ * boss trophy), how many hammer strikes it takes and the blacksmith level that opens it.
+ *
+ * <p>Only metal goes into the fire. The parts split in two: metal ({@link #METAL}: a gold guard, copper rivets, chain)
+ * and patterns ({@link #PATTERNS}: smithing templates, used up as the design) go with the metal into the blank; all the
+ * rest are <em>fittings</em>, put on cold after the quench: a haft, a leather wrap, fur lining ({@link #GRIPS}), gems
+ * set in the edge, a boss trophy or a crystal worked in.
  *
  * <pre>
  * { "result": "paladins:iron_claymore", "kind": "weapon", "tier": 2, "level": 5, "strikes": 6,
@@ -29,10 +34,44 @@ import org.jetbrains.annotations.Nullable;
 public record ForgingRecipe(ResourceLocation id, Item result, String kind, int tier, int level, int strikes, Item metal,
                             int metalCount, @Nullable Item base, List<Part> parts) {
 
-    /** A cold part: an item or a tag, so many of it. */
+    /** Metal that is forged with the blank: ingots, nuggets, scrap, chain. */
+    public static final TagKey<Item> METAL = tag("forge_metal");
+    /** Smithing templates: the design, used up when the blank is made. */
+    public static final TagKey<Item> PATTERNS = tag("forge_patterns");
+    /** Fittings of the grip and the straps (wood, leather, string, bone, fur): an upgraded piece needs them anew. */
+    public static final TagKey<Item> GRIPS = tag("forge_grips");
+
+    private static TagKey<Item> tag(String path) {
+        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("mod_template", path));
+    }
+
+    /** A part: an item or a tag, so many of it. */
     public record Part(Ingredient ingredient, int count, String key) {
         public boolean test(ItemStack stack) {
             return ingredient.test(stack);
+        }
+
+        private boolean allIn(TagKey<Item> tag) {
+            ItemStack[] items = ingredient.getItems();
+            if (items.length == 0) {
+                return false;
+            }
+            for (ItemStack it : items) {
+                if (!it.is(tag)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** Goes into the blank with the metal (metal, a template); else it is a fitting, put on after the quench. */
+        public boolean forged() {
+            return allIn(METAL) || allIn(PATTERNS);
+        }
+
+        /** A fitting of the grip or straps (wood, leather, fur...), not a stone or a trophy set in the piece. */
+        public boolean grip() {
+            return allIn(GRIPS);
         }
 
         /** An item to show for it (the tag's first item). */
@@ -51,6 +90,32 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
         all.add(new Part(Ingredient.of(metal), metalCount, BuiltInRegistries.ITEM.getKey(metal).toString()));
         all.addAll(parts);
         return all;
+    }
+
+    /** What goes into the blank: the base, the metal and the metal parts and templates. */
+    public List<Part> forgedNeeds() {
+        List<Part> all = new ArrayList<>();
+        if (base != null) {
+            all.add(new Part(Ingredient.of(base), 1, BuiltInRegistries.ITEM.getKey(base).toString()));
+        }
+        all.add(new Part(Ingredient.of(metal), metalCount, BuiltInRegistries.ITEM.getKey(metal).toString()));
+        for (Part p : parts) {
+            if (p.forged()) {
+                all.add(p);
+            }
+        }
+        return all;
+    }
+
+    /** This recipe's own fittings (an upgrade also needs its earlier grip anew: {@link ForgingRecipes.Book#fittings}). */
+    public List<Part> ownFittings() {
+        List<Part> out = new ArrayList<>();
+        for (Part p : parts) {
+            if (!p.forged()) {
+                out.add(p);
+            }
+        }
+        return out;
     }
 
     /** Reads a recipe; null when an item of it is not in the game (its mod is not installed). */

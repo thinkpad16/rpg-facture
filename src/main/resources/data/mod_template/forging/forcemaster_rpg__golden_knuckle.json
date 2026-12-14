@@ -8,5 +8,10 @@
     "item": "minecraft:gold_ingot",
     "count": 5
   },
-  "parts": []
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
 }

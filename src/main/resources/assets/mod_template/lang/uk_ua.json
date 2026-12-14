@@ -365,7 +365,7 @@
   "tooltip.mod_template.forge_blank.strikes": "Удари молотом: %s з %s",
   "tooltip.mod_template.forge_blank.metal": "Метал: %s",
   "tooltip.mod_template.forge_blank.how": "Розпали в горні, кліщами на ковадло, бий молотом",
-  "tooltip.mod_template.forge_blank.forged": "Викувано: загартуй гарячим у бочці з водою (остигне на повітрі на зірку гірше)",
+  "tooltip.mod_template.forge_blank.forged": "Викувано: загартуй гарячим у бочці з водою (остигне на повітрі на зірку гірше). Потім — оздоблення на ковадлі",
   "tooltip.mod_template.forge.unsettled": "Щойно викуване — загартуй у воді, поки гаряче",
   "message.mod_template.forge.legend": "Печать легенди! Запам'ятай руни, потім влуч в іскри",
   "screen.mod_template.cook_seal": "Печать легенди",
@@ -658,7 +658,7 @@
   "emi.mod_template.forging.step.heat": "%s. Кліщами в розпалений горн, піддувай міхами, поки метал не розжариться до %s °C",
   "emi.mod_template.forging.step.carry": "%s. Кліщами — розжарену заготовку на ковадло",
   "emi.mod_template.forging.step.forge": "%s. Куй молотом: розмітка й гартування, %s кроків. Вистигла — знову в горн",
-  "emi.mod_template.forging.step.level": "Рівень виробу: твій рівень від −3 до +10, що краще кування, то вищий",
+  "emi.mod_template.forging.step.level": "Рівень виробу: твій рівень від −5 до +10, що краще кування, то вищий",
   "emi.mod_template.forging.step.stars": "Зірки: ★ +8 %, ★★ +18 %, ★★★ +30 %, ★★★★ +50 % сили",
   "emi.mod_template.forging.step.legend": "★★★★ треба виграти в «Печаті легенди»",
   "emi.mod_template.forging.step.quench": "%s. Кліщами — гарячий клинок у бочку з водою, річку чи казан (від %s °C). Виріб — з бочки рукою",
@@ -799,5 +799,11 @@
   "message.mod_template.jewelcraft.made": "Готово: %s %s",
   "tooltip.mod_template.jewelcraft.quality": "Ювелірна робота %s (%s)",
   "tooltip.mod_template.jewelcraft.open": "Робить ювелір (з %s рівня)",
-  "tooltip.mod_template.jewelcraft.locked": "Робить ювелір з %s рівня"
+  "tooltip.mod_template.jewelcraft.locked": "Робить ювелір з %s рівня",
+  "item.mod_template.forge_blank.bare": "%s без оздоблення",
+  "tooltip.mod_template.forge_blank.fit": "Бракує оздоблення: %s",
+  "tooltip.mod_template.forge_blank.fit_how": "Поклади на ковадло й додавай частини (ПКМ ними) — без нагріву",
+  "emi.mod_template.forging.step.fit": "%s. Холодний клинок — на ковадло. Додай оздоблення (ПКМ кожною частиною): руків'я, обмотку, камені, трофей. Вони не гріються",
+  "emi.mod_template.forging.fitting": "Оздоблення: після гарту, на холодний клинок",
+  "emi.mod_template.forging.fitting_again": "Оздоблення: старе руків'я згоряє в горні, потрібне нове"
 }

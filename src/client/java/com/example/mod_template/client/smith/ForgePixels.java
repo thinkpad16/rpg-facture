@@ -148,8 +148,53 @@ public final class ForgePixels {
         }
     }
 
+    /**
+     * Which pixels of a piece's picture are its fittings, put on cold after the quench, and the order they go on in:
+     * the grip and straps (the wood and leather browns) and the rest (stones, trophies: every other colour that is
+     * not metal), each from the grip end on toward the tip.
+     */
+    public static final class Fitting {
+        final Picture pic;
+        /** 0 the grip, 1 stones and the rest, -1 metal or empty. */
+        final byte[] group;
+        /** A fitting pixel's place within its group, from the grip end on. */
+        final int[] order;
+        final int[] size;
+        /** Both kinds of fitting share one set of pixels (the picture shows only one of them). */
+        final boolean merged;
+
+        private Fitting(Picture pic, byte[] group, int[] order, int[] size, boolean merged) {
+            this.pic = pic;
+            this.group = group;
+            this.order = order;
+            this.size = size;
+            this.merged = merged;
+        }
+
+        /**
+         * How many pixels of each group show, for these fitted units ({grip fitted, grip needed, rest fitted, rest
+         * needed}).
+         */
+        public int[] revealed(int[] units) {
+            int[] out = new int[2];
+            if (merged) {
+                int need = units[1] + units[3];
+                int done = units[0] + units[2];
+                int n = need <= 0 ? 0 : Math.round(Math.max(size[0], size[1]) * done / (float) need);
+                out[0] = n;
+                out[1] = n;
+                return out;
+            }
+            for (int g = 0; g < 2; g++) {
+                out[g] = units[g * 2 + 1] <= 0 ? size[g] : Math.round(size[g] * units[g * 2] / (float) units[g * 2 + 1]);
+            }
+            return out;
+        }
+    }
+
     private static final Map<Item, Picture> PICTURES = new HashMap<>();
     private static final Map<String, Forming> FORMINGS = new HashMap<>();
+    private static final Map<String, Fitting> FITTINGS = new HashMap<>();
 
     // ---------------------------------------------------------------- pictures
 
@@ -306,7 +351,13 @@ public final class ForgePixels {
             return true; // grey: steel, iron, netherite, the dark outline
         }
         // gold and brass: bright yellow, not the dull brown of wood and leather
-        return r > 150 && g > 105 && b < g * 0.75f && (0.3f * r + 0.59f * g + 0.11f * b) > 120;
+        if (r > 150 && g > 105 && b < g * 0.75f && (0.3f * r + 0.59f * g + 0.11f * b) > 120) {
+            return true;
+        }
+        // the deep orange shading of gold and copper: as saturated as paint, which wood and leather never are
+        float sat = (hi - lo) / (float) hi;
+        float hue = r >= g && g >= b ? 60f * (g - b) / Math.max(1, hi - lo) : -1;
+        return hue >= 18f && hue <= 55f && sat >= 0.86f && hi > 60;
     }
 
     private static Forming buildForming(Picture pic, int strikes, long seed) {
@@ -467,6 +518,131 @@ public final class ForgePixels {
         return new Forming(pic, bands, band, rim, rank, spot, raw, metal, keyMin, keyMax);
     }
 
+    /** The wood and leather of a grip: a dull warm brown, not the bright yellow of gold or the red of a ruby. */
+    static boolean brownish(int c) {
+        float r = ((c >> 16) & 0xFF) / 255f;
+        float g = ((c >> 8) & 0xFF) / 255f;
+        float b = (c & 0xFF) / 255f;
+        float hi = Math.max(r, Math.max(g, b));
+        float lo = Math.min(r, Math.min(g, b));
+        if (hi <= 0 || hi - lo < 0.06f || r < g || g < b * 0.9f) {
+            return false;
+        }
+        float hue = 60f * (g - b) / (hi - lo); // red is the highest here: 0 red .. 60 yellow
+        return hue >= 9f && hue <= 52f && hi < 0.9f;
+    }
+
+    /**
+     * The fitting pixels of {@code item}'s picture, for a piece whose fittings are of these kinds. For armour
+     * ({@code whole}) it is all of it: a plate comes off the anvil plain metal, and its straps, lining, trim and paint go
+     * on over it, from the top down, until it is the finished piece.
+     */
+    @Nullable
+    public static Fitting fitting(Item item, boolean grips, boolean rest, boolean whole) {
+        Picture pic = picture(item);
+        if (pic == null) {
+            return null;
+        }
+        String key = BuiltInRegistries.ITEM.getKey(item) + "#" + grips + rest + whole;
+        Fitting f = FITTINGS.get(key);
+        if (f == null || f.pic != pic) {
+            f = whole ? buildWholeFitting(pic) : buildFitting(pic, grips, rest);
+            FITTINGS.put(key, f);
+        }
+        return f;
+    }
+
+    private static Fitting buildWholeFitting(Picture pic) {
+        int w = pic.w();
+        int n = w * pic.h();
+        byte[] group = new byte[n];
+        int[] order = new int[n];
+        Arrays.fill(group, (byte) -1);
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            if (pic.solid(i % w, i / w)) {
+                group[i] = 0;
+                order[i] = count++; // row by row, from the top
+            }
+        }
+        return new Fitting(pic, group, order, new int[] {count, count}, true);
+    }
+
+    private static Fitting buildFitting(Picture pic, boolean grips, boolean rest) {
+        int w = pic.w();
+        int n = w * pic.h();
+        byte[] group = new byte[n];
+        Arrays.fill(group, (byte) -1);
+        int[] count = new int[2];
+        for (int i = 0; i < n; i++) {
+            int c = pic.argb()[i];
+            if (!pic.solid(i % w, i / w) || metalLike(c)) {
+                continue;
+            }
+            int g = brownish(c) ? 0 : 1;
+            group[i] = (byte) g;
+            count[g]++;
+        }
+        boolean merged = false;
+        if (!grips || !rest || count[0] == 0 || count[1] == 0) {
+            // one kind of fitting, or a picture that shows one kind: every fitting pixel is one group
+            int to = grips && !rest ? 0 : !grips && rest ? 1 : count[0] >= count[1] ? 0 : 1;
+            merged = grips && rest;
+            for (int i = 0; i < n; i++) {
+                if (group[i] >= 0) {
+                    group[i] = (byte) to;
+                }
+            }
+            count[to] += count[1 - to];
+            count[1 - to] = merged ? count[to] : 0;
+        }
+        int[] order = new int[n];
+        for (int g = 0; g < 2; g++) {
+            List<Integer> px = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                if (group[i] == g) {
+                    px.add(i);
+                }
+            }
+            // from the grip end (bottom left) on toward the tip
+            px.sort((a, b) -> Integer.compare((a % w - a / w) * 4096 + (a % w + a / w), (b % w - b / w) * 4096 + (b % w + b / w)));
+            for (int r = 0; r < px.size(); r++) {
+                order[px.get(r)] = r;
+            }
+        }
+        return new Fitting(pic, group, order, count, merged);
+    }
+
+    /** A forged blade's pixel, all of it beaten metal (for the dev sheets), or 0. */
+    public static int formedMetal(Forming forming, int metal, int i) {
+        if (forming.band[i] < 0 || forming.rim[i] != 0) {
+            return 0;
+        }
+        int own = forming.pic.argb()[i];
+        float lum = (0.3f * ((own >> 16) & 0xFF) + 0.59f * ((own >> 8) & 0xFF) + 0.11f * (own & 0xFF)) / 255f;
+        return shade(metal < 0 ? forming.metal : metal, 0.62f + 0.6f * lum);
+    }
+
+    /**
+     * A bare blade's pixel at rest: its own colour where it is metal or a fitting that is on, the bare metal of the
+     * forged blade where a fitting is still to come over it, 0 for nothing.
+     */
+    public static int bareColour(Picture pic, @Nullable Forming forming, int metal, Fitting fit, int[] revealed, int i) {
+        if (!pic.solid(i % pic.w(), i / pic.w())) {
+            return 0;
+        }
+        int own = pic.argb()[i] & 0xFFFFFF;
+        int g = fit.group[i];
+        if (g < 0 || fit.order[i] < revealed[g]) {
+            return own == 0 ? 0x010101 : own;
+        }
+        if (forming != null && forming.band[i] >= 0 && forming.rim[i] == 0) {
+            float lum = (0.3f * ((own >> 16) & 0xFF) + 0.59f * ((own >> 8) & 0xFF) + 0.11f * (own & 0xFF)) / 255f;
+            return shade(metal < 0 ? forming.metal : metal, 0.62f + 0.6f * lum);
+        }
+        return 0;
+    }
+
     // ---------------------------------------------------------------- drawing
 
     /** A strike's grade 0..3 (spoiled, rough, fine, exquisite): the colour its mark keeps on the metal. */
@@ -531,6 +707,35 @@ public final class ForgePixels {
         /** Only these pixels are drawn (one piece of metal, as tongs hold it), or null for all. */
         @Nullable
         boolean[] only;
+        /** A bare blade: its fitting pixels, how many of each group show, from which one they just went on, and how far. */
+        @Nullable
+        Fitting fit;
+        int[] revealed = {0, 0};
+        /** The colour of the metal the piece is forged of (its ingot's), or -1 for the picture's own steel. */
+        int metal = -1;
+
+        /** Forged of this metal: a diamond sword's blank is iron, a golden one gold. */
+        public Look metal(int colour) {
+            this.metal = colour;
+            return this;
+        }
+        int[] revealFrom = {0, 0};
+        float reveal = 1f;
+
+        /** A bare blade with so many fitting pixels showing ({@link Fitting#revealed}). */
+        public Look bare(@Nullable Fitting fit, int[] revealed) {
+            this.fit = fit;
+            this.revealed = revealed;
+            this.revealFrom = revealed;
+            return this;
+        }
+
+        /** The fittings from {@code from} on are just going on, {@code progress} 0..1 of the way. */
+        public Look fitting(int[] from, float progress) {
+            this.revealFrom = from;
+            this.reveal = progress;
+            return this;
+        }
 
         public static Look of(int light) {
             Look l = new Look();
@@ -591,6 +796,39 @@ public final class ForgePixels {
             if (look.only != null && !look.only[i]) {
                 continue;
             }
+            if (look.fit != null) {
+                // a bare blade, quenched: its metal in its own colours, its fittings as they go on
+                if (!pic.solid(i % w, i / w)) {
+                    continue;
+                }
+                int own = pic.argb()[i];
+                int g = look.fit.group[i];
+                int o = look.fit.order[i];
+                int from = g < 0 ? 0 : Math.min(look.revealFrom[g], look.revealed[g]);
+                if (g >= 0 && look.reveal < 1f && o >= from && o < look.revealed[g]) {
+                    // the new fitting runs on from the grip end: each pixel flashes in and settles
+                    float rel = (o - from) / (float) Math.max(1, look.revealed[g] - from);
+                    float t = Mth.clamp((look.reveal - rel * 0.6f) / 0.4f, 0f, 1f);
+                    if (t > 0f) {
+                        c = t < 1f ? mix(0xFFF6D8, own, t) : own;
+                        lit[i] = t < 1f;
+                    } else {
+                        c = bareColour(pic, forming, look.metal, look.fit, new int[] {from, from}, i);
+                    }
+                } else {
+                    c = bareColour(pic, forming, look.metal, look.fit, look.revealed, i);
+                }
+                if (c == 0) {
+                    continue;
+                }
+                c = glow(c, look.temp);
+                if (look.alpha < 1f) {
+                    c = mix(c, look.tint, 0.62f);
+                }
+                col[i] = 0xFF000000 | c;
+                lit[i] |= hot;
+                continue;
+            }
             if (blank) {
                 int b = forming.band[i];
                 if (b < 0) {
@@ -604,14 +842,16 @@ public final class ForgePixels {
                     // the guard's cloth and the rest are fitted only after the quench
                     int own = pic.argb()[i];
                     float lum = (0.3f * ((own >> 16) & 0xFF) + 0.59f * ((own >> 8) & 0xFF) + 0.11f * (own & 0xFF)) / 255f;
-                    c = worked ? shade(forming.metal, 0.62f + 0.6f * lum) : mix(forming.raw, forming.metal, 0.18f);
+                    int metal = look.metal < 0 ? forming.metal : look.metal;
+                    int raw = look.metal < 0 ? forming.raw : shade(look.metal, 0.66f);
+                    c = worked ? shade(metal, 0.62f + 0.6f * lum) : mix(raw, metal, 0.18f);
                     if (!worked) {
                         c = shade(c, 0.9f + (noise & 15) / 75f);
                     }
                 } else if (worked) {
                     continue;
                 } else if (rim == 1 || (noise & 3) == 0) {
-                    c = shade(forming.raw, (rim == 1 ? 0.86f : 0.76f) + (noise & 15) / 90f);
+                    c = shade(look.metal < 0 ? forming.raw : shade(look.metal, 0.66f), (rim == 1 ? 0.86f : 0.76f) + (noise & 15) / 90f);
                 } else {
                     continue;
                 }
@@ -942,6 +1182,9 @@ public final class ForgePixels {
 
     /** The colour of a bar of this metal: its picture's own, a little brighter, as polished metal catches the light. */
     public static int barColour(Item item) {
+        if (item == net.minecraft.world.item.Items.CHAIN) {
+            item = net.minecraft.world.item.Items.IRON_INGOT; // chain is iron: its links are drawn dark, the metal is not
+        }
         Integer cached = BAR_COLOURS.get(item);
         if (cached != null) {
             return cached;

@@ -34,13 +34,25 @@ import net.minecraft.world.level.block.state.BlockState;
  *       out and glowing with its heat; during the forging game its marks and the tempering line show on the metal;</li>
  *   <li>the laid-out materials on the heel;</li>
  *   <li>while the materials make something, a pale ghost of that piece where it will lie (reddish while the smith's
- *       level is too low); while something is still missing, pale ghosts of the missing materials beside the rest.</li>
+ *       level is too low); while something is still missing, pale ghosts of the missing materials beside the rest;</li>
+ *   <li>on a bare blade, pale ghosts of the fittings it still needs on the heel; each fitting put on runs onto the
+ *       blade from the grip end in a quick bright flash.</li>
  * </ul>
  */
 public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEntity> {
 
     private static final int GHOST_OK = 0xBFE6FF;
     private static final int GHOST_LOCKED = 0xFF5A40;
+
+    /** How long a fitting takes to run onto the blade, in seconds. */
+    private static final float FIT_SECONDS = 0.7f;
+
+    /** What each anvil's bare blade showed last, to see a fitting go on: the pixels shown, the ones before, since when. */
+    private static final java.util.Map<net.minecraft.core.BlockPos, int[]> FIT_SEEN = new java.util.HashMap<>();
+    private static final java.util.Map<net.minecraft.core.BlockPos, int[]> FIT_FROM = new java.util.HashMap<>();
+    private static final java.util.Map<net.minecraft.core.BlockPos, Float> FIT_SINCE = new java.util.HashMap<>();
+    /** When the last fitting made an anvil's blade whole: the piece shines for a moment. */
+    private static final java.util.Map<net.minecraft.core.BlockPos, Float> WHOLE_SINCE = new java.util.HashMap<>();
 
     public ForgeAnvilRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -80,7 +92,41 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
             }
             pose.pushPose();
             pose.translate(0, ForgeVisuals.ANVIL_TOP + 0.002f, ForgeVisuals.ANVIL_ALONG);
-            ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1, game, done);
+            ForgeVisuals.Shown shown = ForgeWork.isBare(work) ? ForgeVisuals.shown(work) : null;
+            if (shown != null && shown.fit() != null) {
+                // a fitting just went on: it runs onto the blade from where the blade showed before
+                net.minecraft.core.BlockPos at = be.getBlockPos().immutable();
+                int[] now2 = shown.revealed();
+                int[] seen = FIT_SEEN.get(at);
+                if (seen == null) {
+                    FIT_FROM.put(at, now2.clone());
+                    FIT_SINCE.put(at, -99f);
+                } else if (seen[0] != now2[0] || seen[1] != now2[1]) {
+                    FIT_FROM.put(at, new int[] {Math.min(seen[0], now2[0]), Math.min(seen[1], now2[1])});
+                    FIT_SINCE.put(at, time);
+                }
+                FIT_SEEN.put(at, now2.clone());
+                float progress = Mth.clamp((time - FIT_SINCE.getOrDefault(at, -99f)) / FIT_SECONDS, 0f, 1f);
+                ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1, null, -1,
+                    null, FIT_FROM.get(at), progress);
+            } else {
+                if (FIT_SEEN.remove(be.getBlockPos()) != null && !ForgeWork.isBlank(work)) {
+                    WHOLE_SINCE.put(be.getBlockPos().immutable(), time);
+                }
+                ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1, game, done);
+                Float whole = WHOLE_SINCE.get(be.getBlockPos());
+                if (whole != null) {
+                    float k = (time - whole) / 0.9f;
+                    if (k >= 1f || k < 0f) {
+                        WHOLE_SINCE.remove(be.getBlockPos());
+                    } else {
+                        // the whole piece shines once, a pale light over it that fades away
+                        pose.translate(0, 0.004f + 0.02f * k, 0);
+                        ForgeVisuals.drawGhost(pose, buffers, work.getItem(), ForgeVisuals.ANVIL_SIZE * (1f + 0.04f * k),
+                            0.55f * (1f - k), 0xFFF4D8);
+                    }
+                }
+            }
             pose.popPose();
         }
 
@@ -95,6 +141,8 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
 
         if (work.isEmpty() && !materials.isEmpty()) {
             drawPlan(be, materials, pose, buffers, time);
+        } else if (ForgeWork.isBare(work)) {
+            drawFittings(work, materials, pose, buffers, time);
         }
         pose.popPose();
     }
@@ -113,7 +161,7 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
     /** The ghost of what the materials make, or the ghosts of what they still lack. */
     private static void drawPlan(ForgeAnvilBlockEntity be, List<ItemStack> materials, PoseStack pose, MultiBufferSource buffers, float time) {
         Minecraft mc = Minecraft.getInstance();
-        List<ForgingRecipe> ready = ForgingRecipes.CLIENT.ready(materials);
+        List<ForgingRecipe> ready = ForgingRecipes.CLIENT.readyToForge(materials);
         float breathe = 0.5f + 0.5f * Mth.sin(time * 2.4f);
         if (!ready.isEmpty()) {
             ForgingRecipe r = ready.get(Math.floorMod(be.choice(), ready.size()));
@@ -125,12 +173,38 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
             pose.popPose();
             return;
         }
-        List<ForgingRecipe> started = ForgingRecipes.CLIENT.started(materials);
+        List<ForgingRecipe> started = ForgingRecipes.CLIENT.startedToForge(materials);
         if (started.isEmpty()) {
             return;
         }
-        int slot = materials.size();
-        for (ForgingRecipe.Part part : ForgingRecipes.missing(started.get(0), materials)) {
+        drawMissing(ForgingRecipes.missingToForge(started.get(0), materials), materials.size(), pose, buffers, breathe);
+    }
+
+    /**
+     * The fittings a bare blade still needs, as pale ghosts on the heel beside what lies there (those of them laid out
+     * already go on with the hammer, one a blow).
+     */
+    private static void drawFittings(ItemStack work, List<ItemStack> materials, PoseStack pose, MultiBufferSource buffers, float time) {
+        float breathe = 0.5f + 0.5f * Mth.sin(time * 2.4f);
+        List<ForgingRecipe.Part> missing = new java.util.ArrayList<>();
+        for (ForgingRecipe.Part p : ForgeWork.missingFittings(work, ForgingRecipes.CLIENT)) {
+            int laid = 0;
+            for (ItemStack m : materials) {
+                if (p.test(m)) {
+                    laid += m.getCount();
+                }
+            }
+            if (p.count() > laid) {
+                missing.add(new ForgingRecipe.Part(p.ingredient(), p.count() - laid, p.key()));
+            }
+        }
+        drawMissing(missing, materials.size(), pose, buffers, breathe);
+    }
+
+    private static void drawMissing(List<ForgingRecipe.Part> missing, int first, PoseStack pose, MultiBufferSource buffers,
+                                    float breathe) {
+        int slot = first;
+        for (ForgingRecipe.Part part : missing) {
             ItemStack pic = part.picture();
             if (pic.isEmpty()) {
                 continue;

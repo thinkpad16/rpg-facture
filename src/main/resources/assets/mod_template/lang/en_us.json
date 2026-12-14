@@ -365,7 +365,7 @@
   "tooltip.mod_template.forge_blank.strikes": "Hammer strikes: %s of %s",
   "tooltip.mod_template.forge_blank.metal": "Metal: %s",
   "tooltip.mod_template.forge_blank.how": "Heat it in the hearth, tongs to the anvil, beat it with the hammer",
-  "tooltip.mod_template.forge_blank.forged": "Forged: quench it hot in a water barrel (cooled in the air it loses a star)",
+  "tooltip.mod_template.forge_blank.forged": "Forged: quench it hot in a water barrel (cooled in the air it is a star worse). Then fit it on the anvil",
   "tooltip.mod_template.forge.unsettled": "Freshly forged — quench it in water while hot",
   "message.mod_template.forge.legend": "Seal of Legend! Remember the runes, then strike the sparks",
   "screen.mod_template.cook_seal": "Seal of Legend",
@@ -658,7 +658,7 @@
   "emi.mod_template.forging.step.heat": "%s. Tongs: into the lit hearth, work the bellows until the metal glows at %s °C",
   "emi.mod_template.forging.step.carry": "%s. Tongs: the hot blank onto the anvil",
   "emi.mod_template.forging.step.forge": "%s. Forge with the hammer: marking and tempering, %s steps. Gone cold: back to the hearth",
-  "emi.mod_template.forging.step.level": "Level: yours −3 to +10, the better the forging, the higher",
+  "emi.mod_template.forging.step.level": "Level: yours −5 to +10, the better the forging, the higher",
   "emi.mod_template.forging.step.stars": "Stars: ★ +8%, ★★ +18%, ★★★ +30%, ★★★★ +50% strength",
   "emi.mod_template.forging.step.legend": "★★★★ must be won in the Seal of Legend",
   "emi.mod_template.forging.step.quench": "%s. Tongs: the hot blade into a water barrel, a river or a cauldron (%s °C+). Take the piece out of the barrel by hand",
@@ -799,5 +799,11 @@
   "message.mod_template.jewelcraft.made": "Made: %s %s",
   "tooltip.mod_template.jewelcraft.quality": "Jeweler's work %s (%s)",
   "tooltip.mod_template.jewelcraft.open": "Made by a jeweler (from level %s)",
-  "tooltip.mod_template.jewelcraft.locked": "A jeweler makes it from level %s"
+  "tooltip.mod_template.jewelcraft.locked": "A jeweler makes it from level %s",
+  "item.mod_template.forge_blank.bare": "%s without fittings",
+  "tooltip.mod_template.forge_blank.fit": "Fittings missing: %s",
+  "tooltip.mod_template.forge_blank.fit_how": "Lay it on the anvil and add the parts (right-click with them), no heating",
+  "emi.mod_template.forging.step.fit": "%s. The cold blade on the anvil. Add the fittings (right-click with each part): haft, wrap, stones, trophy. They are never heated",
+  "emi.mod_template.forging.fitting": "Fitting: after the quench, on the cold blade",
+  "emi.mod_template.forging.fitting_again": "Fitting: the old grip burns in the hearth, a new one is needed"
 }

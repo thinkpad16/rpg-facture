@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ingots",
+    "#c:nuggets",
+    "minecraft:iron_ingot",
+    "minecraft:gold_ingot",
+    "minecraft:copper_ingot",
+    "minecraft:netherite_ingot",
+    "minecraft:netherite_scrap",
+    "minecraft:chain"
+  ]
+}

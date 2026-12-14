@@ -224,6 +224,15 @@ loom {
                     vmArg("-Dmod_template.tongsShowOnly=${project.property('tongsShowOnly')}")
                 }
             }
+            // ./gradlew runClient -PquickPlay="Poligon" -PdevMods=libs/pack-rpg -PfitSheet  - draws every forged piece
+            // bare, half fitted and whole into run/screenshots/fit_sheet_N.png
+            if (project.hasProperty('fitSheet')) {
+                vmArg('-Dmod_template.fitSheet=true')
+            }
+            // -PfitShow: on the test ground's anvil, films bare blades taking their fittings (run/screenshots/fit_*.png)
+            if (project.hasProperty('fitShow')) {
+                vmArg('-Dmod_template.fitShow=true')
+            }
             if (project.hasProperty('hearthShow')) {
                 vmArg('-Dmod_template.hearthShow=true')
             }

@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:stick",
+    "minecraft:bamboo",
+    "minecraft:leather",
+    "minecraft:rabbit_hide",
+    "minecraft:string",
+    "minecraft:bone",
+    "#minecraft:wool",
+    {"id": "#c:leathers", "required": false},
+    {"id": "#c:rods/wooden", "required": false},
+    {"id": "#mrpg_lib:wolf_fur", "required": false},
+    {"id": "#mrpg_lib:polar_bear_fur", "required": false}
+  ]
+}

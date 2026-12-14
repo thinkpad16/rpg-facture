@@ -53,14 +53,16 @@ public final class AnvilWork {
 
         if (stack.getItem() instanceof ForgeHammerItem) {
             if (!work.isEmpty()) {
-                if (ForgeWork.isBlank(work) && !ForgeWork.isForged(work)) {
+                if (ForgeWork.isBare(work)) {
+                    fitFromHeel(sp, anvil, pos); // the fittings laid out on the heel go on one by one
+                } else if (ForgeWork.isBlank(work) && !ForgeWork.isForged(work)) {
                     startStriking(sp, anvil, pos, now);
                 } else {
                     cue(level, pos, Cue.READY);
                 }
                 return ItemInteractionResult.SUCCESS;
             }
-            List<ForgingRecipe> ready = ForgingRecipes.SERVER.ready(anvil.materials());
+            List<ForgingRecipe> ready = ForgingRecipes.SERVER.readyToForge(anvil.materials());
             if (player.isShiftKeyDown() && ready.size() > 1) {
                 anvil.setChoice((anvil.choice() + 1) % ready.size());
                 level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.5f, 1.4f);
@@ -75,7 +77,8 @@ public final class AnvilWork {
                 cue(level, pos, Cue.LOCKED);
                 return ItemInteractionResult.SUCCESS;
             }
-            List<ItemStack> taken = ForgingRecipes.take(recipe, anvil.materials());
+            // only the metal goes into the blank: fittings laid beside it wait on the heel for after the quench
+            List<ItemStack> taken = ForgingRecipes.takeToForge(recipe, anvil.materials());
             ItemStack blank = ForgeWork.makeBlank(recipe, taken, isSmith(sp), level.registryAccess());
             if (isSmith(sp)) {
                 SmithPerks.stamp(blank, sp, recipe);
@@ -100,7 +103,7 @@ public final class AnvilWork {
                     ForgeMetalLogic.writeStackTemperature(held, temp, now);
                     anvil.setWork(held);
                     level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.35f, 1.6f);
-                    if (ForgeWork.isBlank(held)) {
+                    if (ForgeWork.isBlank(held) && !ForgeWork.isBare(held)) {
                         startStriking(sp, anvil, pos, now);
                     }
                     return ItemInteractionResult.SUCCESS;
@@ -131,12 +134,112 @@ public final class AnvilWork {
         if (stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (ForgeWork.isBare(work)) {
+            fit(stack, sp, anvil, pos, player.isShiftKeyDown());
+            return ItemInteractionResult.SUCCESS;
+        }
         if (!work.isEmpty()) {
             cue(level, pos, Cue.NOPE);
             return ItemInteractionResult.SUCCESS;
         }
         lay(stack, level, pos, sp, anvil);
         return ItemInteractionResult.SUCCESS;
+    }
+
+    // ---------------------------------------------------------------- fittings
+
+    /** Puts a fitting from the hand on the bare blade (sneaking: as many of it as the blade still needs). */
+    private static void fit(ItemStack stack, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, boolean all) {
+        ItemStack work = anvil.work();
+        if (tooHotToFit(player, work, pos)) {
+            return;
+        }
+        for (ForgingRecipe.Part p : ForgeWork.missingFittings(work, ForgingRecipes.SERVER)) {
+            if (!p.test(stack)) {
+                continue;
+            }
+            int n = all ? Math.min(p.count(), stack.getCount()) : 1;
+            ItemStack shown = stack.copyWithCount(1);
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(n);
+            }
+            fitted(player, anvil, pos, work, p, shown, n);
+            return;
+        }
+        cue(player.serverLevel(), pos, Cue.NOPE);
+    }
+
+    /** The hammer on a bare blade: puts on one fitting that lies on the heel. */
+    private static void fitFromHeel(ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos) {
+        ItemStack work = anvil.work();
+        if (tooHotToFit(player, work, pos)) {
+            return;
+        }
+        List<ForgingRecipe.Part> missing = ForgeWork.missingFittings(work, ForgingRecipes.SERVER);
+        for (ItemStack m : anvil.materials()) {
+            for (ForgingRecipe.Part p : missing) {
+                if (!m.isEmpty() && p.test(m)) {
+                    ItemStack shown = m.copyWithCount(1);
+                    m.shrink(1);
+                    anvil.materials().removeIf(ItemStack::isEmpty);
+                    fitted(player, anvil, pos, work, p, shown, 1);
+                    return;
+                }
+            }
+        }
+        cue(player.serverLevel(), pos, missing.isEmpty() ? Cue.READY : Cue.NOPE);
+    }
+
+    /** Fittings go on cold: a blade heated again would char a haft and burn a wrap. */
+    private static boolean tooHotToFit(ServerPlayer player, ItemStack work, BlockPos pos) {
+        if (ForgeMetalLogic.readStackTemperature(work, player.level().getGameTime()) < 150f) {
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
+        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.3f);
+        level.sendParticles(ParticleTypes.SMOKE, mid.x, mid.y + 0.05, mid.z, 8, 0.2, 0.02, 0.2, 0.01);
+        return true;
+    }
+
+    /** A fitting went on: heard and seen by its kind; with the last one the piece is whole. */
+    private static void fitted(ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, ItemStack work,
+                               ForgingRecipe.Part part, ItemStack shown, int n) {
+        ServerLevel level = player.serverLevel();
+        ForgeWork.fit(work, part.key(), n);
+        net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
+        String path = BuiltInRegistries.ITEM.getKey(shown.getItem()).getPath();
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, shown),
+            mid.x, mid.y + 0.06, mid.z, 6, 0.18, 0.02, 0.18, 0.04);
+        if (part.grip()) {
+            // a haft driven home, a wrap pulled tight, a strap buckled
+            net.minecraft.sounds.SoundEvent sound = path.contains("leather") || path.contains("hide")
+                ? SoundEvents.ARMOR_EQUIP_LEATHER.value()
+                : path.contains("string") || path.contains("wool") || path.contains("fur") ? SoundEvents.WOOL_PLACE
+                : path.contains("bone") ? SoundEvents.BONE_BLOCK_PLACE : SoundEvents.WOOD_PLACE;
+            level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.8f, 1.15f);
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.12f, 1.9f);
+        } else if (path.matches(".*(diamond|amethyst|crystal|tear|emerald|ruby|gem|shard|quartz|pearl).*")) {
+            // a stone set in the metal
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0f, 1.3f);
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.1f, 2.0f);
+            level.sendParticles(ParticleTypes.END_ROD, mid.x, mid.y + 0.08, mid.z, 5, 0.22, 0.03, 0.22, 0.01);
+        } else {
+            // a boss trophy worked into the metal: its power goes in
+            level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.9f, 0.9f);
+            level.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.7f, 1.1f);
+            level.sendParticles(ParticleTypes.ENCHANT, mid.x, mid.y + 0.4, mid.z, 24, 0.3, 0.2, 0.3, 0.6);
+            level.sendParticles(ParticleTypes.SOUL, mid.x, mid.y + 0.08, mid.z, 4, 0.2, 0.02, 0.2, 0.01);
+        }
+        if (!ForgeWork.missingFittings(work, ForgingRecipes.SERVER).isEmpty()) {
+            anvil.setWork(work);
+            return;
+        }
+        // the last fitting: the piece is whole
+        anvil.setWork(ForgeWork.finish(work, true, level.registryAccess()));
+        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.9f, 1.1f);
+        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.3f, 1.8f);
+        level.sendParticles(ParticleTypes.END_ROD, mid.x, mid.y + 0.12, mid.z, 6, 0.3, 0.04, 0.3, 0.02);
     }
 
     /**
@@ -382,7 +485,7 @@ public final class AnvilWork {
         if (materials.isEmpty()) {
             return Component.translatable("message.mod_template.anvil.empty").withStyle(ChatFormatting.GRAY);
         }
-        List<ForgingRecipe> ready = book.ready(materials);
+        List<ForgingRecipe> ready = book.readyToForge(materials);
         if (!ready.isEmpty()) {
             ForgingRecipe r = ready.get(Math.floorMod(choice, ready.size()));
             MutableComponent line = Component.translatable("message.mod_template.anvil.design", r.result().getDescription())
@@ -396,14 +499,14 @@ public final class AnvilWork {
             }
             return line;
         }
-        List<ForgingRecipe> started = book.started(materials);
+        List<ForgingRecipe> started = book.startedToForge(materials);
         if (started.isEmpty()) {
             return Component.translatable("message.mod_template.anvil.nothing").withStyle(ChatFormatting.RED);
         }
         ForgingRecipe r = started.get(0);
         MutableComponent missing = Component.empty();
         boolean first = true;
-        for (ForgingRecipe.Part p : ForgingRecipes.missing(r, materials)) {
+        for (ForgingRecipe.Part p : ForgingRecipes.missingToForge(r, materials)) {
             if (!first) {
                 missing.append(", ");
             }

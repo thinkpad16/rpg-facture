@@ -12,6 +12,10 @@
     {
       "item": "minecraft:copper_ingot",
       "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
     }
   ]
 }

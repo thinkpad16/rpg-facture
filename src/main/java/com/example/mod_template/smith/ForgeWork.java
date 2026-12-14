@@ -144,16 +144,89 @@ public final class ForgeWork {
     /** A blank whose forging is done: a blade of metal waiting for its quench. */
     public static boolean isForged(ItemStack stack) {
         Work w = isBlank(stack) ? read(stack) : null;
-        return w != null && w.done() >= w.strikes();
+        return w != null && w.done() >= w.strikes() && !workTag(stack).getBoolean("bare");
     }
 
     /**
-     * The forged blade becomes the piece, its stars settled at once: quenched in water while hot, or left to cool in the
-     * air (one star less). Only now does it get its grip, guard and the rest: the tongs never hold a finished weapon.
+     * A blade that is forged and settled (quenched or cooled in the air), its stars decided, waiting cold on the anvil
+     * for its fittings: the haft or grip, the wrap and straps, the stones, the trophy. Nothing of that goes in the fire.
+     */
+    public static boolean isBare(ItemStack stack) {
+        return isBlank(stack) && workTag(stack).getBoolean("bare");
+    }
+
+    /** How many of a fitting (by its part key) are on the bare blade. */
+    public static int fitted(ItemStack bare, String key) {
+        return workTag(bare).getCompound("fitted").getInt(key);
+    }
+
+    /** Puts {@code n} of a fitting on the bare blade. */
+    public static void fit(ItemStack bare, String key, int n) {
+        editWork(bare, t -> {
+            CompoundTag f = t.getCompound("fitted");
+            f.putInt(key, f.getInt(key) + n);
+            t.put("fitted", f);
+        });
+    }
+
+    /** The fittings the bare blade still lacks, with the counts missing. */
+    public static List<ForgingRecipe.Part> missingFittings(ItemStack bare, ForgingRecipes.Book book) {
+        List<ForgingRecipe.Part> out = new java.util.ArrayList<>();
+        Work w = read(bare);
+        ForgingRecipe r = w == null ? null : recipeOf(w, book);
+        if (r == null) {
+            return out;
+        }
+        for (ForgingRecipe.Part p : book.fittings(r)) {
+            int need = p.count() - fitted(bare, p.key());
+            if (need > 0) {
+                out.add(new ForgingRecipe.Part(p.ingredient(), need, p.key()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * How far the fitting has come, in units: {grip fitted, grip needed, stones and the rest fitted, needed}. The grip
+     * is wood, leather, string, bone and fur ({@link ForgingRecipe#GRIPS}); the rest is set in the metal.
+     */
+    public static int[] fittedUnits(ItemStack bare, ForgingRecipes.Book book) {
+        int[] u = new int[4];
+        Work w = read(bare);
+        ForgingRecipe r = w == null ? null : recipeOf(w, book);
+        if (r == null) {
+            return u;
+        }
+        for (ForgingRecipe.Part p : book.fittings(r)) {
+            int k = p.grip() ? 0 : 2;
+            u[k] += Math.min(p.count(), fitted(bare, p.key()));
+            u[k + 1] += p.count();
+        }
+        return u;
+    }
+
+    /**
+     * The forged blade is settled: quenched in water while hot, or left to cool in the air (one star less). A piece with
+     * fittings stays a {@link #isBare bare blade} until they are on; then (or at once, for a piece of metal alone) it
+     * becomes the piece. The tongs never hold a finished weapon.
      */
     public static ItemStack finish(ItemStack blade, boolean quenched, HolderLookup.Provider registries) {
         Work w = read(blade);
         if (w == null) {
+            return blade;
+        }
+        ForgingRecipe recipe = recipeOf(w, ForgingRecipes.SERVER);
+        if (isBare(blade)) {
+            // the last fitting is on: how it was settled was decided at the quench
+            quenched = workTag(blade).getBoolean("quenched_out");
+        } else if (recipe != null && !ForgingRecipes.SERVER.fittings(recipe).isEmpty()) {
+            // quenched (or cooled) it is still bare metal: the grip, the stones and the rest are fitted cold, on the anvil
+            boolean q = quenched;
+            editWork(blade, t -> {
+                t.putBoolean("bare", true);
+                t.putBoolean("quenched_out", q);
+            });
+            ForgeMetalLogic.clearStackTemperature(blade);
             return blade;
         }
         Item result = BuiltInRegistries.ITEM.get(w.recipe());

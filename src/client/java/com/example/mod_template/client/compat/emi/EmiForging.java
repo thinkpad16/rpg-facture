@@ -44,11 +44,23 @@ final class EmiForging {
     private static final class Page implements EmiRecipe {
         private final ForgingRecipe recipe;
         private final List<EmiIngredient> inputs = new ArrayList<>();
+        /** How many of the inputs go into the blank; the rest are fittings, put on after the quench. */
+        private final int forged;
+        /** Fittings an upgrade needs anew (the old grip burns in the fire). */
+        private final java.util.Set<String> again = new java.util.HashSet<>();
 
         Page(ForgingRecipe recipe) {
             this.recipe = recipe;
-            for (ForgingRecipe.Part p : recipe.needs()) {
+            List<ForgingRecipe.Part> forgedParts = recipe.forgedNeeds();
+            for (ForgingRecipe.Part p : forgedParts) {
                 inputs.add(EmiIngredient.of(p.ingredient(), p.count()));
+            }
+            forged = forgedParts.size();
+            for (ForgingRecipe.Part p : ForgingRecipes.CLIENT.fittings(recipe)) {
+                inputs.add(EmiIngredient.of(p.ingredient(), p.count()));
+                if (recipe.ownFittings().stream().noneMatch(o -> o.key().equals(p.key()))) {
+                    again.add(String.valueOf(inputs.size() - 1));
+                }
             }
         }
 
@@ -74,7 +86,7 @@ final class EmiForging {
 
         @Override
         public int getDisplayWidth() {
-            return 154;
+            return 176;
         }
 
         private int rows() {
@@ -94,7 +106,12 @@ final class EmiForging {
         @Override
         public void addWidgets(WidgetHolder w) {
             for (int i = 0; i < inputs.size(); i++) {
-                w.addSlot(inputs.get(i), (i % 4) * 18, (i / 4) * 18);
+                var slot = w.addSlot(inputs.get(i), (i % 4) * 18, (i / 4) * 18);
+                if (i >= forged) {
+                    slot.appendTooltip(Component.translatable(again.contains(String.valueOf(i))
+                        ? "emi.mod_template.forging.fitting_again" : "emi.mod_template.forging.fitting")
+                        .withStyle(net.minecraft.ChatFormatting.GOLD));
+                }
             }
             int rows = rows();
             w.addTexture(EmiTexture.EMPTY_ARROW, 80, Math.max(0, rows * 9 - 8));
@@ -104,14 +121,18 @@ final class EmiForging {
                 com.example.mod_template.forge.ForgeMetalLogic.profileFor(new net.minecraft.world.item.ItemStack(recipe.metal()));
             int heat = profile == null ? 850 : profile.minForgeTempC();
             int y = rows * 18 + 4;
-            Object[][] steps = {
-                {com.example.mod_template.registry.ModBlocks.FORGE_ANVIL, "lay", null},
-                {ModItems.FORGE_HAMMER, "blank", null},
-                {com.example.mod_template.registry.ModBlocks.FORGE_HEARTH, "heat", heat},
-                {ModItems.FORGE_TONGS, "carry", null},
-                {ModItems.FORGE_BLANK, "forge", recipe.strikes()},
-                {com.example.mod_template.registry.ModBlocks.QUENCH_BARREL, "quench", (int) com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C},
-            };
+            List<Object[]> stepList = new ArrayList<>(List.of(
+                new Object[] {com.example.mod_template.registry.ModBlocks.FORGE_ANVIL, "lay", null},
+                new Object[] {ModItems.FORGE_HAMMER, "blank", null},
+                new Object[] {com.example.mod_template.registry.ModBlocks.FORGE_HEARTH, "heat", heat},
+                new Object[] {ModItems.FORGE_TONGS, "carry", null},
+                new Object[] {ModItems.FORGE_BLANK, "forge", recipe.strikes()},
+                new Object[] {com.example.mod_template.registry.ModBlocks.QUENCH_BARREL, "quench",
+                    (int) com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C}));
+            if (inputs.size() > forged) {
+                stepList.add(new Object[] {com.example.mod_template.registry.ModBlocks.FORGE_ANVIL, "fit", null});
+            }
+            Object[][] steps = stepList.toArray(new Object[0][]);
             for (int i = 0; i < steps.length; i++) {
                 net.minecraft.world.level.ItemLike item = (net.minecraft.world.level.ItemLike) steps[i][0];
                 String key = "emi.mod_template.forging.step." + steps[i][1];
