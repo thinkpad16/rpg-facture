@@ -40,6 +40,10 @@ public class ModTemplateClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // the tongs close their jaws on what they hold
+        net.minecraft.client.renderer.item.ItemProperties.register(com.example.mod_template.registry.ModItems.FORGE_TONGS,
+            com.example.mod_template.ModTemplate.id("holding"),
+            (stack, level, entity, seed) -> com.example.mod_template.forge.ForgeTongsItem.hasHeldMetal(stack) ? 1f : 0f);
         com.example.mod_template.client.farmer.CropQualityTooltip.register();
         com.example.mod_template.client.unlock.ClientUnlocks.register();
         for (RpgOreBlock block : ModBlocks.allOreBlocks()) {

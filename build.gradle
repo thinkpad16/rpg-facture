@@ -217,6 +217,13 @@ loom {
             }
             // ./gradlew runClient -PquickPlay="Poligon" -PdevMods=libs/pack-rpg -PhearthShow  - films the test ground's
             // hearth (empty, coal pouring in, full, lit, with the bellows) into run/screenshots/hearth_*.png
+            // -PtongsShow: photographs the tongs holding a dagger, swords, a spear, an axe, armour, a blank and an ingot
+            if (project.hasProperty('tongsShow')) {
+                vmArg('-Dmod_template.tongsShow=true')
+                if (project.hasProperty('tongsShowOnly')) {
+                    vmArg("-Dmod_template.tongsShowOnly=${project.property('tongsShowOnly')}")
+                }
+            }
             if (project.hasProperty('hearthShow')) {
                 vmArg('-Dmod_template.hearthShow=true')
             }

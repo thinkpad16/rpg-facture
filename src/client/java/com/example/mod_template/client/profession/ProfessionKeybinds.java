@@ -27,6 +27,7 @@ public final class ProfessionKeybinds {
         KeyBindingHelper.registerKeyBinding(OPEN);
         ProfessionBench.register();
         com.example.mod_template.client.render.HearthShowcase.register();
+        com.example.mod_template.client.render.TongsShowcase.register();
         com.example.mod_template.api.client.ProfessionScreens.registerNetworking();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

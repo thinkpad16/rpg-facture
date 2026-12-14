@@ -528,6 +528,8 @@ public final class ForgePixels {
         /** The pixel to strike (index), or -1. */
         int spot = -1;
         float time;
+        /** Pixels nearer the handle corner than this step along the diagonal are left out (behind the tongs' jaws). */
+        int from = -1;
 
         public static Look of(int light) {
             Look l = new Look();
@@ -543,6 +545,12 @@ public final class ForgePixels {
         public Look heat(float temp, float workable) {
             this.temp = temp;
             this.workable = workable;
+            return this;
+        }
+
+        /** Leaves out what lies before diagonal step {@code from} (x + (h - 1 - y)): what the jaws hold past. */
+        public Look from(int from) {
+            this.from = from;
             return this;
         }
 
@@ -579,6 +587,9 @@ public final class ForgePixels {
             ? 0.5f + 0.5f * Mth.sin(look.time * 6.0f) : 0f;
         for (int i = 0; i < w * h; i++) {
             int c;
+            if (look.from > 0 && (i % w) + (h - 1 - i / w) < look.from) {
+                continue;
+            }
             if (blank) {
                 int b = forming.band[i];
                 if (b < 0) {

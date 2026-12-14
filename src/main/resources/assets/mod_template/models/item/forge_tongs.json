@@ -1107,5 +1107,13 @@
         0.62
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "mod_template:holding": 1
+      },
+      "model": "mod_template:item/forge_tongs_holding"
+    }
+  ]
 }

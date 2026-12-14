@@ -171,6 +171,15 @@ public final class ForgeTongsItem extends Item {
         }
     }
 
+    /**
+     * The held piece's temperature is written into the tongs as it cools: that must not make the hand dip and raise
+     * the tongs again every half second, hiding what they hold.
+     */
+    @Override
+    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
+        return hasHeldMetal(oldStack) != hasHeldMetal(newStack);
+    }
+
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         if (!hasHeldMetal(stack)) {
@@ -188,7 +197,10 @@ public final class ForgeTongsItem extends Item {
             if (liveTemp >= 480.0f && entity instanceof Player player) {
                 // a wisp off the glowing piece, out by the jaws: not a flame in the holder's face
                 Vec3 look = player.getLookAngle();
-                Vec3 p = player.getEyePosition().add(look.scale(1.1)).add(0.0, -0.3, 0.0);
+                // the jaws are out to the right of the holding hand and below the eye
+                Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
+                right = right.lengthSqr() < 1.0E-4 ? Vec3.ZERO : right.normalize();
+                Vec3 p = player.getEyePosition().add(look.scale(1.0)).add(right.scale(0.28)).add(0.0, -0.38, 0.0);
                 level.addParticle(
                     liveTemp >= 850.0f ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE,
                     p.x + (level.random.nextDouble() - 0.5) * 0.14,
