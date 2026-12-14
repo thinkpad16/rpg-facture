@@ -191,7 +191,7 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
             return;
         }
         boolean lit = be.isLit() && heat > 0;
-        int tex = lit ? 1 : 0;
+        int tex = lit ? (heat >= 3 ? 2 : 1) : 0; // red-hot, orange once the hearth is hot; never the white of the firepot
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(COAL_TEX[tex]));
         float r;
         float g;

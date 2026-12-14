@@ -115,10 +115,10 @@ public final class HearthShowcase {
         level.setDayTime(13200);
         player.setGameMode(GameType.SPECTATOR);
         Direction facing = be.getBlockState().getValue(ForgeHearthBlock.FACING);
-        double[] pit = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, 16.0, 6.0, 13.0);
-        double ex = pit[0] + facing.getStepX() * 2.0;
-        double ez = pit[2] + facing.getStepZ() * 2.0;
-        double ey = pit[1] + 0.55;
+        double[] pit = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, 16.0, 13.0, 13.0);
+        double ex = pit[0] + facing.getStepX() * 2.7;
+        double ez = pit[2] + facing.getStepZ() * 2.7;
+        double ey = pit[1] + 0.35;
         double dx = pit[0] - ex;
         double dz = pit[2] - ez;
         double dy = pit[1] - ey;

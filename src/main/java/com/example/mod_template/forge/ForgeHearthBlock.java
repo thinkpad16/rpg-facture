@@ -527,6 +527,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
             if (heat <= 0) {
                 return;
             }
+            // the firepot above burns as it always did...
             if (random.nextFloat() < 0.28f + heat * 0.18f) {
                 double gx = 7.0 + random.nextDouble() * 18.0;
                 double gz = 6.0 + random.nextDouble() * 16.0;
@@ -536,13 +537,22 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                     level.addParticle(ParticleTypes.LAVA, p[0], p[1] + 0.06, p[2], 0.0, 0.045, 0.0);
                 }
             }
-            // the fuel burning in the opening below: small flames off its lumps, more with the bellows
+            // ...and so does the coal in the lower opening: flames, embers and pops rise off its heap, harder with the
+            // bellows
             if (level.getBlockEntity(origin) instanceof ForgeHearthBlockEntity be && be.isLit()) {
                 float air = be.airflow();
-                float[] s = ForgeCoalPile.surface(be.heapTicks(), random.nextFloat(), random.nextFloat());
-                if (s != null && random.nextFloat() < 0.35f + air * 0.5f) {
+                int bursts = 1 + Math.round(air * 2.0f);
+                for (int n = 0; n < bursts; n++) {
+                    float[] s = ForgeCoalPile.surface(be.heapTicks(), random.nextFloat(), random.nextFloat());
+                    if (s == null || random.nextFloat() >= 0.3f + heat * 0.15f) {
+                        continue;
+                    }
                     double[] p = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, s[0], s[1], s[2]);
-                    level.addParticle(ParticleTypes.SMALL_FLAME, p[0], p[1], p[2], 0.0, 0.012 + air * 0.02, 0.0);
+                    level.addParticle(heat >= 2 ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE, p[0], p[1], p[2],
+                        0.0, 0.008 + heat * 0.004 + air * 0.015, 0.0);
+                    if (heat >= 3 && random.nextFloat() < 0.25f + air * 0.3f) {
+                        level.addParticle(ParticleTypes.LAVA, p[0], p[1] + 0.03, p[2], 0.0, 0.0, 0.0);
+                    }
                 }
             }
             if (random.nextInt(12) == 0) {
