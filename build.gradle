@@ -215,6 +215,11 @@ loom {
             if (project.hasProperty('smithSelfTest')) {
                 vmArg('-Dmod_template.smithSelfTest=true')
             }
+            // ./gradlew runClient -PquickPlay="Poligon" -PdevMods=libs/pack-rpg -PhearthShow  - films the test ground's
+            // hearth (empty, coal pouring in, full, lit, with the bellows) into run/screenshots/hearth_*.png
+            if (project.hasProperty('hearthShow')) {
+                vmArg('-Dmod_template.hearthShow=true')
+            }
             if (project.hasProperty('smithLegendDemo')) {
                 vmArg('-Dmod_template.smithSelfTest=true')
                 vmArg('-Dmod_template.smithLegendDemo=true')

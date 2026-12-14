@@ -747,6 +747,8 @@
   "screen.mod_template.craft.word.lifted": "Відпустив різець",
   "screen.mod_template.craft.word.done_already": "Ця грань уже готова",
   "screen.mod_template.craft.word.wrong_rune": "Не та руна",
+  "message.mod_template.forge.fuel": "Вугілля в горні: %s з %s",
+  "message.mod_template.forge.fuel_full": "Горно повне: більше %s грудок вугілля не влізе",
   "message.mod_template.forge.too_cold": "Метал холодний: %s °C, треба %s °C. Кліщами в горн і качай міхи",
   "hud.mod_template.forge.step.mark1": "Розмітка I",
   "hud.mod_template.forge.step.mark2": "Розмітка II",

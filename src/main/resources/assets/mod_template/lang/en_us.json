@@ -747,6 +747,8 @@
   "screen.mod_template.craft.word.lifted": "Graver lifted",
   "screen.mod_template.craft.word.done_already": "Already polished",
   "screen.mod_template.craft.word.wrong_rune": "Wrong rune",
+  "message.mod_template.forge.fuel": "Coal in the hearth: %s of %s",
+  "message.mod_template.forge.fuel_full": "The hearth is full: it holds %s lumps of coal",
   "message.mod_template.forge.too_cold": "The metal is cold: %s °C, it needs %s °C. Tongs into the hearth and pump the bellows",
   "hud.mod_template.forge.step.mark1": "Marking I",
   "hud.mod_template.forge.step.mark2": "Marking II",

@@ -37,7 +37,8 @@ public final class ForgeMetalLogic {
     /** Cumulative quenched heat (degrees C) needed to boil off 1 water level in the quenching barrel (~2-3 hot quenches). */
     public static final float QUENCH_EVAPORATION_THRESHOLD_C = 2200.0f;
     /** Maximum stored coal/charcoal fuel ticks inside the forge firepot (~30 minutes natural burn). */
-    public static final int MAX_FUEL_TICKS = 36_000;
+    /** Half a stack of coal: the firepot holds {@link ForgeCoalPile#MAX_LUMPS} lumps. */
+    public static final int MAX_FUEL_TICKS = ForgeCoalPile.MAX_LUMPS * ForgeCoalPile.TICKS_PER_LUMP;
 
     public static final String TAG_TEMP_C = "rpg_forge_temp_c";
     public static final String TAG_LAST_TICK = "rpg_forge_last_tick";

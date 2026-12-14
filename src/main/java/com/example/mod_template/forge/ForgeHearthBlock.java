@@ -384,19 +384,21 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        // 2. Fuel loading (Coal, Charcoal, Coal Block, Blaze Rod)
+        // 2. Fuel loading (Coal, Charcoal, Coal Block, Blaze Rod): the whole handful goes in, up to half a stack of coal
         int fuelAdd = ForgeMetalLogic.fuelTicksFor(stack);
         if (fuelAdd > 0) {
             if (!level.isClientSide) {
-                if (hearth.addFuel(fuelAdd)) {
+                int used = hearth.addFuel(fuelAdd, stack.getCount());
+                if (used > 0) {
                     if (!player.isCreative()) {
-                        stack.shrink(1);
+                        stack.shrink(used);
                     }
                     level.playSound(null, pos, SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, 0.8f, 0.72f);
-                    if (level instanceof ServerLevel sl) {
-                        double[] fp = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, 16.0, 20.8, 14.0);
-                        sl.sendParticles(hearth.isLit() ? ParticleTypes.FLAME : ParticleTypes.SMOKE, fp[0], fp[1], fp[2], 8, 0.34, 0.08, 0.28, 0.02);
-                    }
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.forge.fuel",
+                        ForgeCoalPile.lumps(hearth.fuelTicks()), ForgeCoalPile.MAX_LUMPS).withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                } else {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.forge.fuel_full",
+                        ForgeCoalPile.MAX_LUMPS).withStyle(net.minecraft.ChatFormatting.GOLD), true);
                 }
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -532,6 +534,15 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                 level.addParticle(heat >= 2 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, p[0], p[1], p[2], 0.0, 0.024 + heat * 0.009, 0.0);
                 if (heat >= 3 && random.nextFloat() < 0.42f) {
                     level.addParticle(ParticleTypes.LAVA, p[0], p[1] + 0.06, p[2], 0.0, 0.045, 0.0);
+                }
+            }
+            // the fuel burning in the opening below: small flames off its lumps, more with the bellows
+            if (level.getBlockEntity(origin) instanceof ForgeHearthBlockEntity be && be.isLit()) {
+                float air = be.airflow();
+                float[] s = ForgeCoalPile.surface(be.fuelTicks(), random.nextFloat(), random.nextFloat());
+                if (s != null && random.nextFloat() < 0.35f + air * 0.5f) {
+                    double[] p = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, s[0], s[1], s[2]);
+                    level.addParticle(ParticleTypes.SMALL_FLAME, p[0], p[1], p[2], 0.0, 0.012 + air * 0.02, 0.0);
                 }
             }
             if (random.nextInt(12) == 0) {

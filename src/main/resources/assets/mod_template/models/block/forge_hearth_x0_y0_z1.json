@@ -2,8 +2,7 @@
   "credit": "RPG Facture Monumental 3x3x2 Medieval Forge Hearth",
   "textures": {
     "particle": "mod_template:block/forge_hearth_stone",
-    "stone": "mod_template:block/forge_hearth_stone",
-    "coal_0": "mod_template:block/forge_hearth_coal_0"
+    "stone": "mod_template:block/forge_hearth_stone"
   },
   "elements": [
     {
@@ -122,126 +121,6 @@
             0.0,
             16.0,
             8.0
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        7.0,
-        2.5,
-        0.0
-      ],
-      "to": [
-        16.0,
-        5.5,
-        4.0
-      ],
-      "shade": true,
-      "faces": {
-        "north": {
-          "texture": "#coal_0",
-          "uv": [
-            7.0,
-            10.5,
-            16.0,
-            13.5
-          ]
-        },
-        "south": {
-          "texture": "#coal_0",
-          "uv": [
-            7.0,
-            10.5,
-            16.0,
-            13.5
-          ]
-        },
-        "east": {
-          "texture": "#coal_0",
-          "uv": [
-            0.0,
-            10.5,
-            4.0,
-            13.5
-          ]
-        },
-        "west": {
-          "texture": "#coal_0",
-          "uv": [
-            0.0,
-            10.5,
-            4.0,
-            13.5
-          ]
-        },
-        "up": {
-          "texture": "#coal_0",
-          "uv": [
-            7.0,
-            0.0,
-            16.0,
-            4.0
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        10.0,
-        5.5,
-        0.0
-      ],
-      "to": [
-        16.0,
-        8.0,
-        1.0
-      ],
-      "shade": true,
-      "faces": {
-        "north": {
-          "texture": "#coal_0",
-          "uv": [
-            10.0,
-            8.0,
-            16.0,
-            10.5
-          ]
-        },
-        "south": {
-          "texture": "#coal_0",
-          "uv": [
-            10.0,
-            8.0,
-            16.0,
-            10.5
-          ]
-        },
-        "east": {
-          "texture": "#coal_0",
-          "uv": [
-            0.0,
-            8.0,
-            1.0,
-            10.5
-          ]
-        },
-        "west": {
-          "texture": "#coal_0",
-          "uv": [
-            0.0,
-            8.0,
-            1.0,
-            10.5
-          ]
-        },
-        "up": {
-          "texture": "#coal_0",
-          "uv": [
-            10.0,
-            0.0,
-            16.0,
-            1.0
           ]
         }
       }

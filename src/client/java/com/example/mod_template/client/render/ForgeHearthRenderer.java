@@ -2,6 +2,7 @@ package com.example.mod_template.client.render;
 
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.forge.ForgeHearthBlock;
+import com.example.mod_template.forge.ForgeCoalPile;
 import com.example.mod_template.forge.ForgeHearthBlockEntity;
 import com.example.mod_template.forge.ForgeMetalLogic;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,6 +38,14 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
     private static final ResourceLocation LEATHER_TEX = ModTemplate.id("textures/block/forge_hearth_leather.png");
     private static final ResourceLocation IRON_TEX = ModTemplate.id("textures/block/forge_hearth_iron.png");
     private static final ResourceLocation WHITE_TEX = ModTemplate.id("textures/misc/white.png");
+    /** Coal from cold black (0) through dull red and orange to white-hot (4). */
+    private static final ResourceLocation[] COAL_TEX = new ResourceLocation[] {
+        ModTemplate.id("textures/block/forge_hearth_coal_0.png"),
+        ModTemplate.id("textures/block/forge_hearth_coal_1.png"),
+        ModTemplate.id("textures/block/forge_hearth_coal_2.png"),
+        ModTemplate.id("textures/block/forge_hearth_coal_3.png"),
+        ModTemplate.id("textures/block/forge_hearth_coal_4.png")
+    };
 
     // 3 generous side-by-side workpiece positions inside the 22x20px coal firepot (centered around GX=16.0)
     private static final float[] SLOT_GX = new float[] { 10.6f, 16.0f, 21.4f };
@@ -100,8 +109,15 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         float comp = be.bellowsCompression(partialTick);
         renderAnimatedBellows(poseStack, bufferSource, comp, bellowsLight, upperRightLight);
 
-        // 2. Large Sculpted 3D Heated Metal Bars inside the cavernous coal firepot (slots 0..2)
-        float timeSec = level != null ? (level.getGameTime() + partialTick) * 0.05f : 0.0f;
+        // 2. The fuel in the lower opening: a lump for every piece of coal in the hearth, glowing while it burns
+        float now = level != null ? level.getGameTime() + partialTick : 0.0f;
+        int pitLight = level != null
+            ? LevelRenderer.getLightColor(level, ForgeHearthBlock.partPos(origin, facing, ForgeHearthBlock.HearthPart.X0_Y0_Z1).relative(facing))
+            : packedLight;
+        renderCoalBed(be, poseStack, bufferSource, now, state.getValue(ForgeHearthBlock.HEAT_STAGE), pitLight);
+
+        // 3. Large Sculpted 3D Heated Metal Bars inside the cavernous coal firepot (slots 0..2)
+        float timeSec = now * 0.05f;
         for (int slot = 0; slot < ForgeHearthBlockEntity.SLOT_COUNT; slot++) {
             ItemStack item = be.workpiece(slot);
             if (!item.isEmpty()) {
@@ -161,6 +177,43 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         VertexConsumer ironVc = bufferSource.getBuffer(RenderType.entitySolid(IRON_TEX));
         drawTexturedBox(poseStack, ironVc, 42.4f, rodBottom, 14.7f, 43.6f, leverTipY, 15.7f, 1.0f, 1.0f, 1.0f, upperRightLight);
         drawTexturedBox(poseStack, ironVc, 46.3f, handleTopY - 4.4f, 14.8f, 47.1f, handleTopY, 15.6f, 1.0f, 1.0f, 1.0f, upperRightLight);
+    }
+
+    /**
+     * The coal in the lower opening: the hearth's stepped mound, built up only as high as the fuel reaches (empty at
+     * first, a layer more for every piece of coal, sinking as it burns). Lit, it glows with the hearth's heat and
+     * flickers, a little brighter with the bellows.
+     */
+    private static void renderCoalBed(ForgeHearthBlockEntity be, PoseStack poseStack, MultiBufferSource bufferSource,
+                                      float now, int heat, int worldLight) {
+        float top = ForgeCoalPile.top(be.fuelTicks());
+        if (top <= ForgeCoalPile.MOUND[0][1] + 0.01f) {
+            return;
+        }
+        boolean lit = be.isLit() && heat > 0;
+        int tex = lit ? Mth.clamp(heat, 1, 3) : 0;
+        VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(COAL_TEX[tex]));
+        float r;
+        float g;
+        float b;
+        int light;
+        if (lit) {
+            float flicker = 0.5f + 0.5f * Mth.sin(now * 0.21f) * Mth.sin(now * 0.067f + 1.3f);
+            float k = Mth.clamp(0.74f + 0.2f * flicker + 0.12f * be.airflow(), 0.0f, 1.0f);
+            r = k;
+            g = k * 0.95f;
+            b = k * 0.9f;
+            light = LightTexture.FULL_BRIGHT;
+        } else {
+            r = g = b = 1.0f;
+            light = worldLight;
+        }
+        for (float[] m : ForgeCoalPile.MOUND) {
+            if (top <= m[1]) {
+                break;
+            }
+            drawTexturedBox(poseStack, vc, m[0], m[1], m[2], m[3], Math.min(m[4], top), m[5], r, g, b, light);
+        }
     }
 
     private static void renderHeatedWorkpiece(

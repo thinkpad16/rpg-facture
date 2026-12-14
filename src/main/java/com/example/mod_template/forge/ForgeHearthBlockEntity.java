@@ -139,14 +139,24 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
     }
 
     public boolean addFuel(int ticks) {
-        if (ticks <= 0 || fuelTicks >= ForgeMetalLogic.MAX_FUEL_TICKS) {
-            return false;
-        }
-        fuelTicks = Math.min(ForgeMetalLogic.MAX_FUEL_TICKS, fuelTicks + ticks);
-        setChanged();
-        syncToClients();
-        return true;
+        return addFuel(ticks, 1) > 0;
     }
+
+    /** Pours up to {@code count} pieces of fuel worth {@code ticks} each; returns how many went in. */
+    public int addFuel(int ticks, int count) {
+        int used = 0;
+        while (used < count && ticks > 0 && fuelTicks < ForgeMetalLogic.MAX_FUEL_TICKS) {
+            fuelTicks = Math.min(ForgeMetalLogic.MAX_FUEL_TICKS, fuelTicks + ticks);
+            used++;
+        }
+        if (used > 0) {
+            setChanged();
+            syncToClients();
+        }
+        return used;
+    }
+
+
 
     public boolean ignite() {
         if (lit || fuelTicks <= 0) {
@@ -282,6 +292,13 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
 
     public int fuelTicks() {
         return fuelTicks;
+    }
+
+    /** Sets the fuel outright (tests and showcases). */
+    public void setFuelTicks(int ticks) {
+        fuelTicks = Math.max(0, Math.min(ForgeMetalLogic.MAX_FUEL_TICKS, ticks));
+        setChanged();
+        syncToClients();
     }
 
     public boolean isLit() {
