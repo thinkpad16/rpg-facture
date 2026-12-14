@@ -67,6 +67,12 @@ public final class ClientAlchemy {
         if (grade != PotionGrade.PLAIN) {
             lines.add(1, Component.translatable(grade.translationKey()).withStyle(grade.color()));
         }
+        float drink = PotionGrade.drinkTime(stack);
+        if (drink != 1f && !stack.has(net.minecraft.core.component.DataComponents.POTION_CONTENTS)) {
+            int amp = PotionGrade.drinkAmp(stack);
+            lines.add(Math.min(2, lines.size()), Component.translatable(amp > 0 ? "tooltip.mod_template.drink.brewed_strong"
+                : "tooltip.mod_template.drink.brewed", Math.round(drink * 100)).withStyle(ChatFormatting.DARK_AQUA));
+        }
         if (concentrate) {
             lines.add(1, Component.translatable("tooltip.mod_template.potion.concentrate").withStyle(ChatFormatting.AQUA));
         }

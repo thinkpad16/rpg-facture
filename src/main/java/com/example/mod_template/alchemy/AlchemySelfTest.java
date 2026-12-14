@@ -53,7 +53,7 @@ public final class AlchemySelfTest {
         boolean ok = true;
 
         boolean levels = Alchemy.recipeLevel(net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/swiftness")) == 5
-            && Alchemy.openingAt(5) == 1 && Alchemy.openingAt(50) == 2;
+            && Alchemy.openingAt(5) == 1 + lne("apple_juice") && Alchemy.openingAt(50) == 2 + lne("enchanted_ale") + lne("inferno_chilli_oil");
         ok &= levels;
         out.add("levels " + levels);
 
@@ -175,6 +175,31 @@ public final class AlchemySelfTest {
         ok &= stand;
         out.add("brewing stand mixes " + brews.size() + (stand ? " ok" : " FAIL"));
 
+        // a Loot n Explore drink (RPG Series), when that mod is there: its recipe loads, and a perfect brew lasts 1.6×
+        var juice = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(
+            net.minecraft.resources.ResourceLocation.parse("loot_n_explore:apple_juice"));
+        if (juice.isPresent()) {
+            boolean recipe = level.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/lne/apple_juice"))
+                .isPresent();
+            player.removeAllEffects();
+            new ItemStack(juice.get()).finishUsingItem(level, player);
+            int lnePlain = player.getActiveEffects().stream().mapToInt(net.minecraft.world.effect.MobEffectInstance::getDuration).max().orElse(0);
+            player.removeAllEffects();
+            ItemStack lneBrewed = new ItemStack(juice.get());
+            Alchemy.bake(lneBrewed, PotionGrade.PERFECT, Alchemy.Brewer.NONE, level.getRandom());
+            BrewedDrinks.begin(lneBrewed);
+            lneBrewed.finishUsingItem(level, player);
+            BrewedDrinks.end();
+            int strong = player.getActiveEffects().stream().mapToInt(net.minecraft.world.effect.MobEffectInstance::getDuration).max().orElse(0);
+            player.removeAllEffects();
+            boolean lneDrink = recipe && lnePlain > 0 && Math.abs(strong - lnePlain * 1.6) <= 2 && Alchemy.recipeLevel(
+                net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/lne/apple_juice")) == 5;
+            ok &= lneDrink;
+            out.add("lne drink: recipe " + recipe + ", " + lnePlain + " -> " + strong + (lneDrink ? " ok" : " FAIL"));
+        } else {
+            out.add("lne drink: no loot_n_explore");
+        }
+
         player.setGameMode(mode);
         return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
     }
@@ -191,5 +216,10 @@ public final class AlchemySelfTest {
             }
         }
         return first.isEmpty() ? ItemStack.EMPTY : first.copyWithCount(n);
+    }
+
+    private static int lne(String drink) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("loot_n_explore", drink)) ? 1 : 0;
     }
 }

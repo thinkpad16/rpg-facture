@@ -1,0 +1,43 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "loot_n_explore:beauclair_white"
+      ]
+    }
+  ],
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:glow_berries"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "loot_n_explore:beauclair_white",
+    "count": 2
+  },
+  "cookingTime": 480
+}

@@ -1,0 +1,43 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "loot_n_explore:butcher_of_blaviken"
+      ]
+    }
+  ],
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:blood_oak_resin_drop"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:nether_wart"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "loot_n_explore:butcher_of_blaviken",
+    "count": 2
+  },
+  "cookingTime": 510
+}

@@ -2,20 +2,15 @@ package com.example.mod_template.jeweler;
 
 import com.example.mod_template.mining.OreQuality;
 import com.example.mod_template.ore.RpgOreTier;
-import com.example.mod_template.registry.ModItems;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What a cut gem gives when set: each ore its own strength (health, armour, speed, attack speed, damage), by its four
- * grades, raised by the cut (brilliant), a star cut, and the lapidary's oath.
+ * What a cut gem gives when set (see {@link GemKind}: by its four grades), raised by the cut (brilliant), a star cut, and
+ * the lapidary's oath.
  */
 public final class Gems {
 
@@ -32,41 +27,40 @@ public final class Gems {
         }
     }
 
-    public record Bonus(Holder<Attribute> attribute, AttributeModifier.Operation operation, double[] byGrade) {
-    }
-
     private Gems() {
     }
 
-    public static Bonus bonus(RpgOreTier tier) {
-        return switch (tier) {
-            case SUNBRASS -> new Bonus(Attributes.MAX_HEALTH, AttributeModifier.Operation.ADD_VALUE, new double[]{1, 2, 3, 4});
-            case GLACITE -> new Bonus(Attributes.ARMOR, AttributeModifier.Operation.ADD_VALUE, new double[]{0.5, 1, 1.5, 2});
-            case VERDANTITE -> new Bonus(Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
-                new double[]{0.02, 0.03, 0.04, 0.06});
-            case ASTRALITE -> new Bonus(Attributes.ATTACK_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
-                new double[]{0.03, 0.05, 0.07, 0.10});
-            case DRACONITE -> new Bonus(Attributes.ATTACK_DAMAGE, AttributeModifier.Operation.ADD_VALUE, new double[]{0.5, 1, 1.5, 2});
-        };
+    /** The kind of an uncut stone (an ore's core or a Jewelry gem), or null. */
+    @Nullable
+    public static GemKind rawKind(ItemStack stack) {
+        return GemKind.raw(stack);
     }
 
+    /** The kind of a cut gem, or null. */
+    @Nullable
+    public static GemKind cutKind(ItemStack stack) {
+        return stack.getItem() instanceof CutGemItem g ? g.kind() : null;
+    }
+
+    /** The ore a raw core comes from (null for anything else, Jewelry gems too). */
     @Nullable
     public static RpgOreTier rawTier(ItemStack stack) {
-        for (RpgOreTier t : RpgOreTier.values()) {
-            if (stack.is(ModItems.coreFor(t))) {
-                return t;
-            }
-        }
-        return null;
+        GemKind k = rawKind(stack);
+        return k == null ? null : k.tier();
     }
 
     @Nullable
     public static RpgOreTier cutTier(ItemStack stack) {
-        return stack.getItem() instanceof CutGemItem g ? g.tier() : null;
+        GemKind k = cutKind(stack);
+        return k == null ? null : k.tier();
+    }
+
+    public static ItemStack cutGem(GemKind kind) {
+        return new ItemStack(JewelerContent.CUT_GEMS.get(kind.id()));
     }
 
     public static ItemStack cutGem(RpgOreTier tier) {
-        return new ItemStack(JewelerContent.CUT_GEMS.get(tier));
+        return cutGem(GemKind.of(tier));
     }
 
     private static CompoundTag tag(ItemStack stack) {
@@ -108,11 +102,11 @@ public final class Gems {
 
     /** The strength of a cut gem by itself (before what the setting adds). */
     public static double strength(ItemStack gem) {
-        RpgOreTier tier = cutTier(gem);
-        if (tier == null) {
+        GemKind kind = cutKind(gem);
+        if (kind == null) {
             return 0;
         }
-        double[] by = bonus(tier).byGrade();
+        double[] by = kind.bonuses().get(0).byGrade();
         int q = OreQuality.read(gem).level();
         double v = by[q];
         if (cut(gem) == Cut.BRILLIANT) {

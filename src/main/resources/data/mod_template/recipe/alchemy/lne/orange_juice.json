@@ -1,0 +1,43 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "loot_n_explore:orange_juice"
+      ]
+    }
+  ],
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:glow_berries"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:honeycomb"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "loot_n_explore:orange_juice",
+    "count": 2
+  },
+  "cookingTime": 330
+}

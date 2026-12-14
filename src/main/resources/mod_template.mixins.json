@@ -44,6 +44,7 @@
     "AlchemySplashMixin",
     "MinerBodyMixin",
     "MinerHandMixin",
+    "BrewedDrinkMixin",
     "SmithCombatMixin",
     "SmithShieldMixin",
     "SmithUnbreakableMixin"

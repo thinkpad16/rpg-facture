@@ -1,0 +1,37 @@
+{
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "loot_n_explore:sweet_berry_punch"
+      ]
+    }
+  ],
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:sweet_berries"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "loot_n_explore:sweet_berry_punch",
+    "count": 2
+  },
+  "cookingTime": 330
+}

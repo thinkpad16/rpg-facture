@@ -46,21 +46,31 @@ public final class JewelerWork {
         return TIER_LEVEL[tier.ordinal()];
     }
 
+    /** Jeweler level for the n-th socket a piece gets (1st, 2nd, 3rd). */
+    static final int[] SOCKET_LEVEL = {5, 20, 40};
+
     public static int openingAt(int level) {
-        int n = 0;
-        for (int l : TIER_LEVEL) {
+        int n = GemKind.openingAt(level);
+        for (int l : SOCKET_LEVEL) {
             n += level > 0 && l == level ? 1 : 0;
         }
         return n;
     }
 
-    private static boolean canWork(ServerPlayer p, RpgOreTier tier) {
+    private static boolean practises(ServerPlayer p) {
         if (!p.getAbilities().instabuild && !ProfessionXp.practises(p, Profession.JEWELER)) {
             p.displayClientMessage(Component.translatable("message.mod_template.jeweler.not_jeweler"), true);
             return false;
         }
-        if (Unlocks.effectiveLevel(p, Profession.JEWELER) < level(tier)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.locked", level(tier))
+        return true;
+    }
+
+    private static boolean canWork(ServerPlayer p, GemKind kind) {
+        if (!practises(p)) {
+            return false;
+        }
+        if (Unlocks.effectiveLevel(p, Profession.JEWELER) < kind.level()) {
+            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.locked", kind.level())
                 .withStyle(ChatFormatting.RED), true);
             return false;
         }
@@ -77,6 +87,10 @@ public final class JewelerWork {
         return color(t);
     }
 
+    public static int colorOf(GemKind k) {
+        return k.color();
+    }
+
     static int color(RpgOreTier t) {
         return (Math.round(t.particleR() * 255) << 16) | (Math.round(t.particleG() * 255) << 8) | Math.round(t.particleB() * 255);
     }
@@ -85,25 +99,38 @@ public final class JewelerWork {
     public static boolean use(ServerPlayer p, InteractionHand hand, ItemStack held, BlockPos pos, BlockState table) {
         InteractionHand otherHand = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         ItemStack other = p.getItemInHand(otherHand);
-        RpgOreTier raw = Gems.rawTier(held);
+        GemKind raw = Gems.rawKind(held);
         if (raw != null) {
             startCut(p, hand, held, raw, pos, table);
             return true;
         }
-        RpgOreTier cut = Gems.cutTier(held);
-        if (cut != null && p.isShiftKeyDown() && !Jewel.jewelry(other) && rank(p, "heart_of_stone") > 0) {
+        GemKind cut = Gems.cutKind(held);
+        if (cut != null && p.isShiftKeyDown() && !Jewel.settable(other) && rank(p, "heart_of_stone") > 0) {
             heartOfStone(p, held);
             return true;
         }
-        if (cut != null && Jewel.jewelry(other)) {
+        if (cut != null && Jewel.settable(other)) {
             startSet(p, hand, held, otherHand, other, cut, pos, table);
             return true;
         }
         if (cut != null) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.set_hint"), true);
+            p.displayClientMessage(Component.translatable(Jewel.gear(other) ? "message.mod_template.jeweler.no_socket"
+                : "message.mod_template.jeweler.set_hint"), true);
             return true;
         }
-        if (Jewel.jewelry(held) && p.isShiftKeyDown()) {
+        if (held.getItem() instanceof GemSocketItem) {
+            if (Jewel.gear(other)) {
+                startFit(p, hand, otherHand, pos, table);
+            } else {
+                p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_hint"), true);
+            }
+            return true;
+        }
+        if (held.is(Items.GOLD_INGOT) && p.isShiftKeyDown()) {
+            startSocket(p, hand, pos, table);
+            return true;
+        }
+        if ((Jewel.jewelry(held) || Jewel.gear(held)) && p.isShiftKeyDown()) {
             takeOut(p, held);
             return true;
         }
@@ -126,7 +153,7 @@ public final class JewelerWork {
         return rank(p, "cabochon") > 0 ? Gems.Cut.CABOCHON : Gems.Cut.FACETED;
     }
 
-    private static void startCut(ServerPlayer p, InteractionHand hand, ItemStack held, RpgOreTier tier, BlockPos pos, BlockState table) {
+    private static void startCut(ServerPlayer p, InteractionHand hand, ItemStack held, GemKind tier, BlockPos pos, BlockState table) {
         if (!canWork(p, tier)) {
             return;
         }
@@ -135,7 +162,7 @@ public final class JewelerWork {
         float extra = cut == Gems.Cut.CABOCHON ? 0.15f : cut == Gems.Cut.BRILLIANT ? -0.1f : 0f;
         boolean vise = table.getValue(JewelerTableBlock.HAS_VISE);
         int[] token = new int[1];
-        token[0] = CraftGame.start(p, pos, CraftGame.CUT, lines, ease(p, table, extra), color(tier), new CraftGame.Host() {
+        token[0] = CraftGame.start(p, pos, CraftGame.CUT, lines, ease(p, table, extra), tier.color(), new CraftGame.Host() {
             @Override
             public void played(ServerPlayer sp, int grade) {
                 finishCut(sp, hand, tier, cut, grade, vise);
@@ -143,7 +170,7 @@ public final class JewelerWork {
 
             @Override
             public boolean waiting(int t) {
-                return t == token[0] && Gems.rawTier(p.getItemInHand(hand)) == tier;
+                return t == token[0] && Gems.rawKind(p.getItemInHand(hand)) == tier;
             }
         });
         if (cut != Gems.Cut.FACETED) {
@@ -162,12 +189,13 @@ public final class JewelerWork {
         return vise ? c * 0.5f : c;
     }
 
-    static void finishCut(ServerPlayer p, InteractionHand hand, RpgOreTier tier, Gems.Cut cut, int grade, boolean vise) {
+    static void finishCut(ServerPlayer p, InteractionHand hand, GemKind tier, Gems.Cut cut, int grade, boolean vise) {
         ItemStack raw = p.getItemInHand(hand);
-        if (Gems.rawTier(raw) != tier) {
+        if (Gems.rawKind(raw) != tier) {
             return;
         }
-        int q = OreQuality.read(raw).level();
+        // a Jewelry gem has no grade of its own: it comes in as a standard stone
+        int q = tier.jewelry() ? OreQuality.STANDARD.level() : OreQuality.read(raw).level();
         if (!p.getAbilities().instabuild) {
             raw.shrink(1);
         }
@@ -192,7 +220,7 @@ public final class JewelerWork {
             q++;
         }
         int starRank = rank(p, "star_cut");
-        boolean star = tier.ordinal() >= RpgOreTier.ASTRALITE.ordinal() && starRank > 0 && r.nextInt(100) < 10 * starRank;
+        boolean star = tier.starable() && starRank > 0 && r.nextInt(100) < 10 * starRank;
         int large = rank(p, "large_stones");
         int count = 1 + (large > 0 && r.nextInt(100) < 10 * large ? 1 : 0);
         ItemStack gem = Gems.cutGem(tier);
@@ -201,7 +229,7 @@ public final class JewelerWork {
         OreQuality.write(gem, grade4);
         Gems.mark(gem, cut, star, rank(p, "lapidary_oath") > 0);
         give(p, gem);
-        ProfessionXp.award(p, Profession.JEWELER, xp(p, 4 + 3 * tier.ordinal() + 2 * grade));
+        ProfessionXp.award(p, Profession.JEWELER, xp(p, 4 + 3 * tier.weight() + 2 * grade));
         p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.2f + 0.1f * grade);
         p.displayClientMessage(Component.translatable(count > 1 ? "message.mod_template.jeweler.cut_two" : "message.mod_template.jeweler.cut_done",
             Component.translatable(grade4.translationKey()).withStyle(grade4.color())).withStyle(star ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.AQUA), true);
@@ -214,11 +242,11 @@ public final class JewelerWork {
     }
 
     private static void startSet(ServerPlayer p, InteractionHand hand, ItemStack gem, InteractionHand pieceHand, ItemStack piece,
-                                 RpgOreTier tier, BlockPos pos, BlockState table) {
+                                 GemKind tier, BlockPos pos, BlockState table) {
         if (!canWork(p, tier)) {
             return;
         }
-        if (Jewel.gems(piece).isEmpty() && !Jewel.has(piece, Jewel.SOCKETS)) {
+        if (Jewel.jewelry(piece) && Jewel.gems(piece).isEmpty() && !Jewel.has(piece, Jewel.SOCKETS)) {
             Jewel.setSockets(piece, Jewel.sockets(piece) + (rank(p, "artificer_oath") > 0 ? 1 : 0));
         }
         if (Jewel.full(piece)) {
@@ -231,7 +259,7 @@ public final class JewelerWork {
             return;
         }
         int[] token = new int[1];
-        token[0] = CraftGame.start(p, pos, CraftGame.SET, 4, ease(p, table, 0f), color(tier), new CraftGame.Host() {
+        token[0] = CraftGame.start(p, pos, CraftGame.SET, 4, ease(p, table, 0f), tier.color(), new CraftGame.Host() {
             @Override
             public void played(ServerPlayer sp, int grade) {
                 finishSet(sp, hand, pieceHand, tier, grade, scale);
@@ -239,16 +267,16 @@ public final class JewelerWork {
 
             @Override
             public boolean waiting(int t) {
-                return t == token[0] && Gems.cutTier(p.getItemInHand(hand)) == tier && Jewel.jewelry(p.getItemInHand(pieceHand));
+                return t == token[0] && Gems.cutKind(p.getItemInHand(hand)) == tier && Jewel.settable(p.getItemInHand(pieceHand));
             }
         });
     }
 
     /** The strength a gem gets from its setting: the game, «Живий метал», «Зачаровані оправи», the weekly Artifact. */
-    static void finishSet(ServerPlayer p, InteractionHand hand, InteractionHand pieceHand, RpgOreTier tier, int grade, boolean scale) {
+    static void finishSet(ServerPlayer p, InteractionHand hand, InteractionHand pieceHand, GemKind tier, int grade, boolean scale) {
         ItemStack gem = p.getItemInHand(hand);
         ItemStack piece = p.getItemInHand(pieceHand);
-        if (Gems.cutTier(gem) != tier || !Jewel.jewelry(piece) || Jewel.full(piece)) {
+        if (Gems.cutKind(gem) != tier || !Jewel.settable(piece) || Jewel.full(piece)) {
             return;
         }
         int leaf = rank(p, "gold_leaf");
@@ -273,6 +301,7 @@ public final class JewelerWork {
             return;
         }
         double v = Gems.strength(gem) * (grade == 3 ? 1.1 : grade == 2 ? 1.0 : 0.9);
+        v *= Jewel.nextSocketWeight(piece);
         v *= 1 + affinity(p, tier);
         int living = rank(p, "living_metal");
         v *= 1 + 0.01 * living * (Unlocks.effectiveLevel(p, Profession.JEWELER) / 10);
@@ -291,7 +320,7 @@ public final class JewelerWork {
                 v *= 2;
             }
         }
-        Jewel.add(piece, new Jewel.Setting(tier, OreQuality.read(gem), Math.round(v * 1000) / 1000.0));
+        Jewel.add(piece, new Jewel.Setting(tier, OreQuality.read(gem), Math.round(v * 10000) / 10000.0));
         if (rank(p, "gem_resonance") > 0) {
             Jewel.flag(piece, Jewel.RESONANCE, 1);
             Jewel.refresh(piece);
@@ -306,7 +335,7 @@ public final class JewelerWork {
         if (!p.getAbilities().instabuild) {
             gem.shrink(1);
         }
-        ProfessionXp.award(p, Profession.JEWELER, xp(p, 6 + 3 * tier.ordinal() + 2 * grade));
+        ProfessionXp.award(p, Profession.JEWELER, xp(p, 6 + 3 * tier.weight() + 2 * grade));
         p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.5f, 1.8f);
         String key = artifact ? "message.mod_template.jeweler.artifact" : enchanted ? "message.mod_template.jeweler.enchanted"
             : "message.mod_template.jeweler.set_done";
@@ -328,7 +357,7 @@ public final class JewelerWork {
             return;
         }
         if (p.getAbilities().instabuild || r >= 2 || p.getRandom().nextBoolean()) {
-            ItemStack gem = Gems.cutGem(s.tier());
+            ItemStack gem = Gems.cutGem(s.kind());
             OreQuality.write(gem, s.quality());
             give(p, gem);
             p.displayClientMessage(Component.translatable("message.mod_template.jeweler.taken_out"), true);
@@ -379,12 +408,113 @@ public final class JewelerWork {
     }
 
     /** The artificer's craft with some ores: «Обереги», «Перезарядка», «Нитки чарів». */
-    static double affinity(ServerPlayer p, RpgOreTier tier) {
-        return switch (tier) {
-            case SUNBRASS, GLACITE -> 0.05 * rank(p, "ward_charms");
-            case VERDANTITE -> 0.15 * rank(p, "recharge");
-            case ASTRALITE, DRACONITE -> 0.05 * rank(p, "spell_threads");
+    static double affinity(ServerPlayer p, GemKind kind) {
+        return switch (kind.affinity()) {
+            case "recharge" -> 0.15 * rank(p, "recharge");
+            default -> 0.05 * rank(p, kind.affinity());
         };
+    }
+
+    // ------------------------------------------------------------------ sockets
+
+    /** Shift + a gold ingot at the table: the «Оправа» game shapes it into a socket, its grade the game's. */
+    private static void startSocket(ServerPlayer p, InteractionHand hand, BlockPos pos, BlockState table) {
+        if (!practises(p)) {
+            return;
+        }
+        if (Unlocks.effectiveLevel(p, Profession.JEWELER) < SOCKET_LEVEL[0]) {
+            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.locked", SOCKET_LEVEL[0])
+                .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        int[] token = new int[1];
+        token[0] = CraftGame.start(p, pos, CraftGame.SET, 3, ease(p, table, 0.05f), 0xFFC83C, new CraftGame.Host() {
+            @Override
+            public void played(ServerPlayer sp, int grade) {
+                madeSocket(sp, hand, grade);
+            }
+
+            @Override
+            public boolean waiting(int t) {
+                return t == token[0] && p.getItemInHand(hand).is(Items.GOLD_INGOT);
+            }
+        });
+    }
+
+    static void madeSocket(ServerPlayer p, InteractionHand hand, int grade) {
+        ItemStack ingot = p.getItemInHand(hand);
+        if (!ingot.is(Items.GOLD_INGOT)) {
+            return;
+        }
+        if (!p.getAbilities().instabuild) {
+            ingot.shrink(1);
+        }
+        int q = grade;
+        int paste = rank(p, "polishing_paste");
+        if (q < 3 && paste > 0 && p.getRandom().nextInt(100) < 15 * paste) {
+            q++;
+        }
+        ItemStack socket = new ItemStack(JewelerContent.GEM_SOCKET);
+        OreQuality grade4 = OreQuality.of(q);
+        OreQuality.write(socket, grade4);
+        give(p, socket);
+        ProfessionXp.award(p, Profession.JEWELER, xp(p, 4 + 2 * grade));
+        p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.4f, 1.9f);
+        p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_made",
+            Component.translatable(grade4.translationKey()).withStyle(grade4.color())).withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** The socket in hand, armour or a weapon in the other: the «Оправа» game fits it (a slip only gives the socket back). */
+    private static void startFit(ServerPlayer p, InteractionHand hand, InteractionHand pieceHand, BlockPos pos, BlockState table) {
+        if (!practises(p)) {
+            return;
+        }
+        ItemStack piece = p.getItemInHand(pieceHand);
+        int has = Jewel.sockets(piece);
+        if (has >= Jewel.maxSockets(piece)) {
+            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.sockets_full", Jewel.maxSockets(piece)), true);
+            return;
+        }
+        int need = SOCKET_LEVEL[Math.min(SOCKET_LEVEL.length - 1, has)];
+        if (Unlocks.effectiveLevel(p, Profession.JEWELER) < need) {
+            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_locked", has + 1, need)
+                .withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        int[] token = new int[1];
+        token[0] = CraftGame.start(p, pos, CraftGame.SET, 2 + has, ease(p, table, 0f), 0xFFC83C, new CraftGame.Host() {
+            @Override
+            public void played(ServerPlayer sp, int grade) {
+                fitted(sp, hand, pieceHand, grade);
+            }
+
+            @Override
+            public boolean waiting(int t) {
+                return t == token[0] && p.getItemInHand(hand).getItem() instanceof GemSocketItem && Jewel.gear(p.getItemInHand(pieceHand));
+            }
+        });
+    }
+
+    static void fitted(ServerPlayer p, InteractionHand hand, InteractionHand pieceHand, int grade) {
+        ItemStack socket = p.getItemInHand(hand);
+        ItemStack piece = p.getItemInHand(pieceHand);
+        if (!(socket.getItem() instanceof GemSocketItem) || !Jewel.gear(piece) || Jewel.sockets(piece) >= Jewel.maxSockets(piece)) {
+            return;
+        }
+        if (grade == 0) {
+            p.level().playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1f, 1.4f);
+            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_slipped").withStyle(ChatFormatting.RED), true);
+            ProfessionXp.award(p, Profession.JEWELER, 1);
+            return;
+        }
+        Jewel.addSocket(piece, OreQuality.read(socket));
+        if (!p.getAbilities().instabuild) {
+            socket.shrink(1);
+        }
+        ProfessionXp.award(p, Profession.JEWELER, xp(p, 5 + 3 * Jewel.sockets(piece)));
+        p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.5f, 1.6f);
+        p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_fitted", Jewel.sockets(piece),
+            Jewel.maxSockets(piece)).withStyle(ChatFormatting.AQUA), true);
     }
 
     private static void give(ServerPlayer p, ItemStack s) {

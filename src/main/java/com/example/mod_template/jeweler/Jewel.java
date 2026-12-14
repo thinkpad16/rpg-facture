@@ -33,7 +33,18 @@ public final class Jewel {
     public static final String REGALIA = "mod_template_regalia";
     public static final String RESONANCE = "mod_template_resonance";
 
-    public record Setting(RpgOreTier tier, OreQuality quality, double strength) {
+    /** Sockets the jeweler fitted, with each one's grade (it weighs the gem set in it). */
+    public static final String SOCKET_GRADES = "mod_template_socket_grades";
+    /** Most sockets a piece of armour (or another piece) can carry. */
+    public static final int MAX_ARMOR_SOCKETS = 3;
+    public static final int MAX_OTHER_SOCKETS = 2;
+
+    /** A gem set in a piece: its kind and grade, and its strength (in the first of its kind's bonuses). */
+    public record Setting(GemKind kind, OreQuality quality, double strength) {
+
+        public Setting(RpgOreTier tier, OreQuality quality, double strength) {
+            this(GemKind.of(tier), quality, strength);
+        }
     }
 
     public record Mod(Holder<Attribute> attribute, AttributeModifier modifier) {
@@ -56,6 +67,60 @@ public final class Jewel {
         return stack.getItem() instanceof RoyalCrownItem || trinket(stack);
     }
 
+    /** Armour, a weapon, a shield: a piece with its own stats that is not jewelry (the RPG Series' armour as well). */
+    public static boolean gear(ItemStack stack) {
+        if (stack.isEmpty() || jewelry(stack) || stack.getItem() instanceof CutGemItem || stack.getItem() instanceof GemSocketItem) {
+            return false;
+        }
+        return stack.isDamageableItem() && (armor(stack)
+            || !com.example.mod_template.smith.SmithPerks.modifiers(stack).modifiers().isEmpty());
+    }
+
+    /** Worn on the head, chest, legs or feet. */
+    public static boolean armor(ItemStack stack) {
+        Equipable eq = Equipable.get(stack);
+        return eq != null && eq.getEquipmentSlot().isArmor();
+    }
+
+    /** Something a gem can be set in right now: jewelry, or gear with a socket. */
+    public static boolean settable(ItemStack stack) {
+        return jewelry(stack) || gear(stack) && sockets(stack) > 0;
+    }
+
+    public static int maxSockets(ItemStack stack) {
+        return armor(stack) ? MAX_ARMOR_SOCKETS : MAX_OTHER_SOCKETS;
+    }
+
+    /** The grades of the sockets the jeweler fitted (after the piece's own ones). */
+    public static int[] socketGrades(ItemStack stack) {
+        return tag(stack).getIntArray(SOCKET_GRADES);
+    }
+
+    /** Fits one more socket, of this grade. */
+    public static void addSocket(ItemStack stack, OreQuality grade) {
+        int total = sockets(stack) + 1;
+        int[] had = socketGrades(stack);
+        int[] now = java.util.Arrays.copyOf(had, had.length + 1);
+        now[had.length] = grade.level();
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> {
+            t.putInt(SOCKETS, total);
+            t.putIntArray(SOCKET_GRADES, now);
+        });
+    }
+
+    /** What a socket's grade does to the gem set in it: 0.85 / 1 / 1.1 / 1.25. */
+    public static double socketWeight(int grade) {
+        return grade <= 0 ? 0.85 : grade == 1 ? 1.0 : grade == 2 ? 1.1 : 1.25;
+    }
+
+    /** The weight of the socket the next gem goes into (the piece's own sockets weigh 1). */
+    public static double nextSocketWeight(ItemStack stack) {
+        int[] grades = socketGrades(stack);
+        int own = sockets(stack) - grades.length;
+        int i = gems(stack).size() - own;
+        return i >= 0 && i < grades.length ? socketWeight(grades[i]) : 1.0;
+    }
+
     static boolean ours(ResourceLocation id) {
         return id.getNamespace().equals(ModTemplate.MOD_ID) && id.getPath().startsWith("gem_");
     }
@@ -74,7 +139,11 @@ public final class Jewel {
         if (t.contains(SOCKETS)) {
             return t.getInt(SOCKETS);
         }
-        return stack.getItem() instanceof RoyalCrownItem ? 5 : 1;
+        if (stack.getItem() instanceof RoyalCrownItem) {
+            return 5;
+        }
+        // rings and necklaces have one; forged gear has one of its own; other gear only what the jeweler fits
+        return trinket(stack) || t.contains(com.example.mod_template.smith.SmithPerks.MARK) ? 1 : 0;
     }
 
     public static void setSockets(ItemStack stack, int n) {
@@ -86,8 +155,12 @@ public final class Jewel {
         ListTag list = tag(stack).getList(GEMS, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag g = list.getCompound(i);
-            int tier = Math.max(0, Math.min(RpgOreTier.values().length - 1, g.getInt("tier")));
-            out.add(new Setting(RpgOreTier.values()[tier], OreQuality.of(g.getInt("q")), g.getDouble("v")));
+            GemKind kind = g.contains("kind") ? GemKind.byId(g.getString("kind")) : null;
+            if (kind == null) {
+                int tier = Math.max(0, Math.min(RpgOreTier.values().length - 1, g.getInt("tier")));
+                kind = GemKind.of(RpgOreTier.values()[tier]);
+            }
+            out.add(new Setting(kind, OreQuality.of(g.getInt("q")), g.getDouble("v")));
         }
         return out;
     }
@@ -96,7 +169,7 @@ public final class Jewel {
         ListTag list = new ListTag();
         for (Setting s : gems) {
             CompoundTag g = new CompoundTag();
-            g.putInt("tier", s.tier().ordinal());
+            g.putString("kind", s.kind().id());
             g.putInt("q", s.quality().level());
             g.putDouble("v", s.strength());
             list.add(g);
@@ -153,11 +226,19 @@ public final class Jewel {
             Setting s = gems.get(i);
             int same = 0;
             for (Setting o : gems) {
-                same += o.tier() == s.tier() ? 1 : 0;
+                same += o.kind() == s.kind() ? 1 : 0;
             }
             double v = s.strength() * (resonance ? 1 + 0.15 * (same - 1) : 1);
-            Gems.Bonus b = Gems.bonus(s.tier());
-            out.add(new Mod(b.attribute(), new AttributeModifier(ModTemplate.id("gem_" + i), v, b.operation())));
+            List<GemKind.Bonus> bonuses = s.kind().bonuses();
+            int q = s.quality().level();
+            double base = bonuses.get(0).byGrade()[q];
+            double ratio = base == 0 ? 1 : v / base;
+            for (int j = 0; j < bonuses.size(); j++) {
+                GemKind.Bonus b = bonuses.get(j);
+                double value = j == 0 ? v : b.byGrade()[q] * ratio;
+                String id = j == 0 ? "gem_" + i : "gem_" + i + "_" + j;
+                b.holder().ifPresent(h -> out.add(new Mod(h, new AttributeModifier(ModTemplate.id(id), value, b.operation()))));
+            }
         }
         return out;
     }

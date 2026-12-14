@@ -119,7 +119,9 @@ public final class SmithPerksSelfTest {
         ItemStack gem = Gems.cutGem(RpgOreTier.SUNBRASS);
         OreQuality.write(gem, OreQuality.PURE);
         player.setItemInHand(InteractionHand.MAIN_HAND, gem);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
+        ItemStack socketed = new ItemStack(Items.IRON_SWORD);
+        Jewel.addSocket(socketed, OreQuality.STANDARD); // a plain sword has no socket of its own: the jeweler fits one
+        player.setItemInHand(InteractionHand.OFF_HAND, socketed);
         SmithWorld.inlaid(player, InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND, RpgOreTier.SUNBRASS, 3);
         ItemStack inlaid = player.getOffhandItem();
         boolean inlay = Jewel.gems(inlaid).size() == 1 && Math.abs(sum(inlaid, Attributes.MAX_HEALTH) - 4.4) < 1e-6 && gem.isEmpty()

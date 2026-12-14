@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.ledok.potions_ld.items.PercentageHealItem;
 import org.jetbrains.annotations.Nullable;
@@ -54,6 +55,25 @@ public final class Alchemy {
         level(75, "mod_template:alchemy/long_regeneration");
         level(80, "mod_template:alchemy/long_strength");
         level(90, "potions_ld:healing_potion_6");
+        // the Loot n Explore drinks of the RPG Series (only when that mod is there: their recipes are conditional)
+        level(5, "mod_template:alchemy/lne/apple_juice");
+        level(10, "mod_template:alchemy/lne/sweet_berry_punch", "mod_template:alchemy/lne/orange_juice");
+        level(15, "mod_template:alchemy/lne/watermelon_drink", "mod_template:alchemy/lne/cactus_juice");
+        level(20, "mod_template:alchemy/lne/hot_chocolate", "mod_template:alchemy/lne/espresso");
+        level(25, "mod_template:alchemy/lne/beet_rootbeer", "mod_template:alchemy/lne/malt_extract");
+        level(30, "mod_template:alchemy/lne/mossflower_tea", "mod_template:alchemy/lne/blue_berry_punch");
+        level(35, "mod_template:alchemy/lne/fruit_icewater", "mod_template:alchemy/lne/waldmeister");
+        level(40, "mod_template:alchemy/lne/honey_met", "mod_template:alchemy/lne/vital_drink");
+        level(45, "mod_template:alchemy/lne/holy_water", "mod_template:alchemy/lne/chorus_extract");
+        level(50, "mod_template:alchemy/lne/enchanted_ale", "mod_template:alchemy/lne/inferno_chilli_oil");
+        level(55, "mod_template:alchemy/lne/forrest_spirit", "mod_template:alchemy/lne/rivian_kriek");
+        level(60, "mod_template:alchemy/lne/woodsnake_potion", "mod_template:alchemy/lne/svablods_brew", "mod_template:alchemy/lne/beauclair_white");
+        level(65, "mod_template:alchemy/lne/the_unshakable", "mod_template:alchemy/lne/wizards_elixir");
+        level(70, "mod_template:alchemy/lne/phantomstrike_tonic", "mod_template:alchemy/lne/butcher_of_blaviken");
+        level(75, "mod_template:alchemy/lne/crusaders_rest");
+        level(80, "mod_template:alchemy/lne/dettlaffs_blood", "mod_template:alchemy/lne/white_wolf");
+        level(85, "mod_template:alchemy/lne/scarlet_essence");
+        level(90, "mod_template:alchemy/lne/merlins_flask");
     }
 
     private static void level(int level, String... ids) {
@@ -92,10 +112,17 @@ public final class Alchemy {
 
     public static int openingAt(int level) {
         int n = 0;
-        for (int l : LEVELS.values()) {
-            n += l == level && level > 0 ? 1 : 0;
+        for (Map.Entry<String, Integer> e : LEVELS.entrySet()) {
+            n += e.getValue() == level && level > 0 && present(e.getKey()) ? 1 : 0;
         }
         return n;
+    }
+
+    /** A Loot n Explore drink opens only where that mod (and that drink) is there. */
+    private static boolean present(String recipe) {
+        int at = recipe.indexOf("/lne/");
+        return at < 0 || net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(
+            ResourceLocation.fromNamespaceAndPath("loot_n_explore", recipe.substring(at + 5)));
     }
 
     // ---------------------------------------------------------------- ingredients
@@ -217,6 +244,16 @@ public final class Alchemy {
             if (brewer.medic() > 0) {
                 PotionGrade.flag(stack, PotionGrade.CLEANSE);
             }
+        } else if (!stack.has(DataComponents.POTION_CONTENTS)) {
+            // a drink of another mod (Loot n Explore): it gives its own effect, longer and stronger by the brew
+            float time = duration;
+            int strong = amp;
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> {
+                t.putFloat(PotionGrade.DRINK_TIME, time);
+                if (strong > 0) {
+                    t.putInt(PotionGrade.DRINK_AMP, strong);
+                }
+            });
         } else {
             rewrite(stack, duration, amp);
         }
