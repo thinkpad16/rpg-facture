@@ -653,7 +653,7 @@
   "screen.mod_template.forge_strike.finished": "Готово! Кліщами — у бочку з водою",
   "screen.mod_template.forge_strike.reheat": "Охолола — кліщами в горн і знову сюди",
   "emi.mod_template.forging.heat": "Нагрів: від %s °C, гарт: у воду",
-  "emi.mod_template.forging.step.lay": "%s. Поклади матеріали на ковадло (ПКМ)",
+  "emi.mod_template.forging.step.lay": "%s. Поклади матеріали на ковадло (ПКМ). Для заліза, золота й незериту — ще злиток руди з копальні, переплавлений у пічці (1 на 4 злитки металу)",
   "emi.mod_template.forging.step.blank": "%s. Удар молотом: матеріали стають заготовкою",
   "emi.mod_template.forging.step.heat": "%s. Кліщами в розпалений горн, піддувай міхами, поки метал не розжариться до %s °C",
   "emi.mod_template.forging.step.carry": "%s. Кліщами — розжарену заготовку на ковадло",
@@ -813,7 +813,6 @@
   "message.mod_template.oil.patchy": "Олива лягла плямами й стекла",
   "message.mod_template.oil.done": "Змащено: шанс %s%% не зноситись, ще %s разів",
   "tooltip.mod_template.smith.oil": "Змащено: шанс %s%% не зноситись (ще %s)",
-  "tooltip.mod_template.smith.seat": "Насадка: +%s%% міцності",
   "screen.mod_template.craft.game.10": "Змащування",
   "screen.mod_template.craft.hint.10": "Три ганчіркою; суха — вмочи в пляшці",
   "screen.mod_template.craft.rules.10.1": "Затисни кнопку й веди ганчірку по виробу: де пройшла олива, метал блищить.",
@@ -829,5 +828,15 @@
   "hud.mod_template.forge.word.tight": "Щільно!",
   "hud.mod_template.forge.word.snug": "Сіло",
   "hud.mod_template.forge.word.loose": "Хитається",
-  "hud.mod_template.forge.word.wide": "Повз оздобу"
+  "hud.mod_template.forge.word.wide": "Повз оздобу",
+  "message.mod_template.stage.sharpened": "Перша заточка: виріб набрав останню третину сили зірок (%s/3)",
+  "message.mod_template.stage.oiled": "Перше змащування: виріб набрав останню третину сили зірок (%s/3)",
+  "tooltip.mod_template.smith.stages": "Сила зірок: %s%%",
+  "tooltip.mod_template.smith.stage.forge": "кування",
+  "tooltip.mod_template.smith.stage.seat": "насадка",
+  "tooltip.mod_template.smith.stage.sharpen": "заточка",
+  "tooltip.mod_template.smith.stage.oil": "змащування",
+  "emi.mod_template.forging.step.sharpen": "%s. Точило: перша заточка дає останню третину сили зірок",
+  "emi.mod_template.forging.step.oil": "%s. Олива: перше змащування дає останню третину сили зірок",
+  "emi.mod_template.forging.step.stages": "Сила зірок — по третині: кування, насадка, заточка чи змащування"
 }

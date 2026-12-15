@@ -23,6 +23,13 @@ public final class ClientSmithPerks {
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> tooltip(stack, lines));
     }
 
+    /** One stage: done whole (green), in part (yellow) or not yet (grey). */
+    private static Component step(String name, float done) {
+        ChatFormatting c = done >= 0.99f ? ChatFormatting.GREEN : done > 0.01f ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY;
+        String mark = done >= 0.99f ? "✔ " : done > 0.01f ? "◐ " : "✘ ";
+        return Component.literal(mark).append(Component.translatable("tooltip.mod_template.smith.stage." + name)).withStyle(c);
+    }
+
     private static void tooltip(ItemStack stack, List<Component> lines) {
         if (!stack.has(DataComponents.CUSTOM_DATA)) {
             return;
@@ -39,10 +46,19 @@ public final class ClientSmithPerks {
                 Math.round(com.example.mod_template.smith.SmithOil.spare(oil) * 100), com.example.mod_template.smith.SmithOil.left(stack))
                 .withStyle(ChatFormatting.YELLOW));
         }
-        float seat = com.example.mod_template.smith.ForgeWork.seated(stack);
-        if (seat > 0) {
-            lines.add(at++, Component.translatable("tooltip.mod_template.smith.seat", Math.round(seat * 100))
-                .withStyle(ChatFormatting.DARK_GREEN));
+        var stage = com.example.mod_template.smith.ForgeWork.stage(stack);
+        if (stage != null) {
+            // the stages the piece has been through, and how much of its stars' strength they have given it
+            float seat = stage.getFloat("seat");
+            float fin = stage.getFloat("finish");
+            int full = Math.round(com.example.mod_template.smith.ForgeWork.share(seat, fin) * 100);
+            boolean byStone = com.example.mod_template.smith.ForgeWork.finishedBySharpening(stack);
+            lines.add(at++, Component.translatable("tooltip.mod_template.smith.stages", full)
+                .withStyle(full >= 100 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+            lines.add(at++, Component.literal("  ")
+                .append(step("forge", 1f)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(step("seat", seat)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(step(byStone ? "sharpen" : "oil", fin)));
         }
         var data = stack.get(DataComponents.CUSTOM_DATA).copyTag().getCompound(SmithPerks.MARK);
         if (data.getBoolean("damascus")) {

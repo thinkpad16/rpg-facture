@@ -86,7 +86,12 @@ final class EmiForging {
 
         @Override
         public int getDisplayWidth() {
-            return 176;
+            return Math.max(176, stepCount() * 20 + 22);
+        }
+
+        /** The steps on the way: anvil, hammer, hearth, tongs, forging, quench, fitting, finish. */
+        private int stepCount() {
+            return 7 + (inputs.size() > forged ? 1 : 0);
         }
 
         private int rows() {
@@ -132,6 +137,9 @@ final class EmiForging {
             if (inputs.size() > forged) {
                 stepList.add(new Object[] {com.example.mod_template.registry.ModBlocks.FORGE_ANVIL, "fit", null});
             }
+            // the last third of the stars: the first sharpening of a weapon, the first oiling of the rest
+            boolean weapon = recipe.kind().equals("weapon");
+            stepList.add(new Object[] {weapon ? net.minecraft.world.item.Items.GRINDSTONE : ModItems.FORGE_OIL, weapon ? "sharpen" : "oil", null});
             Object[][] steps = stepList.toArray(new Object[0][]);
             for (int i = 0; i < steps.length; i++) {
                 net.minecraft.world.level.ItemLike item = (net.minecraft.world.level.ItemLike) steps[i][0];
@@ -139,13 +147,14 @@ final class EmiForging {
                 Component tip = steps[i][2] == null
                     ? Component.translatable(key, i + 1)
                     : Component.translatable(key, i + 1, steps[i][2]);
-                w.addSlot(EmiStack.of(item), i * 22, y).appendTooltip(tip);
+                w.addSlot(EmiStack.of(item), i * 20, y).appendTooltip(tip);
                 if (i < steps.length - 1) {
-                    w.addText(Component.literal("›"), i * 22 + 18, y + 5, 0xFF707070, false);
+                    w.addText(Component.literal("›"), i * 20 + 17, y + 5, 0xFF707070, false);
                 }
             }
-            w.addText(Component.literal("›"), steps.length * 22 - 4, y + 5, 0xFF707070, false);
-            w.addSlot(getOutputs().get(0), steps.length * 22 + 2, y).recipeContext(this)
+            w.addText(Component.literal("›"), steps.length * 20 - 3, y + 5, 0xFF707070, false);
+            w.addSlot(getOutputs().get(0), steps.length * 20 + 2, y).recipeContext(this)
+                .appendTooltip(Component.translatable("emi.mod_template.forging.step.stages"))
                 .appendTooltip(Component.translatable("emi.mod_template.forging.step.level"))
                 .appendTooltip(Component.translatable("emi.mod_template.forging.step.stars"))
                 .appendTooltip(Component.translatable("emi.mod_template.forging.step.legend"));

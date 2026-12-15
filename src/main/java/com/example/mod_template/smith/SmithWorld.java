@@ -136,6 +136,11 @@ public final class SmithWorld {
         w.setDamageValue(Math.max(0, w.getDamageValue() - mend));
         ProfessionXp.award(p, Profession.BLACKSMITH, 3 + 2 * grade);
         p.level().playSound(null, p.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 1f, 1.3f + 0.1f * grade);
+        if (ForgeWork.finishStage(w, grade) > 0f) {
+            // the first true edge on a new blade: the last third of its stars is set
+            p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
+            p.displayClientMessage(Component.translatable("message.mod_template.stage.sharpened", grade).withStyle(ChatFormatting.GOLD), false);
+        }
         p.displayClientMessage(Component.translatable("message.mod_template.sharpen.done", Math.round(bonus * 100), hits)
             .withStyle(ChatFormatting.GOLD), true);
     }

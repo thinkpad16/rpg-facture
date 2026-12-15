@@ -88,6 +88,11 @@ public final class SmithOil {
         p.serverLevel().sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getY() + 1.1, p.getZ(), 6 + 4 * grade, 0.3, 0.2, 0.3, 0.4);
         p.displayClientMessage(Component.translatable("message.mod_template.oil.done", Math.round(SPARE[grade] * 100), LASTS[grade])
             .withStyle(ChatFormatting.GOLD), true);
+        if (!ForgeWork.finishedBySharpening(piece) && ForgeWork.finishStage(piece, grade) > 0f) {
+            // the first coat on new armour: the last third of its stars is set
+            p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
+            p.displayClientMessage(Component.translatable("message.mod_template.stage.oiled", grade).withStyle(ChatFormatting.GOLD), false);
+        }
     }
 
     /** The coat on a piece: its grade (0 none) and how many losses it still spares. */

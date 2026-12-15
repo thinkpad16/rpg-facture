@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -108,6 +109,9 @@ public final class ForgeWork {
     public static ItemStack makeBlank(ForgingRecipe recipe, List<ItemStack> taken, boolean smith, HolderLookup.Provider registries) {
         float stars = 0;
         int counted = 0;
+        float oreStars = 0;
+        int ores = 0;
+        ForgingRecipe.Part ore = recipe.orePart();
         CompoundTag base = null;
         for (ItemStack m : taken) {
             if (recipe.base() != null && m.is(recipe.base()) && base == null) {
@@ -115,10 +119,18 @@ public final class ForgeWork {
                 continue;
             }
             if (m.is(recipe.metal())) {
-                CropQuality q = CropQuality.readFromStack(m);
-                stars += (q.level() == 0 ? 2.0f : q.level()) * m.getCount();
+                stars += Alloys.starsOf(m) * m.getCount();
                 counted += m.getCount();
+            } else if (ore != null && ore.test(m)) {
+                oreStars += Alloys.starsOf(m) * m.getCount();
+                ores += m.getCount();
             }
+        }
+        if (ores > 0) {
+            // the miner's ore beaten in with the metal: it weighs more in the stars than the plain metal
+            float metalAvg = counted == 0 ? 2.0f : stars / counted;
+            stars = Alloys.blend(metalAvg, oreStars / ores);
+            counted = 1;
         }
         ItemStack blank = new ItemStack(ModItems.FORGE_BLANK);
         write(blank, new Work(BuiltInRegistries.ITEM.getKey(recipe.result()), recipe.metal(), recipe.strikes(), 0, 0,
@@ -171,10 +183,12 @@ public final class ForgeWork {
 
     // ---------------------------------------------------------------- seating («Насадка»)
 
-    /** Where a seated piece notes how tight its fittings sit, as a share of durability gained (0..0.15). */
-    public static final String SEAT_KEY = "mod_template_seat";
-    /** The most a piece gains for fittings all seated tight. */
-    public static final float SEAT_MAX = 0.15f;
+    /**
+     * The stages of a smith's piece: its stars give their strength a third at a time. The forging and the quench give the
+     * first third, the seating of the fittings up to a second ({@code seat}, 0..1), and the first sharpening (a weapon) or
+     * oiling (the rest) up to the last ({@code finish}, 0..1).
+     */
+    public static final String STAGE_KEY = "mod_template_stage";
 
     /**
      * A fitting just put on by a smith sits loose until a hammer blow drives it home: {@code n} units of it, of the grip
@@ -209,21 +223,65 @@ public final class ForgeWork {
         });
     }
 
-    /** What the seating gives the finished piece: a share of more durability, 0..{@link #SEAT_MAX}. */
-    public static float seatBonus(ItemStack bare) {
+    /** How tight the fittings were seated, 0 (all loose) .. 1 (all tight): the seating's share of its third. */
+    public static float seatShare(ItemStack bare) {
         CompoundTag t = workTag(bare);
         int n = t.getInt("seat_n");
         if (n <= 0) {
             return 0f;
         }
         float avg = t.getInt("seat_sum") / (float) n;
-        return Math.round(Math.max(0f, (avg - 1f) / 2f) * SEAT_MAX * 100f) / 100f;
+        return Math.round(Mth.clamp((avg - 1f) / 2f, 0f, 1f) * 100f) / 100f;
     }
 
-    /** The share of durability a finished piece gained from its seating (0 if none). */
-    public static float seated(ItemStack piece) {
+    /** The stages of a piece: {stars, seat, finish}, or null for a piece not made in stages. */
+    @Nullable
+    public static CompoundTag stage(ItemStack piece) {
         CustomData d = piece.get(DataComponents.CUSTOM_DATA);
-        return d == null ? 0f : d.copyTag().getFloat(SEAT_KEY);
+        if (d == null) {
+            return null;
+        }
+        CompoundTag t = d.copyTag();
+        return t.contains(STAGE_KEY) ? t.getCompound(STAGE_KEY) : null;
+    }
+
+    /** How much of its stars' strength a piece has: a third for the forging, the rest from seating and finishing. */
+    public static float share(float seat, float finish) {
+        return (1f + seat + finish) / 3f;
+    }
+
+    /** The strength its stars give at this share of the stages. */
+    public static double staged(int stars, float share) {
+        double m = multiplier(stars);
+        return stars <= 0 ? m : 1 + (m - 1) * share;
+    }
+
+    /** Whether the piece's last stage is the sharpening (a weapon) or the oiling (armour, shields, the rest). */
+    public static boolean finishedBySharpening(ItemStack piece) {
+        return SmithWorld.weapon(piece);
+    }
+
+    /**
+     * The last stage, done at this grade (1..3): the first sharpening of a weapon or oiling of the rest sets the last third
+     * of its stars for good (a better grade later raises it). Returns the share gained, 0 if nothing changed.
+     */
+    public static float finishStage(ItemStack piece, int grade) {
+        CompoundTag st = stage(piece);
+        if (st == null || grade <= 0) {
+            return 0f;
+        }
+        float was = st.getFloat("finish");
+        float now = Mth.clamp(grade / 3f, 0f, 1f);
+        if (now <= was + 1e-4f) {
+            return 0f;
+        }
+        int stars = st.getInt("stars");
+        float seat = st.getFloat("seat");
+        double k = staged(stars, share(seat, now)) / staged(stars, share(seat, was));
+        rescaleOwn(piece, k);
+        st.putFloat("finish", now);
+        CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.put(STAGE_KEY, st));
+        return now - was;
     }
 
     /** The fittings the bare blade still lacks, with the counts missing. */
@@ -287,7 +345,8 @@ public final class ForgeWork {
             return blade;
         }
         Item result = BuiltInRegistries.ITEM.get(w.recipe());
-        float seat = isBare(blade) ? seatBonus(blade) : 0f;
+        // a piece with fittings seats them; one of bare metal has nothing to seat and takes that third whole
+        float seat = isBare(blade) ? seatShare(blade) : 1f;
         ItemStack piece;
         if (w.base() != null) {
             // forged up from the earlier piece: it keeps its enchantments, name and the like, as on a smithing table
@@ -296,7 +355,10 @@ public final class ForgeWork {
             // the new piece's own stats, not the old piece's (which its stars may have raised)
             piece.set(DataComponents.ATTRIBUTE_MODIFIERS, SmithPerks.modifiers(new ItemStack(result)));
             CropQuality.writeToStack(piece, CropQuality.NONE);
-            CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.remove(ROUGH_KEY));
+            CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> {
+                tag.remove(ROUGH_KEY);
+                tag.remove(STAGE_KEY);
+            });
         } else {
             piece = new ItemStack(result);
         }
@@ -308,15 +370,10 @@ public final class ForgeWork {
         }
         com.example.mod_template.compat.ItemLevels.apply(piece, level);
         // ...then the stars add their strength on top of it
-        applyStars(piece, w.smith() ? Math.max(1, outcomeStars(blade, w) - (quenched ? 0 : 1)) : 0);
+        applyStaged(piece, w.smith() ? Math.max(1, outcomeStars(blade, w) - (quenched ? 0 : 1)) : 0, seat);
         // ...and last the maker's perks stamped on the blank, and their name
         SmithPerks.bake(blade, piece, quenched, legend(blade) == LEGEND_WON, net.minecraft.util.RandomSource.create());
         com.example.mod_template.craft.Maker.sign(piece, workTag(blade).getString("maker_name"));
-        if (seat > 0f && piece.has(DataComponents.MAX_DAMAGE)) {
-            // fittings driven home tight: the piece holds together longer
-            piece.set(DataComponents.MAX_DAMAGE, Math.round(piece.getOrDefault(DataComponents.MAX_DAMAGE, 0) * (1 + seat)));
-            CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.putFloat(SEAT_KEY, seat));
-        }
         return piece;
     }
 
@@ -480,7 +537,7 @@ public final class ForgeWork {
         if (w == null) {
             return;
         }
-        applyStars(piece, w.smith() ? Math.max(1, stars - (quenched ? 0 : 1)) : 0);
+        applyStaged(piece, w.smith() ? Math.max(1, stars - (quenched ? 0 : 1)) : 0, 1f);
         SmithPerks.bake(piece, piece, quenched, false, net.minecraft.util.RandomSource.create());
     }
 
@@ -494,6 +551,42 @@ public final class ForgeWork {
             CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.putBoolean(ROUGH_KEY, true));
         }
         scaleStats(piece, multiplier(stars));
+    }
+
+    /**
+     * A smith's piece fresh off the anvil: its stars written, but only the strength of the stages it has been through,
+     * the forging's third and the seating's ({@code seat}, 0..1); the finishing gives the rest later. A rough piece is
+     * made whole at once.
+     */
+    public static void applyStaged(ItemStack piece, int stars, float seat) {
+        CropQuality.writeToStack(piece, CropQuality.byLevel(stars));
+        if (stars <= 0) {
+            CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.putBoolean(ROUGH_KEY, true));
+            scaleStats(piece, multiplier(0));
+            return;
+        }
+        CompoundTag st = new CompoundTag();
+        st.putInt("stars", stars);
+        st.putFloat("seat", seat);
+        st.putFloat("finish", 0f);
+        CustomData.update(DataComponents.CUSTOM_DATA, piece, tag -> tag.put(STAGE_KEY, st));
+        scaleStats(piece, staged(stars, share(seat, 0f)));
+    }
+
+    /** Rescales what the stars scaled: the piece's own positive stats, not attack speed nor the smith's added perks. */
+    private static void rescaleOwn(ItemStack piece, double k) {
+        ItemAttributeModifiers mods = SmithPerks.modifiers(piece);
+        if (mods.modifiers().isEmpty() || k == 1.0) {
+            return;
+        }
+        ItemAttributeModifiers.Builder b = ItemAttributeModifiers.builder();
+        for (ItemAttributeModifiers.Entry e : mods.modifiers()) {
+            AttributeModifier m = e.modifier();
+            boolean scale = m.amount() > 0 && !e.attribute().is(Attributes.ATTACK_SPEED)
+                && !m.id().getNamespace().equals(com.example.mod_template.ModTemplate.MOD_ID);
+            b.add(e.attribute(), scale ? new AttributeModifier(m.id(), m.amount() * k, m.operation()) : m, e.slot());
+        }
+        piece.set(DataComponents.ATTRIBUTE_MODIFIERS, b.build().withTooltip(mods.showInTooltip()));
     }
 
     /** A piece forged by a non-blacksmith. */

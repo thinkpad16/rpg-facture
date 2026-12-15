@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  * </pre>
  */
 public record ForgingRecipe(ResourceLocation id, Item result, String kind, int tier, int level, int strikes, Item metal,
-                            int metalCount, @Nullable Item base, List<Part> parts) {
+                            int metalCount, @Nullable Item base, List<Part> parts, @Nullable Item alloy) {
 
     /** Metal that is forged with the blank: ingots, nuggets, scrap, chain. */
     public static final TagKey<Item> METAL = tag("forge_metal");
@@ -45,9 +45,19 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
         return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("mod_template", path));
     }
 
-    /** A part: an item or a tag, so many of it. */
-    public record Part(Ingredient ingredient, int count, String key) {
+    /**
+     * A part: an item or a tag, so many of it. The miner's ore a piece wants with its metal is a part of its own: that
+     * ore's ingot or a better one ({@code minOre}).
+     */
+    public record Part(Ingredient ingredient, int count, String key, @Nullable Item minOre) {
+        public Part(Ingredient ingredient, int count, String key) {
+            this(ingredient, count, key, null);
+        }
+
         public boolean test(ItemStack stack) {
+            if (minOre != null) {
+                return Alloys.rank(stack.getItem()) >= Alloys.rank(minOre);
+            }
             return ingredient.test(stack);
         }
 
@@ -66,7 +76,7 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
 
         /** Goes into the blank with the metal (metal, a template); else it is a fitting, put on after the quench. */
         public boolean forged() {
-            return allIn(METAL) || allIn(PATTERNS);
+            return minOre != null || allIn(METAL) || allIn(PATTERNS);
         }
 
         /** A fitting of the grip or straps (wood, leather, fur...), not a stone or a trophy set in the piece. */
@@ -76,9 +86,26 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
 
         /** An item to show for it (the tag's first item). */
         public ItemStack picture() {
+            if (minOre != null) {
+                return new ItemStack(minOre, count);
+            }
             ItemStack[] items = ingredient.getItems();
             return items.length == 0 ? ItemStack.EMPTY : items[0].copyWithCount(count);
         }
+    }
+
+    /** The metal as it lies on the anvil. */
+    public Part metalPart() {
+        return new Part(Ingredient.of(metal), metalCount, BuiltInRegistries.ITEM.getKey(metal).toString());
+    }
+
+    /** The miner's ore smelted in the furnace that goes into the fire with the metal, or null when the piece wants none. */
+    @Nullable
+    public Part orePart() {
+        if (alloy == null) {
+            return null;
+        }
+        return new Part(Alloys.atLeast(alloy), Alloys.orePer(metalCount), "ore:" + BuiltInRegistries.ITEM.getKey(alloy), alloy);
     }
 
     /** Everything that has to lie on the anvil, base and metal included, as parts. */
@@ -87,7 +114,10 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
         if (base != null) {
             all.add(new Part(Ingredient.of(base), 1, BuiltInRegistries.ITEM.getKey(base).toString()));
         }
-        all.add(new Part(Ingredient.of(metal), metalCount, BuiltInRegistries.ITEM.getKey(metal).toString()));
+        all.add(metalPart());
+        if (orePart() != null) {
+            all.add(orePart());
+        }
         all.addAll(parts);
         return all;
     }
@@ -98,7 +128,10 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
         if (base != null) {
             all.add(new Part(Ingredient.of(base), 1, BuiltInRegistries.ITEM.getKey(base).toString()));
         }
-        all.add(new Part(Ingredient.of(metal), metalCount, BuiltInRegistries.ITEM.getKey(metal).toString()));
+        all.add(metalPart());
+        if (orePart() != null) {
+            all.add(orePart());
+        }
         for (Part p : parts) {
             if (p.forged()) {
                 all.add(p);
@@ -146,10 +179,20 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
             }
             parts.add(new Part(ing, count, key));
         }
-        return new ForgingRecipe(id, result, json.has("kind") ? json.get("kind").getAsString() : "weapon",
-            json.has("tier") ? json.get("tier").getAsInt() : 2, json.has("level") ? json.get("level").getAsInt() : 0,
+        String kind = json.has("kind") ? json.get("kind").getAsString() : "weapon";
+        int level = json.has("level") ? json.get("level").getAsInt() : 0;
+        // the alloy its level wants (or as the recipe says: an ore's id, or "none")
+        Item alloy;
+        if (json.has("alloy")) {
+            String a = json.get("alloy").getAsString();
+            alloy = a.equals("none") ? null : item(a);
+        } else {
+            alloy = Alloys.required(kind, level, metalItem);
+        }
+        return new ForgingRecipe(id, result, kind,
+            json.has("tier") ? json.get("tier").getAsInt() : 2, level,
             Math.max(1, json.has("strikes") ? json.get("strikes").getAsInt() : 5), metalItem,
-            metal.has("count") ? metal.get("count").getAsInt() : 1, base, List.copyOf(parts));
+            metal.has("count") ? metal.get("count").getAsInt() : 1, base, List.copyOf(parts), alloy);
     }
 
     @Nullable

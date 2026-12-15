@@ -68,7 +68,8 @@ public final class SmithPerks {
         }
         mark.putString("kind", recipe.kind());
         mark.putBoolean("rare_metal", recipe.metal() == ModItems.ingotFor(RpgOreTier.ASTRALITE)
-            || recipe.metal() == ModItems.ingotFor(RpgOreTier.DRACONITE));
+            || recipe.metal() == ModItems.ingotFor(RpgOreTier.DRACONITE)
+            || recipe.alloy() == ModItems.ingotFor(RpgOreTier.ASTRALITE) || recipe.alloy() == ModItems.ingotFor(RpgOreTier.DRACONITE));
         CustomData.update(DataComponents.CUSTOM_DATA, blank, t -> t.put(MARK, mark));
     }
 

@@ -138,30 +138,66 @@ public final class SmithSelfTest {
             ok &= rolls;
             out.add("rolls " + (rolls ? "ok" : "FAIL"));
 
-            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), +17 %
-            ItemStack piece = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+            // 0b. the ore its level wants: iron alone is not enough for an iron claymore, iron with the furnace's sunbrass
+            // (or a better ore) is
+            ForgingRecipe cr = ForgingRecipes.SERVER.forResult(claymore);
+            Item sunbrass = ModItems.ingotFor(com.example.mod_template.ore.RpgOreTier.SUNBRASS);
+            Item glacite = ModItems.ingotFor(com.example.mod_template.ore.RpgOreTier.GLACITE);
+            boolean plainRefused = ForgingRecipes.SERVER.readyToForge(List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)))
+                .stream().noneMatch(r -> r.result() == claymore);
+            boolean betterOk = ForgingRecipes.SERVER.readyToForge(List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(glacite),
+                new ItemStack(Items.STICK))).stream().anyMatch(r -> r.result() == claymore);
+            boolean ladder = cr != null && cr.alloy() == sunbrass && cr.orePart() != null && cr.orePart().count() == 1
+                && Alloys.required("weapon", 50, Items.NETHERITE_INGOT) == ModItems.ingotFor(com.example.mod_template.ore.RpgOreTier.VERDANTITE)
+                && Alloys.required("weapon", 80, ModItems.ingotFor(com.example.mod_template.ore.RpgOreTier.DRACONITE)) == null
+                && cr.orePart().forged() && !ForgingRecipes.SERVER.fittings(cr).contains(cr.orePart());
+            // the stars of the metal: 0.4 × the iron's and 0.6 × the ore's
+            ItemStack ore3 = new ItemStack(sunbrass);
+            CropQuality.writeToStack(ore3, CropQuality.THREE_STARS);
+            ItemStack blended = cr == null ? ItemStack.EMPTY : ForgeWork.makeBlank(cr, List.of(new ItemStack(Items.IRON_INGOT, 4), ore3),
+                true, level.registryAccess());
+            ForgeWork.Work bw = ForgeWork.read(blended);
+            boolean blendOk = bw != null && Math.abs(bw.material() - 2.6f) < 1e-3f;
+            ok &= plainRefused && betterOk && ladder && blendOk;
+            out.add("ore wanted: iron alone refused " + plainRefused + ", glacite in its place " + betterOk + ", ladder "
+                + (ladder ? "ok" : "FAIL") + " (iron claymore lvl " + (cr == null ? "?" : cr.level() + " → "
+                + BuiltInRegistries.ITEM.getKey(cr.alloy()).getPath()) + "), metal stars " + (bw == null ? "?" : bw.material())
+                + (blendOk ? " ok" : " FAIL"));
+
+            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), +30 % in stages
+            ItemStack piece = forge(level, player, anvil, back, withStick(metal(claymore, 0)),
                 claymore, 1f, true);
             int stars = CropQuality.readFromStack(piece).level();
             double dmg = damage(piece);
             double plain = damage(new ItemStack(claymore));
-            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.30) < 0.01;
+            // forged and seated tight: two thirds of the +30 %; the first sharpening gives the last
+            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.20) < 0.01;
             ok &= first;
-            out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + (first ? " ok" : " FAIL"));
+            out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + " (2/3)" + (first ? " ok" : " FAIL"));
             // the stick laid with the iron did not go into the fire: the quenched blade was bare and took it cold
             ok &= lastBare;
             out.add("quenched blade bare, grip fitted cold " + (lastBare ? "ok" : "FAIL"));
-            // seated tight: +15 % durability, noted on the piece; left loose: nothing
-            int baseDur = new ItemStack(claymore).getMaxDamage();
-            boolean tight = Math.abs(ForgeWork.seated(piece) - 0.15f) < 1e-3f
-                && Math.abs(piece.getMaxDamage() - Math.round(baseDur * 1.15f)) <= 1;
+            // seated loose: only the forging's third; a poor edge gives a third of the last, a better one raises it, a
+            // worse one later takes nothing away
             seatGrade = 1f / 3f;
-            ItemStack looseOne = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+            ItemStack looseOne = forge(level, player, anvil, back, withStick(metal(claymore, 0)),
                 claymore, 1f, true);
             seatGrade = 1f;
-            boolean loose = ForgeWork.seated(looseOne) == 0f && looseOne.getMaxDamage() == baseDur;
-            ok &= tight && loose;
-            out.add("seating: tight " + piece.getMaxDamage() + "/" + baseDur + ", loose " + looseOne.getMaxDamage()
-                + (tight && loose ? " ok" : " FAIL"));
+            double looseDmg = damage(looseOne);
+            ForgeWork.finishStage(looseOne, 1);
+            double edge1 = damage(looseOne);
+            ForgeWork.finishStage(looseOne, 3);
+            ForgeWork.finishStage(looseOne, 2);
+            double edge3 = damage(looseOne);
+            ForgeWork.finishStage(piece, 3);
+            double whole = damage(piece);
+            boolean stagesOk = Math.abs(looseDmg - plain * 1.10) < 0.01 && Math.abs(edge1 - plain * (1 + 0.3 * 4 / 9.0)) < 0.01
+                && Math.abs(edge3 - plain * 1.20) < 0.01 && Math.abs(whole - plain * 1.30) < 0.01
+                && ForgeWork.stage(piece).getFloat("finish") == 1f;
+            ok &= stagesOk;
+            out.add("stages: loose " + round(looseDmg) + ", +poor edge " + round(edge1) + ", +fine edge " + round(edge3)
+                + "; tight + fine edge " + round(whole) + (stagesOk ? " ok" : " FAIL"));
+            dmg = whole;
             // oiled ★★★: half the losses spared while the coat lasts, and it wears off
             ItemStack oiled = new ItemStack(claymore);
             SmithOil.oiled(player, InteractionHand.OFF_HAND, oiled, 3);
@@ -175,13 +211,14 @@ public final class SmithSelfTest {
 
             // 2. starred metal (★★★★ ingots) and perfect strikes: a legendary roll, won in the seal ★★★★, lost ★★★;
             // not quenched: one less
-            ItemStack best = forge(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)), claymore, 1f, true, 1f);
+            ItemStack best = forge(level, player, anvil, back, withStick(metal(claymore, 4)), claymore, 1f, true, 1f);
             boolean legendRolled = lastLegend;
-            ItemStack lost = forge(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)), claymore, 1f, true, 0f);
-            ItemStack aired = forge(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)), claymore, 1f, false, 1f);
+            ItemStack lost = forge(level, player, anvil, back, withStick(metal(claymore, 4)), claymore, 1f, true, 0f);
+            ItemStack aired = forge(level, player, anvil, back, withStick(metal(claymore, 4)), claymore, 1f, false, 1f);
             int s1 = CropQuality.readFromStack(best).level();
             int sLost = CropQuality.readFromStack(lost).level();
             int s2 = CropQuality.readFromStack(aired).level();
+            ForgeWork.finishStage(best, 3);
             boolean legendOk = legendRolled && s1 == 4 && sLost == 3 && s2 == 3
                 && Math.abs(damage(best) - plain * 1.50) < 0.01;
             ok &= legendOk;
@@ -189,7 +226,7 @@ public final class SmithSelfTest {
                 + "★, left in the air → " + s2 + "★" + (legendOk ? " ok" : " FAIL"));
 
             // 3. sloppy strikes: ★
-            ItemStack sloppy = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+            ItemStack sloppy = forge(level, player, anvil, back, withStick(metal(claymore, 0)),
                 claymore, 0.1f, true);
             int s3 = CropQuality.readFromStack(sloppy).level();
             ok &= s3 >= 1 && s3 <= 2;
@@ -248,7 +285,7 @@ public final class SmithSelfTest {
             }
 
             // 6. a blank heats in the hearth like its metal
-            ItemStack blank = ForgeWork.makeBlank(ForgingRecipes.SERVER.forResult(claymore), List.of(new ItemStack(Items.IRON_INGOT, 4)),
+            ItemStack blank = ForgeWork.makeBlank(ForgingRecipes.SERVER.forResult(claymore), List.of(metal(claymore, 0)),
                 true, level.registryAccess());
             boolean heats = ForgeMetalLogic.isHeatableMetal(blank);
             ok &= heats;
@@ -259,7 +296,7 @@ public final class SmithSelfTest {
                 stage.setBaseValue(20);
                 data.choose(Profession.BLACKSMITH);
                 data.setLevel(Profession.BLACKSMITH, 100);
-                ItemStack lv = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+                ItemStack lv = forge(level, player, anvil, back, withStick(metal(claymore, 0)),
                     claymore, 1f, true);
                 int forgedLevel = com.example.mod_template.compat.ItemLevels.levelOf(lv);
                 double lvDmg = damage(lv);
@@ -308,7 +345,7 @@ public final class SmithSelfTest {
                 onTop &= signed;
                 // the level: a flawless game makes the maker's +8..+10, a spoiled one about −5 (the maker at level 20 again)
                 stage.setBaseValue(20);
-                ItemStack poor = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+                ItemStack poor = forge(level, player, anvil, back, withStick(metal(claymore, 0)),
                     claymore, 0.05f, true);
                 int poorLevel = com.example.mod_template.compat.ItemLevels.levelOf(poor);
                 boolean levelRange = forgedLevel >= 28 && forgedLevel <= 30 && poorLevel >= 15 && poorLevel <= 22;
@@ -484,7 +521,7 @@ public final class SmithSelfTest {
             return;
         }
         clearAnvil(anvil);
-        lay(level, player, anvil, back, List.of(fourStar(), new ItemStack(Items.STICK)));
+        lay(level, player, anvil, back, withStick(metal(claymore, 4)));
         List<ForgingRecipe> ready = ForgingRecipes.SERVER.ready(anvil.materials());
         for (int i = 0; i < ready.size(); i++) {
             if (ready.get(i).result() == claymore) {
@@ -528,10 +565,25 @@ public final class SmithSelfTest {
     private static Runnable demoStart;
     private static int demoIn;
 
-    private static ItemStack fourStar() {
-        ItemStack ingots = new ItemStack(Items.IRON_INGOT, 4);
-        CropQuality.writeToStack(ingots, CropQuality.FOUR_STARS);
-        return ingots;
+    /** The metal a piece wants and the ore that goes with it, with these stars on both (0 plain). */
+    private static ItemStack[] metal(Item piece, int stars) {
+        ForgingRecipe r = ForgingRecipes.SERVER.forResult(piece);
+        ItemStack plain = new ItemStack(r == null ? Items.IRON_INGOT : r.metal(), r == null ? 4 : r.metalCount());
+        ItemStack ore = r == null || r.orePart() == null ? ItemStack.EMPTY : r.orePart().picture();
+        if (stars > 0) {
+            CropQuality.writeToStack(plain, CropQuality.byLevel(stars));
+            if (!ore.isEmpty()) {
+                CropQuality.writeToStack(ore, CropQuality.byLevel(stars));
+            }
+        }
+        return ore.isEmpty() ? new ItemStack[] {plain} : new ItemStack[] {plain, ore};
+    }
+
+    /** The metal and ore with a stick: an iron claymore's materials. */
+    private static List<ItemStack> withStick(ItemStack[] metal) {
+        List<ItemStack> out = new ArrayList<>(List.of(metal));
+        out.add(new ItemStack(Items.STICK));
+        return out;
     }
 
     private static double damage(ItemStack stack) {

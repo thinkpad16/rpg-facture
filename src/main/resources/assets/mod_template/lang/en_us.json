@@ -653,7 +653,7 @@
   "screen.mod_template.forge_strike.finished": "Done! Tongs — into the water barrel",
   "screen.mod_template.forge_strike.reheat": "Cooled — tongs to the hearth and back",
   "emi.mod_template.forging.heat": "Heat: %s °C+, quench: in water",
-  "emi.mod_template.forging.step.lay": "%s. Lay the materials on the anvil (right click)",
+  "emi.mod_template.forging.step.lay": "%s. Lay the materials on the anvil (right click). Iron, gold and netherite also take a mined ore ingot smelted in a furnace (1 per 4 metal ingots)",
   "emi.mod_template.forging.step.blank": "%s. Strike with the hammer: the materials become a blank",
   "emi.mod_template.forging.step.heat": "%s. Tongs: into the lit hearth, work the bellows until the metal glows at %s °C",
   "emi.mod_template.forging.step.carry": "%s. Tongs: the hot blank onto the anvil",
@@ -813,7 +813,6 @@
   "message.mod_template.oil.patchy": "The oil went on in patches and ran off",
   "message.mod_template.oil.done": "Oiled: %s%% chance not to wear, %s more times",
   "tooltip.mod_template.smith.oil": "Oiled: %s%% chance not to wear (%s left)",
-  "tooltip.mod_template.smith.seat": "Seated fittings: +%s%% durability",
   "screen.mod_template.craft.game.10": "Oiling",
   "screen.mod_template.craft.hint.10": "Rub with the rag; dry, dip it in the bottle",
   "screen.mod_template.craft.rules.10.1": "Hold the button and run the rag over the piece: where the oil goes, the metal shines.",
@@ -829,5 +828,15 @@
   "hud.mod_template.forge.word.tight": "Tight!",
   "hud.mod_template.forge.word.snug": "Snug",
   "hud.mod_template.forge.word.loose": "Loose",
-  "hud.mod_template.forge.word.wide": "Wide of the fitting"
+  "hud.mod_template.forge.word.wide": "Wide of the fitting",
+  "message.mod_template.stage.sharpened": "First sharpening: the piece has the last third of its stars' strength (%s/3)",
+  "message.mod_template.stage.oiled": "First oiling: the piece has the last third of its stars' strength (%s/3)",
+  "tooltip.mod_template.smith.stages": "Star strength: %s%%",
+  "tooltip.mod_template.smith.stage.forge": "forging",
+  "tooltip.mod_template.smith.stage.seat": "seating",
+  "tooltip.mod_template.smith.stage.sharpen": "sharpening",
+  "tooltip.mod_template.smith.stage.oil": "oiling",
+  "emi.mod_template.forging.step.sharpen": "%s. Grindstone: the first sharpening gives the last third of the stars' strength",
+  "emi.mod_template.forging.step.oil": "%s. Oil: the first oiling gives the last third of the stars' strength",
+  "emi.mod_template.forging.step.stages": "Star strength comes in thirds: forging, seating, sharpening or oiling"
 }
