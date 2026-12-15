@@ -32,6 +32,8 @@ public final class CraftGame {
     public static final int SHARPEN = 8;
     /** The jeweler's engraving: a rune traced along its line, keeping pace with the guide. */
     public static final int ENGRAVE = 9;
+    /** The smith's oiling: a piece rubbed glossy with an oiled rag ({@code color} carries the piece's item id). */
+    public static final int OIL = 10;
 
     /** How long an answer is waited for. */
     private static final int ANSWER_TICKS = 20 * 120;

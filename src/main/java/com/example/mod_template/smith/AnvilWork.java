@@ -6,11 +6,13 @@ import com.example.mod_template.forge.ForgeMetalLogic;
 import com.example.mod_template.forge.ForgeTongsItem;
 import com.example.mod_template.net.ForgePayloads;
 import com.example.mod_template.profession.Profession;
+import com.example.mod_template.profession.ProfessionXp;
 import com.example.mod_template.unlock.Unlocks;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -134,6 +136,15 @@ public final class AnvilWork {
         if (stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (stack.getItem() instanceof ForgeOilItem) {
+            // «Змащування»: the finished piece lying on the anvil, rubbed with oil
+            if (SmithOil.oilable(work)) {
+                SmithOil.start(sp, pos, hand, anvil::work);
+            } else {
+                cue(level, pos, Cue.NOPE);
+            }
+            return ItemInteractionResult.SUCCESS;
+        }
         if (ForgeWork.isBare(work)) {
             fit(stack, sp, anvil, pos, player.isShiftKeyDown());
             return ItemInteractionResult.SUCCESS;
@@ -154,6 +165,7 @@ public final class AnvilWork {
         if (tooHotToFit(player, work, pos)) {
             return;
         }
+        settleLoose(player, anvil, pos, work);
         for (ForgingRecipe.Part p : ForgeWork.missingFittings(work, ForgingRecipes.SERVER)) {
             if (!p.test(stack)) {
                 continue;
@@ -174,6 +186,9 @@ public final class AnvilWork {
         ItemStack work = anvil.work();
         if (tooHotToFit(player, work, pos)) {
             return;
+        }
+        if (settleLoose(player, anvil, pos, work) && ForgeWork.missingFittings(work, ForgingRecipes.SERVER).isEmpty()) {
+            return; // the last fitting was left loose: now it is on, and the piece is whole
         }
         List<ForgingRecipe.Part> missing = ForgeWork.missingFittings(work, ForgingRecipes.SERVER);
         for (ItemStack m : anvil.materials()) {
@@ -231,15 +246,68 @@ public final class AnvilWork {
             level.sendParticles(ParticleTypes.ENCHANT, mid.x, mid.y + 0.4, mid.z, 24, 0.3, 0.2, 0.3, 0.6);
             level.sendParticles(ParticleTypes.SOUL, mid.x, mid.y + 0.08, mid.z, 4, 0.2, 0.02, 0.2, 0.01);
         }
-        if (!ForgeWork.missingFittings(work, ForgingRecipes.SERVER).isEmpty()) {
+        if (isSmith(player)) {
+            // «Насадка»: it sits loose until a blow of the hammer drives it home
+            ForgeWork.loosen(work, n, part.grip(), player.getUUID(), level.getGameTime());
             anvil.setWork(work);
             return;
         }
+        completeIfWhole(level, anvil, pos, work);
+    }
+
+    /** Fittings all on and none loose: the piece is whole. */
+    private static void completeIfWhole(ServerLevel level, ForgeAnvilBlockEntity anvil, BlockPos pos, ItemStack work) {
+        if (!ForgeWork.missingFittings(work, ForgingRecipes.SERVER).isEmpty() || ForgeWork.loose(work) != null) {
+            anvil.setWork(work);
+            return;
+        }
+        net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
         // the last fitting: the piece is whole
         anvil.setWork(ForgeWork.finish(work, true, level.registryAccess()));
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.9f, 1.1f);
         level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.3f, 1.8f);
         level.sendParticles(ParticleTypes.END_ROD, mid.x, mid.y + 0.12, mid.z, 6, 0.3, 0.04, 0.3, 0.02);
+    }
+
+    /** A fitting left loose (no blow came): it goes on as it sits, loose. True if there was one. */
+    private static boolean settleLoose(ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, ItemStack work) {
+        if (ForgeWork.loose(work) == null) {
+            return false;
+        }
+        ForgeWork.seat(work, 1);
+        player.serverLevel().playSound(null, pos, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.6f, 1.2f);
+        completeIfWhole(player.serverLevel(), anvil, pos, work);
+        return true;
+    }
+
+    /**
+     * «Насадка»: the hammer's blow on a loose fitting, graded by the client's game (0..1: loose, snug, tight). It is
+     * heard by how well it went home; with the last one the piece is whole.
+     */
+    private static void seated(ServerPlayer player, ServerLevel level, BlockPos pos, ForgeAnvilBlockEntity anvil, float accuracy) {
+        ItemStack work = anvil.work();
+        CompoundTag loose = ForgeWork.isBare(work) ? ForgeWork.loose(work) : null;
+        if (loose == null || !player.getUUID().equals(loose.getUUID("by"))) {
+            return;
+        }
+        int grade = Math.max(1, Math.min(3, Math.round(accuracy * 3f)));
+        ForgeWork.seat(work, grade);
+        net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
+        if (grade == 3) {
+            level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.35f, 1.7f);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.9f, 1.4f);
+            level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 0.08, mid.z, 10, 0.15, 0.03, 0.15, 0.2);
+        } else if (grade == 2) {
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 1.5f);
+            level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 0.08, mid.z, 4, 0.12, 0.02, 0.12, 0.1);
+        } else {
+            level.playSound(null, pos, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.7f, 1.2f);
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.15f, 0.9f);
+        }
+        if (grade >= 2) {
+            ProfessionXp.award(player, Profession.BLACKSMITH, grade - 1);
+        }
+        completeIfWhole(level, anvil, pos, work);
     }
 
     /**
@@ -284,6 +352,13 @@ public final class AnvilWork {
             }
             ForgeMetalLogic.clearStackTemperature(work);
             ForgeWork.settle(work);
+            if (ForgeWork.isBare(work) && ForgeWork.loose(work) != null) {
+                // taken up with a fitting still loose: it stays on as it sits
+                ForgeWork.seat(work, 1);
+                if (ForgeWork.missingFittings(work, ForgingRecipes.SERVER).isEmpty()) {
+                    work = ForgeWork.finish(work, true, level.registryAccess());
+                }
+            }
             // a forged blade left to cool in the air: it becomes the piece, a star short of a quenched one
             give(player, ForgeWork.isForged(work) ? ForgeWork.finish(work, false, level.registryAccess()) : work);
             anvil.setWork(ItemStack.EMPTY);
@@ -345,6 +420,8 @@ public final class AnvilWork {
     public static final int TEMPER_BLOW = 2;
     /** The Seal of Legend played to the end, with its grade. */
     public static final int LEGEND = 3;
+    /** «Насадка»: a blow that drives a loose fitting home, with its grade. */
+    public static final int SEAT = 6;
     /** {@link ForgePayloads.State} states past the strike game's own (0 forging, 1 finished, 2 gone cold). */
     public static final int STATE_LEGEND = 4;
     public static final int STATE_LEGEND_LOST = 5;
@@ -363,6 +440,10 @@ public final class AnvilWork {
         ItemStack blank = anvil.work();
         if (kind == LEGEND) {
             sealed(player, level, pos, anvil, blank, accuracy, now);
+            return;
+        }
+        if (kind == SEAT) {
+            seated(player, level, pos, anvil, accuracy);
             return;
         }
         boolean blow = kind != PASSED;

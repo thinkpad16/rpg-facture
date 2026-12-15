@@ -607,7 +607,7 @@ public final class TestGroundCommand {
             "13. Точило:|ПКМ зброєю →|«Заточка»",
             "14. Камінь у|руці, зброя|в іншій, ПКМ|по ковадлу",
             "15. Shift+ПКМ|молотом —|інший|задум");
-        g.chest(bx, 1, "інструменти", list(item("mod_template:forge_hammer", 1), item("mod_template:forge_tongs", 1),
+        g.chest(bx, 1, "інструменти", list(item("mod_template:forge_hammer", 1), item("mod_template:forge_tongs", 1), item("mod_template:forge_oil", 16),
             item("flint_and_steel", 1), item("coal", 64), item("coal", 64), item("charcoal", 64), item("water_bucket", 1),
             item("water_bucket", 1), item("water_bucket", 1), item("bucket", 1)));
         g.chest(bx, 3, "метал", list(item("iron_ingot", 64), stars("iron_ingot", 16, 4), stars("iron_ingot", 16, 3),

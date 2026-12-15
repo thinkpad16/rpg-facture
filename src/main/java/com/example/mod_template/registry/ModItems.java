@@ -84,6 +84,7 @@ public final class ModItems {
     public static BlockItem FORGE_TOOL_RACK;
     public static Item FORGE_TONGS;
     public static Item FORGE_HAMMER;
+    public static Item FORGE_OIL;
     public static Item FORGE_BLANK;
     public static BlockItem JEWELER_TABLE;
     public static Item JEWELER_MAGNIFIER_UPGRADE;
@@ -396,6 +397,12 @@ public final class ModItems {
             new ForgeHammerItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON))
         );
 
+        FORGE_OIL = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("forge_oil"),
+            new com.example.mod_template.smith.ForgeOilItem(new Item.Properties().stacksTo(16))
+        );
+
         FORGE_BLANK = Registry.register(
             BuiltInRegistries.ITEM,
             ModTemplate.id("forge_blank"),
@@ -527,6 +534,7 @@ public final class ModItems {
                     output.accept(FORGE_TOOL_RACK);
                     output.accept(FORGE_HAMMER);
                     output.accept(FORGE_TONGS);
+                    output.accept(FORGE_OIL);
                 })
                 .build()
         );

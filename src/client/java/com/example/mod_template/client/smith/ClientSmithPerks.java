@@ -33,6 +33,17 @@ public final class ClientSmithPerks {
             lines.add(at++, Component.translatable("tooltip.mod_template.smith.sharp", Math.round(sharp * 100), SmithCombat.sharpHits(stack))
                 .withStyle(ChatFormatting.GOLD));
         }
+        int oil = com.example.mod_template.smith.SmithOil.grade(stack);
+        if (oil > 0) {
+            lines.add(at++, Component.translatable("tooltip.mod_template.smith.oil",
+                Math.round(com.example.mod_template.smith.SmithOil.spare(oil) * 100), com.example.mod_template.smith.SmithOil.left(stack))
+                .withStyle(ChatFormatting.YELLOW));
+        }
+        float seat = com.example.mod_template.smith.ForgeWork.seated(stack);
+        if (seat > 0) {
+            lines.add(at++, Component.translatable("tooltip.mod_template.smith.seat", Math.round(seat * 100))
+                .withStyle(ChatFormatting.DARK_GREEN));
+        }
         var data = stack.get(DataComponents.CUSTOM_DATA).copyTag().getCompound(SmithPerks.MARK);
         if (data.getBoolean("damascus")) {
             lines.add(at++, Component.translatable("tooltip.mod_template.smith.damascus").withStyle(ChatFormatting.DARK_AQUA));

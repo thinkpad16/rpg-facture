@@ -150,6 +150,28 @@ public final class SmithSelfTest {
             // the stick laid with the iron did not go into the fire: the quenched blade was bare and took it cold
             ok &= lastBare;
             out.add("quenched blade bare, grip fitted cold " + (lastBare ? "ok" : "FAIL"));
+            // seated tight: +15 % durability, noted on the piece; left loose: nothing
+            int baseDur = new ItemStack(claymore).getMaxDamage();
+            boolean tight = Math.abs(ForgeWork.seated(piece) - 0.15f) < 1e-3f
+                && Math.abs(piece.getMaxDamage() - Math.round(baseDur * 1.15f)) <= 1;
+            seatGrade = 1f / 3f;
+            ItemStack looseOne = forge(level, player, anvil, back, List.of(new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.STICK)),
+                claymore, 1f, true);
+            seatGrade = 1f;
+            boolean loose = ForgeWork.seated(looseOne) == 0f && looseOne.getMaxDamage() == baseDur;
+            ok &= tight && loose;
+            out.add("seating: tight " + piece.getMaxDamage() + "/" + baseDur + ", loose " + looseOne.getMaxDamage()
+                + (tight && loose ? " ok" : " FAIL"));
+            // oiled ★★★: half the losses spared while the coat lasts, and it wears off
+            ItemStack oiled = new ItemStack(claymore);
+            SmithOil.oiled(player, InteractionHand.OFF_HAND, oiled, 3);
+            int spared = 0;
+            for (int i = 0; i < 300; i++) {
+                spared += SmithCombat.spareBreak(oiled, 1) == 0 ? 1 : 0;
+            }
+            boolean oilOk = spared > 110 && spared < 190 && SmithOil.grade(oiled) == 0;
+            ok &= oilOk;
+            out.add("oil coat: spared " + spared + "/300, worn off " + (oilOk ? "ok" : "FAIL"));
 
             // 2. starred metal (★★★★ ingots) and perfect strikes: a legendary roll, won in the seal ★★★★, lost ★★★;
             // not quenched: one less
@@ -389,6 +411,9 @@ public final class SmithSelfTest {
                 } else if (!miss.isEmpty()) {
                     use(level, player, anvil, pos, miss.get(0).picture());
                 }
+                if (ForgeWork.isBare(anvil.work()) && ForgeWork.loose(anvil.work()) != null) {
+                    AnvilWork.strike(player, pos, seatGrade, AnvilWork.SEAT); // «Насадка»: the blow that drives it home
+                }
             }
             result = anvil.work();
             anvil.setWork(ItemStack.EMPTY);
@@ -398,6 +423,8 @@ public final class SmithSelfTest {
 
     /** Whether the last {@link #forge} came out of the quench a bare blade that took its fittings cold. */
     private static boolean lastBare;
+    /** How the fittings of the next {@link #forge} are seated (0..1). */
+    private static float seatGrade = 1f;
 
     private static void lay(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, List<ItemStack> materials) {
         player.setShiftKeyDown(true);

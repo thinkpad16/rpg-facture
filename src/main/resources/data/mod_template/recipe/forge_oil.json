@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {"item": "minecraft:glass_bottle"},
+    {"tag": "c:seeds"},
+    {"tag": "c:seeds"},
+    {"item": "minecraft:string"}
+  ],
+  "result": {
+    "id": "mod_template:forge_oil",
+    "count": 2
+  }
+}

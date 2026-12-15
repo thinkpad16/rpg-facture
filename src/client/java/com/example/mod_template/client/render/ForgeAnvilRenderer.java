@@ -107,8 +107,8 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
                 }
                 FIT_SEEN.put(at, now2.clone());
                 float progress = Mth.clamp((time - FIT_SINCE.getOrDefault(at, -99f)) / FIT_SECONDS, 0f, 1f);
-                ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1, null, -1,
-                    null, FIT_FROM.get(at), progress);
+                ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1,
+                    com.example.mod_template.client.smith.SeatSession.overlayAt(at, partial), -1, null, FIT_FROM.get(at), progress);
             } else {
                 if (FIT_SEEN.remove(be.getBlockPos()) != null && !ForgeWork.isBlank(work)) {
                     WHOLE_SINCE.put(be.getBlockPos().immutable(), time);

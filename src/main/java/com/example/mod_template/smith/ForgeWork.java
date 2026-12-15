@@ -169,6 +169,63 @@ public final class ForgeWork {
         });
     }
 
+    // ---------------------------------------------------------------- seating («Насадка»)
+
+    /** Where a seated piece notes how tight its fittings sit, as a share of durability gained (0..0.15). */
+    public static final String SEAT_KEY = "mod_template_seat";
+    /** The most a piece gains for fittings all seated tight. */
+    public static final float SEAT_MAX = 0.15f;
+
+    /**
+     * A fitting just put on by a smith sits loose until a hammer blow drives it home: {@code n} units of it, of the grip
+     * or of the rest, put on by {@code by} at {@code time}.
+     */
+    public static void loosen(ItemStack bare, int n, boolean grip, java.util.UUID by, long time) {
+        editWork(bare, t -> {
+            CompoundTag l = new CompoundTag();
+            l.putInt("n", n);
+            l.putBoolean("grip", grip);
+            l.putUUID("by", by);
+            l.putLong("at", time);
+            t.put("loose", l);
+        });
+    }
+
+    /** The loose fitting on the bare blade: n, grip, by, at; or null when none waits to be seated. */
+    @Nullable
+    public static CompoundTag loose(ItemStack bare) {
+        CompoundTag t = workTag(bare);
+        return t.contains("loose") ? t.getCompound("loose") : null;
+    }
+
+    /** The loose fitting is driven home with this grade: 1 loose, 2 snug, 3 tight. */
+    public static void seat(ItemStack bare, int grade) {
+        editWork(bare, t -> {
+            CompoundTag l = t.getCompound("loose");
+            int n = Math.max(1, l.getInt("n"));
+            t.remove("loose");
+            t.putInt("seat_sum", t.getInt("seat_sum") + Math.max(1, Math.min(3, grade)) * n);
+            t.putInt("seat_n", t.getInt("seat_n") + n);
+        });
+    }
+
+    /** What the seating gives the finished piece: a share of more durability, 0..{@link #SEAT_MAX}. */
+    public static float seatBonus(ItemStack bare) {
+        CompoundTag t = workTag(bare);
+        int n = t.getInt("seat_n");
+        if (n <= 0) {
+            return 0f;
+        }
+        float avg = t.getInt("seat_sum") / (float) n;
+        return Math.round(Math.max(0f, (avg - 1f) / 2f) * SEAT_MAX * 100f) / 100f;
+    }
+
+    /** The share of durability a finished piece gained from its seating (0 if none). */
+    public static float seated(ItemStack piece) {
+        CustomData d = piece.get(DataComponents.CUSTOM_DATA);
+        return d == null ? 0f : d.copyTag().getFloat(SEAT_KEY);
+    }
+
     /** The fittings the bare blade still lacks, with the counts missing. */
     public static List<ForgingRecipe.Part> missingFittings(ItemStack bare, ForgingRecipes.Book book) {
         List<ForgingRecipe.Part> out = new java.util.ArrayList<>();
@@ -230,6 +287,7 @@ public final class ForgeWork {
             return blade;
         }
         Item result = BuiltInRegistries.ITEM.get(w.recipe());
+        float seat = isBare(blade) ? seatBonus(blade) : 0f;
         ItemStack piece;
         if (w.base() != null) {
             // forged up from the earlier piece: it keeps its enchantments, name and the like, as on a smithing table
@@ -254,6 +312,11 @@ public final class ForgeWork {
         // ...and last the maker's perks stamped on the blank, and their name
         SmithPerks.bake(blade, piece, quenched, legend(blade) == LEGEND_WON, net.minecraft.util.RandomSource.create());
         com.example.mod_template.craft.Maker.sign(piece, workTag(blade).getString("maker_name"));
+        if (seat > 0f && piece.has(DataComponents.MAX_DAMAGE)) {
+            // fittings driven home tight: the piece holds together longer
+            piece.set(DataComponents.MAX_DAMAGE, Math.round(piece.getOrDefault(DataComponents.MAX_DAMAGE, 0) * (1 + seat)));
+            CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.putFloat(SEAT_KEY, seat));
+        }
         return piece;
     }
 

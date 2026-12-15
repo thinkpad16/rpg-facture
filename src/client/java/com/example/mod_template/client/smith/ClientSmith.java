@@ -35,10 +35,15 @@ public final class ClientSmith {
         ClientPlayNetworking.registerGlobalReceiver(ForgePayloads.Start.TYPE, (payload, context) -> ForgeSession.begin(payload));
         ClientPlayNetworking.registerGlobalReceiver(ForgePayloads.State.TYPE, (payload, context) -> ForgeSession.update(payload));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ForgeSession::tick);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SeatSession::tick);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, counter) -> {
             ForgeSession s = ForgeSession.current();
             if (s != null && Minecraft.getInstance().screen == null) {
                 s.renderHud(g, counter.getGameTimeDeltaPartialTick(false));
+            }
+            SeatSession seat = SeatSession.current();
+            if (seat != null && s == null && Minecraft.getInstance().screen == null) {
+                seat.renderHud(g, counter.getGameTimeDeltaPartialTick(false));
             }
         });
         // left click on the anvil with the hammer: a blow in the strike game, or else the hammer's work (forge, begin)
@@ -53,9 +58,12 @@ public final class ClientSmith {
             }
             net.minecraft.core.BlockPos work = com.example.mod_template.forge.ForgeAnvilBlock.workPos(pos, state);
             ForgeSession session = ForgeSession.at(work);
+            SeatSession seat = SeatSession.at(work);
             Minecraft mc = Minecraft.getInstance();
             if (session != null) {
                 session.strike(mc);
+            } else if (seat != null) {
+                seat.strike(mc); // «Насадка»: the blow that drives the loose fitting home
             } else if (world.getGameTime() - lastHammer >= 8) {
                 lastHammer = world.getGameTime();
                 ClientPlayNetworking.send(new ForgePayloads.Hammer(work));

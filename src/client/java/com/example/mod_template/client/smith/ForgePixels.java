@@ -874,7 +874,7 @@ public final class ForgePixels {
         float pulse = 0.5f + 0.5f * Mth.sin(look.time * 9.0f);
         List<int[]> raised = new ArrayList<>();
         Overlay game = look.game;
-        if (game != null && blank) {
+        if (game != null && forming != null && (blank || look.fit != null)) {
             paintGame(pic, forming, game, col, lit, raised, look.time);
         } else if (look.spot >= 0 && look.spot < w * h) {
             int sx = look.spot % w;

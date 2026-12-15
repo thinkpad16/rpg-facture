@@ -115,6 +115,7 @@ public final class SmithCombat {
 
     /** «Незламний»: marked armour never wears past its last point. */
     public static int spareBreak(ItemStack stack, int amount) {
+        amount = SmithOil.wear(stack, amount); // an oiled piece: the coat may spare the metal
         if (amount > 0 && SmithPerks.mark(stack, "unbreakable") > 0 && stack.isDamageableItem()) {
             return Math.max(0, Math.min(amount, stack.getMaxDamage() - 1 - stack.getDamageValue()));
         }

@@ -87,6 +87,22 @@ public final class CraftGameScreen extends Screen {
     private int ground;
     private double lastMouseY = -1;
 
+    // Oil: the piece's own picture, each pixel how much oil it wants and has; the rag's oil; where the rag was
+    private int[] oilColour = new int[0];
+    private float[] oilNeed = new float[0];
+    private float[] oilHave = new float[0];
+    private int oilW;
+    private int oilH;
+    private int oilCells;
+    private int oilPx = 1;
+    private float rag = 1f;
+    private boolean ragDryCued;
+    private int oilCued;
+    private double rubX = -1;
+    private double rubY = -1;
+    private final List<float[]> drips = new ArrayList<>();
+    private net.minecraft.world.item.ItemStack oilItem = net.minecraft.world.item.ItemStack.EMPTY;
+
     // Engrave: strokes of the rune (points relative to the centre), the guide bead's place along the current one
     private float[][][] strokes = new float[0][][];
     private float[] strokeLen = new float[0];
@@ -140,6 +156,9 @@ public final class CraftGameScreen extends Screen {
         }
         if (start.kind() == CraftGame.ENGRAVE) {
             buildStrokes(n);
+        }
+        if (start.kind() == CraftGame.OIL) {
+            buildOil();
         }
         int runes = start.kind() == CraftGame.RUNES ? Math.max(3, n) : 0;
         this.order = new int[runes];
@@ -389,6 +408,7 @@ public final class CraftGameScreen extends Screen {
             case CraftGame.ENGRAVE -> 20 * 60;
             case CraftGame.CUT, CraftGame.SET -> 20 * (6 + 4 * roundResult.length);
             case CraftGame.SHARPEN -> Math.max(100, start.size());
+            case CraftGame.OIL -> Math.round(20 * (8 + oilCells / 40f) * (1 + start.ease()));
             case CraftGame.STIR -> 20 * 20;
             case CraftGame.GRIND -> pulseAt(pulses.length - 1) + 30;
             case CraftGame.PAN -> grainAt(pulses.length - 1) + Math.round((PAN_R - 14) / grainSpeed()) + 10;
@@ -489,6 +509,12 @@ public final class CraftGameScreen extends Screen {
                     finish();
                 }
             }
+            case CraftGame.OIL -> {
+                tickOil();
+                if (ticks >= limit() || oilShare() >= 0.999f) {
+                    finish();
+                }
+            }
             case CraftGame.POLISH -> {
                 marker += markerSpeed;
                 if (ticks % 6 == 0) {
@@ -563,6 +589,10 @@ public final class CraftGameScreen extends Screen {
             case CraftGame.SHARPEN -> {
                 float share = ground / (float) Math.max(1, limit());
                 yield share >= 0.65f ? 3 : share >= 0.45f ? 2 : share >= 0.25f ? 1 : 0;
+            }
+            case CraftGame.OIL -> {
+                float share = oilShare();
+                yield share >= 0.97f ? 3 : share >= 0.85f ? 2 : share >= 0.6f ? 1 : 0;
             }
             case CraftGame.CUT, CraftGame.SET, CraftGame.ENGRAVE -> {
                 int n = Math.max(1, roundResult.length);
@@ -664,6 +694,19 @@ public final class CraftGameScreen extends Screen {
                 }
             }
             case CraftGame.SHARPEN, CraftGame.ENGRAVE -> held = true;
+            case CraftGame.OIL -> {
+                if (overBottle(mx, my)) {
+                    // the rag dipped in the bottle: wet again, a moment lost
+                    rag = 1f;
+                    ragDryCued = false;
+                    flash(true, "dipped");
+                    sound(SoundEvents.BOTTLE_FILL, 1.3f);
+                } else {
+                    held = true;
+                    rubX = mx;
+                    rubY = my;
+                }
+            }
             case CraftGame.CUT -> {
                 if (round < roundResult.length) {
                     float pos = Mth.sin(swing);
@@ -825,6 +868,7 @@ public final class CraftGameScreen extends Screen {
             case CraftGame.CUT -> drawCut(g, t);
             case CraftGame.SET -> drawSet(g, t);
             case CraftGame.SHARPEN -> drawSharpen(g, t);
+            case CraftGame.OIL -> drawOil(g, t, mouseX, mouseY);
             default -> drawRunes(g, t, mouseX, mouseY);
         }
         String hintKey = "screen.mod_template.craft.hint." + start.kind();
@@ -1452,6 +1496,269 @@ public final class CraftGameScreen extends Screen {
             g.drawCenteredString(font, (Component) p[0], 0, 0, c);
             g.pose().popPose();
         }
+    }
+
+    // ------------------------------------------------------------------ oil
+
+    /** The piece as the client draws it: its own picture, or a plain plate when it has none. */
+    private void buildOil() {
+        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(start.color());
+        oilItem = new net.minecraft.world.item.ItemStack(item);
+        var pic = com.example.mod_template.client.smith.ForgePixels.picture(item);
+        if (pic != null) {
+            oilW = pic.w();
+            oilH = pic.h();
+            oilColour = new int[oilW * oilH];
+            for (int i = 0; i < oilColour.length; i++) {
+                oilColour[i] = pic.solid(i % oilW, i / oilW) ? pic.argb()[i] & 0xFFFFFF : -1;
+            }
+        } else {
+            // no flat picture (a model): a plate of the item's size, oiled over its icon
+            oilW = 14;
+            oilH = 14;
+            oilColour = new int[oilW * oilH];
+            for (int i = 0; i < oilColour.length; i++) {
+                int x = i % oilW;
+                int y = i / oilW;
+                boolean corner = (x < 2 || x > 11) && (y < 2 || y > 11);
+                oilColour[i] = corner ? -1 : 0x9A9AA2;
+            }
+        }
+        oilPx = Math.max(2, 150 / Math.max(oilW, oilH));
+        oilNeed = new float[oilColour.length];
+        oilHave = new float[oilColour.length];
+        for (int i = 0; i < oilColour.length; i++) {
+            if (oilColour[i] < 0) {
+                continue;
+            }
+            oilCells++;
+            oilNeed[i] = 1f;
+        }
+        // specks of scale from the quench: little clusters that want rubbing twice over
+        int specks = 3 + oilCells / 45;
+        for (int k = 0; k < specks * 10 && specks > 0; k++) {
+            int i = random.nextInt(oilColour.length);
+            if (oilColour[i] < 0 || oilNeed[i] > 1f) {
+                continue;
+            }
+            specks--;
+            for (int d = 0; d < 4; d++) {
+                int j = i + (d == 0 ? 0 : d == 1 ? 1 : d == 2 ? oilW : -1);
+                if (j >= 0 && j < oilColour.length && oilColour[j] >= 0 && random.nextFloat() < (d == 0 ? 1f : 0.6f)) {
+                    oilNeed[j] = 2.2f;
+                }
+            }
+        }
+    }
+
+    private int oilLeft() {
+        return cx() - 18 - oilW * oilPx / 2;
+    }
+
+    private int oilTop() {
+        return cy() - 2 - oilH * oilPx / 2;
+    }
+
+    private int bottleX() {
+        return cx() + 98;
+    }
+
+    private int bottleY() {
+        return cy() + 30;
+    }
+
+    private boolean overBottle(double mx, double my) {
+        return Math.abs(mx - bottleX()) <= 12 && my >= bottleY() - 22 && my <= bottleY() + 16;
+    }
+
+    /** How much of the piece is oiled through. */
+    private float oilShare() {
+        if (oilCells == 0) {
+            return 1f;
+        }
+        float sum = 0;
+        for (int i = 0; i < oilNeed.length; i++) {
+            if (oilNeed[i] > 0) {
+                sum += Math.min(1f, oilHave[i] / oilNeed[i]);
+            }
+        }
+        return sum / oilCells;
+    }
+
+    /** The rag rubs where it goes: the more it moves the more it spreads, the drier it is the less. */
+    private void tickOil() {
+        float before = oilShare();
+        if (held && lastMouseX >= 0) {
+            double moved = rubX < 0 ? 0 : Math.hypot(lastMouseX - rubX, lastMouseY - rubY);
+            rubX = lastMouseX;
+            rubY = lastMouseY;
+            float wet = rag <= 0f ? 0f : rag < 0.15f ? rag / 0.15f : 1f;
+            float motion = (float) Math.min(1.0, 0.3 + moved / 6.0);
+            float radius = Math.max(1.3f, 13f / oilPx);
+            float gx = (float) ((lastMouseX - oilLeft()) / oilPx);
+            float gy = (float) ((lastMouseY - oilTop()) / oilPx);
+            float spent = 0;
+            boolean onPiece = false;
+            for (int y = (int) Math.floor(gy - radius); y <= Math.ceil(gy + radius); y++) {
+                for (int x = (int) Math.floor(gx - radius); x <= Math.ceil(gx + radius); x++) {
+                    if (x < 0 || y < 0 || x >= oilW || y >= oilH) {
+                        continue;
+                    }
+                    int i = y * oilW + x;
+                    float d = (float) Math.hypot(x + 0.5f - gx, y + 0.5f - gy);
+                    if (oilNeed[i] <= 0 || d > radius) {
+                        continue;
+                    }
+                    onPiece = true;
+                    float add = 0.34f * wet * motion * (1f - 0.5f * d / radius);
+                    float room = Math.max(0f, oilNeed[i] - oilHave[i]);
+                    oilHave[i] += add;
+                    spent += Math.min(add, room) + 0.1f * Math.max(0f, add - room); // rubbing a done patch wastes a little
+                }
+            }
+            // a full rag oils about two thirds of the piece before it wants dipping
+            float budget = 0f;
+            for (float n : oilNeed) {
+                budget += n;
+            }
+            rag = Math.max(0f, rag - spent / Math.max(1f, budget * 0.62f));
+            if (onPiece && ticks % 4 == 0 && wet > 0) {
+                sound(SoundEvents.HONEY_BLOCK_SLIDE, 1.25f + random.nextFloat() * 0.3f);
+            }
+            if (onPiece && wet > 0.5f && random.nextFloat() < 0.18f) {
+                drips.add(new float[] {(float) lastMouseX + (random.nextFloat() - 0.5f) * 10, (float) lastMouseY + 4, ticks});
+            }
+            if (rag <= 0f && !ragDryCued) {
+                ragDryCued = true;
+                flash(false, "dry");
+                sound(SoundEvents.WOOL_PLACE, 0.8f);
+            }
+        } else {
+            rubX = -1;
+        }
+        drips.removeIf(d -> ticks - d[2] > 16);
+        float after = oilShare();
+        // the way there, told: half, nearly all
+        if (oilCued == 0 && after >= 0.5f) {
+            oilCued = 1;
+            flash(true, "half");
+        } else if (oilCued == 1 && after >= 0.85f) {
+            oilCued = 2;
+            flash(true, "good");
+        } else if (oilCued == 2 && after >= 0.999f && before < 0.999f) {
+            oilCued = 3;
+            flash(true, "perfect");
+        }
+    }
+
+    private void drawOil(GuiGraphics g, float t, int mouseX, int mouseY) {
+        int left = oilLeft();
+        int top = oilTop();
+        int px = oilPx;
+        boolean plain = oilColour.length > 0 && com.example.mod_template.client.smith.ForgePixels.picture(oilItem.getItem()) == null;
+        // the piece lies on a dark cloth
+        int pad = 8;
+        g.fill(left - pad, top - pad, left + oilW * px + pad, top + oilH * px + pad, 0xFF3A3028);
+        g.fill(left - pad + 2, top - pad + 2, left + oilW * px + pad - 2, top + oilH * px + pad - 2, 0xFF4A3E32);
+        if (plain) {
+            g.pose().pushPose();
+            g.pose().translate(left + oilW * px / 2f - 8 * px * oilW / 16f, top + oilH * px / 2f - 8 * px * oilH / 16f, 0);
+            g.pose().scale(px * oilW / 16f, px * oilH / 16f, 1);
+            g.renderItem(oilItem, 0, 0);
+            g.pose().popPose();
+        }
+        // the gloss: a band of light that sweeps over the oiled metal
+        float sweep = (t * 0.018f) % 1.8f - 0.4f;
+        for (int i = 0; i < oilColour.length; i++) {
+            if (oilColour[i] < 0) {
+                continue;
+            }
+            int x = i % oilW;
+            int y = i / oilW;
+            float k = Math.min(1f, oilHave[i] / oilNeed[i]);
+            int own = plain ? 0x9A9AA2 : oilColour[i];
+            int dull = shade(mix(own, 0x6E6A62, 0.62f), 0.6f); // dry metal: matte and grey
+            int c = mix(dull, own, k);
+            if (oilNeed[i] > 1f) {
+                // scale: a dark crust that thins as it is rubbed
+                float crust = Math.max(0f, 1f - oilHave[i] / (oilNeed[i] - 0.6f));
+                c = mix(c, 0x2A221C, 0.75f * crust);
+            }
+            if (k > 0f && k < 1f) {
+                c = mix(c, 0xE8B040, 0.22f * (1f - k)); // freshly wet, amber
+            }
+            if (k >= 1f) {
+                float u = (x + y) / (float) (oilW + oilH);
+                float band = 1f - Math.min(1f, Math.abs(u - sweep) / 0.07f);
+                c = mix(c, 0xFFFFFF, 0.5f * band);
+                boolean rim = (x == 0 || oilColour[i - 1] < 0) || (y == 0 || oilColour[i - oilW] < 0);
+                if (rim) {
+                    c = mix(c, 0xFFFFFF, 0.18f);
+                }
+            }
+            int alpha = plain ? Math.round(255 * (1f - k) * 0.7f) : 255;
+            if (plain && k >= 1f) {
+                float u = (x + y) / (float) (oilW + oilH);
+                float band = 1f - Math.min(1f, Math.abs(u - sweep) / 0.07f);
+                alpha = Math.round(130 * band);
+                c = 0xFFFFFF;
+            }
+            if (alpha > 0) {
+                g.fill(left + x * px, top + y * px, left + (x + 1) * px, top + (y + 1) * px, (alpha << 24) | (c & 0xFFFFFF));
+            }
+        }
+        // drops off the rag
+        for (float[] d : drips) {
+            float age = t - d[2];
+            int dy = Math.round(age * age * 0.12f);
+            int a = Math.round(220 * (1 - age / 16f));
+            if (a > 0) {
+                g.fill(Math.round(d[0]), Math.round(d[1]) + dy, Math.round(d[0]) + 2, Math.round(d[1]) + dy + 3, (a << 24) | 0xD89A28);
+            }
+        }
+        // the bottle: its oil sinks as the game goes; pressed, the rag drinks
+        int bx = bottleX();
+        int by = bottleY();
+        boolean hover = overBottle(mouseX, mouseY);
+        g.fill(bx - 9, by - 12, bx + 10, by + 14, hover ? 0xFF9FC8CC : 0xFF5A7A80);
+        g.fill(bx - 7, by - 10, bx + 8, by + 12, 0xFF8AB4BA);
+        float level = Math.max(0.15f, 1f - ticks / (float) Math.max(1, limit()) * 0.6f);
+        int oilTopY = by + 12 - Math.round(22 * level);
+        g.fill(bx - 7, oilTopY, bx + 8, by + 12, 0xFFD08A24);
+        g.fill(bx - 5, oilTopY + 1, bx - 3, by + 9, 0xFFF4C860);
+        g.fill(bx - 3, by - 20, bx + 4, by - 12, 0xFF8AB4BA);
+        g.fill(bx - 4, by - 24, bx + 5, by - 19, 0xFF7A4E2A);
+        if (hover) {
+            ring(g, bx, by, 18, 1, 0xFFFFC83C);
+        }
+        // the rag's oil, beside the bottle
+        g.fill(bx - 9, by + 20, bx + 10, by + 24, 0xFF302820);
+        g.fill(bx - 9, by + 20, bx - 9 + Math.round(19 * rag), by + 24, rag < 0.15f ? (ticks / 4 % 2 == 0 ? MISS : 0xFF902018) : 0xFFE8B040);
+        // the rag under the mouse: a pale cloth, stained as deep as it is wet
+        if (doneAt < 0 && !hover && mouseX > 0) {
+            int r = Math.max(5, Math.round(Math.max(1.3f, 13f / px) * px));
+            ring(g, mouseX, mouseY, r, 1, held ? 0xCCFFE8B0 : 0x88FFF4D8);
+            int cloth = mix(0xD8CCB0, 0xC08A30, rag);
+            g.fill(mouseX - 4, mouseY - 3, mouseX + 5, mouseY + 4, 0xFF000000 | cloth);
+            g.fill(mouseX - 4, mouseY - 3, mouseX + 5, mouseY - 2, 0xFFF0E6D0);
+        }
+        // how much is oiled (gold, to all of it) and the time left
+        float share = oilShare();
+        g.fill(cx() - 60, cy() + 78, cx() - 60 + Math.round(120f * share), cy() + 81, GOLD);
+        float tl = Math.max(0f, limit() - t);
+        g.fill(cx() - 60, cy() + 84, cx() - 60 + Math.round(120f * tl / limit()), cy() + 87, 0xFF9A7A50);
+    }
+
+    private static int mix(int a, int b, float k) {
+        k = Mth.clamp(k, 0f, 1f);
+        int r = Math.round(((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k);
+        int gg = Math.round(((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k);
+        int bb = Math.round((a & 255) * (1 - k) + (b & 255) * k);
+        return (r << 16) | (gg << 8) | bb;
+    }
+
+    private static int shade(int c, float k) {
+        return (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
     }
 
     // ------------------------------------------------------------------ engrave drawing
