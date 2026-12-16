@@ -69,10 +69,15 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
                     if (level.getGameTime() % 14L == 0L && be.itemTempC > 140.0f) {
                         level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.35f, 1.15f + level.random.nextFloat() * 0.25f);
                     }
-                    // Final satisfying quench chime/splash when reaching ambient temperature!
+                    // Final satisfying tempered-steel chime + water settle when reaching ambient temperature!
                     if (be.itemTempC <= ForgeMetalLogic.AMBIENT_TEMP_C + 0.5f && prevTemp > ForgeMetalLogic.AMBIENT_TEMP_C + 0.5f) {
                         be.itemTempC = ForgeMetalLogic.AMBIENT_TEMP_C;
-                        level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.35f, 1.25f);
+                        level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.30f, 1.15f);
+                        level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.24f, 1.60f);
+                        if (level instanceof ServerLevel sl) {
+                            double waterY = pos.getY() + QuenchBarrelBlock.waterSurfacePx(waterLevel) / 16.0;
+                            sl.sendParticles(ParticleTypes.BUBBLE_POP, pos.getX() + 0.5, waterY + 0.04, pos.getZ() + 0.5, 8, 0.18, 0.04, 0.18, 0.02);
+                        }
                     }
                 }
             } else {

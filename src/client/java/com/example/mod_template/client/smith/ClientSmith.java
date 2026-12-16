@@ -19,8 +19,20 @@ import net.minecraft.world.item.ItemStack;
 public final class ClientSmith {
 
     private static long lastHammer = -100;
+    private static float tongsDip;
+    private static float tongsDipPrev;
 
     private ClientSmith() {
+    }
+
+    /** Smooth 0..1 downward quench-plunge arc for first-person {@code ForgeTongsItem}. */
+    public static float tongsDip(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, tongsDipPrev, tongsDip);
+    }
+
+    /** Triggers a crisp plunge-and-lift animation when dipping hot metal into the Quench Barrel. */
+    public static void triggerTongsDip() {
+        tongsDip = 1.0f;
     }
 
     public static void register() {
@@ -31,23 +43,44 @@ public final class ClientSmith {
                     com.example.mod_template.client.compat.emi.EmiUnlocks.reload(); // the forging pages come from the book
                 }
             });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ForgingRecipes.CLIENT.loadJson(List.of()));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ForgingRecipes.CLIENT.loadJson(List.of());
+            SmithWorldSession.clear();
+        });
         ClientPlayNetworking.registerGlobalReceiver(ForgePayloads.Start.TYPE, (payload, context) -> ForgeSession.begin(payload));
         ClientPlayNetworking.registerGlobalReceiver(ForgePayloads.State.TYPE, (payload, context) -> ForgeSession.update(payload));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ForgeSession::tick);
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SeatSession::tick);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SmithWorldSession::tick);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            tongsDipPrev = tongsDip;
+            tongsDip = Math.max(0f, tongsDip - 0.10f);
+        });
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(
+            com.example.mod_template.client.render.SmithWorldRenderer::render);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, counter) -> {
+            float partial = counter.getGameTimeDeltaPartialTick(false);
             ForgeSession s = ForgeSession.current();
-            if (s != null && Minecraft.getInstance().screen == null) {
-                s.renderHud(g, counter.getGameTimeDeltaPartialTick(false));
-            }
             SeatSession seat = SeatSession.current();
-            if (seat != null && s == null && Minecraft.getInstance().screen == null) {
-                seat.renderHud(g, counter.getGameTimeDeltaPartialTick(false));
+            SmithWorldSession world = SmithWorldSession.current();
+            if (Minecraft.getInstance().screen != null) {
+                return;
+            }
+            if (s != null) {
+                s.renderHud(g, partial);
+            } else if (world != null) {
+                world.renderHud(g, partial);
+            } else {
+                ForgeInspectHud.render(g, partial);
             }
         });
         // left click on the anvil with the hammer: a blow in the strike game, or else the hammer's work (forge, begin)
         net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (world.isClientSide && SmithWorldSession.isActive()) {
+                if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                    SmithWorldSession.onAttackCallback(Minecraft.getInstance());
+                }
+                return net.minecraft.world.InteractionResult.SUCCESS;
+            }
             if (!world.isClientSide || hand != net.minecraft.world.InteractionHand.MAIN_HAND
                 || !(player.getMainHandItem().getItem() instanceof com.example.mod_template.forge.ForgeHammerItem)) {
                 return net.minecraft.world.InteractionResult.PASS;
@@ -58,18 +91,66 @@ public final class ClientSmith {
             }
             net.minecraft.core.BlockPos work = com.example.mod_template.forge.ForgeAnvilBlock.workPos(pos, state);
             ForgeSession session = ForgeSession.at(work);
-            SeatSession seat = SeatSession.at(work);
             Minecraft mc = Minecraft.getInstance();
             if (session != null) {
-                session.strike(mc);
-            } else if (seat != null) {
-                seat.strike(mc); // «Насадка»: the blow that drives the loose fitting home
+                if (session.usesCharge()) {
+                    session.beginCharge(mc);
+                } else {
+                    session.strike(mc);
+                }
             } else if (world.getGameTime() - lastHammer >= 8) {
                 lastHammer = world.getGameTime();
                 ClientPlayNetworking.send(new ForgePayloads.Hammer(work));
                 player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             }
             return net.minecraft.world.InteractionResult.SUCCESS;
+        });
+        // right click on the anvil with the hammer while flipping is requested: flip the blank cleanly
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClientSide && SmithWorldSession.isActive()) {
+                if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                    SmithWorldSession.onUseCallback(Minecraft.getInstance());
+                }
+                return net.minecraft.world.InteractionResult.SUCCESS;
+            }
+            if (world.isClientSide) {
+                ItemStack held = player.getItemInHand(hand);
+                if (held.getItem() instanceof com.example.mod_template.forge.ForgeTongsItem
+                    && com.example.mod_template.forge.ForgeTongsItem.hasHeldMetal(held)
+                    && world.getBlockState(hit.getBlockPos()).getBlock() instanceof com.example.mod_template.forge.QuenchBarrelBlock) {
+                    triggerTongsDip();
+                }
+            }
+            if (!world.isClientSide || hand != net.minecraft.world.InteractionHand.MAIN_HAND
+                || !(player.getMainHandItem().getItem() instanceof com.example.mod_template.forge.ForgeHammerItem)) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            net.minecraft.world.level.block.state.BlockState state = world.getBlockState(hit.getBlockPos());
+            if (!(state.getBlock() instanceof com.example.mod_template.forge.ForgeAnvilBlock)) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            net.minecraft.core.BlockPos work = com.example.mod_template.forge.ForgeAnvilBlock.workPos(hit.getBlockPos(), state);
+            ForgeSession session = ForgeSession.at(work);
+            if (session != null && session.needsFlip()) {
+                session.flip(Minecraft.getInstance());
+                return net.minecraft.world.InteractionResult.SUCCESS;
+            }
+            if (session == null && player.isShiftKeyDown()
+                && world.getBlockEntity(work) instanceof com.example.mod_template.forge.ForgeAnvilBlockEntity anvil
+                && ForgeWork.isBlank(anvil.work()) && !ForgeWork.isForged(anvil.work()) && !ForgeWork.isFinishing(anvil.work())) {
+                ForgeSession.pulseTap(0.55f);
+                player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (world.isClientSide && SmithWorldSession.isActive()) {
+                if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                    SmithWorldSession.onUseCallback(Minecraft.getInstance());
+                }
+                return net.minecraft.world.InteractionResultHolder.success(player.getItemInHand(hand));
+            }
+            return net.minecraft.world.InteractionResultHolder.pass(player.getItemInHand(hand));
         });
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             if (!lines.isEmpty()) {

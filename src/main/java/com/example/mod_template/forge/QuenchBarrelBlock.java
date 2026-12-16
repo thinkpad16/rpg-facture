@@ -134,6 +134,12 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
         if (!(level.getBlockEntity(pos) instanceof QuenchBarrelBlockEntity barrel)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (!ForgeMetalLogic.isWithinReach(player, pos, 0.25)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         int wl = state.getValue(WATER_LEVEL);
         long now = level.getGameTime();
 
@@ -180,37 +186,111 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
         if (stack.getItem() instanceof ForgeTongsItem) {
             if (ForgeTongsItem.hasHeldMetal(stack)) {
                 float temp = ForgeTongsItem.getHeldTemperature(stack, now);
+                ItemStack held = ForgeTongsItem.getHeldMetal(stack, level.registryAccess());
+                boolean isForgedBlade = com.example.mod_template.smith.ForgeWork.isForged(held);
+                boolean hotEnoughToQuench = temp >= com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C;
                 if (player.isShiftKeyDown() && !barrel.hasItem()) {
-                    if (!level.isClientSide) {
-                        ItemStack held = ForgeTongsItem.getHeldMetal(stack, level.registryAccess());
-                        if (!held.isEmpty() && barrel.insertMetal(held, temp)) {
-                            ForgeTongsItem.clearHeldMetal(stack);
-                            playDropSplash(level, pos, wl, temp);
+                    if (!level.isClientSide && !held.isEmpty() && barrel.insertMetal(held, temp)) {
+                        ForgeTongsItem.clearHeldMetal(stack);
+                        playDropSplash(level, pos, wl, temp);
+                        if (isForgedBlade && wl > 0) {
+                            if (hotEnoughToQuench) {
+                                ItemStack stored = barrel.storedItem();
+                                String key = com.example.mod_template.smith.ForgeWork.isBare(stored)
+                                    ? "message.mod_template.quench.bare"
+                                    : com.example.mod_template.smith.ForgeWork.needsSharpen(stored)
+                                        ? "message.mod_template.quench.sharpen"
+                                        : com.example.mod_template.smith.ForgeWork.needsOil(stored)
+                                            ? "message.mod_template.quench.oil"
+                                            : "message.mod_template.quench.done";
+                                player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
+                            } else {
+                                player.displayClientMessage(Component.translatable("message.mod_template.quench.too_cold")
+                                    .withStyle(ChatFormatting.RED), true);
+                            }
                         }
+                    }
+                    return ItemInteractionResult.sidedSuccess(level.isClientSide);
+                }
+                if (wl <= 0 && !player.isShiftKeyDown() && isForgedBlade) {
+                    if (!level.isClientSide) {
+                        player.displayClientMessage(Component.translatable("message.mod_template.quench.empty_barrel")
+                            .withStyle(ChatFormatting.RED), true);
+                        level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.7f, 0.8f);
+                    }
+                    return ItemInteractionResult.sidedSuccess(level.isClientSide);
+                }
+                // Guard against accidentally quenching a cooled forged blade (-1★ penalty!): require reheating unless sneaking.
+                if (wl > 0 && isForgedBlade && !hotEnoughToQuench && !player.isShiftKeyDown()) {
+                    if (!level.isClientSide) {
+                        player.displayClientMessage(Component.translatable("message.mod_template.quench.reheat_warning",
+                            Math.round(temp), Math.round(com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C))
+                            .withStyle(ChatFormatting.RED), true);
+                        level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.65f, 0.78f);
                     }
                     return ItemInteractionResult.sidedSuccess(level.isClientSide);
                 }
                 if (wl > 0 && temp > ForgeMetalLogic.AMBIENT_TEMP_C + 35.0f) {
                     if (!level.isClientSide) {
-                        // a forged blade comes out of the water as the piece: it stays in the barrel, to be lifted out by hand
+                        // Multi-stage water-barrel quenching for standard/heavy/high-tier blades (1..3 plunges)
+                        if (isForgedBlade && hotEnoughToQuench) {
+                            int dipsNeeded = com.example.mod_template.smith.ForgeWork.quenchDipsNeeded(held);
+                            int dipsDone = com.example.mod_template.smith.ForgeWork.quenchDipsDone(held);
+                            if (dipsDone > 0 && now - com.example.mod_template.smith.ForgeWork.lastQuenchTick(held) < 10L) {
+                                return ItemInteractionResult.SUCCESS;
+                            }
+                            if (dipsDone + 1 < dipsNeeded) {
+                                int doneNow = com.example.mod_template.smith.ForgeWork.recordQuenchDip(held, now);
+                                float nextTemp = Math.max(ForgeMetalLogic.AMBIENT_TEMP_C, temp - 95.0f);
+                                ForgeTongsItem.clampMetal(stack, held, nextTemp, now, level.registryAccess());
+                                barrel.recordDirectQuench(level, pos, state, 210.0f);
+                                playDramaticQuench(level, pos, wl, com.example.mod_template.smith.ForgeWork.heatedFlame(held));
+                                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.24f, 1.32f + 0.22f * doneNow);
+                                boolean stillHot = nextTemp >= com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C;
+                                player.displayClientMessage(Component.translatable(
+                                    stillHot ? "message.mod_template.quench.step" : "message.mod_template.quench.step_reheat",
+                                    doneNow, dipsNeeded, Math.round(nextTemp))
+                                    .withStyle(stillHot ? ChatFormatting.GOLD : ChatFormatting.YELLOW), true);
+                                return ItemInteractionResult.SUCCESS;
+                            }
+                        }
+                        // Final quench plunge: blade hardens completely and stays in the barrel to be lifted out by hand
+                        ForgeFlame heldFlame = com.example.mod_template.smith.ForgeWork.heatedFlame(held);
+                        if (heldFlame == ForgeFlame.COAL) {
+                            heldFlame = ForgeMetalLogic.readStackFlame(held);
+                        }
                         ItemStack finished = ForgeTongsItem.quenchHeld(stack, temp, now, level.registryAccess());
                         if (!finished.isEmpty() && !barrel.insertMetal(finished, ForgeMetalLogic.AMBIENT_TEMP_C)
                             && !player.getInventory().add(finished)) {
                             player.drop(finished, false);
                         }
                         barrel.recordDirectQuench(level, pos, state, temp);
-                        playDramaticQuench(level, pos, wl);
+                        playDramaticQuench(level, pos, wl, heldFlame);
+                        if (isForgedBlade) {
+                            if (hotEnoughToQuench) {
+                                level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.35f, 1.55f);
+                                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.16f, 1.85f);
+                                String key = com.example.mod_template.smith.ForgeWork.isBare(finished)
+                                    ? "message.mod_template.quench.bare"
+                                    : com.example.mod_template.smith.ForgeWork.needsSharpen(finished)
+                                        ? "message.mod_template.quench.sharpen"
+                                        : com.example.mod_template.smith.ForgeWork.needsOil(finished)
+                                            ? "message.mod_template.quench.oil"
+                                            : "message.mod_template.quench.done";
+                                player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
+                            } else {
+                                player.displayClientMessage(Component.translatable("message.mod_template.quench.too_cold")
+                                    .withStyle(ChatFormatting.RED), true);
+                            }
+                        }
                     }
                     return ItemInteractionResult.sidedSuccess(level.isClientSide);
                 }
                 // If already cold or barrel empty, drop into barrel if empty slot
                 if (!barrel.hasItem()) {
-                    if (!level.isClientSide) {
-                        ItemStack held = ForgeTongsItem.getHeldMetal(stack, level.registryAccess());
-                        if (!held.isEmpty() && barrel.insertMetal(held, temp)) {
-                            ForgeTongsItem.clearHeldMetal(stack);
-                            playDropSplash(level, pos, wl, temp);
-                        }
+                    if (!level.isClientSide && !held.isEmpty() && barrel.insertMetal(held, temp)) {
+                        ForgeTongsItem.clearHeldMetal(stack);
+                        playDropSplash(level, pos, wl, temp);
                     }
                     return ItemInteractionResult.sidedSuccess(level.isClientSide);
                 }
@@ -224,8 +304,15 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
                 if (!level.isClientSide) {
                     QuenchBarrelBlockEntity.RetrievedMetal out = barrel.extractMetal();
                     if (out != null) {
-                        ForgeTongsItem.clampMetal(stack, out.item(), out.tempC(), now, level.registryAccess());
-                        level.playSound(null, pos, wl > 0 ? SoundEvents.GENERIC_SPLASH : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.55f, 1.3f);
+                        if (ForgeTongsItem.clampMetal(stack, out.item(), out.tempC(), now, level.registryAccess())) {
+                            level.playSound(null, pos, wl > 0 ? SoundEvents.GENERIC_SPLASH : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.55f, 1.3f);
+                        } else {
+                            ItemStack fallback = out.item();
+                            ForgeMetalLogic.writeStackTemperature(fallback, out.tempC(), now);
+                            if (!player.getInventory().add(fallback)) {
+                                player.drop(fallback, false);
+                            }
+                        }
                     }
                 }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -267,8 +354,7 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
                 }
                 ForgeMetalLogic.writeStackTemperature(stack, out.tempC(), level.getGameTime());
                 if (out.tempC() >= ForgeMetalLogic.BURN_HAZARD_TEMP_C) {
-                    player.hurt(level.damageSources().onFire(), 2.0f);
-                    level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.65f, 1.4f);
+                    ForgeMetalLogic.burnBareHand(player, level, pos, out.tempC());
                 } else {
                     level.playSound(null, pos, wl > 0 ? SoundEvents.GENERIC_SPLASH : SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.45f, 1.25f);
                 }
@@ -280,7 +366,7 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static void playDramaticQuench(Level level, BlockPos pos, int waterLevel) {
+    private static void playDramaticQuench(Level level, BlockPos pos, int waterLevel, ForgeFlame flame) {
         double waterY = pos.getY() + waterSurfacePx(waterLevel) / 16.0;
         level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0f, 0.9f + level.random.nextFloat() * 0.25f);
         level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.65f, 1.1f);
@@ -288,6 +374,10 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
             sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, waterY + 0.08, pos.getZ() + 0.5, 18, 0.22, 0.16, 0.22, 0.035);
             sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + 0.5, waterY + 0.12, pos.getZ() + 0.5, 5, 0.14, 0.08, 0.14, 0.04);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, pos.getX() + 0.5, waterY, pos.getZ() + 0.5, 12, 0.20, 0.04, 0.20, 0.02);
+            if (flame != null && flame != ForgeFlame.COAL) {
+                sl.sendParticles(flame.primaryParticle(), pos.getX() + 0.5, waterY + 0.14, pos.getZ() + 0.5, 12, 0.24, 0.18, 0.24, 0.045);
+                sl.sendParticles(flame.emberParticle(), pos.getX() + 0.5, waterY + 0.12, pos.getZ() + 0.5, 8, 0.20, 0.12, 0.20, 0.03);
+            }
         }
     }
 

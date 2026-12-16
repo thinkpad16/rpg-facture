@@ -1,0 +1,15 @@
+{
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    { "ingredient": { "item": "mod_template:mushroom_powder" }, "count": 3 },
+    { "ingredient": { "item": "mod_template:moss_powder" }, "count": 3 },
+    { "ingredient": { "item": "mod_template:glacite_ingot" }, "count": 2 },
+    { "ingredient": { "item": "minecraft:glass_bottle" }, "count": 3 }
+  ],
+  "result": {
+    "item": "minecraft:potion",
+    "count": 3,
+    "potion": "mod_template:grand_gatherer_elixir"
+  },
+  "cookingTime": 480
+}

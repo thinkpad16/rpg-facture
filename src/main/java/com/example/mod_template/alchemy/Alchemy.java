@@ -74,6 +74,18 @@ public final class Alchemy {
         level(80, "mod_template:alchemy/lne/dettlaffs_blood", "mod_template:alchemy/lne/white_wolf");
         level(85, "mod_template:alchemy/lne/scarlet_essence");
         level(90, "mod_template:alchemy/lne/merlins_flask");
+        // focused 1-buff profession potions & high-tier multi-buff Grand Elixirs (never at level 5 or 50!)
+        level(10, "mod_template:alchemy/prof_smiths_precision");
+        level(15, "mod_template:alchemy/prof_thermal_hold", "mod_template:alchemy/prof_craftsmen_insight");
+        level(20, "mod_template:alchemy/prof_miners_focus");
+        level(25, "mod_template:alchemy/prof_scorch_ward", "mod_template:alchemy/prof_herbalists_sight");
+        level(30, "mod_template:alchemy/prof_harvest_blessing");
+        level(35, "mod_template:alchemy/prof_miners_greed", "mod_template:alchemy/prof_jewelers_eye");
+        level(40, "mod_template:alchemy/prof_chefs_palate");
+        level(45, "mod_template:alchemy/prof_alchemists_clarity");
+        level(65, "mod_template:alchemy/prof_grand_blacksmith");
+        level(70, "mod_template:alchemy/prof_grand_gatherer");
+        level(75, "mod_template:alchemy/prof_grand_artisan");
     }
 
     private static void level(int level, String... ids) {
@@ -195,9 +207,11 @@ public final class Alchemy {
         public static final Brewer NONE = new Brewer(0, 0, 0, 0, 0, 0, 0, false);
 
         public static Brewer of(ServerPlayer player) {
-            return new Brewer(rank(player, "ingredient_sense"), rank(player, "brewer_seal"), rank(player, "strong_brew"),
-                rank(player, "double_brew"), rank(player, "healing_spring"), rank(player, "field_medic"),
-                rank(player, "alchemy_journal"), AlchemyContent.carriesStone(player));
+            // Alchemist's Clarity lowers boil-over risk by 10% per tier (equivalent to 2 ranks of ingredient_sense).
+            int claritySense = 2 * ProfessionEffects.level(player, ProfessionEffects.ALCHEMISTS_CLARITY);
+            return new Brewer(rank(player, "ingredient_sense") + claritySense, rank(player, "brewer_seal"),
+                rank(player, "strong_brew"), rank(player, "double_brew"), rank(player, "healing_spring"),
+                rank(player, "field_medic"), rank(player, "alchemy_journal"), AlchemyContent.carriesStone(player));
         }
 
         public int[] pack() {

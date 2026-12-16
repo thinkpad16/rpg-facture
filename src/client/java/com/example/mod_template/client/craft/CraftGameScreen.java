@@ -606,7 +606,12 @@ public final class CraftGameScreen extends Screen {
             default -> misses == 0 ? 3 : misses == 1 ? 2 : misses == 2 ? 1 : 0;
         };
         send(grade);
-        sound(grade >= 2 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.FIRE_EXTINGUISH, grade >= 2 ? 1.6f : 1.2f);
+        boolean smithGame = start.kind() == CraftGame.SHARPEN || start.kind() == CraftGame.OIL || start.kind() == CraftGame.SET;
+        if (grade >= 2) {
+            sound(smithGame ? SoundEvents.BELL_RESONATE : SoundEvents.PLAYER_LEVELUP, smithGame ? 1.48f : 1.6f);
+        } else {
+            sound(SoundEvents.FIRE_EXTINGUISH, 1.15f);
+        }
     }
 
     private void send(int g) {
@@ -1349,13 +1354,28 @@ public final class CraftGameScreen extends Screen {
         g.fill(gx, top, gx + 16, top + gh, 0xFFD8CCB0);
         float c = band(t);
         float w = sharpHalf();
-        g.fill(gx, top + Math.round((1 - Math.min(1, c + w)) * gh), gx + 16, top + Math.round((1 - Math.max(0, c - w)) * gh), 0xFF9AE6A0);
+        int yTop = top + Math.round((1 - Math.min(1, c + w)) * gh);
+        int yBot = top + Math.round((1 - Math.max(0, c - w)) * gh);
+        g.fill(gx, yTop, gx + 16, yBot, 0xFF9AE6A0);
+        // Sweet inner golden core for crisp angle alignment feedback
+        int cTop = top + Math.round((1 - Math.min(1, c + w * 0.42f)) * gh);
+        int cBot = top + Math.round((1 - Math.max(0, c - w * 0.42f)) * gh);
+        g.fill(gx + 2, cTop, gx + 14, cBot, 0xFFE8D068);
         int ay = top + Math.round((1 - aim) * gh);
         g.fill(gx - 6, ay - 1, gx + 22, ay + 2, grinding ? 0xFF3FA050 : INK);
         float share = ground / (float) Math.max(1, limit());
-        g.fill(cx() - 60, cy() + 78, cx() - 60 + Math.round(120f * Math.min(1f, share / 0.65f)), cy() + 81, GOLD);
+        int px0 = cx() - 60;
+        int py = cy() + 78;
+        g.fill(px0 - 1, py - 1, px0 + 121, py + 4, FRAME);
+        g.fill(px0, py, px0 + 120, py + 3, 0xFF3A2E24);
+        g.fill(px0, py, px0 + Math.round(120f * Math.min(1f, share / 0.65f)), py + 3, GOLD);
+        // Star threshold ticks (★ / ★★ / ★★★) on the sharpening bar
+        for (float mark : new float[] {0.25f / 0.65f, 0.45f / 0.65f, 0.99f}) {
+            int tx = px0 + Math.round(120f * Mth.clamp(mark, 0f, 1f));
+            g.fill(tx, py - 1, tx + 1, py + 4, 0xFFFFF4C8);
+        }
         float left = Math.max(0f, limit() - t);
-        g.fill(cx() - 60, cy() + 84, cx() - 60 + Math.round(120f * left / limit()), cy() + 87, 0xFF9A7A50);
+        g.fill(px0, cy() + 84, px0 + Math.round(120f * left / limit()), cy() + 87, 0xFF9A7A50);
     }
 
     private int runeX(int i) {
@@ -1623,7 +1643,12 @@ public final class CraftGameScreen extends Screen {
             }
             rag = Math.max(0f, rag - spent / Math.max(1f, budget * 0.62f));
             if (onPiece && ticks % 4 == 0 && wet > 0) {
-                sound(SoundEvents.HONEY_BLOCK_SLIDE, 1.25f + random.nextFloat() * 0.3f);
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                    SoundEvents.WOOL_STEP, 1.08f + random.nextFloat() * 0.22f, 0.36f));
+                if (ticks % 8 == 0) {
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
+                        SoundEvents.HONEY_BLOCK_SLIDE, 1.05f + random.nextFloat() * 0.15f, 0.16f));
+                }
             }
             if (onPiece && wet > 0.5f && random.nextFloat() < 0.18f) {
                 drips.add(new float[] {(float) lastMouseX + (random.nextFloat() - 0.5f) * 10, (float) lastMouseY + 4, ticks});
@@ -1730,6 +1755,9 @@ public final class CraftGameScreen extends Screen {
         g.fill(bx - 4, by - 24, bx + 5, by - 19, 0xFF7A4E2A);
         if (hover) {
             ring(g, bx, by, 18, 1, 0xFFFFC83C);
+        } else if (rag < 0.15f && doneAt < 0) {
+            int pulseR = 16 + Math.round(3 * (0.5f + 0.5f * Mth.sin(t * 0.4f)));
+            ring(g, bx, by, pulseR, 2, ticks / 5 % 2 == 0 ? 0xFFFFD858 : 0xFFFF8830);
         }
         // the rag's oil, beside the bottle
         g.fill(bx - 9, by + 20, bx + 10, by + 24, 0xFF302820);
@@ -1742,11 +1770,19 @@ public final class CraftGameScreen extends Screen {
             g.fill(mouseX - 4, mouseY - 3, mouseX + 5, mouseY + 4, 0xFF000000 | cloth);
             g.fill(mouseX - 4, mouseY - 3, mouseX + 5, mouseY - 2, 0xFFF0E6D0);
         }
-        // how much is oiled (gold, to all of it) and the time left
+        // how much is oiled (gold, with ★ / ★★ / ★★★ threshold ticks) and the time left
         float share = oilShare();
-        g.fill(cx() - 60, cy() + 78, cx() - 60 + Math.round(120f * share), cy() + 81, GOLD);
+        int ox0 = cx() - 60;
+        int oy = cy() + 78;
+        g.fill(ox0 - 1, oy - 1, ox0 + 121, oy + 4, FRAME);
+        g.fill(ox0, oy, ox0 + 120, oy + 3, 0xFF3A2E24);
+        g.fill(ox0, oy, ox0 + Math.round(120f * share), oy + 3, GOLD);
+        for (float mark : new float[] {0.50f, 0.78f, 0.96f}) {
+            int tx = ox0 + Math.round(120f * mark);
+            g.fill(tx, oy - 1, tx + 1, oy + 4, 0xFFFFF4C8);
+        }
         float tl = Math.max(0f, limit() - t);
-        g.fill(cx() - 60, cy() + 84, cx() - 60 + Math.round(120f * tl / limit()), cy() + 87, 0xFF9A7A50);
+        g.fill(ox0, cy() + 84, ox0 + Math.round(120f * tl / limit()), cy() + 87, 0xFF9A7A50);
     }
 
     private static int mix(int a, int b, float k) {

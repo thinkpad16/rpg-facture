@@ -1399,13 +1399,26 @@ class ModTemplateTest {
                 }
                 if (elObj.has("shade") && !elObj.get("shade").getAsBoolean()) {
                     hotTipCount++;
-                    // Verify Minecraft 1.21.1 FaceInfo/BlockFaceUV rotations align white-hot tips strictly to -Z!
+                }
+            }
+            assertEquals(0, hotTipCount, "Empty/cold forge_tongs must stay dark forged steel, not glow white-hot");
+        }
+        try (var hotIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/forge_tongs_hot.json")) {
+            assertNotNull(hotIn, "Missing forge_tongs_hot.json");
+            JsonObject hotModel = JsonParser.parseString(new String(hotIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject();
+            int hotTipCount = 0;
+            for (var el : hotModel.getAsJsonArray("elements")) {
+                JsonObject elObj = el.getAsJsonObject();
+                if (elObj.has("shade") && !elObj.get("shade").getAsBoolean()) {
+                    hotTipCount++;
+                    JsonObject faces = elObj.getAsJsonObject("faces");
                     assertEquals(90, faces.getAsJsonObject("east").get("rotation").getAsInt());
                     assertEquals(270, faces.getAsJsonObject("west").get("rotation").getAsInt());
                     assertEquals(180, faces.getAsJsonObject("down").get("rotation").getAsInt());
                 }
             }
-            assertEquals(2, hotTipCount, "Expected twin glowing red-hot jaw tips");
+            assertEquals(2, hotTipCount, "Expected twin glowing red-hot jaw tips on forge_tongs_hot");
         }
 
         for (String lang : new String[] { "uk_ua", "en_us" }) {
@@ -1454,6 +1467,123 @@ class ModTemplateTest {
         assertTrue(barTemp >= 950.0f && barTemp <= 1260.0f, "Iron bar should reach forging heat, got " + barTemp);
         assertEquals(ForgeMetalLogic.HeatBand.FORGING, ForgeMetalLogic.classifyHeat(barTemp, steel));
         assertNotEquals(steel.coldRgb(), ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), barTemp));
+        // Smooth blackbody ramp starts at 260 C, glows cherry red at natural draft (520 C), then orange -> white-hot
+        assertEquals(steel.coldRgb(), ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), 20.0f));
+        assertEquals(steel.coldRgb(), ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), 260.0f));
+        int warmRgb = ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), 340.0f);
+        int draftRgb = ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), 520.0f);
+        int orangeRgb = ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), 900.0f);
+        int whiteRgb = ForgeMetalLogic.blackbodyRgb(steel.coldRgb(), 1220.0f);
+        assertNotEquals(steel.coldRgb(), warmRgb);
+        assertTrue(((draftRgb >>> 16) & 0xFF) > ((draftRgb >>> 8) & 0xFF) * 3, "520 C should glow strongly red: " + Integer.toHexString(draftRgb));
+        assertTrue(((orangeRgb >>> 8) & 0xFF) > ((draftRgb >>> 8) & 0xFF) + 50, "900 C should shift toward orange");
+        assertTrue((whiteRgb & 0xFF) > (orangeRgb & 0xFF) + 120, "1220 C should shift toward white-hot");
+
+        // Field repair kit caps: 30% / 50% / 70% of max durability, never mending past the ceiling
+        assertEquals(70, com.example.mod_template.smith.FieldRepairKitItem.minDamageFor(100, 30));
+        assertEquals(50, com.example.mod_template.smith.FieldRepairKitItem.minDamageFor(100, 50));
+        assertEquals(30, com.example.mod_template.smith.FieldRepairKitItem.minDamageFor(100, 70));
+        assertEquals(25, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(100, 95, 30));
+        assertEquals(0, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(100, 70, 30));
+        assertEquals(0, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(100, 40, 30));
+
+        // Overheat scorch accumulation: zero below overheatTempC, positive & resist-scaled above, clamped to 1
+        ForgeMetalLogic.MetalProfile ironProf = new ForgeMetalLogic.MetalProfile(850, 1130, 1210, 0.017f, 0xB8C0C8);
+        assertEquals(0.0f, ForgeMetalLogic.scorchDeltaPerTick(1210.0f, ironProf, 1.0f), 1e-6f);
+        float hotDelta = ForgeMetalLogic.scorchDeltaPerTick(1260.0f, ironProf, 1.0f);
+        assertTrue(hotDelta > 0.0f);
+        assertTrue(ForgeMetalLogic.scorchDeltaPerTick(1260.0f, ironProf, 0.65f) < hotDelta);
+        float sAcc = 0.0f;
+        for (int t = 0; t < 400; t++) {
+            sAcc = ForgeMetalLogic.scorchStep(sAcc, 1260.0f, ironProf, 1.0f);
+        }
+        assertEquals(1.0f, sAcc, 1e-5f);
+        assertEquals(0, com.example.mod_template.smith.ForgeWork.scorchStage(0.10f));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.scorchStage(0.20f));
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.scorchStage(0.50f));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.scorchStage(0.90f));
+        // Steeper forging mastery curve preserves endpoints and makes high stars harder
+        assertEquals(1.0f, com.example.mod_template.smith.ForgeWork.effectiveForgingScore(1.0f, 0.0f), 1e-5f);
+        assertEquals(0.0f, com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.0f, 0.0f), 1e-5f);
+        assertTrue(com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.70f, 0.0f) < 0.65f);
+        assertTrue(com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.90f, 0.50f)
+            < com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.90f, 0.0f));
+        assertEquals(10, com.example.mod_template.smith.ForgeWork.rollOffset(1.0f, 0.0));
+        assertEquals(-5, com.example.mod_template.smith.ForgeWork.rollOffset(0.0f, 0.0));
+        assertEquals(4, com.example.mod_template.smith.ForgeWork.rollStars(1.0f, 4, 0.0));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.rollStars(0.0f, 4, 0.0));
+        // Flip timing: 1 flip for standard gear, 2 flips for long Epic/Legendary pieces (tier >= 4, marks >= 6)
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.flipAt(6));
+        assertEquals(-1, com.example.mod_template.smith.ForgeWork.flipAt(2));
+        assertArrayEquals(new int[] {3}, com.example.mod_template.smith.ForgeWork.flipPoints(6, 2));
+        assertArrayEquals(new int[] {2, 5}, com.example.mod_template.smith.ForgeWork.flipPoints(8, 4));
+        assertArrayEquals(new int[] {3, 6}, com.example.mod_template.smith.ForgeWork.flipPoints(10, 5));
+        assertArrayEquals(new int[] {4, 8, 12}, com.example.mod_template.smith.ForgeWork.flipPoints(17, 5));
+        assertEquals(0, com.example.mod_template.smith.ForgeWork.flipsNeededBy(1, 8, 4));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.flipsNeededBy(2, 8, 4));
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.flipsNeededBy(5, 8, 4));
+        // Epic (tier 4) and Legendary (tier 5) quality curves are progressively stricter while keeping endpoints exact
+        assertEquals(1.0f, com.example.mod_template.smith.ForgeWork.effectiveForgingScore(1.0f, 0.0f, 5), 1e-5f);
+        assertEquals(0.0f, com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.0f, 0.0f, 5), 1e-5f);
+        assertTrue(com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.85f, 0.0f, 5)
+            < com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.85f, 0.0f, 4));
+        assertTrue(com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.85f, 0.0f, 4)
+            < com.example.mod_template.smith.ForgeWork.effectiveForgingScore(0.85f, 0.0f, 2));
+        // Profession buff factors stay bounded and beneficial
+        assertTrue(com.example.mod_template.alchemy.ProfessionEffects.anvilCoolFactor(1) < 1.0f);
+        assertTrue(com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(1) < 1.0f);
+        assertTrue(com.example.mod_template.alchemy.ProfessionEffects.forgeSizeFactor(1) > 1.0f);
+        assertTrue(com.example.mod_template.alchemy.ProfessionEffects.forgeTimeFactor(1) > 1.0f);
+        assertEquals(12, com.example.mod_template.alchemy.ProfessionEffects.scaleXp(null,
+            com.example.mod_template.profession.Profession.BLACKSMITH, 12));
+        // New focused 1-buff profession potions & multi-buff Grand Elixirs never touch level 5 or 50
+        assertEquals(10, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_smiths_precision"));
+        assertEquals(15, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_thermal_hold"));
+        assertEquals(15, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_craftsmen_insight"));
+        assertEquals(25, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_scorch_ward"));
+        assertEquals(35, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_miners_greed"));
+        assertEquals(45, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_alchemists_clarity"));
+        assertEquals(65, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_grand_blacksmith"));
+        assertEquals(70, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_grand_gatherer"));
+        assertEquals(75, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/prof_grand_artisan"));
+        assertTrue(com.example.mod_template.alchemy.Alchemy.LEVELS.entrySet().stream()
+            .filter(e -> e.getKey().startsWith("mod_template:alchemy/prof_"))
+            .noneMatch(e -> e.getValue() == 5 || e.getValue() == 50));
+        // Every prof_* recipe fits inside Potions_LD's 4-slot Alchemy Table and has valid JSON
+        for (String key : com.example.mod_template.alchemy.Alchemy.LEVELS.keySet()) {
+            if (key.startsWith("mod_template:alchemy/prof_")) {
+                String path = "/data/mod_template/recipe/" + key.substring("mod_template:".length()) + ".json";
+                try (var in = ModTemplateTest.class.getResourceAsStream(path)) {
+                    assertNotNull(in, "Missing profession potion recipe " + path);
+                    JsonObject obj = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject();
+                    assertTrue(obj.getAsJsonArray("ingredients").size() <= 4,
+                        "Recipe exceeds 4 Alchemy Table slots: " + path);
+                }
+            }
+        }
+        // Scaled bare-hand hot metal burn damage & ignition duration
+        assertEquals(0.0f, ForgeMetalLogic.bareHandBurnDamage(349.0f), 1e-5f);
+        assertEquals(0, ForgeMetalLogic.bareHandIgniteSeconds(349.0f));
+        assertEquals(5.0f, ForgeMetalLogic.bareHandBurnDamage(350.0f), 1e-5f);
+        assertTrue(ForgeMetalLogic.bareHandBurnDamage(850.0f) >= 10.0f);
+        assertEquals(14.0f, ForgeMetalLogic.bareHandBurnDamage(1200.0f), 1e-5f);
+        assertTrue(ForgeMetalLogic.bareHandIgniteSeconds(1100.0f) >= 5);
+        // Floor ingot pile layer calculation & assets
+        assertEquals(1, com.example.mod_template.forge.IngotPileBlockEntity.layersForCount(1));
+        assertEquals(1, com.example.mod_template.forge.IngotPileBlockEntity.layersForCount(6));
+        assertEquals(2, com.example.mod_template.forge.IngotPileBlockEntity.layersForCount(7));
+        assertEquals(4, com.example.mod_template.forge.IngotPileBlockEntity.layersForCount(24));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/ingot_pile.json"));
+        assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/block/ingot_pile.json"));
+        // Deliberate blank welding blows & multi-blow seating counts
+        assertEquals(3, com.example.mod_template.smith.AnvilWork.WELD_HITS);
+        assertEquals(20, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(100, 70, 50));
+        assertEquals(20, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(100, 50, 70));
+        assertEquals(0, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(100, 20, 70));
+        assertEquals(0, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(100, 0, 70));
+        assertEquals(1, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(2, 2, 30));
+        assertEquals(0, com.example.mod_template.smith.FieldRepairKitItem.repairAmount(0, 0, 70));
 
         float cooled = ForgeMetalLogic.coolInAir(barTemp, 2000L);
         assertEquals(ForgeMetalLogic.AMBIENT_TEMP_C, cooled, 1e-5f);
@@ -2101,6 +2231,225 @@ class ModTemplateTest {
                         JsonObject faces = elements.get(i).getAsJsonObject().getAsJsonObject("faces");
                         assertEquals(6, faces.size(), "All 6 faces must be watertight on " + id + "_node_" + variant);
                     }
+                }
+            }
+        }
+    }
+
+    @Test
+    void blacksmithKcd2PacingHudAndEmiCodexTranslationsAreComplete() throws Exception {
+        assertEquals(3, com.example.mod_template.smith.AnvilWork.WELD_HITS);
+        // Verify all new Forged-Brass HUD, Rhythm Flow, Hearth thermal cue, and EMI cursor keys exist in both locales
+        String[] requiredKeys = {
+            "emi.mod_template.heat.cursor.cold",
+            "emi.mod_template.heat.cursor.warm",
+            "emi.mod_template.heat.cursor.ideal",
+            "emi.mod_template.heat.cursor.hot",
+            "emi.mod_template.heat.cursor.overheat",
+            "hud.mod_template.stage_short.0",
+            "hud.mod_template.stage_short.1",
+            "hud.mod_template.stage_short.2",
+            "hud.mod_template.stage_short.3",
+            "hud.mod_template.stage_short.4",
+            "hud.mod_template.stage_short.5",
+            "hud.mod_template.inspect.barrel.water_label",
+            "hud.mod_template.forge.step.forged",
+            "hud.mod_template.forge.how.forged",
+            "hud.mod_template.forge.step.equip_hammer",
+            "hud.mod_template.forge.how.equip_hammer",
+            "hud.mod_template.forge.rhythm_streak",
+            "hud.mod_template.forge.rhythm_flow",
+            "message.mod_template.forge.hearth_ready",
+            "message.mod_template.forge.hearth_near_overheat",
+            "message.mod_template.quench.reheat_warning",
+            "hud.mod_template.inspect.anvil.legend_pending",
+            "hud.mod_template.inspect.anvil.legend_warn",
+            "hud.mod_template.inspect.anvil.sharpen_hint",
+            "hud.mod_template.inspect.tool_rack",
+            "hud.mod_template.inspect.tool_rack.hammer",
+            "hud.mod_template.inspect.tool_rack.tongs",
+            "hud.mod_template.inspect.tool_rack.present",
+            "hud.mod_template.inspect.tool_rack.empty_slot",
+            "hud.mod_template.inspect.tool_rack.hang",
+            "hud.mod_template.inspect.tool_rack.take",
+            "hud.mod_template.inspect.grindstone.resmelt",
+            "message.mod_template.quench.step",
+            "message.mod_template.quench.step_reheat",
+            "message.mod_template.forge.missed_legend",
+            "hud.mod_template.complexity.light",
+            "hud.mod_template.complexity.standard",
+            "hud.mod_template.complexity.heavy",
+            "hud.mod_template.inspect.quench_dips",
+            "hud.mod_template.forge.temper_stage.0",
+            "hud.mod_template.forge.temper_stage.1",
+            "hud.mod_template.forge.temper_stage.2",
+            "hud.mod_template.forge.temper_stage.3",
+            "hud.mod_template.forge.temper_stage.4",
+            "hud.mod_template.forge.how.temper_rev"
+        };
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
+                assertNotNull(in, "Missing lang file " + lang);
+                JsonObject map = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                for (String key : requiredKeys) {
+                    assertTrue(map.has(key) && !map.get(key).getAsString().isBlank(),
+                        "Missing translation key " + key + " in " + lang);
+                }
+            }
+        }
+    }
+
+    @Test
+    void blacksmithStationRecipesTongsHeatModelsAndStarMultipliersAreValid() throws Exception {
+        // 1. All 6 core blacksmith stations & tools must have valid Survival crafting recipes with distinct patterns
+        String[] recipes = {
+            "forge_hammer", "forge_tongs", "forge_anvil", "forge_hearth", "quench_barrel", "forge_tool_rack"
+        };
+        Set<String> signatures = new HashSet<>();
+        for (String id : recipes) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/data/mod_template/recipe/" + id + ".json")) {
+                assertNotNull(in, "Missing Survival crafting recipe for mod_template:" + id);
+                JsonObject obj = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertEquals("minecraft:crafting_shaped", obj.get("type").getAsString());
+                assertEquals("mod_template:" + id, obj.getAsJsonObject("result").get("id").getAsString());
+                String pattern = obj.getAsJsonArray("pattern").toString();
+                assertTrue(signatures.add(pattern + obj.getAsJsonObject("key").toString()),
+                    "Duplicate crafting recipe pattern for " + id);
+            }
+        }
+
+        // 2. Cold tongs models must use dark forged steel (#iron), while hot variants glow (#hot)
+        for (String cold : new String[] { "forge_tongs", "forge_tongs_holding" }) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + cold + ".json")) {
+                assertNotNull(in, "Missing cold tongs model: " + cold);
+                JsonObject obj = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                var jaw0 = obj.getAsJsonArray("elements").get(0).getAsJsonObject();
+                assertTrue(jaw0.get("shade").getAsBoolean(), cold + " jaw must be shaded cold steel");
+                assertEquals("#iron", jaw0.getAsJsonObject("faces").getAsJsonObject("north").get("texture").getAsString());
+            }
+        }
+        for (String hot : new String[] { "forge_tongs_hot", "forge_tongs_holding_hot" }) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + hot + ".json")) {
+                assertNotNull(in, "Missing hot tongs model: " + hot);
+                JsonObject obj = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                var jaw0 = obj.getAsJsonArray("elements").get(0).getAsJsonObject();
+                assertFalse(jaw0.get("shade").getAsBoolean(), hot + " jaw must glow unshaded");
+                assertEquals("#hot", jaw0.getAsJsonObject("faces").getAsJsonObject("north").get("texture").getAsString());
+                assertFalse(obj.has("overrides"), hot + " variant must not declare recursive overrides");
+            }
+        }
+
+        // 3. Verify star multipliers match player-facing documentation (+8%/+18%/+30%/+50%)
+        assertEquals(0.95, com.example.mod_template.smith.ForgeWork.multiplier(0), 1e-6);
+        assertEquals(1.08, com.example.mod_template.smith.ForgeWork.multiplier(1), 1e-6);
+        assertEquals(1.18, com.example.mod_template.smith.ForgeWork.multiplier(2), 1e-6);
+        assertEquals(1.30, com.example.mod_template.smith.ForgeWork.multiplier(3), 1e-6);
+        assertEquals(1.50, com.example.mod_template.smith.ForgeWork.multiplier(4), 1e-6);
+
+        // 4. Item-specific forging complexity, multi-stage tempering, multi-dip quench & skill-driven Legendary rules
+        assertEquals(com.example.mod_template.smith.ForgeWork.ItemComplexity.LIGHT,
+            com.example.mod_template.smith.ForgeWork.complexityOf("iron_dagger", "weapon", 2, 0));
+        assertEquals(com.example.mod_template.smith.ForgeWork.ItemComplexity.STANDARD,
+            com.example.mod_template.smith.ForgeWork.complexityOf("iron_spear", "weapon", 3, 0));
+        assertEquals(com.example.mod_template.smith.ForgeWork.ItemComplexity.HEAVY,
+            com.example.mod_template.smith.ForgeWork.complexityOf("iron_claymore", "weapon", 4, 0));
+        assertEquals(com.example.mod_template.smith.ForgeWork.ItemComplexity.HEAVY,
+            com.example.mod_template.smith.ForgeWork.complexityOf("paladin_chestplate", "armor", 6, 0));
+
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.temperingStagesFor(2, 1));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.temperingStagesFor(2, 2));
+        assertEquals(4, com.example.mod_template.smith.ForgeWork.temperingStagesFor(2, 3));
+        assertEquals(6, com.example.mod_template.smith.ForgeWork.temperingStagesFor(5, 3));
+
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 1));
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 2));
+        assertEquals(4, com.example.mod_template.smith.ForgeWork.quenchDipsFor(4, 3));
+
+        // Final Blacksmith overhaul: 5 elemental hearth flames, scaling strikes/heat cycles & per-craft calibration
+        assertEquals(5, com.example.mod_template.forge.ForgeFlame.values().length);
+        assertTrue(com.example.mod_template.forge.ForgeFlame.COAL.maxBlastTempC()
+            < com.example.mod_template.forge.ForgeFlame.SOUL.maxBlastTempC());
+        assertTrue(com.example.mod_template.forge.ForgeFlame.SOUL.maxBlastTempC()
+            < com.example.mod_template.forge.ForgeFlame.AMETHYST.maxBlastTempC());
+        assertTrue(com.example.mod_template.forge.ForgeFlame.AMETHYST.maxBlastTempC()
+            < com.example.mod_template.forge.ForgeFlame.BLAZE.maxBlastTempC());
+        assertTrue(com.example.mod_template.forge.ForgeFlame.BLAZE.maxBlastTempC()
+            < com.example.mod_template.forge.ForgeFlame.DRAGON.maxBlastTempC());
+        assertEquals(7, com.example.mod_template.smith.ForgeWork.strikesFor(2, 1));
+        assertEquals(17, com.example.mod_template.smith.ForgeWork.strikesFor(5, 3));
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.heatCyclesFor(2, 1));
+        assertEquals(5, com.example.mod_template.smith.ForgeWork.heatCyclesFor(5, 3));
+        var seq5 = com.example.mod_template.smith.ForgeWork.flameSequence(5, 3, 80, "draconite_claymore");
+        assertEquals(5, seq5.length);
+        assertEquals(com.example.mod_template.forge.ForgeFlame.COAL, seq5[0]);
+        assertEquals(com.example.mod_template.forge.ForgeFlame.SOUL, seq5[1]);
+        assertEquals(com.example.mod_template.forge.ForgeFlame.AMETHYST, seq5[2]);
+        assertEquals(com.example.mod_template.forge.ForgeFlame.BLAZE, seq5[3]);
+        assertEquals(com.example.mod_template.forge.ForgeFlame.DRAGON, seq5[4]);
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.requiredForce("iron_dagger", "weapon", 1));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.requiredForce("iron_claymore", "weapon", 3));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.requiredBalance("iron_dagger", "weapon", 2));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.requiredBalance("iron_claymore", "weapon", 2));
+        assertTrue(com.example.mod_template.forge.ForgeMetalLogic.STATION_REACH <= 3.5);
+
+        // Minigame-driven Legendary: strong performance (>= 0.86) reliably earns ★★★★; sloppy (< 0.82) NEVER luck-rolls ★★★★!
+        assertEquals(4, com.example.mod_template.smith.ForgeWork.rollStars(0.90f, 4, -2.5));
+        assertTrue(com.example.mod_template.smith.ForgeWork.rollStars(0.75f, 4, 3.0) <= 3);
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.rollStars(0.0f, 4, 0.0));
+
+        // 5. Hot-weld preheat thresholds & translation keys for mandatory sharpen/oil + in-world minigames
+        assertTrue(com.example.mod_template.smith.ForgeWork.WELD_COOL_FACTOR > 0.2f
+            && com.example.mod_template.smith.ForgeWork.WELD_COOL_FACTOR < 0.7f);
+        int defaultWeld = com.example.mod_template.smith.ForgeWork.minWeldTempC(null);
+        assertTrue(defaultWeld >= 360 && defaultWeld <= 560);
+        String[] requiredKeys = {
+            "item.mod_template.forge_blank.sharpen", "item.mod_template.forge_blank.oil",
+            "tooltip.mod_template.forge_blank.sharpen", "tooltip.mod_template.forge_blank.oil",
+            "message.mod_template.anvil.weld_cold", "message.mod_template.anvil.blank_ready_hot",
+            "message.mod_template.anvil.needs_sharpen", "message.mod_template.anvil.needs_oil",
+            "message.mod_template.quench.sharpen", "message.mod_template.quench.oil",
+            "message.mod_template.sharpen.next_oil", "message.mod_template.oil.finalized",
+            "message.mod_template.oil.finalized_rough",
+            "hud.mod_template.smith_game.mandatory", "hud.mod_template.smith_game.final",
+            "hud.mod_template.smith_game.cancelled",
+            "hud.mod_template.sharpen.title", "hud.mod_template.sharpen.how",
+            "hud.mod_template.sharpen.zone.0", "hud.mod_template.sharpen.zone.4",
+            "hud.mod_template.oil.title", "hud.mod_template.oil.how",
+            "hud.mod_template.oil.cue.rub", "hud.mod_template.oil.cue.redip",
+            "hud.mod_template.inlay.title", "hud.mod_template.inlay.how",
+            "hud.mod_template.inspect.anvil.weld_cold", "hud.mod_template.inspect.anvil.needs_sharpen",
+            "hud.mod_template.inspect.anvil.needs_oil", "hud.mod_template.inspect.grindstone.mandatory",
+            "hud.mod_template.inspect.tongs.weld_ready", "hud.mod_template.inspect.tongs.weld_heat",
+            "emi.mod_template.heat.weld_line",
+            "flame.mod_template.soul", "flame.mod_template.amethyst", "flame.mod_template.blaze", "flame.mod_template.dragon",
+            "spec.mod_template.force.1", "spec.mod_template.force.3", "spec.mod_template.balance.1", "spec.mod_template.balance.3",
+            "message.mod_template.forge.too_far", "message.mod_template.forge.wrong_flame",
+            "message.mod_template.forge.wrong_spec", "message.mod_template.forge.cycle_done",
+            "message.mod_template.hearth.infused", "message.mod_template.hearth.infused_lit",
+            "message.mod_template.anvil.cal_force", "message.mod_template.anvil.cal_balance",
+            "hud.mod_template.forge.temper_stage.5", "hud.mod_template.forge.cycle_name.0", "hud.mod_template.forge.cycle_name.4",
+            "emi.mod_template.flames.title", "emi.mod_template.forging.summary_specs", "emi.mod_template.forging.summary_flips_v2",
+            "message.mod_template.hearth.inserted_wrong_flame",
+            "hud.mod_template.inspect.hearth.wrong_flame_src", "hud.mod_template.inspect.anvil.need_flame_src",
+            "emi.mod_template.badge.reach", "emi.mod_template.scene.hint",
+            "emi.mod_template.key.rmb", "emi.mod_template.key.hold_lmb", "emi.mod_template.key.shift_rmb",
+            "emi.mod_template.chap_short.heat", "emi.mod_template.chap_short.forge",
+            "emi.mod_template.step.heat.0", "emi.mod_template.step.forge.2", "emi.mod_template.note.forge",
+            "emi.mod_template.flames.btn", "emi.mod_template.flames.tier.4", "emi.mod_template.flames.short.1",
+            "emi.mod_template.forging.mats_legend", "emi.mod_template.forging.flames_lbl", "emi.mod_template.chip_lbl.blank"
+        };
+        for (String lang : new String[] { "uk_ua", "en_us" }) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
+                assertNotNull(in, "Missing lang file: " + lang);
+                JsonObject obj = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                for (String k : requiredKeys) {
+                    assertTrue(obj.has(k) && !obj.get(k).getAsString().isBlank(),
+                        "Missing translation key " + k + " in " + lang + ".json");
                 }
             }
         }

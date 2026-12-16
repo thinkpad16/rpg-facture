@@ -20,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -331,7 +332,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
     }
 
     @Nullable
-    private ForgeHearthBlockEntity findController(Level level, BlockPos pos, BlockState state) {
+    public static ForgeHearthBlockEntity findController(Level level, BlockPos pos, BlockState state) {
         BlockPos origin = originPos(pos, state);
         return level.getBlockEntity(origin) instanceof ForgeHearthBlockEntity hearth ? hearth : null;
     }
@@ -350,11 +351,18 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
         if (hearth == null) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (!ForgeMetalLogic.isWithinReach(player, pos, 0.25)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         long now = level.getGameTime();
         BlockPos origin = originPos(pos, state);
         Direction facing = state.getValue(FACING);
 
         // 1. Forge Tongs interaction: place gripped metal into firepot OR safely clamp hottest glowing metal out!
+        //    Clicking the right bellows wing with empty tongs still pumps the bellows instead of pulling metal back out!
         if (stack.getItem() instanceof ForgeTongsItem) {
             if (ForgeTongsItem.hasHeldMetal(stack)) {
                 if (!level.isClientSide) {
@@ -363,16 +371,30 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                     if (!held.isEmpty() && hearth.insertMetal(held, temp)) {
                         ForgeTongsItem.clearHeldMetal(stack);
                         level.playSound(null, pos, SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.55f, 1.25f);
+                        warnIfWrongFlame(player, hearth, held);
                         return ItemInteractionResult.SUCCESS;
                     }
                 }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
-            } else if (hearth.hasAnyWorkpiece()) {
+            }
+            if (state.getValue(PART).isBellowsSide() && !player.isShiftKeyDown()) {
+                pumpBellows(level, pos, hearth, player);
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            }
+            if (hearth.hasAnyWorkpiece()) {
                 if (!level.isClientSide) {
                     ForgeHearthBlockEntity.ExtractedMetal out = hearth.extractHottestMetal();
                     if (out != null) {
-                        ForgeTongsItem.clampMetal(stack, out.item(), out.tempC(), now, level.registryAccess());
-                        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.55f, 1.45f);
+                        if (ForgeTongsItem.clampMetal(stack, out.item(), out.tempC(), now, level.registryAccess())) {
+                            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.55f, 1.45f);
+                        } else {
+                            // Never lose an unholdable item: hand it straight to the player
+                            ItemStack item = out.item();
+                            ForgeMetalLogic.writeStackTemperature(item, out.tempC(), now);
+                            if (!player.getInventory().add(item)) {
+                                player.drop(item, false);
+                            }
+                        }
                     }
                 }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -382,6 +404,42 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+
+        // 1b. Elemental flame bed infusion (Soul Sand/Soil, Amethyst Block, Magma Block, Crying Obsidian / Dragon's Breath)
+        ForgeFlame infused = ForgeFlame.fromInfusionItem(stack);
+        if (infused != null) {
+            if (!level.isClientSide) {
+                if (hearth.infuseFlame(infused)) {
+                    if (stack.is(Items.DRAGON_BREATH)) {
+                        player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
+                    } else if (!player.isCreative()) {
+                        stack.shrink(1);
+                    }
+                    level.playSound(null, pos, infused.infuseSound(), SoundSource.BLOCKS, 0.9f, 1.0f);
+                    if (level instanceof ServerLevel sl) {
+                        double[] fp = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, 16.0, 21.0, 14.0);
+                        sl.sendParticles(infused.primaryParticle(), fp[0], fp[1], fp[2], 18, 0.36, 0.14, 0.30, 0.03);
+                        sl.sendParticles(infused.emberParticle(), fp[0], fp[1] + 0.08, fp[2], 10, 0.30, 0.10, 0.26, 0.025);
+                    }
+                    String msgKey = hearth.isLit() ? "message.mod_template.hearth.infused_lit" : "message.mod_template.hearth.infused";
+                    player.displayClientMessage(Component.translatable(msgKey,
+                        Component.translatable(infused.nameKey()).withStyle(infused.chatColor()),
+                        Math.round(infused.maxBlastTempC())).withStyle(ChatFormatting.GOLD), true);
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        // 1c. Shift+RMB with Coal/Charcoal resets an elemental flame bed back to plain coal flame
+        if (player.isShiftKeyDown() && (stack.is(Items.COAL) || stack.is(Items.CHARCOAL))
+            && hearth.flame() != ForgeFlame.COAL) {
+            if (!level.isClientSide && hearth.infuseFlame(ForgeFlame.COAL)) {
+                level.playSound(null, pos, SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, 0.75f, 0.78f);
+                player.displayClientMessage(Component.translatable("message.mod_template.hearth.flame_reset")
+                    .withStyle(ChatFormatting.GRAY), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // 2. Fuel loading (Coal, Charcoal, Coal Block, Blaze Rod): the whole handful goes in, up to half a stack of coal
@@ -418,9 +476,16 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                         }
                         level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 1.0f);
                     }
+                    ForgeFlame fl = hearth.flame();
+                    if (fl != ForgeFlame.COAL) {
+                        level.playSound(null, pos, fl.infuseSound(), SoundSource.BLOCKS, 0.65f, 1.05f);
+                    }
                     if (level instanceof ServerLevel sl) {
                         double[] fp = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, 16.0, 21.0, 14.0);
-                        sl.sendParticles(ParticleTypes.FLAME, fp[0], fp[1], fp[2], 16, 0.36, 0.12, 0.30, 0.03);
+                        sl.sendParticles(fl.primaryParticle(), fp[0], fp[1], fp[2], 18, 0.36, 0.14, 0.30, 0.03);
+                        if (fl != ForgeFlame.COAL) {
+                            sl.sendParticles(fl.emberParticle(), fp[0], fp[1] + 0.08, fp[2], 10, 0.28, 0.08, 0.24, 0.025);
+                        }
                     }
                 } else {
                     level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.45f, 1.35f);
@@ -448,6 +513,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
             if (!level.isClientSide) {
                 float temp = ForgeMetalLogic.readStackTemperature(stack, now);
                 if (hearth.insertMetal(stack, temp)) {
+                    warnIfWrongFlame(player, hearth, stack);
                     if (!player.isCreative()) {
                         stack.shrink(1);
                     }
@@ -473,6 +539,12 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
         if (hearth == null) {
             return InteractionResult.PASS;
         }
+        if (!ForgeMetalLogic.isWithinReach(player, pos, 0.25)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
 
         if (state.getValue(PART).isBellowsSide() && !player.isShiftKeyDown()) {
             pumpBellows(level, pos, hearth, player);
@@ -486,11 +558,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                     ItemStack result = out.item();
                     ForgeMetalLogic.writeStackTemperature(result, out.tempC(), level.getGameTime());
                     if (out.tempC() >= ForgeMetalLogic.BURN_HAZARD_TEMP_C) {
-                        player.hurt(level.damageSources().onFire(), 2.0f);
-                        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.65f, 1.4f);
-                        if (level instanceof ServerLevel sl) {
-                            sl.sendParticles(ParticleTypes.SMOKE, player.getX(), player.getEyeY() - 0.3, player.getZ(), 8, 0.16, 0.12, 0.16, 0.02);
-                        }
+                        ForgeMetalLogic.burnBareHand(player, level, pos, out.tempC());
                     } else {
                         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.5f, 1.15f);
                     }
@@ -506,12 +574,31 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    private static void warnIfWrongFlame(Player player, ForgeHearthBlockEntity hearth, ItemStack stack) {
+        if (!com.example.mod_template.smith.ForgeWork.isBlank(stack)
+            || com.example.mod_template.smith.ForgeWork.isForged(stack)
+            || com.example.mod_template.smith.ForgeWork.isFinishing(stack)) {
+            return;
+        }
+        ForgeFlame req = com.example.mod_template.smith.ForgeWork.requiredFlame(stack);
+        if (hearth.flame() != req) {
+            int cyc = com.example.mod_template.smith.ForgeWork.currentCycle(stack) + 1;
+            int tot = com.example.mod_template.smith.ForgeWork.totalCycles(stack);
+            player.displayClientMessage(Component.translatable("message.mod_template.hearth.inserted_wrong_flame",
+                cyc, tot,
+                Component.translatable(req.nameKey()).withStyle(req.chatColor()),
+                Component.translatable(req.sourceKey()).withStyle(ChatFormatting.WHITE))
+                .withStyle(ChatFormatting.YELLOW), true);
+        }
+    }
+
     private void pumpBellows(Level level, BlockPos pos, ForgeHearthBlockEntity hearth, Player player) {
         if (!level.isClientSide) {
             hearth.pumpBellows(1f + 0.15f * com.example.mod_template.smith.SmithPerks.rank(player, "forge_bellows"));
-            level.playSound(null, pos, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.BLOCKS, 0.32f, 1.38f + level.random.nextFloat() * 0.15f);
+            level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.24f, 0.72f + level.random.nextFloat() * 0.08f);
+            level.playSound(null, pos, SoundEvents.BREEZE_INHALE, SoundSource.BLOCKS, 0.28f, 0.72f + level.random.nextFloat() * 0.08f);
             if (hearth.isLit()) {
-                level.playSound(null, pos, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.85f, 1.0f + hearth.airflow() * 0.35f);
+                level.playSound(null, pos, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.75f, 0.95f + hearth.airflow() * 0.35f);
             }
         }
     }
@@ -524,22 +611,32 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
 
         if (part == HearthPart.X0_Y1_Z0) {
             int heat = state.getValue(HEAT_STAGE);
+            ForgeHearthBlockEntity be = level.getBlockEntity(origin) instanceof ForgeHearthBlockEntity h ? h : null;
+            ForgeFlame fl = be != null ? be.flame() : ForgeFlame.COAL;
             if (heat <= 0) {
+                // Subtle ambient shimmer when an unlit elemental flame bed is resting in the firepot
+                if (fl != ForgeFlame.COAL && random.nextFloat() < 0.22f) {
+                    double gx = 7.5 + random.nextDouble() * 17.0;
+                    double gz = 6.5 + random.nextDouble() * 15.0;
+                    double[] p = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, gx, 20.6, gz);
+                    level.addParticle(fl.emberParticle(), p[0], p[1], p[2], 0.0, 0.012, 0.0);
+                }
                 return;
             }
-            // the firepot above burns as it always did...
-            if (random.nextFloat() < 0.28f + heat * 0.18f) {
+            // the firepot above burns in its active elemental flame (or warm coal orange)...
+            if (random.nextFloat() < 0.32f + heat * 0.18f) {
                 double gx = 7.0 + random.nextDouble() * 18.0;
                 double gz = 6.0 + random.nextDouble() * 16.0;
                 double[] p = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, gx, 20.6, gz);
-                level.addParticle(heat >= 2 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, p[0], p[1], p[2], 0.0, 0.024 + heat * 0.009, 0.0);
-                if (heat >= 3 && random.nextFloat() < 0.42f) {
-                    level.addParticle(ParticleTypes.LAVA, p[0], p[1] + 0.06, p[2], 0.0, 0.045, 0.0);
+                level.addParticle(heat >= 2 || fl != ForgeFlame.COAL ? fl.primaryParticle() : ParticleTypes.SMOKE,
+                    p[0], p[1], p[2], 0.0, 0.024 + heat * 0.009, 0.0);
+                if (heat >= 3 && random.nextFloat() < 0.45f) {
+                    level.addParticle(fl.emberParticle(), p[0], p[1] + 0.06, p[2], 0.0, 0.042, 0.0);
                 }
             }
             // ...and so does the coal in the lower opening: flames, embers and pops rise off its heap, harder with the
             // bellows
-            if (level.getBlockEntity(origin) instanceof ForgeHearthBlockEntity be && be.isLit()) {
+            if (be != null && be.isLit()) {
                 float air = be.airflow();
                 int bursts = 1 + Math.round(air * 2.0f);
                 for (int n = 0; n < bursts; n++) {
@@ -548,10 +645,10 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                         continue;
                     }
                     double[] p = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, s[0], s[1], s[2]);
-                    level.addParticle(heat >= 2 ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE, p[0], p[1], p[2],
+                    level.addParticle(heat >= 2 ? fl.smallParticle() : ParticleTypes.SMOKE, p[0], p[1], p[2],
                         0.0, 0.008 + heat * 0.004 + air * 0.015, 0.0);
                     if (heat >= 3 && random.nextFloat() < 0.25f + air * 0.3f) {
-                        level.addParticle(ParticleTypes.LAVA, p[0], p[1] + 0.03, p[2], 0.0, 0.0, 0.0);
+                        level.addParticle(fl.emberParticle(), p[0], p[1] + 0.03, p[2], 0.0, 0.0, 0.0);
                     }
                 }
             }
@@ -574,7 +671,8 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                 double[] p = ForgeHearthBlockEntity.localGlobalToWorld(origin, facing, gx, 48.3, gz);
                 level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, p[0], p[1], p[2], 0.0, 0.06 + heat * 0.01, 0.0);
                 if (heat >= 4 && random.nextFloat() < 0.35f) {
-                    level.addParticle(ParticleTypes.FLAME, p[0], p[1], p[2], 0.0, 0.045, 0.0);
+                    ForgeFlame fl = level.getBlockEntity(origin) instanceof ForgeHearthBlockEntity h ? h.flame() : ForgeFlame.COAL;
+                    level.addParticle(fl.primaryParticle(), p[0], p[1], p[2], 0.0, 0.045, 0.0);
                 }
             }
         }

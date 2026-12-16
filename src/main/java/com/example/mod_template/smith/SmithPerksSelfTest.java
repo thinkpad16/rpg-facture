@@ -80,11 +80,25 @@ public final class SmithPerksSelfTest {
             + sword.getMaxDamage() + (weapon ? " ok" : " FAIL"));
 
         ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+        ItemStack helm = new ItemStack(Items.IRON_HELMET);
         double armor0 = sum(chest, Attributes.ARMOR);
-        SmithPerks.bake(marked("armor", "shield_oath", 1, "dense_weave", 2), chest, false, false, random);
-        boolean armor = Math.abs(sum(chest, Attributes.ARMOR) - armor0 * 1.05) < 1e-6 && Math.abs(sum(chest, Attributes.ARMOR_TOUGHNESS) - 2) < 1e-6;
+        SmithPerks.bake(marked("armor", "shield_oath", 1, "dense_weave", 2, "chainmail", 1), chest, false, false, random);
+        SmithPerks.bake(marked("armor", "shield_oath", 1, "dense_weave", 2, "chainmail", 1), helm, false, false, random);
+        // Verify unique per-slot AttributeModifier IDs so multi-piece armor stacks dense_weave & chainmail cleanly
+        java.util.Set<net.minecraft.resources.ResourceLocation> weaveIds = new java.util.HashSet<>();
+        for (ItemStack piece : new ItemStack[]{chest, helm}) {
+            for (var e : SmithPerks.modifiers(piece).modifiers()) {
+                if (e.modifier().id().getPath().startsWith("smith_weave")) {
+                    weaveIds.add(e.modifier().id());
+                }
+            }
+        }
+        boolean armor = Math.abs(sum(chest, Attributes.ARMOR) - armor0 * 1.05) < 1e-6
+            && Math.abs(sum(chest, Attributes.ARMOR_TOUGHNESS) - 2) < 1e-6
+            && weaveIds.size() == 2;
         ok &= armor;
-        out.add("chest: armor " + String.format(java.util.Locale.ROOT, "%.2f", sum(chest, Attributes.ARMOR)) + (armor ? " ok" : " FAIL"));
+        out.add("chest: armor " + String.format(java.util.Locale.ROOT, "%.2f", sum(chest, Attributes.ARMOR)) + ", weaveIds " + weaveIds.size()
+            + (armor ? " ok" : " FAIL"));
 
         // the fight: a sharpened edge (+8%), full heavy plate 2 (−10%), unbreakable
         Zombie zombie = EntityType.ZOMBIE.create(level);

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "IFL",
+    "SCS"
+  ],
+  "key": {
+    "B": { "item": "minecraft:bricks" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "F": { "item": "minecraft:furnace" },
+    "L": { "item": "minecraft:leather" },
+    "S": { "item": "minecraft:stone_bricks" },
+    "C": { "item": "minecraft:campfire" }
+  },
+  "result": {
+    "id": "mod_template:forge_hearth",
+    "count": 1
+  }
+}

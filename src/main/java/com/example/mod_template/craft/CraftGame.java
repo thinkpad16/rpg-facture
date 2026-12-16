@@ -50,12 +50,27 @@ public final class CraftGame {
      * Starts a game: {@code size} is the game's own measure (strokes, pulses, runes), {@code ease} 0–0.5 widens it,
      * {@code color} tints the liquid or the powder.
      */
-    public record Start(int kind, int token, long seed, int size, float ease, int color) implements CustomPacketPayload {
+    public record Start(int kind, int token, BlockPos pos, long seed, int size, float ease, int color) implements CustomPacketPayload {
         public static final Type<Start> TYPE = new Type<>(ModTemplate.id("craft_game_start"));
-        public static final StreamCodec<ByteBuf, Start> CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, Start::kind, ByteBufCodecs.VAR_INT, Start::token, ByteBufCodecs.VAR_LONG, Start::seed,
-            ByteBufCodecs.VAR_INT, Start::size, ByteBufCodecs.FLOAT, Start::ease, ByteBufCodecs.INT, Start::color,
-            Start::new);
+        public static final StreamCodec<ByteBuf, Start> CODEC = new StreamCodec<>() {
+            @Override
+            public Start decode(ByteBuf buf) {
+                return new Start(ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                    BlockPos.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.INT.decode(buf));
+            }
+
+            @Override
+            public void encode(ByteBuf buf, Start s) {
+                ByteBufCodecs.VAR_INT.encode(buf, s.kind());
+                ByteBufCodecs.VAR_INT.encode(buf, s.token());
+                BlockPos.STREAM_CODEC.encode(buf, s.pos());
+                ByteBufCodecs.VAR_LONG.encode(buf, s.seed());
+                ByteBufCodecs.VAR_INT.encode(buf, s.size());
+                ByteBufCodecs.FLOAT.encode(buf, s.ease());
+                ByteBufCodecs.INT.encode(buf, s.color());
+            }
+        };
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -74,7 +89,7 @@ public final class CraftGame {
         }
     }
 
-    private record Active(int token, BlockPos pos, long started, Host host) {
+    private record Active(int token, int kind, BlockPos pos, long started, Host host) {
     }
 
     private static final Map<UUID, Active> ACTIVE = new HashMap<>();
@@ -94,9 +109,10 @@ public final class CraftGame {
     /** Starts a game for the player at a block; returns its token. */
     public static int start(ServerPlayer player, BlockPos pos, int kind, int size, float ease, int color, Host host) {
         int token = nextToken++;
-        ACTIVE.put(player.getUUID(), new Active(token, pos.immutable(), player.level().getGameTime(), host));
-        ServerPlayNetworking.send(player, new Start(kind, token, player.getRandom().nextLong(), size,
-            Math.max(0f, Math.min(0.5f, ease)), color));
+        ACTIVE.put(player.getUUID(), new Active(token, kind, pos.immutable(), player.level().getGameTime(), host));
+        float totalEase = ease + com.example.mod_template.alchemy.ProfessionEffects.craftEaseBonus(player, kind);
+        ServerPlayNetworking.send(player, new Start(kind, token, pos.immutable(), player.getRandom().nextLong(), size,
+            Math.max(0f, Math.min(0.72f, totalEase)), color));
         return token;
     }
 
@@ -106,6 +122,12 @@ public final class CraftGame {
         return a != null && a.pos().equals(pos) && player.level().getGameTime() - a.started() < ANSWER_TICKS;
     }
 
+    /** Whether this player is currently inside any active craft game (e.g. to guard against accidental block breaking). */
+    public static boolean playingAny(ServerPlayer player) {
+        Active a = ACTIVE.get(player.getUUID());
+        return a != null && player.level().getGameTime() - a.started() < ANSWER_TICKS;
+    }
+
     /** The ease of a game by the alchemist's level: from level 35 up, up to half again as wide or slow. */
     public static float ease(int level) {
         return Math.max(0f, Math.min(0.5f, (Math.min(level, 100) - 35) / 130f));
@@ -113,9 +135,16 @@ public final class CraftGame {
 
     private static void answered(ServerPlayer player, Result result) {
         Active a = ACTIVE.remove(player.getUUID());
-        if (a == null || a.token() != result.token()
+        if (a == null) {
+            return;
+        }
+        double maxDistSqr = (a.kind() == SHARPEN || a.kind() == SET) ? 16.0 : 64.0;
+        if (a.kind() == OIL && player.level().getBlockState(a.pos()).getBlock() instanceof com.example.mod_template.forge.ForgeAnvilBlock) {
+            maxDistSqr = 16.0;
+        }
+        if (a.token() != result.token() || result.grade() < 0
             || player.level().getGameTime() - a.started() > ANSWER_TICKS
-            || player.distanceToSqr(a.pos().getCenter()) > 64) {
+            || player.getEyePosition().distanceToSqr(a.pos().getCenter()) > maxDistSqr) {
             return;
         }
         if (a.host().waiting(a.token())) {

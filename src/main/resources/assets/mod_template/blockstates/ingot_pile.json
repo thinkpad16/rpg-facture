@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mod_template:block/ingot_pile"
+    }
+  }
+}

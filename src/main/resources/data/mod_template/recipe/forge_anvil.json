@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BB ",
+    "III",
+    "SSS"
+  ],
+  "key": {
+    "B": { "item": "minecraft:iron_block" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "S": { "item": "minecraft:stone_bricks" }
+  },
+  "result": {
+    "id": "mod_template:forge_anvil",
+    "count": 1
+  }
+}

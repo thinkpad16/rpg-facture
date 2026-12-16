@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "GameRendererMixin",
+    "ItemInHandRendererMixin",
     "ItemRendererMixin",
+    "MultiPlayerGameModeMixin",
     "RecipeBookLockMixin",
     "SlotQualityMixin",
     "SpriteContentsAccessor"

@@ -1,8 +1,9 @@
 package com.example.mod_template.client.render;
 
 import com.example.mod_template.ModTemplate;
-import com.example.mod_template.forge.ForgeHearthBlock;
 import com.example.mod_template.forge.ForgeCoalPile;
+import com.example.mod_template.forge.ForgeFlame;
+import com.example.mod_template.forge.ForgeHearthBlock;
 import com.example.mod_template.forge.ForgeHearthBlockEntity;
 import com.example.mod_template.forge.ForgeMetalLogic;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,6 +39,10 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
     private static final ResourceLocation LEATHER_TEX = ModTemplate.id("textures/block/forge_hearth_leather.png");
     private static final ResourceLocation IRON_TEX = ModTemplate.id("textures/block/forge_hearth_iron.png");
     private static final ResourceLocation WHITE_TEX = ModTemplate.id("textures/misc/white.png");
+    private static final ResourceLocation SOUL_SAND_TEX = ResourceLocation.withDefaultNamespace("textures/block/soul_sand.png");
+    private static final ResourceLocation AMETHYST_TEX = ResourceLocation.withDefaultNamespace("textures/block/amethyst_block.png");
+    private static final ResourceLocation MAGMA_TEX = ResourceLocation.withDefaultNamespace("textures/block/magma.png");
+    private static final ResourceLocation CRYING_OBS_TEX = ResourceLocation.withDefaultNamespace("textures/block/crying_obsidian.png");
     /** Coal from cold black (0) through dull red and orange to white-hot (4). */
     private static final ResourceLocation[] COAL_TEX = new ResourceLocation[] {
         ModTemplate.id("textures/block/forge_hearth_coal_0.png"),
@@ -114,14 +119,19 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         int pitLight = level != null
             ? LevelRenderer.getLightColor(level, ForgeHearthBlock.partPos(origin, facing, ForgeHearthBlock.HearthPart.X0_Y0_Z1).relative(facing))
             : packedLight;
-        renderCoalBed(be, poseStack, bufferSource, now, state.getValue(ForgeHearthBlock.HEAT_STAGE), pitLight);
+        int heatStage = state.getValue(ForgeHearthBlock.HEAT_STAGE);
+        renderCoalBed(be, poseStack, bufferSource, now, heatStage, pitLight);
+
+        // 2b. Infused elemental firepot bed (Soul Sand, Amethyst, Magma, Crying Obsidian) + animated voxel flame tongues
+        renderElementalFirepot(be, poseStack, bufferSource, now, heatStage, fireLight);
 
         // 3. Large Sculpted 3D Heated Metal Bars inside the cavernous coal firepot (slots 0..2)
         float timeSec = now * 0.05f;
+        float bedLift = be.flame() != ForgeFlame.COAL ? 0.22f : 0.0f;
         for (int slot = 0; slot < ForgeHearthBlockEntity.SLOT_COUNT; slot++) {
             ItemStack item = be.workpiece(slot);
             if (!item.isEmpty()) {
-                renderHeatedWorkpiece(poseStack, bufferSource, slot, item, be.workpieceTempC(slot), timeSec, fireLight);
+                renderHeatedWorkpiece(poseStack, bufferSource, slot, item, be.workpieceTempC(slot), timeSec, fireLight, bedLift);
             }
         }
 
@@ -184,6 +194,16 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
      * a layer more for every piece; it keeps its size while it burns and is gone once burnt out). Lit, it is red-hot:
      * the same coal with embers glowing between the lumps, breathing brighter and darker, more with the bellows.
      */
+    private static ResourceLocation flameTexture(ForgeFlame flame) {
+        return switch (flame) {
+            case SOUL -> SOUL_SAND_TEX;
+            case AMETHYST -> AMETHYST_TEX;
+            case BLAZE -> MAGMA_TEX;
+            case DRAGON -> CRYING_OBS_TEX;
+            default -> COAL_TEX[0];
+        };
+    }
+
     private static void renderCoalBed(ForgeHearthBlockEntity be, PoseStack poseStack, MultiBufferSource bufferSource,
                                       float now, int heat, int worldLight) {
         float top = ForgeCoalPile.top(be.heapTicks());
@@ -191,13 +211,32 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
             return;
         }
         boolean lit = be.isLit() && heat > 0;
-        int tex = lit ? (heat >= 3 ? 2 : 1) : 0; // red-hot, orange once the hearth is hot; never the white of the firepot
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(COAL_TEX[tex]));
+        ForgeFlame fl = be.flame();
+        boolean infused = fl != ForgeFlame.COAL;
+        ResourceLocation tex = infused ? flameTexture(fl) : COAL_TEX[lit ? (heat >= 3 ? 2 : 1) : 0];
+        VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(tex));
         float r;
         float g;
         float b;
         int light;
-        if (lit) {
+        float v0 = 0.0f;
+        float vScale = 1.0f;
+        if (fl == ForgeFlame.BLAZE) {
+            vScale = 1.0f / 3.0f;
+            v0 = (((int) (now * 0.14f)) % 3) * vScale;
+        }
+        if (infused && lit) {
+            float flicker = 0.5f + 0.5f * Mth.sin(now * 0.21f) * Mth.sin(now * 0.067f + 1.3f);
+            float k = Mth.clamp(0.68f + 0.06f * heat + 0.14f * flicker + 0.12f * be.airflow(), 0.0f, 1.0f);
+            float fr = ((fl.primaryRgb() >>> 16) & 0xFF) / 255.0f;
+            float fg = ((fl.primaryRgb() >>> 8) & 0xFF) / 255.0f;
+            float fb = (fl.primaryRgb() & 0xFF) / 255.0f;
+            float mix = fl == ForgeFlame.BLAZE ? 0.25f : 0.58f;
+            r = Mth.lerp(mix, 1.0f, fr) * k;
+            g = Mth.lerp(mix, 1.0f, fg) * k;
+            b = Mth.lerp(mix, 1.0f, fb) * k;
+            light = LightTexture.FULL_BRIGHT;
+        } else if (lit) {
             float flicker = 0.5f + 0.5f * Mth.sin(now * 0.21f) * Mth.sin(now * 0.067f + 1.3f);
             float k = Mth.clamp(0.62f + 0.06f * heat + 0.14f * flicker + 0.18f * be.airflow(), 0.0f, 1.0f);
             r = k;
@@ -212,8 +251,90 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
             if (top <= m[1]) {
                 break;
             }
-            drawTexturedBox(poseStack, vc, m[0], m[1], m[2], m[3], Math.min(m[4], top), m[5], r, g, b, light);
+            if (infused) {
+                drawBedBox(poseStack, vc, m[0], m[1], m[2], m[3], Math.min(m[4], top), m[5], v0, vScale, r, g, b, light);
+            } else {
+                drawTexturedBox(poseStack, vc, m[0], m[1], m[2], m[3], Math.min(m[4], top), m[5], r, g, b, light);
+            }
         }
+    }
+
+    private static void renderElementalFirepot(
+        ForgeHearthBlockEntity be,
+        PoseStack poseStack,
+        MultiBufferSource bufferSource,
+        float now,
+        int heat,
+        int fireLight
+    ) {
+        ForgeFlame flame = be.flame();
+        boolean lit = be.isLit();
+        if (flame == ForgeFlame.COAL && (!lit || heat < 2)) {
+            return;
+        }
+        float fr = ((flame.primaryRgb() >>> 16) & 0xFF) / 255.0f;
+        float fg = ((flame.primaryRgb() >>> 8) & 0xFF) / 255.0f;
+        float fb = (flame.primaryRgb() & 0xFF) / 255.0f;
+        float cr = ((flame.coreRgb() >>> 16) & 0xFF) / 255.0f;
+        float cg = ((flame.coreRgb() >>> 8) & 0xFF) / 255.0f;
+        float cb = (flame.coreRgb() & 0xFF) / 255.0f;
+
+        if (flame == ForgeFlame.COAL) {
+            return;
+        }
+        ResourceLocation tex = flameTexture(flame);
+        float v0 = 0.0f;
+        float vScale = 1.0f;
+        if (flame == ForgeFlame.BLAZE) {
+            int frame = ((int) (now * 0.14f)) % 3;
+            vScale = 1.0f / 3.0f;
+            v0 = frame * vScale;
+        }
+        float pulse = lit ? (0.86f + 0.14f * Mth.sin(now * 0.22f) * Mth.sin(now * 0.09f + 0.8f)) : 1.0f;
+        float tintMix = lit ? (flame == ForgeFlame.BLAZE ? 0.28f : 0.56f) : 0.12f;
+        float br = Mth.lerp(tintMix, 1.0f, fr) * pulse;
+        float bg = Mth.lerp(tintMix, 1.0f, fg) * pulse;
+        float bb = Mth.lerp(tintMix, 1.0f, fb) * pulse;
+        int bedLight = lit ? LightTexture.FULL_BRIGHT : fireLight;
+        VertexConsumer bedVc = bufferSource.getBuffer(RenderType.entitySolid(tex));
+        // Exact 3-tier stepped filler bed matching forge_hearth_x0_y1_z0/z1 (+0.08px clearance, seals the front Z=24 seam)
+        drawBedBox(poseStack, bedVc, 4.96f, 17.52f, 3.96f, 27.04f, 18.92f, 24.06f, v0, vScale, br * 0.90f, bg * 0.90f, bb * 0.90f, bedLight);
+        drawBedBox(poseStack, bedVc, 6.92f, 18.88f, 5.92f, 25.08f, 19.88f, 21.08f, v0, vScale, br, bg, bb, bedLight);
+        drawBedBox(poseStack, bedVc, 9.92f, 19.88f, 7.92f, 22.08f, 20.58f, 18.08f, v0, vScale, br * 1.08f, bg * 1.08f, bb * 1.08f, bedLight);
+
+        if (lit) {
+            // Subtle breathing elemental glow sheet directly across the filler surface (no protruding spikes or pillars)
+            VertexConsumer glowVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+            float glowA = 0.20f + 0.10f * Mth.sin(now * 0.19f) + 0.08f * be.airflow();
+            drawSolidBox(poseStack, glowVc, 5.00f, 18.93f, 4.00f, 27.00f, 18.97f, 24.02f,
+                fr, fg, fb, glowA * 0.78f, LightTexture.FULL_BRIGHT);
+            drawSolidBox(poseStack, glowVc, 6.96f, 19.89f, 5.96f, 25.04f, 19.93f, 21.04f,
+                fr, fg, fb, glowA * 0.92f, LightTexture.FULL_BRIGHT);
+            drawSolidBox(poseStack, glowVc, 9.96f, 20.59f, 7.96f, 22.04f, 20.63f, 18.04f,
+                cr, cg, cb, glowA, LightTexture.FULL_BRIGHT);
+        }
+    }
+
+    private static void drawBedBox(
+        PoseStack poseStack, VertexConsumer vc,
+        float x0, float y0, float z0, float x1, float y1, float z1,
+        float v0, float vScale,
+        float r, float g, float b, int light
+    ) {
+        PoseStack.Pose pose = poseStack.last();
+        float fx0 = x0 / 16.0f, fy0 = y0 / 16.0f, fz0 = z0 / 16.0f;
+        float fx1 = x1 / 16.0f, fy1 = y1 / 16.0f, fz1 = z1 / 16.0f;
+        float uX = Math.min(1.0f, Math.max(0.0625f, (x1 - x0) / 16.0f));
+        float uY = Math.min(1.0f, Math.max(0.0625f, (y1 - y0) / 16.0f));
+        float uZ = Math.min(1.0f, Math.max(0.0625f, (z1 - z0) / 16.0f));
+        float vZ = v0 + uZ * vScale;
+        float vY = v0 + uY * vScale;
+        float cr = Mth.clamp(r, 0f, 1f), cg = Mth.clamp(g, 0f, 1f), cb = Mth.clamp(b, 0f, 1f);
+        quad(pose, vc, fx0, fy1, fz0, fx0, fy1, fz1, fx1, fy1, fz1, fx1, fy1, fz0, 0, v0, uX, vZ, cr, cg, cb, 1f, light, 0, 1, 0);
+        quad(pose, vc, fx0, fy1, fz1, fx0, fy0, fz1, fx1, fy0, fz1, fx1, fy1, fz1, 0, v0, uX, vY, cr * 0.9f, cg * 0.9f, cb * 0.9f, 1f, light, 0, 0, 1);
+        quad(pose, vc, fx1, fy1, fz0, fx1, fy0, fz0, fx0, fy0, fz0, fx0, fy1, fz0, 0, v0, uX, vY, cr * 0.85f, cg * 0.85f, cb * 0.85f, 1f, light, 0, 0, -1);
+        quad(pose, vc, fx1, fy1, fz1, fx1, fy0, fz1, fx1, fy0, fz0, fx1, fy1, fz0, 0, v0, uZ, vY, cr * 0.82f, cg * 0.82f, cb * 0.82f, 1f, light, 1, 0, 0);
+        quad(pose, vc, fx0, fy1, fz0, fx0, fy0, fz0, fx0, fy0, fz1, fx0, fy1, fz1, 0, v0, uZ, vY, cr * 0.82f, cg * 0.82f, cb * 0.82f, 1f, light, -1, 0, 0);
     }
 
     private static void renderHeatedWorkpiece(
@@ -223,16 +344,17 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         ItemStack stack,
         float tempC,
         float timeSec,
-        int worldLight
+        int worldLight,
+        float bedLift
     ) {
         // the piece itself lies in the coals, glowing with its heat (and shimmering once it can be worked)
         boolean piece = com.example.mod_template.client.smith.ForgeVisuals.isPiece(stack);
         poseStack.pushPose();
-        poseStack.translate(SLOT_GX[slot] / 16.0f, 20.45f / 16.0f, 15.4f / 16.0f);
+        poseStack.translate(SLOT_GX[slot] / 16.0f, (20.45f + bedLift) / 16.0f, 15.4f / 16.0f);
         poseStack.mulPose(Axis.YP.rotationDegrees(SLOT_YAW[slot]));
         poseStack.mulPose(Axis.XP.rotationDegrees(-4.0f));
         com.example.mod_template.client.smith.ForgeVisuals.drawLying(poseStack, bufferSource, stack, piece ? 0.66f : 0.42f,
-            tempC, tempC >= 560.0f ? LightTexture.FULL_BRIGHT : worldLight, timeSec, -1, -1);
+            tempC, com.example.mod_template.client.smith.ForgePixels.heatLight(worldLight, tempC), timeSec, -1, -1);
         poseStack.popPose();
     }
 

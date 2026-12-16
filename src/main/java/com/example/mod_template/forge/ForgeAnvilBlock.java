@@ -231,13 +231,19 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
         if (!(level.getBlockEntity(work) instanceof ForgeAnvilBlockEntity anvil)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        if (!ForgeMetalLogic.isWithinReach(player, pos, 0.20)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
+            }
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (stack.getItem() instanceof com.example.mod_template.jeweler.CutGemItem) {
             if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
                 com.example.mod_template.smith.SmithWorld.inlay(sp, hand, stack, work);
             }
             return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        return com.example.mod_template.smith.AnvilWork.use(stack, level, work, player, hand, anvil);
+        return com.example.mod_template.smith.AnvilWork.use(stack, level, work, player, hand, anvil, state.getValue(PART));
     }
 
     @Override
@@ -245,6 +251,12 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
                                                                    net.minecraft.world.phys.BlockHitResult hit) {
         BlockPos work = workPos(pos, state);
         if (level.getBlockEntity(work) instanceof ForgeAnvilBlockEntity anvil) {
+            if (!ForgeMetalLogic.isWithinReach(player, pos, 0.20)) {
+                if (!level.isClientSide) {
+                    player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
+                }
+                return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+            }
             com.example.mod_template.smith.AnvilWork.takeBack(level, work, player, anvil);
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -257,6 +269,94 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
             anvil.dropContents(level, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** Local (rendererX, rendererZ) coordinates matching {@code ForgeAnvilRenderer.SIDE_SLOTS} for hot-metal smoke. */
+    private static final float[][] SIDE_SMOKE_XZ = {
+        {-0.172f, -0.190f}, {0.172f, -0.190f},
+        {-0.205f, 0.055f}, {0.205f, 0.055f},
+        {-0.212f, 0.275f}, {0.212f, 0.275f},
+        {-0.215f, 0.490f}, {0.215f, 0.490f},
+        {-0.215f, 0.690f}, {0.215f, 0.690f}
+    };
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (state.getValue(PART) != AnvilPart.BACK
+            || !(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil)) {
+            return;
+        }
+        long now = level.getGameTime();
+        float workTemp = ForgeMetalLogic.readStackTemperature(anvil.work(), now);
+        double along;
+        double across;
+        float temp;
+        if (workTemp >= 460.0f) {
+            along = 0.14 + random.nextDouble() * 0.56;
+            across = (random.nextDouble() - 0.5) * 0.28;
+            temp = workTemp;
+        } else {
+            // Match ForgeAnvilRenderer: a single gear item sits at the centre; other piles occupy SIDE_SMOKE_XZ.
+            List<ItemStack> mats = anvil.materials();
+            int centerIdx = -1;
+            if (anvil.work().isEmpty()) {
+                for (int i = 0; i < mats.size(); i++) {
+                    ItemStack m = mats.get(i);
+                    if (m.getCount() == 1 && m.isDamageableItem()) {
+                        centerIdx = i;
+                        break;
+                    }
+                }
+            }
+            float hotTemp = 0f;
+            int hotCount = 0;
+            int chosenSlot = -1;
+            int slotIdx = 0;
+            for (int i = 0; i < mats.size(); i++) {
+                ItemStack m = mats.get(i);
+                if (m.isEmpty()) {
+                    continue;
+                }
+                int thisSlot = i == centerIdx ? -2 : slotIdx++;
+                float mt = ForgeMetalLogic.readStackTemperature(m, now);
+                if (mt >= 460.0f) {
+                    hotCount++;
+                    if (random.nextInt(hotCount) == 0) {
+                        hotTemp = mt;
+                        chosenSlot = thisSlot;
+                    }
+                }
+            }
+            if (hotCount == 0) {
+                return;
+            }
+            temp = hotTemp;
+            if (chosenSlot == -2) {
+                along = 0.22 + random.nextDouble() * 0.40;
+                across = (random.nextDouble() - 0.5) * 0.24;
+            } else {
+                float[] xz = SIDE_SMOKE_XZ[Math.min(chosenSlot, SIDE_SMOKE_XZ.length - 1)];
+                // horn.getClockWise() points toward the smith (-rendererX).
+                across = -xz[0] + (random.nextDouble() - 0.5) * 0.10;
+                along = xz[1] + (random.nextDouble() - 0.5) * 0.12;
+            }
+        }
+        Direction horn = state.getValue(FACING);
+        double px = pos.getX() + 0.5 + horn.getStepX() * along + horn.getClockWise().getStepX() * across;
+        double pz = pos.getZ() + 0.5 + horn.getStepZ() * along + horn.getClockWise().getStepZ() * across;
+        double py = pos.getY() + 1.07;
+        if (random.nextFloat() < 0.45f) {
+            boolean scorched = workTemp >= 460.0f && com.example.mod_template.smith.ForgeWork.scorch(anvil.work())
+                >= com.example.mod_template.smith.ForgeWork.SCORCH_BURNT;
+            level.addParticle(scorched ? net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE
+                : net.minecraft.core.particles.ParticleTypes.SMOKE, px, py, pz, 0.0, 0.014, 0.0);
+        }
+        if (temp >= 820.0f && random.nextFloat() < 0.28f) {
+            ForgeFlame fl = com.example.mod_template.smith.ForgeWork.isBlank(anvil.work())
+                ? com.example.mod_template.smith.ForgeWork.heatedFlame(anvil.work()) : ForgeFlame.COAL;
+            level.addParticle(fl == ForgeFlame.COAL ? net.minecraft.core.particles.ParticleTypes.SMALL_FLAME : fl.smallParticle(),
+                px, py + 0.02, pz, 0.0, 0.015, 0.0);
+        }
     }
 
     @Override

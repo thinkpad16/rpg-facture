@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "I I",
+    "PPP"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "C": { "item": "minecraft:chain" },
+    "P": { "tag": "minecraft:planks" }
+  },
+  "result": {
+    "id": "mod_template:forge_tool_rack",
+    "count": 1
+  }
+}

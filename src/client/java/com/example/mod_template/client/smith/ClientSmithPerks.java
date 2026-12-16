@@ -59,6 +59,10 @@ public final class ClientSmithPerks {
                 .append(step("forge", 1f)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
                 .append(step("seat", seat)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
                 .append(step(byStone ? "sharpen" : "oil", fin)));
+            if (fin < 0.99f) {
+                lines.add(at++, Component.translatable(byStone ? "tooltip.mod_template.smith.next_sharpen"
+                    : "tooltip.mod_template.smith.next_oil").withStyle(ChatFormatting.GOLD));
+            }
         }
         var data = stack.get(DataComponents.CUSTOM_DATA).copyTag().getCompound(SmithPerks.MARK);
         if (data.getBoolean("damascus")) {

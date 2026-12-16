@@ -60,7 +60,7 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
 
         // 1. Render solid submerged metal workpiece FIRST so translucent water alpha-blends cleanly over it!
         if (be.hasItem()) {
-            renderSubmergedBar(poseStack, bufferSource, be.storedItem(), be.itemTempC(), wl, packedLight);
+            renderSubmergedBar(poseStack, bufferSource, be.storedItem(), be.itemTempC(), wl, be.steamIntensity(), timeSec, packedLight);
         }
 
         // 2. Render translucent gently rippling quenching water surface (brightens frothily while steaming!)
@@ -85,6 +85,21 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
             waterVc.addVertex(pose, x0, surfaceY, z1).setColor(r, g, b, alpha).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, 0, 1, 0);
             waterVc.addVertex(pose, x1, surfaceY, z1).setColor(r, g, b, alpha).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, 0, 1, 0);
             waterVc.addVertex(pose, x1, surfaceY, z0).setColor(r, g, b, alpha).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, 0, 1, 0);
+
+            // Expanding frothy boil ripple ring across the water surface right after each quench plunge!
+            if (steam > 0.06f) {
+                VertexConsumer ringVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+                float cyc = (timeSec * 1.9f) % 1.0f;
+                float rad = Mth.lerp(cyc, 0.06f, 0.27f);
+                float th = 0.024f;
+                float ry0 = surfaceY + 0.003f;
+                float ry1 = ry0 + 0.008f;
+                float ra = (1.0f - cyc) * Math.min(0.68f, steam * 0.72f);
+                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f - rad, ry0, 0.5f - rad, 0.5f + rad, ry1, 0.5f - rad + th, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
+                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f - rad, ry0, 0.5f + rad - th, 0.5f + rad, ry1, 0.5f + rad, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
+                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f - rad, ry0, 0.5f - rad + th, 0.5f - rad + th, ry1, 0.5f + rad - th, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
+                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f + rad - th, ry0, 0.5f - rad + th, 0.5f + rad, ry1, 0.5f + rad - th, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
+            }
         }
     }
 
@@ -94,6 +109,8 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
         ItemStack stack,
         float tempC,
         int waterLevel,
+        float steam,
+        float timeSec,
         int worldLight
     ) {
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(stack);
@@ -103,29 +120,34 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
         float r = ((liveRgb >>> 16) & 0xFF) / 255.0f;
         float g = ((liveRgb >>> 8) & 0xFF) / 255.0f;
         float b = (liveRgb & 0xFF) / 255.0f;
-        int light = tempC >= 520.0f ? LightTexture.FULL_BRIGHT : worldLight;
+        int light = com.example.mod_template.client.smith.ForgePixels.heatLight(worldLight, tempC);
 
-        if (com.example.mod_template.client.smith.ForgeVisuals.isPiece(stack) && !com.example.mod_template.smith.ForgeWork.isBlank(stack)
-            && com.example.mod_template.smith.ForgeWork.read(stack) == null) {
-            // a finished piece stands in the water blade down, its grip out over the rim: to be lifted out by hand
+        boolean finishing = com.example.mod_template.smith.ForgeWork.isFinishing(stack);
+        if (finishing || (com.example.mod_template.client.smith.ForgeVisuals.isPiece(stack)
+            && !com.example.mod_template.smith.ForgeWork.isBlank(stack)
+            && com.example.mod_template.smith.ForgeWork.read(stack) == null)) {
+            ItemStack display = finishing ? new ItemStack(com.example.mod_template.smith.ForgeWork.targetItem(stack)) : stack;
+            // a finished piece stands in the water blade down, its grip out over the rim: gently bobbing with fresh steam!
+            float bob = waterLevel > 0 ? Mth.sin(timeSec * (2.4f + steam * 6.0f)) * (0.008f + steam * 0.022f) : 0.0f;
             poseStack.pushPose();
-            poseStack.translate(0.5f, 0.62f, 0.5f);
-            poseStack.mulPose(Axis.YP.rotationDegrees(28.0f));
-            poseStack.mulPose(Axis.XP.rotationDegrees(-10.0f));
+            poseStack.translate(0.5f, 0.62f + bob, 0.5f);
+            poseStack.mulPose(Axis.YP.rotationDegrees(28.0f + bob * 110.0f));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-10.0f + bob * 90.0f));
             poseStack.mulPose(Axis.ZP.rotationDegrees(135.0f));
             poseStack.scale(0.9f, 0.9f, 0.9f);
-            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(stack,
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(display,
                 net.minecraft.world.item.ItemDisplayContext.FIXED, worldLight, OverlayTexture.NO_OVERLAY, poseStack, bufferSource,
                 net.minecraft.client.Minecraft.getInstance().level, 0);
             poseStack.popPose();
             return;
         }
         // Rest the metal bar leaning gracefully inside the tub (visible right under the translucent water surface!)
-        float centerY = waterLevel >= 2 ? 7.6f : 4.2f;
+        float bob = waterLevel > 0 ? Mth.sin(timeSec * (2.2f + steam * 5.0f)) * (0.08f + steam * 0.16f) : 0.0f;
+        float centerY = (waterLevel >= 2 ? 7.6f : 4.2f) + bob;
         poseStack.pushPose();
         poseStack.translate(8.0f / 16.0f, centerY / 16.0f, 8.0f / 16.0f);
         poseStack.mulPose(Axis.YP.rotationDegrees(34.0f));
-        poseStack.mulPose(Axis.XP.rotationDegrees(waterLevel >= 2 ? 32.0f : 12.0f));
+        poseStack.mulPose(Axis.XP.rotationDegrees((waterLevel >= 2 ? 32.0f : 12.0f) + bob * 3.5f));
 
         // the piece itself, dipped in the water and still glowing until the quench takes its heat
         boolean piece = com.example.mod_template.client.smith.ForgeVisuals.isPiece(stack);

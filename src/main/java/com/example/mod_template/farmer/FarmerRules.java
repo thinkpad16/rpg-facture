@@ -220,8 +220,11 @@ public final class FarmerRules {
 
     public static StarOdds oddsOf(ServerPlayer farmer) {
         PlayerProfessions.Entry e = ProfessionService.get(farmer).get(Profession.FARMER);
-        return new StarOdds(STAR_HARVEST_PERCENT[clamp(e.rank("star_harvest"), STAR_HARVEST_PERCENT)],
-            ROYAL_BED_FACTOR[clamp(e.rank("royal_bed"), ROYAL_BED_FACTOR)], e.rank("blessed_grain") > 0);
+        int bless = com.example.mod_template.alchemy.ProfessionEffects.level(farmer,
+            com.example.mod_template.alchemy.ProfessionEffects.HARVEST_BLESSING);
+        int upgrade = STAR_HARVEST_PERCENT[clamp(e.rank("star_harvest"), STAR_HARVEST_PERCENT)] + 12 * bless;
+        int fourFactor = ROYAL_BED_FACTOR[clamp(e.rank("royal_bed"), ROYAL_BED_FACTOR)] + (bless >= 2 ? 1 : 0);
+        return new StarOdds(upgrade, fourFactor, e.rank("blessed_grain") > 0);
     }
 
     private static int clamp(int rank, int[] table) {

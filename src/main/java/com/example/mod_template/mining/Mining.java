@@ -80,7 +80,9 @@ public final class Mining {
 
     /** «Гірницьке чуття»: the spark's hit zone +5% a rank. */
     public static double hitRadius(ServerPlayer player, double radius) {
-        return radius * (1 + 0.05 * rank(player, "miners_sense"));
+        int focus = com.example.mod_template.alchemy.ProfessionEffects.level(player,
+            com.example.mod_template.alchemy.ProfessionEffects.MINERS_FOCUS);
+        return radius * (1 + 0.05 * rank(player, "miners_sense") + 0.12 * focus);
     }
 
     /** «Розкол по тріщині»: a hit splits the whole vein at once with 10/20/30%. */
@@ -114,16 +116,22 @@ public final class Mining {
     public static Drops drops(int raw, int cores, int misses, int perfect, int strikes, RandomSource random) {
         ServerPlayer p = CURRENT.get();
         OreQuality q = OreQuality.fromSplit(misses, perfect, strikes);
+        int greed = com.example.mod_template.alchemy.ProfessionEffects.level(p,
+            com.example.mod_template.alchemy.ProfessionEffects.MINERS_GREED);
         int pure = rank(p, "pure_ore");
+        int extraChance = 15 * pure + 14 * greed;
         int extraRaw = 0;
-        for (int i = 0; i < raw && pure > 0; i++) {
-            extraRaw += random.nextInt(100) < 15 * pure ? 1 : 0;
+        for (int i = 0; i < raw && extraChance > 0; i++) {
+            extraRaw += random.nextInt(100) < extraChance ? 1 : 0;
         }
         int coreChance = (rank(p, "gemcutter_oath") > 0 ? 10 : 0) + 3 * rank(p, "vein_core");
         int extraCores = coreChance > 0 && random.nextInt(100) < coreChance ? 1 : 0;
         int gem = q.level();
         int eye = rank(p, "jewelers_eye");
         if (eye > 0 && random.nextInt(100) < 10 * eye) {
+            gem++;
+        }
+        if (greed > 0 && random.nextInt(100) < 10 * greed) {
             gem++;
         }
         if (p != null && random.nextInt(100) < 10 && com.example.mod_template.jeweler.JewelerWork.friendNear(p)) {

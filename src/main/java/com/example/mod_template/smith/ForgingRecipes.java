@@ -28,12 +28,15 @@ public final class ForgingRecipes {
     /** A side's set of recipes. */
     public static final class Book {
         private final String name;
+        /** When true (Blacksmith), every recipe is forged standalone from scratch with no {@code base} upgrade chain or «Насадка». */
+        private final boolean standalone;
         private volatile Map<Item, ForgingRecipe> byResult = Map.of();
         private volatile List<ForgingRecipe> all = List.of();
         private volatile List<String> json = List.of();
 
         public Book(String name) {
             this.name = name;
+            this.standalone = !"Jewelcraft".equals(name);
         }
 
         public Book() {
@@ -101,6 +104,40 @@ public final class ForgingRecipes {
                     ModTemplate.LOGGER.warn("Forging recipe {} is broken: {}", e.getKey(), ex.toString());
                 }
             }
+            if (standalone) {
+                Map<Item, ForgingRecipe> flat = new LinkedHashMap<>();
+                for (ForgingRecipe r : map.values()) {
+                    ForgingRecipe cur = r;
+                    for (int guard = 0; guard < 8 && cur.base() != null; guard++) {
+                        ForgingRecipe parent = map.get(cur.base());
+                        if (parent == null) {
+                            break;
+                        }
+                        cur = parent;
+                    }
+                    int newMetal = r.metalCount();
+                    List<ForgingRecipe.Part> merged = new ArrayList<>(r.parts());
+                    if (r.base() != null) {
+                        int rootMetal = cur != r ? cur.metalCount() : Math.max(2, r.metalCount() + 2);
+                        boolean isNetherite = r.metal() == net.minecraft.world.item.Items.NETHERITE_INGOT;
+                        newMetal = isNetherite
+                            ? Math.max(2, Math.min(4, Math.max(r.metalCount(), rootMetal - 1)))
+                            : Math.max(r.metalCount(), Math.min(6, rootMetal));
+                        if (cur != r) {
+                            for (ForgingRecipe.Part gp : cur.ownFittings()) {
+                                if (gp.grip() && merged.size() < 4 && merged.stream().noneMatch(o -> o.key().equals(gp.key()))) {
+                                    merged.add(gp);
+                                }
+                            }
+                        }
+                    }
+                    ForgingRecipe temp = r.withStandalone(newMetal, merged, r.strikes());
+                    int comp = ForgeWork.complexityOf(temp).level();
+                    int strikes = ForgeWork.strikesFor(temp.tier(), comp);
+                    flat.put(r.result(), temp.withStandalone(newMetal, merged, strikes));
+                }
+                map = flat;
+            }
             List<ForgingRecipe> list = new ArrayList<>(map.values());
             list.sort(Comparator.comparingInt(ForgingRecipe::tier).thenComparing(r -> r.result().getDescriptionId()));
             byResult = map;
@@ -124,6 +161,9 @@ public final class ForgingRecipes {
          * the grip and straps of that one anew (they would burn in the fire; its stones and trophies stay in the metal).
          */
         public List<ForgingRecipe.Part> fittings(ForgingRecipe recipe) {
+            if (standalone) {
+                return List.of();
+            }
             List<ForgingRecipe.Part> out = new ArrayList<>(recipe.ownFittings());
             ForgingRecipe at = recipe;
             for (int guard = 0; guard < 8 && at.base() != null; guard++) {

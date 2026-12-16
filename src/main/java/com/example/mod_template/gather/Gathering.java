@@ -296,6 +296,11 @@ public final class Gathering {
         if (rank(p, "weather_sense") > 0 && p.level().isRaining() && chance(p, WEATHER_SENSE)) {
             q++;
         }
+        int sight = com.example.mod_template.alchemy.ProfessionEffects.level(p,
+            com.example.mod_template.alchemy.ProfessionEffects.HERBALISTS_SIGHT);
+        if (sight > 0 && chance(p, 16 * sight)) {
+            q++;
+        }
         HerbQuality.writeToStack(stack, HerbQuality.byLevel(Math.min(top, Math.max(0, q))));
 
         // amount

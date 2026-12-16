@@ -1,0 +1,15 @@
+{
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    { "ingredient": { "item": "mod_template:resin_powder" }, "count": 4 },
+    { "ingredient": { "item": "minecraft:blaze_powder" }, "count": 3 },
+    { "ingredient": { "item": "mod_template:sunbrass_ingot" }, "count": 2 },
+    { "ingredient": { "item": "minecraft:glass_bottle" }, "count": 3 }
+  ],
+  "result": {
+    "item": "minecraft:potion",
+    "count": 3,
+    "potion": "mod_template:grand_blacksmith_elixir"
+  },
+  "cookingTime": 480
+}

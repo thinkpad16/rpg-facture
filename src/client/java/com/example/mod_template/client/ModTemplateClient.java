@@ -40,10 +40,14 @@ public class ModTemplateClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // the tongs close their jaws on what they hold
+        // close the tongs' jaws tightly for thin blades/plates/nuggets/chain; keep wider jaws for ingots and raw ores
         net.minecraft.client.renderer.item.ItemProperties.register(com.example.mod_template.registry.ModItems.FORGE_TONGS,
             com.example.mod_template.ModTemplate.id("holding"),
-            (stack, level, entity, seed) -> com.example.mod_template.forge.ForgeTongsItem.hasHeldMetal(stack) ? 1f : 0f);
+            (stack, level, entity, seed) -> com.example.mod_template.client.smith.ForgeVisuals.usesClosedTongs(stack, level) ? 1f : 0f);
+        // glow the tongs' jaw tips only while gripping genuinely hot metal (>= 380°C); cold/empty tongs stay dark forged steel
+        net.minecraft.client.renderer.item.ItemProperties.register(com.example.mod_template.registry.ModItems.FORGE_TONGS,
+            com.example.mod_template.ModTemplate.id("hot"),
+            (stack, level, entity, seed) -> com.example.mod_template.client.smith.ForgeVisuals.isTongsHot(stack, level) ? 1f : 0f);
         com.example.mod_template.client.farmer.CropQualityTooltip.register();
         com.example.mod_template.client.unlock.ClientUnlocks.register();
         for (RpgOreBlock block : ModBlocks.allOreBlocks()) {
@@ -123,13 +127,24 @@ public class ModTemplateClient implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.QUENCH_BARREL, QuenchBarrelRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FORGE_TOOL_RACK, ForgeToolRackRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FORGE_ANVIL, com.example.mod_template.client.render.ForgeAnvilRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.INGOT_PILE, com.example.mod_template.client.render.IngotPileRenderer::new);
         com.example.mod_template.client.smith.ClientSmith.register();
         com.example.mod_template.client.cook.ClientCookSeal.register();
         com.example.mod_template.client.gather.ClientGather.register();
         com.example.mod_template.client.gather.ClientGameWords.register();
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
-            com.example.mod_template.craft.CraftGame.Start.TYPE, (payload, context) -> net.minecraft.client.Minecraft.getInstance()
-                .setScreen(new com.example.mod_template.client.craft.CraftGameScreen(payload)));
+            com.example.mod_template.craft.CraftGame.Start.TYPE, (payload, context) -> context.client().execute(() -> {
+                var mc = context.client();
+                boolean anvilInlay = payload.kind() == com.example.mod_template.craft.CraftGame.SET && mc.level != null
+                    && mc.level.getBlockState(payload.pos()).getBlock() instanceof com.example.mod_template.forge.ForgeAnvilBlock;
+                if (payload.kind() == com.example.mod_template.craft.CraftGame.SHARPEN
+                    || payload.kind() == com.example.mod_template.craft.CraftGame.OIL
+                    || anvilInlay) {
+                    com.example.mod_template.client.smith.SmithWorldSession.begin(mc, payload);
+                } else {
+                    mc.setScreen(new com.example.mod_template.client.craft.CraftGameScreen(payload));
+                }
+            }));
         com.example.mod_template.client.alchemy.ClientAlchemy.register();
         com.example.mod_template.client.mining.ClientMining.register();
         com.example.mod_template.client.jeweler.ClientJeweler.register();

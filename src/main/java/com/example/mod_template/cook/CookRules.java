@@ -242,6 +242,11 @@ public final class CookRules {
         if (r.nextInt(100) < at(FINE_TASTE, e.rank("fine_taste"))) {
             s++;
         }
+        int palate = com.example.mod_template.alchemy.ProfessionEffects.level(sp,
+            com.example.mod_template.alchemy.ProfessionEffects.CHEFS_PALATE);
+        if (palate > 0 && r.nextInt(100) < 12 * palate) {
+            s++;
+        }
         if (isDessert(result) && r.nextInt(100) < at(DELICACIES, e.rank("delicacies"))) {
             s++;
         }

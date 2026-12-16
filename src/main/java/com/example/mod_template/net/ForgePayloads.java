@@ -32,16 +32,22 @@ public final class ForgePayloads {
      * marks' windows and the tempering spots (below 1 tighter and quicker), {@code extraSpots} the hot spots added per
      * tempering pass for a high-level piece; temperatures in °C.
      */
-    public record Start(BlockPos pos, ResourceLocation result, int done, int strikes, int tier, float temp, int minTemp,
-                        int extraSpots, float size, float time, float coolPerTick) implements CustomPacketPayload {
+    public record Start(BlockPos pos, ResourceLocation result, int done, int strikes, int tier, int complexity, float temp,
+                        int minTemp, int maxTemp, int overheatTemp, float scorch, int flipsDone, int potionLevel,
+                        int extraSpots, float size, float time, float coolPerTick,
+                        int flameId, int cycle, int totalCycles, int targetForce, int targetBalance) implements CustomPacketPayload {
         public static final Type<Start> TYPE = new Type<>(ModTemplate.id("forge_strike_start"));
         public static final StreamCodec<ByteBuf, Start> CODEC = new StreamCodec<>() {
             @Override
             public Start decode(ByteBuf buf) {
                 return new Start(BlockPos.STREAM_CODEC.decode(buf), ResourceLocation.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
                     ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
-                    ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf));
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
             }
 
             @Override
@@ -51,12 +57,23 @@ public final class ForgePayloads {
                 ByteBufCodecs.VAR_INT.encode(buf, s.done());
                 ByteBufCodecs.VAR_INT.encode(buf, s.strikes());
                 ByteBufCodecs.VAR_INT.encode(buf, s.tier());
+                ByteBufCodecs.VAR_INT.encode(buf, s.complexity());
                 ByteBufCodecs.FLOAT.encode(buf, s.temp());
                 ByteBufCodecs.VAR_INT.encode(buf, s.minTemp());
+                ByteBufCodecs.VAR_INT.encode(buf, s.maxTemp());
+                ByteBufCodecs.VAR_INT.encode(buf, s.overheatTemp());
+                ByteBufCodecs.FLOAT.encode(buf, s.scorch());
+                ByteBufCodecs.VAR_INT.encode(buf, s.flipsDone());
+                ByteBufCodecs.VAR_INT.encode(buf, s.potionLevel());
                 ByteBufCodecs.VAR_INT.encode(buf, s.extraSpots());
                 ByteBufCodecs.FLOAT.encode(buf, s.size());
                 ByteBufCodecs.FLOAT.encode(buf, s.time());
                 ByteBufCodecs.FLOAT.encode(buf, s.coolPerTick());
+                ByteBufCodecs.VAR_INT.encode(buf, s.flameId());
+                ByteBufCodecs.VAR_INT.encode(buf, s.cycle());
+                ByteBufCodecs.VAR_INT.encode(buf, s.totalCycles());
+                ByteBufCodecs.VAR_INT.encode(buf, s.targetForce());
+                ByteBufCodecs.VAR_INT.encode(buf, s.targetBalance());
             }
         };
 

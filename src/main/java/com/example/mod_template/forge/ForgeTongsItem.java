@@ -79,23 +79,27 @@ public final class ForgeTongsItem extends Item {
         return Math.max(ForgeMetalLogic.AMBIENT_TEMP_C, stored);
     }
 
-    /** Clamps a single metal workpiece and its live temperature into the tongs' jaws. */
-    public static void clampMetal(ItemStack tongsStack, ItemStack metal, float tempC, long gameTime, HolderLookup.Provider registries) {
+    /**
+     * Clamps a single holdable metal workpiece and its live temperature into the tongs' jaws.
+     * Returns {@code true} only when the item was safely stored inside the tongs; returns {@code false} without
+     * consuming the caller's item if it is empty or not holdable (such as a finished weapon/spear).
+     */
+    public static boolean clampMetal(ItemStack tongsStack, ItemStack metal, float tempC, long gameTime, HolderLookup.Provider registries) {
         if (metal.isEmpty() || !canHold(metal)) {
-            clearHeldMetal(tongsStack);
-            return;
+            return false;
         }
         ItemStack single = metal.copyWithCount(1);
         ForgeMetalLogic.clearStackTemperature(single);
         Tag saved = single.save(registries);
         if (!(saved instanceof CompoundTag itemTag)) {
-            return;
+            return false;
         }
         CustomData.update(DataComponents.CUSTOM_DATA, tongsStack, tag -> {
             tag.put(TAG_HELD_ITEM, itemTag);
-            tag.putFloat(TAG_TEMP_C, Mth.clamp(tempC, ForgeMetalLogic.AMBIENT_TEMP_C, ForgeMetalLogic.MAX_BLAST_TEMP_C));
+            tag.putFloat(TAG_TEMP_C, Mth.clamp(tempC, ForgeMetalLogic.AMBIENT_TEMP_C, ForgeMetalLogic.MAX_INFUSED_TEMP_C));
             tag.putLong(TAG_LAST_TICK, gameTime);
         });
+        return true;
     }
 
     /** Updates live temperature on already-clamped metal (e.g., cooling or water quenching). */
@@ -104,7 +108,7 @@ public final class ForgeTongsItem extends Item {
             return;
         }
         CustomData.update(DataComponents.CUSTOM_DATA, tongsStack, tag -> {
-            tag.putFloat(TAG_TEMP_C, Mth.clamp(tempC, ForgeMetalLogic.AMBIENT_TEMP_C, ForgeMetalLogic.MAX_BLAST_TEMP_C));
+            tag.putFloat(TAG_TEMP_C, Mth.clamp(tempC, ForgeMetalLogic.AMBIENT_TEMP_C, ForgeMetalLogic.MAX_INFUSED_TEMP_C));
             tag.putLong(TAG_LAST_TICK, gameTime);
         });
     }
@@ -114,6 +118,9 @@ public final class ForgeTongsItem extends Item {
      * or tool: a sword with its grip in the jaws is not how a smith works.
      */
     public static boolean canHold(ItemStack stack) {
+        if (com.example.mod_template.smith.ForgeWork.isFinishing(stack)) {
+            return false; // assembled dull/unoiled gear is carried by its hilt in hand, never gripped in hot tongs
+        }
         return com.example.mod_template.smith.ForgeWork.isBlank(stack)
             || com.example.mod_template.smith.ForgeWork.isUnsettled(stack) // a piece forged before blades stayed blades
             || (ForgeMetalLogic.isHeatableMetal(stack) && !stack.isDamageableItem());
@@ -201,8 +208,12 @@ public final class ForgeTongsItem extends Item {
                 Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
                 right = right.lengthSqr() < 1.0E-4 ? Vec3.ZERO : right.normalize();
                 Vec3 p = player.getEyePosition().add(look.scale(1.0)).add(right.scale(0.28)).add(0.0, -0.38, 0.0);
+                ForgeFlame heldFlame = ForgeMetalLogic.readStackFlame(getHeldMetal(stack, level.registryAccess()));
+                if (heldFlame == ForgeFlame.COAL) {
+                    heldFlame = com.example.mod_template.smith.ForgeWork.heatedFlame(getHeldMetal(stack, level.registryAccess()));
+                }
                 level.addParticle(
-                    liveTemp >= 850.0f ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE,
+                    liveTemp >= 850.0f ? heldFlame.smallParticle() : ParticleTypes.SMOKE,
                     p.x + (level.random.nextDouble() - 0.5) * 0.14,
                     p.y + (level.random.nextDouble() - 0.5) * 0.08,
                     p.z + (level.random.nextDouble() - 0.5) * 0.14,
@@ -256,8 +267,7 @@ public final class ForgeTongsItem extends Item {
                 ItemStack released = releaseMetal(stack, now, level.registryAccess());
                 if (!released.isEmpty()) {
                     if (temp >= ForgeMetalLogic.BURN_HAZARD_TEMP_C) {
-                        player.hurt(level.damageSources().onFire(), 1.5f);
-                        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.55f, 1.35f);
+                        ForgeMetalLogic.burnBareHand(player, level, player.blockPosition(), temp);
                     } else {
                         level.playSound(null, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.45f, 1.3f);
                     }
@@ -281,16 +291,60 @@ public final class ForgeTongsItem extends Item {
         Player player
     ) {
         long now = level.getGameTime();
+        if (player != null && !ForgeMetalLogic.isWithinReach(player, pos, 0.25)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         float temp = getHeldTemperature(stack, now);
         if (temp <= ForgeMetalLogic.AMBIENT_TEMP_C + 40.0f) {
+            if (!level.isClientSide && player != null) {
+                ItemStack before = getHeldMetal(stack, level.registryAccess());
+                if (com.example.mod_template.smith.ForgeWork.isForged(before)) {
+                    player.displayClientMessage(Component.translatable("message.mod_template.quench.reheat_warning",
+                        Math.round(temp), Math.round(com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C))
+                        .withStyle(ChatFormatting.RED), true);
+                    level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.6f, 0.8f);
+                    return InteractionResult.SUCCESS;
+                }
+            }
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
+            ItemStack before = getHeldMetal(stack, level.registryAccess());
+            boolean wasForged = com.example.mod_template.smith.ForgeWork.isForged(before);
+            boolean hotEnough = temp >= com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C;
+            if (wasForged && !hotEnough && player != null && !player.isShiftKeyDown()) {
+                player.displayClientMessage(Component.translatable("message.mod_template.quench.reheat_warning",
+                    Math.round(temp), Math.round(com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C))
+                    .withStyle(ChatFormatting.RED), true);
+                level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.6f, 0.8f);
+                return InteractionResult.SUCCESS;
+            }
             ItemStack finished = quenchHeld(stack, temp, now, level.registryAccess());
             if (!finished.isEmpty() && player != null && !player.getInventory().add(finished)) {
                 player.drop(finished, false);
             }
-            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.9f, 0.95f + level.random.nextFloat() * 0.25f);
+            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.72f, 0.95f + level.random.nextFloat() * 0.18f);
+            level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.45f, 1.1f);
+            if (wasForged && player != null) {
+                if (hotEnough) {
+                    level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.35f, 1.55f);
+                    level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.16f, 1.85f);
+                    String key = com.example.mod_template.smith.ForgeWork.isBare(finished)
+                        ? "message.mod_template.quench.bare"
+                        : com.example.mod_template.smith.ForgeWork.needsSharpen(finished)
+                            ? "message.mod_template.quench.sharpen"
+                            : com.example.mod_template.smith.ForgeWork.needsOil(finished)
+                                ? "message.mod_template.quench.oil"
+                                : "message.mod_template.quench.done";
+                    player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
+                } else {
+                    player.displayClientMessage(Component.translatable("message.mod_template.quench.too_cold")
+                        .withStyle(ChatFormatting.RED), true);
+                }
+            }
             if (level instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.95, pos.getZ() + 0.5, 14, 0.22, 0.16, 0.22, 0.03);
                 sl.sendParticles(ParticleTypes.BUBBLE_POP, pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5, 8, 0.20, 0.05, 0.20, 0.02);
@@ -339,9 +393,16 @@ public final class ForgeTongsItem extends Item {
                     "tooltip.mod_template.tongs_holding",
                     held.getHoverName(),
                     Math.round(temp),
-                    Component.translatable(band.translationKey()).withStyle(ChatFormatting.GRAY)
+                    Component.translatable(band.translationKey()).withStyle(band.color())
                 ).withStyle(ChatFormatting.GRAY));
-                tooltip.add(Component.translatable("tooltip.mod_template.tongs_release_hint").withStyle(ChatFormatting.GRAY));
+                float scorch = com.example.mod_template.smith.ForgeWork.scorch(held);
+                int scStage = com.example.mod_template.smith.ForgeWork.scorchStage(scorch);
+                if (scStage > 0) {
+                    ChatFormatting scCol = scStage >= 3 ? ChatFormatting.DARK_RED : scStage == 2 ? ChatFormatting.RED : ChatFormatting.YELLOW;
+                    tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.scorch." + scStage, Math.round(scorch * 100))
+                        .withStyle(scCol));
+                }
+                tooltip.add(Component.translatable("tooltip.mod_template.tongs_release_hint").withStyle(ChatFormatting.DARK_GRAY));
             }
         }
     }

@@ -122,22 +122,15 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
         return all;
     }
 
-    /** What goes into the blank: the base, the metal and the metal parts and templates. */
+    /** Everything that has to lie on the anvil (metal, alloy, and all parts — standalone forging, no upgrade base). */
     public List<Part> forgedNeeds() {
-        List<Part> all = new ArrayList<>();
-        if (base != null) {
-            all.add(new Part(Ingredient.of(base), 1, BuiltInRegistries.ITEM.getKey(base).toString()));
-        }
-        all.add(metalPart());
-        if (orePart() != null) {
-            all.add(orePart());
-        }
-        for (Part p : parts) {
-            if (p.forged()) {
-                all.add(p);
-            }
-        }
-        return all;
+        return needs();
+    }
+
+    /** Returns a standalone copy of this recipe forged from scratch ({@code base = null}) with updated metal, parts &amp; strikes. */
+    public ForgingRecipe withStandalone(int newMetalCount, List<Part> newParts, int newStrikes) {
+        return new ForgingRecipe(id, result, kind, tier, level, Math.max(1, newStrikes), metal,
+            Math.max(1, newMetalCount), null, List.copyOf(newParts), alloy);
     }
 
     /** This recipe's own fittings (an upgrade also needs its earlier grip anew: {@link ForgingRecipes.Book#fittings}). */

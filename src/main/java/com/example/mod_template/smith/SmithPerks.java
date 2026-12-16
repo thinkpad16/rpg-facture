@@ -96,11 +96,18 @@ public final class SmithPerks {
         double speed = 0;
         if (weapon) {
             damage += mark.getInt("blade_oath") > 0 ? 0.05 : 0;
-            damage += mark.getInt("axes_and_hammers") > 0 && (is(piece, "axe") || is(piece, "hammer") || is(piece, "mace")) ? 0.10 : 0;
+            damage += mark.getInt("axes_and_hammers") > 0
+                && (is(piece, "axe") || is(piece, "hammer") || is(piece, "mace") || is(piece, "halberd")
+                    || is(piece, "flail") || is(piece, "club") || is(piece, "maul") || is(piece, "morningstar")
+                    || is(piece, "cleaver")) ? 0.10 : 0;
             damage += legend && mark.getInt("legendary_blade") > 0 ? 0.15 : 0;
             speed += 0.05 * mark.getInt("blade_balance");
-            speed += mark.getInt("swords_and_spears") > 0 && (is(piece, "sword") || is(piece, "spear") || is(piece, "glaive")
-                || is(piece, "claymore")) ? 0.10 : 0;
+            speed += mark.getInt("swords_and_spears") > 0
+                && (is(piece, "sword") || is(piece, "spear") || is(piece, "glaive") || is(piece, "claymore")
+                    || is(piece, "rapier") || is(piece, "katana") || is(piece, "dagger") || is(piece, "sickle")
+                    || is(piece, "scythe") || is(piece, "cutlass") || is(piece, "sabre") || is(piece, "scimitar")
+                    || is(piece, "blade") || is(piece, "lance") || is(piece, "pike") || is(piece, "trident")
+                    || is(piece, "sai") || is(piece, "chakram")) ? 0.10 : 0;
             int damascus = mark.getInt("damascus_steel");
             if (damascus > 0 && random.nextInt(100) < 10 * damascus) {
                 Jewel.setSockets(piece, 2);
@@ -147,16 +154,17 @@ public final class SmithPerks {
             }
             b.add(e.attribute(), k == 1 ? m : new AttributeModifier(m.id(), m.amount() * k, m.operation()), e.slot());
         }
+        String slotSuffix = "_" + group.getSerializedName();
         if (speed > 0) {
-            b.add(Attributes.ATTACK_SPEED, new AttributeModifier(ModTemplate.id("smith_balance"), speed,
+            b.add(Attributes.ATTACK_SPEED, new AttributeModifier(ModTemplate.id("smith_balance" + slotSuffix), speed,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE), group);
         }
         if (toughness > 0) {
-            b.add(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(ModTemplate.id("smith_weave"), toughness,
+            b.add(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(ModTemplate.id("smith_weave" + slotSuffix), toughness,
                 AttributeModifier.Operation.ADD_VALUE), group);
         }
         if (chain) {
-            b.add(Attributes.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(ModTemplate.id("smith_chain"), 0.1,
+            b.add(Attributes.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(ModTemplate.id("smith_chain" + slotSuffix), 0.1,
                 AttributeModifier.Operation.ADD_VALUE), group);
         }
         piece.set(DataComponents.ATTRIBUTE_MODIFIERS, b.build().withTooltip(mods.showInTooltip()));

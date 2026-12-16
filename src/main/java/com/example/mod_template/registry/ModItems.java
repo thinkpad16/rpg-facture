@@ -85,6 +85,9 @@ public final class ModItems {
     public static Item FORGE_TONGS;
     public static Item FORGE_HAMMER;
     public static Item FORGE_OIL;
+    public static Item FIELD_REPAIR_KIT_1;
+    public static Item FIELD_REPAIR_KIT_2;
+    public static Item FIELD_REPAIR_KIT_3;
     public static Item FORGE_BLANK;
     public static BlockItem JEWELER_TABLE;
     public static Item JEWELER_MAGNIFIER_UPGRADE;
@@ -403,6 +406,24 @@ public final class ModItems {
             new com.example.mod_template.smith.ForgeOilItem(new Item.Properties().stacksTo(16))
         );
 
+        FIELD_REPAIR_KIT_1 = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("field_repair_kit_1"),
+            new com.example.mod_template.smith.FieldRepairKitItem(1, 30, new Item.Properties().stacksTo(16).rarity(Rarity.COMMON))
+        );
+
+        FIELD_REPAIR_KIT_2 = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("field_repair_kit_2"),
+            new com.example.mod_template.smith.FieldRepairKitItem(2, 50, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))
+        );
+
+        FIELD_REPAIR_KIT_3 = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("field_repair_kit_3"),
+            new com.example.mod_template.smith.FieldRepairKitItem(3, 70, new Item.Properties().stacksTo(16).rarity(Rarity.RARE))
+        );
+
         FORGE_BLANK = Registry.register(
             BuiltInRegistries.ITEM,
             ModTemplate.id("forge_blank"),
@@ -535,6 +556,9 @@ public final class ModItems {
                     output.accept(FORGE_HAMMER);
                     output.accept(FORGE_TONGS);
                     output.accept(FORGE_OIL);
+                    output.accept(FIELD_REPAIR_KIT_1);
+                    output.accept(FIELD_REPAIR_KIT_2);
+                    output.accept(FIELD_REPAIR_KIT_3);
                 })
                 .build()
         );

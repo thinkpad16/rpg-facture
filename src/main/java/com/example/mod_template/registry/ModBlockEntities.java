@@ -28,6 +28,7 @@ public final class ModBlockEntities {
     public static BlockEntityType<QuenchBarrelBlockEntity> QUENCH_BARREL;
     public static BlockEntityType<ForgeToolRackBlockEntity> FORGE_TOOL_RACK;
     public static BlockEntityType<com.example.mod_template.forge.ForgeAnvilBlockEntity> FORGE_ANVIL;
+    public static BlockEntityType<com.example.mod_template.forge.IngotPileBlockEntity> INGOT_PILE;
 
     private ModBlockEntities() { }
 
@@ -86,6 +87,11 @@ public final class ModBlockEntities {
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             ModTemplate.id("forge_anvil"),
             BlockEntityType.Builder.of(com.example.mod_template.forge.ForgeAnvilBlockEntity::new, ModBlocks.FORGE_ANVIL).build(null)
+        );
+        INGOT_PILE = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            ModTemplate.id("ingot_pile"),
+            BlockEntityType.Builder.of(com.example.mod_template.forge.IngotPileBlockEntity::new, ModBlocks.INGOT_PILE).build(null)
         );
     }
 }

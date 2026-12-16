@@ -117,6 +117,7 @@ public final class ProfessionXp {
         if (player.hasEffect(com.example.mod_template.cook.CookContent.INSPIRED)) {
             amount += Math.max(1, amount * com.example.mod_template.cook.CookContent.INSPIRED_PERCENT / 100);
         }
+        amount = com.example.mod_template.alchemy.ProfessionEffects.scaleXp(player, profession, amount);
         PlayerProfessions data = ProfessionService.get(player);
         int before = data.level(profession);
         int pointsBefore = TalentRules.pointsForLevel(before);

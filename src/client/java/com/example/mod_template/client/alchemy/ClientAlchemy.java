@@ -76,6 +76,17 @@ public final class ClientAlchemy {
         if (concentrate) {
             lines.add(1, Component.translatable("tooltip.mod_template.potion.concentrate").withStyle(ChatFormatting.AQUA));
         }
+        var contents = stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        if (contents != null) {
+            for (var inst : contents.getAllEffects()) {
+                String key = com.example.mod_template.alchemy.ProfessionEffects.tooltipKey(inst.getEffect());
+                if (key != null) {
+                    int tier = Math.max(1, inst.getAmplifier() + 1);
+                    int pct = com.example.mod_template.alchemy.ProfessionEffects.tooltipPercent(inst.getEffect(), tier);
+                    lines.add(Component.translatable(key, pct).withStyle(ChatFormatting.GOLD));
+                }
+            }
+        }
         if (AlchemyContent.isPowder(stack.getItem())) {
             HerbQuality q = HerbQuality.readFromStack(stack);
             lines.add(1, Component.translatable(q.translationKey()).withStyle(q.color()));

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " O ",
+    "CUC",
+    " L "
+  ],
+  "key": {
+    "O": { "item": "mod_template:forge_oil" },
+    "C": { "item": "minecraft:chain" },
+    "U": { "item": "mod_template:sunbrass_ingot" },
+    "L": { "item": "minecraft:leather" }
+  },
+  "result": {
+    "id": "mod_template:field_repair_kit_2",
+    "count": 1
+  }
+}

@@ -30,7 +30,10 @@ public class ForgeOilItem extends Item {
             return InteractionResultHolder.fail(oil);
         }
         if (player instanceof ServerPlayer sp) {
-            SmithOil.start(sp, sp.blockPosition(), hand, () -> sp.getItemInHand(other));
+            if (com.example.mod_template.craft.CraftGame.playingAny(sp)) {
+                return InteractionResultHolder.success(oil);
+            }
+            SmithOil.start(sp, sp.blockPosition(), hand, () -> sp.getItemInHand(other), s -> sp.setItemInHand(other, s));
         }
         return InteractionResultHolder.sidedSuccess(oil, level.isClientSide);
     }

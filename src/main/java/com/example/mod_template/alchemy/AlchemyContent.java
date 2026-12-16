@@ -43,6 +43,7 @@ public final class AlchemyContent {
     }
 
     public static void init() {
+        ProfessionEffects.init();
         powder(GatherKind.HERB, "mushroom_powder", 0xB98A64);
         powder(GatherKind.MOSS, "moss_powder", 0x6FAE3E);
         powder(GatherKind.LILY, "lily_powder", 0xE7A3D6);
@@ -81,6 +82,10 @@ public final class AlchemyContent {
                 entries.accept(POISON_OIL);
                 entries.accept(FIRE_OIL);
                 entries.accept(PHILOSOPHERS_STONE);
+                for (var potion : ProfessionEffects.allPotions()) {
+                    entries.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(
+                        net.minecraft.world.item.Items.POTION, potion));
+                }
             });
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (!level.isClientSide) {

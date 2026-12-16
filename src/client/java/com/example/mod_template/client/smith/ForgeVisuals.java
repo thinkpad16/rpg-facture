@@ -58,6 +58,10 @@ public final class ForgeVisuals {
         if (ForgeWork.isBlank(stack)) {
             ForgeWork.Work w = ForgeWork.read(stack);
             Item result = BuiltInRegistries.ITEM.get(w.recipe());
+            if (ForgeWork.isFinishing(stack)) {
+                ForgePixels.Picture full = ForgePixels.picture(result);
+                return full == null ? null : new Shown(full, null, -1);
+            }
             ForgePixels.Forming f = ForgePixels.forming(result, w.strikes());
             if (f != null && ForgeWork.isBare(stack)) {
                 int[] units = ForgeWork.fittedUnits(stack, com.example.mod_template.smith.ForgingRecipes.CLIENT);
@@ -77,18 +81,58 @@ public final class ForgeVisuals {
     private static final net.minecraft.tags.TagKey<Item> INGOTS = net.minecraft.tags.TagKey.create(
         net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "ingots"));
 
+    private static final java.util.Map<Item, Boolean> DIAGONAL_ITEMS = new java.util.HashMap<>();
+
     /** An ingot: drawn as a bar of metal. */
     public static boolean isBar(ItemStack stack) {
-        if (stack.isEmpty() || isPiece(stack)) {
+        if (stack.isEmpty() || isPiece(stack)
+            || stack.has(net.minecraft.core.component.DataComponents.FOOD)
+            || stack.getItem() instanceof net.minecraft.world.item.BlockItem) {
             return false;
         }
-        return stack.is(INGOTS) || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("ingot");
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return stack.is(INGOTS) || path.endsWith("_ingot") || path.startsWith("ingot_") || path.contains("ingot");
     }
 
-    /** A weapon, a blank or armour: something that lies big; an ingot or a gem lies small. */
+    /** A weapon, a blank, armour or a shield: something that lies big along the anvil; an ingot or gem lies small. */
     public static boolean isPiece(ItemStack stack) {
         return ForgeWork.isBlank(stack) || ForgeWork.read(stack) != null
             || com.example.mod_template.smith.ForgingRecipes.CLIENT.isForged(stack.getItem());
+    }
+
+    /** Any equipment piece (including vanilla upgrade bases like netherite swords, shields or the mace). */
+    public static boolean isGear(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        Item item = stack.getItem();
+        return isPiece(stack)
+            || item instanceof net.minecraft.world.item.ArmorItem
+            || item instanceof net.minecraft.world.item.TieredItem
+            || item instanceof net.minecraft.world.item.ShieldItem
+            || item instanceof net.minecraft.world.item.ProjectileWeaponItem
+            || item == net.minecraft.world.item.Items.MACE;
+    }
+
+    /** Whether {@code item}'s sprite runs along its diagonal (sticks, bones, rods, tools) rather than upright. */
+    public static boolean isDiagonalItem(Item item) {
+        Boolean cached = DIAGONAL_ITEMS.get(item);
+        if (cached != null) {
+            return cached;
+        }
+        ForgePixels.Picture pic = ForgePixels.picture(item);
+        boolean diag = false;
+        if (pic != null) {
+            boolean[] solid = new boolean[pic.w() * pic.h()];
+            for (int y = 0; y < pic.h(); y++) {
+                for (int x = 0; x < pic.w(); x++) {
+                    solid[y * pic.w() + x] = pic.solid(x, y);
+                }
+            }
+            diag = isDiagonal(pic, solid);
+        }
+        DIAGONAL_ITEMS.put(item, diag);
+        return diag;
     }
 
     /**
@@ -120,11 +164,11 @@ public final class ForgeVisuals {
     public static void drawLying(PoseStack pose, MultiBufferSource buffers, ItemStack stack, float size, float temp,
                                  int light, float time, int spot, @Nullable ForgePixels.Overlay game, int doneOverride,
                                  @Nullable boolean[] only, @Nullable int[] fitFrom, float fitProgress) {
-        if (isBar(stack)) {
-            // an ingot: a solid bar of metal, not a flat picture
+        ForgeShapes.Kind shape = ForgeShapes.kindOf(stack);
+        if (shape != ForgeShapes.Kind.NONE) {
+            // ingots, raw ores, crystals, gems, scrap, nuggets and chain: solid 3D shapes, not flat pictures
             pose.pushPose();
-            ForgePixels.drawBar(pose, buffers, size * 0.62f, size * 0.3f, size * 0.15f,
-                ForgePixels.barColour(stack.getItem()), temp, light);
+            ForgeShapes.draw(pose, buffers, stack, shape, size, temp, light, 1f, 0xFFFFFF);
             pose.popPose();
             return;
         }
@@ -136,8 +180,8 @@ public final class ForgeVisuals {
             pose.mulPose(Axis.XP.rotationDegrees(90));
             pose.mulPose(Axis.ZP.rotationDegrees(45));
             pose.scale(size, size, size);
-            Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, light,
-                OverlayTexture.NO_OVERLAY, pose, buffers, Minecraft.getInstance().level, 0);
+            Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,
+                ForgePixels.heatLight(light, temp), OverlayTexture.NO_OVERLAY, pose, buffers, Minecraft.getInstance().level, 0);
             pose.popPose();
             return;
         }
@@ -148,7 +192,7 @@ public final class ForgeVisuals {
         float workable = profile == null || shown.forming() == null ? 0 : profile.minForgeTempC();
         int done = doneOverride >= 0 && shown.forming() != null ? doneOverride : shown.done();
         ForgePixels.Look look = ForgePixels.Look.of(light).heat(temp, workable).spot(spot, time).game(game).only(only)
-            .metal(metalColour(stack));
+            .metal(metalColour(stack)).scorch(ForgeWork.scorch(stack));
         if (shown.fit() != null) {
             look.bare(shown.fit(), shown.revealed());
             if (fitFrom != null && fitProgress < 1f) {
@@ -159,6 +203,116 @@ public final class ForgeVisuals {
         }
         ForgePixels.draw(pose, buffers, shown.pic(), shown.forming(), look);
         pose.popPose();
+    }
+
+    /**
+     * Draws a pixel-exact wet/glossy oil sheen strictly over the opaque sprite pixels of {@code stack} (zero spillover
+     * into empty air around the blade or armor silhouette!), mapping each pixel's heel-to-tip position onto
+     * {@code zoneFill[0..zones-1]}. Returns {@code {minZ, maxZ, clothX}} in anvil-local block units (centered around 0)
+     * so the gliding cloth tracks the exact pixel centerline of the item.
+     */
+    public static float[] drawOilSheen(PoseStack pose, MultiBufferSource buffers, ItemStack stack, float size,
+                                       float[] zoneFill, float cursor, float time, int light) {
+        Shown shown = shown(stack);
+        if (shown == null || zoneFill.length == 0) {
+            return new float[] {-0.40f, 0.40f, 0f};
+        }
+        ForgePixels.Picture pic = shown.pic();
+        int w = pic.w();
+        int h = pic.h();
+        float ps = size / pic.size();
+        float ox = -w / 2f;
+        float oz = -h / 2f;
+        float rad = DIAGONAL * (float) (Math.PI / 180.0);
+        float cos = net.minecraft.util.Mth.cos(rad);
+        float sin = net.minecraft.util.Mth.sin(rad);
+
+        // Pass 1: find exact heel-to-tip lengthwise span of solid pixels along anvil +Z
+        float minZ = Float.POSITIVE_INFINITY;
+        float maxZ = Float.NEGATIVE_INFINITY;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (!pic.solid(x, y)) {
+                    continue;
+                }
+                float lx = ox + x + 0.5f;
+                float lz = oz + y + 0.5f;
+                float zRot = -lx * sin + lz * cos;
+                if (zRot < minZ) {
+                    minZ = zRot;
+                }
+                if (zRot > maxZ) {
+                    maxZ = zRot;
+                }
+            }
+        }
+        if (minZ >= maxZ) {
+            return new float[] {-0.40f, 0.40f, 0f};
+        }
+
+        // Compute pixel-exact lateral centerline X near the current rag cursor
+        float targetZ = net.minecraft.util.Mth.lerp(cursor, minZ, maxZ);
+        float bandHalf = Math.max(1.5f, (maxZ - minZ) * 0.12f);
+        float sumX = 0f;
+        int cntX = 0;
+
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(DIAGONAL));
+        pose.scale(ps, ps, ps);
+        var vc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.entityTranslucent(ForgePixels.WHITE));
+        PoseStack.Pose p = pose.last();
+        int zones = zoneFill.length;
+        float span = maxZ - minZ;
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (!pic.solid(x, y)) {
+                    continue;
+                }
+                float lx = ox + x + 0.5f;
+                float lz = oz + y + 0.5f;
+                float xRot = lx * cos + lz * sin;
+                float zRot = -lx * sin + lz * cos;
+                if (Math.abs(zRot - targetZ) <= bandHalf) {
+                    sumX += xRot;
+                    cntX++;
+                }
+
+                float u = net.minecraft.util.Mth.clamp((zRot - minZ) / span, 0f, 0.9999f);
+                int zi = Math.min(zones - 1, (int) (u * zones));
+                float fill = zoneFill[zi];
+                if (fill <= 0.02f) {
+                    continue;
+                }
+                boolean done = fill >= 0.99f;
+                // Progressive pixel-by-pixel coating inside the active zone + diagonal golden specular wave when done
+                float localU = u * zones - zi;
+                float distFromCenter = Math.abs(localU - 0.5f) * 2.0f;
+                if (!done && distFromCenter > fill * 1.15f + 0.15f) {
+                    continue;
+                }
+                float gleam = done ? Math.max(0f, net.minecraft.util.Mth.sin(time * 4.6f - u * 8.0f)) : 0f;
+                float r = done ? net.minecraft.util.Mth.lerp(gleam, 0.96f, 1.0f) : 0.42f;
+                float g = done ? net.minecraft.util.Mth.lerp(gleam, 0.78f, 0.96f) : 0.80f;
+                float b = done ? net.minecraft.util.Mth.lerp(gleam, 0.24f, 0.68f) : 0.94f;
+                float a = done ? (0.44f + 0.30f * gleam) : (0.24f + 0.30f * fill);
+                int pxLight = (done || gleam > 0.3f) ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light;
+
+                float x0 = ox + x;
+                float x1 = x0 + 1.0f;
+                float z0 = oz + y;
+                float z1 = z0 + 1.0f;
+                float topY = 1.045f;
+                vc.addVertex(p, x0, topY, z0).setColor(r, g, b, a).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pxLight).setNormal(p, 0, 1, 0);
+                vc.addVertex(p, x0, topY, z1).setColor(r, g, b, a).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pxLight).setNormal(p, 0, 1, 0);
+                vc.addVertex(p, x1, topY, z1).setColor(r, g, b, a).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pxLight).setNormal(p, 0, 1, 0);
+                vc.addVertex(p, x1, topY, z0).setColor(r, g, b, a).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(pxLight).setNormal(p, 0, 1, 0);
+            }
+        }
+        pose.popPose();
+
+        float clothX = cntX > 0 ? (sumX / cntX) * ps : 0f;
+        return new float[] {minZ * ps, maxZ * ps, clothX};
     }
 
     /**
@@ -187,7 +341,8 @@ public final class ForgeVisuals {
         pose.translate(0, -0.5f, 0);
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(stack);
         float workable = profile == null || shown.forming() == null ? 0 : profile.minForgeTempC();
-        ForgePixels.Look look = ForgePixels.Look.of(light).heat(temp, workable).spot(-1, now / 20f).metal(metalColour(stack));
+        ForgePixels.Look look = ForgePixels.Look.of(light).heat(temp, workable).spot(-1, now / 20f).metal(metalColour(stack))
+            .scorch(ForgeWork.scorch(stack));
         if (shown.fit() != null) {
             look.bare(shown.fit(), shown.revealed());
         } else if (shown.forming() != null) {
@@ -204,8 +359,17 @@ public final class ForgeVisuals {
         return w == null ? -1 : ForgePixels.barColour(w.metal());
     }
 
-    /** A see-through picture of an item, for what the anvil will make or still needs. */
+    /** A see-through 3D shape or pixel picture of an item, for what the anvil will make or still needs. */
     public static void drawGhost(PoseStack pose, MultiBufferSource buffers, Item item, float size, float alpha, int tint) {
+        ItemStack sample = new ItemStack(item);
+        ForgeShapes.Kind shape = ForgeShapes.kindOf(sample);
+        if (shape != ForgeShapes.Kind.NONE) {
+            pose.pushPose();
+            ForgeShapes.draw(pose, buffers, sample, shape, size, ForgeMetalLogic.AMBIENT_TEMP_C,
+                net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, alpha, tint);
+            pose.popPose();
+            return;
+        }
         ForgePixels.Picture pic = ForgePixels.picture(item);
         if (pic == null) {
             return;
@@ -219,6 +383,68 @@ public final class ForgeVisuals {
         pose.popPose();
     }
 
+    /**
+     * Draws one raw material or fitting flush on {@code y = 0} (solid when {@code alpha >= 1}, tinted ghost otherwise).
+     * Bars, ores, crystals, gems, scrap, nuggets and chain use sculpted 3D meshes; other flat items extrude as crisp
+     * voxel slabs (tablets thicker, upright icons facing the smith at {@code -X}); 3D block models stand flat.
+     */
+    public static void drawMaterial(PoseStack pose, MultiBufferSource buffers, ItemStack stack, float size,
+                                    float temp, int light, float alpha, int tint) {
+        ForgeShapes.Kind shape = ForgeShapes.kindOf(stack);
+        if (shape != ForgeShapes.Kind.NONE) {
+            pose.pushPose();
+            ForgeShapes.draw(pose, buffers, stack, shape, size, temp, light, alpha, tint);
+            pose.popPose();
+            return;
+        }
+        boolean ghost = alpha < 0.999f;
+        Item item = stack.getItem();
+        ForgePixels.Picture pic = ForgePixels.picture(item);
+        if (pic == null) {
+            if (ghost) {
+                return;
+            }
+            pose.pushPose();
+            // In FIXED context block models are 0.5-scaled centred on the origin, so +0.25*size seats them on y = 0.
+            pose.translate(0, size * 0.25f, 0);
+            pose.scale(size, size, size);
+            Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED,
+                ForgePixels.heatLight(light, temp), OverlayTexture.NO_OVERLAY, pose, buffers, Minecraft.getInstance().level, 0);
+            pose.popPose();
+            return;
+        }
+        float yScale = slabThicknessScale(item);
+        float ps = size / pic.size();
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(isDiagonalItem(item) ? DIAGONAL : -90f));
+        pose.scale(ps, ps * yScale, ps);
+        ForgePixels.Look look = ForgePixels.Look.of(ghost ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light);
+        if (ghost) {
+            look.ghost(alpha, tint);
+        } else {
+            look.heat(temp, 0f);
+        }
+        ForgePixels.draw(pose, buffers, pic, null, look);
+        pose.popPose();
+    }
+
+    /** Height (in blocks) of one flat-extruded material layer at {@code size}. */
+    public static float materialLayerHeight(Item item, float size) {
+        ForgePixels.Picture pic = ForgePixels.picture(item);
+        if (pic == null) {
+            return size * 0.5f;
+        }
+        return (size / pic.size()) * slabThicknessScale(item);
+    }
+
+    private static float slabThicknessScale(Item item) {
+        String path = BuiltInRegistries.ITEM.getKey(item).getPath();
+        if (path.contains("smithing_template") || path.equals("epic_armor_upgrade")) {
+            return 2.0f; // carved smithing tablets read as solid stone/metal plates
+        }
+        return 1.35f;
+    }
+
     // ---------------------------------------------------------------- the anvil
 
     /** From the anvil's own space (its back block, horn along +z) to the world. */
@@ -229,15 +455,29 @@ public final class ForgeVisuals {
 
     /** From the work's pixel space (picture centre at the origin, one unit a pixel) to the world. */
     public static Matrix4f workSpace(BlockPos pos, Direction facing, ForgePixels.Picture pic) {
+        return workSpace(pos, facing, pic, false);
+    }
+
+    /** As {@link #workSpace(BlockPos, Direction, ForgePixels.Picture)}, mirroring across the blade axis when flipped. */
+    public static Matrix4f workSpace(BlockPos pos, Direction facing, ForgePixels.Picture pic, boolean flipped) {
         float ps = ANVIL_SIZE / pic.size();
-        return anvilSpace(pos, facing).translate(0, ANVIL_TOP + 0.002f, ANVIL_ALONG)
-            .rotateY((float) Math.toRadians(DIAGONAL)).scale(ps);
+        Matrix4f m = anvilSpace(pos, facing).translate(0, ANVIL_TOP + 0.002f, ANVIL_ALONG);
+        if (flipped) {
+            m.scale(-1f, 1f, 1f);
+        }
+        return m.rotateY((float) Math.toRadians(DIAGONAL)).scale(ps);
     }
 
     /** Where the eye's ray meets the top of the work, in picture pixels (x, y), or null. */
     @Nullable
     public static float[] pickWork(BlockPos pos, Direction facing, ForgePixels.Picture pic, Vec3 eye, Vec3 look) {
-        Matrix4f inv = workSpace(pos, facing, pic).invert();
+        return pickWork(pos, facing, pic, eye, look, false);
+    }
+
+    /** As {@link #pickWork(BlockPos, Direction, ForgePixels.Picture, Vec3, Vec3)}, accounting for a flipped blank. */
+    @Nullable
+    public static float[] pickWork(BlockPos pos, Direction facing, ForgePixels.Picture pic, Vec3 eye, Vec3 look, boolean flipped) {
+        Matrix4f inv = workSpace(pos, facing, pic, flipped).invert();
         Vector3f a = inv.transformPosition(new Vector3f((float) eye.x, (float) eye.y, (float) eye.z));
         Vec3 end = eye.add(look.scale(6));
         Vector3f b = inv.transformPosition(new Vector3f((float) end.x, (float) end.y, (float) end.z));
@@ -256,7 +496,12 @@ public final class ForgeVisuals {
 
     /** The world point of a picture pixel's top on the anvil. */
     public static Vec3 workPoint(BlockPos pos, Direction facing, ForgePixels.Picture pic, float px, float py) {
-        Vector3f v = workSpace(pos, facing, pic).transformPosition(new Vector3f(px - pic.w() / 2f, 1f, py - pic.h() / 2f));
+        return workPoint(pos, facing, pic, px, py, false);
+    }
+
+    /** As {@link #workPoint(BlockPos, Direction, ForgePixels.Picture, float, float)}, accounting for a flipped blank. */
+    public static Vec3 workPoint(BlockPos pos, Direction facing, ForgePixels.Picture pic, float px, float py, boolean flipped) {
+        Vector3f v = workSpace(pos, facing, pic, flipped).transformPosition(new Vector3f(px - pic.w() / 2f, 1f, py - pic.h() / 2f));
         return new Vec3(v.x, v.y, v.z);
     }
 
@@ -287,10 +532,41 @@ public final class ForgeVisuals {
     /** Tongs-model units per pixel of a plate's picture: a 16-pixel breastplate is 12 model pixels across. */
     private static final float TONGS_PLATE_PIXEL = 0.75f / 16f;
 
+    /** Whether the tongs are currently gripping hot metal ({@code >= 380°C}) so the jaw tips glow with radiant heat. */
+    public static boolean isTongsHot(ItemStack tongs, @Nullable net.minecraft.world.level.Level level) {
+        if (!(tongs.getItem() instanceof ForgeTongsItem) || !ForgeTongsItem.hasHeldMetal(tongs)) {
+            return false;
+        }
+        net.minecraft.world.level.Level world = level != null ? level : Minecraft.getInstance().level;
+        long now = world != null ? world.getGameTime() : 0L;
+        return ForgeTongsItem.getHeldTemperature(tongs, now) >= 380.0f;
+    }
+
     /**
-     * Called with the pose in the tongs model's own 0..1 space: draw what the jaws hold, as a smith holds it. The jaws
-     * close from the sides, so a blade or a plate stands on edge between them, its tang (or a bar's end) deep in the
-     * jaws and the rest running straight on out of them, along the line of the tongs.
+     * Whether the tongs should show their tightly closed jaws ({@code forge_tongs_holding}, 1.25 px gap) rather than
+     * the wider jaws ({@code forge_tongs}, 4.4 px gap): closed for thin blades/plates, nuggets and chain; wider when
+     * empty or gripping chunky 3D ingots, raw ores, crystals, scrap or gems.
+     */
+    public static boolean usesClosedTongs(ItemStack tongs, @Nullable net.minecraft.world.level.Level level) {
+        if (!(tongs.getItem() instanceof ForgeTongsItem) || !ForgeTongsItem.hasHeldMetal(tongs)) {
+            return false;
+        }
+        net.minecraft.world.level.Level world = level != null ? level : Minecraft.getInstance().level;
+        if (world == null) {
+            return true;
+        }
+        ItemStack held = heldOf(tongs, world);
+        if (held.isEmpty()) {
+            return false;
+        }
+        ForgeShapes.Kind kind = ForgeShapes.kindOf(held);
+        return kind == ForgeShapes.Kind.NONE || kind == ForgeShapes.Kind.NUGGET || kind == ForgeShapes.Kind.CHAIN;
+    }
+
+    /**
+     * Called with the pose in the tongs model's own 0..1 space: draw what the jaws hold, as a smith holds it. Thin
+     * blades and plates stand on edge between the closed jaws; chunky 3D ingots, raw ores and crystals sit upright
+     * ({@code +Y} up) between the wider jaws so their sculpted tops and silhouettes stay clearly visible.
      */
     public static void drawInTongs(ItemStack tongs, PoseStack pose, MultiBufferSource buffers, int light) {
         if (!(tongs.getItem() instanceof ForgeTongsItem) || !ForgeTongsItem.hasHeldMetal(tongs)) {
@@ -300,7 +576,7 @@ public final class ForgeVisuals {
         if (mc.level == null) {
             return;
         }
-        ItemStack held = heldOf(tongs, mc);
+        ItemStack held = heldOf(tongs, mc.level);
         if (held.isEmpty()) {
             return;
         }
@@ -308,16 +584,57 @@ public final class ForgeVisuals {
         float temp = ForgeTongsItem.getHeldTemperature(tongs, now);
         pose.pushPose();
         pose.translate(8f / 16f, 8f / 16f, TONGS_SEAT_Z);
-        // local +z runs out of the jaws; the piece's flat faces turned to the jaws
+        // local +z runs out of the jaws; start with +y turned to the jaws for blades/plates
         pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.mulPose(Axis.ZP.rotationDegrees(90));
         if (isBar(held)) {
-            // a bar: taken by its middle, where it balances, its broad faces against the jaws, along the tongs
-            float len = 0.56f;
-            float wid = 0.24f;
-            float thick = 1.4f / 16f;
-            pose.translate(0, -thick / 2, TONGS_SEAT_Z - TONGS_ACROSS_Z);
-            ForgePixels.drawBar(pose, buffers, len, wid, thick, ForgePixels.barColour(held.getItem()), temp, light);
+            // Keep the bar upright (+y up) so its sculpted crown/inlays face the player, gripped across its width by
+            // the wider open jaws (x = 5.8..10.2, gap 4.4 px, z = -5..0) with the front half projecting past the tips.
+            pose.mulPose(Axis.ZP.rotationDegrees(-90));
+            float wRatio = ForgeShapes.barWidthRatio(held.getItem());
+            float wid = (4.55f / 16f) / wRatio;
+            float len = net.minecraft.util.Mth.clamp(0.55f / (float) Math.sqrt(wRatio), 0.50f, 0.56f);
+            float hgt = 0.145f;
+            pose.translate(0, -0.85f / 16f, TONGS_SEAT_Z - (-4.7f / 16f));
+            ForgeShapes.drawBar(pose, buffers, held.getItem(), len, wid, hgt, temp, light, 1f, 0xFFFFFF);
+            pose.popPose();
+            return;
+        }
+        ForgeShapes.Kind heldShape = ForgeShapes.kindOf(held);
+        if (heldShape != ForgeShapes.Kind.NONE) {
+            if (heldShape == ForgeShapes.Kind.CHAIN) {
+                // Keep RZ(90) so the chain rings stand on edge between the closed 1.25 px jaws and project past the tips.
+                float sz = 0.90f;
+                pose.translate(0, -0.02f, TONGS_SEAT_Z - (-6.6f / 16f));
+                ForgeShapes.draw(pose, buffers, held, heldShape, sz, temp, light, 1f, 0xFFFFFF);
+                pose.popPose();
+                return;
+            }
+            // Raw ores, crystals, scrap, gems and nuggets sit upright (+y up) cleanly between the jaws.
+            pose.mulPose(Axis.ZP.rotationDegrees(-90));
+            float sz = switch (heldShape) {
+                case CRYSTAL -> 0.86f;
+                case GEM -> 0.76f;
+                case RAW_ORE, SCRAP -> 0.70f;
+                case NUGGET -> 0.58f;
+                default -> 0.66f;
+            };
+            float dy = switch (heldShape) {
+                case NUGGET -> 0.25f / 16f;
+                case CRYSTAL -> -0.70f / 16f;
+                case RAW_ORE -> -0.30f / 16f;
+                case SCRAP -> -0.35f / 16f;
+                default -> -0.55f / 16f;
+            };
+            float targetZ = switch (heldShape) {
+                case NUGGET -> -5.4f / 16f;
+                case RAW_ORE, SCRAP -> -4.5f / 16f;
+                case CRYSTAL -> -4.2f / 16f;
+                case GEM -> -3.8f / 16f;
+                default -> -4.0f / 16f;
+            };
+            pose.translate(0, dy, TONGS_SEAT_Z - targetZ);
+            ForgeShapes.draw(pose, buffers, held, heldShape, sz, temp, light, 1f, 0xFFFFFF);
             pose.popPose();
             return;
         }
@@ -588,14 +905,14 @@ public final class ForgeVisuals {
     private static ItemStack lastHeld = ItemStack.EMPTY;
 
     /** The tongs' piece, decoded once per change rather than every frame. */
-    private static ItemStack heldOf(ItemStack tongs, Minecraft mc) {
+    private static ItemStack heldOf(ItemStack tongs, net.minecraft.world.level.Level level) {
         Object data = tongs.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (data != null && data == lastData) {
             return lastHeld;
         }
         lastData = data;
         lastTongsKey = tongs;
-        lastHeld = ForgeTongsItem.getHeldMetal(tongs, mc.level.registryAccess());
+        lastHeld = ForgeTongsItem.getHeldMetal(tongs, level.registryAccess());
         return lastHeld;
     }
 }

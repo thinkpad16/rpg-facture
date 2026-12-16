@@ -4,6 +4,9 @@ import com.example.mod_template.ModTemplate;
 import com.example.mod_template.farmer.CropQuality;
 import com.example.mod_template.forge.ForgeAnvilBlock;
 import com.example.mod_template.forge.ForgeAnvilBlockEntity;
+import com.example.mod_template.forge.ForgeFlame;
+import com.example.mod_template.forge.ForgeHearthBlock;
+import com.example.mod_template.forge.ForgeHearthBlockEntity;
 import com.example.mod_template.forge.ForgeMetalLogic;
 import com.example.mod_template.forge.ForgeTongsItem;
 import com.example.mod_template.profession.PlayerProfessions;
@@ -68,7 +71,7 @@ public final class SmithSelfTest {
             if (pending[0] != null && --countdown[0] <= 0) {
                 ServerPlayer player = pending[0];
                 pending[0] = null;
-                String result = run(player.serverLevel(), player, player.blockPosition().offset(-3, 0, 2));
+                String result = run(player.serverLevel(), player, player.blockPosition().offset(0, 0, 2));
                 ModTemplate.LOGGER.info("Smith self-test: {}", result);
                 try {
                     java.nio.file.Path file = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
@@ -79,7 +82,7 @@ public final class SmithSelfTest {
                     ModTemplate.LOGGER.warn("Could not write the smith self-test", e);
                 }
                 if (Boolean.getBoolean("mod_template.smithLegendDemo")) {
-                    legendDemo(player.serverLevel(), player, player.blockPosition().offset(-3, 0, 2));
+                    legendDemo(player.serverLevel(), player, player.blockPosition().offset(0, 0, 2));
                 }
             }
         });
@@ -164,40 +167,39 @@ public final class SmithSelfTest {
                 + BuiltInRegistries.ITEM.getKey(cr.alloy()).getPath()) + "), metal stars " + (bw == null ? "?" : bw.material())
                 + (blendOk ? " ok" : " FAIL"));
 
-            // 1. a claymore from plain iron, perfect strikes, quenched: ★★★ (plain metal stops there), +30 % in stages
+            // 1. a claymore from plain iron, perfect strikes, quenched, sharpened & oiled: ★★★ (+30 %)
             ItemStack piece = forge(level, player, anvil, back, withStick(metal(claymore, 0)),
                 claymore, 1f, true);
             int stars = CropQuality.readFromStack(piece).level();
             double dmg = damage(piece);
             double plain = damage(new ItemStack(claymore));
-            // forged and seated tight: two thirds of the +30 %; the first sharpening gives the last
-            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.20) < 0.01;
+            // mandatory sharpen + oil stages ran and unlocked the full +30 % bonus + fresh oil coat
+            boolean first = piece.is(claymore) && stars == 3 && Math.abs(dmg - plain * 1.30) < 0.01
+                && lastNeededSharpen && lastNeededOil && SmithOil.grade(piece) == 3
+                && ForgeWork.stage(piece).getFloat("finish") == 1f;
             ok &= first;
-            out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg) + " (2/3)" + (first ? " ok" : " FAIL"));
-            // the stick laid with the iron did not go into the fire: the quenched blade was bare and took it cold
-            ok &= lastBare;
-            out.add("quenched blade bare, grip fitted cold " + (lastBare ? "ok" : "FAIL"));
-            // seated loose: only the forging's third; a poor edge gives a third of the last, a better one raises it, a
+            out.add("iron claymore " + stars + "★ dmg " + round(plain) + "→" + round(dmg)
+                + " (sharpen=" + lastNeededSharpen + ", oil=" + lastNeededOil + ")" + (first ? " ok" : " FAIL"));
+            // No «Насадка» / bare blade: quenched piece advances straight to mandatory sharpen -> oil
+            ok &= !lastBare;
+            out.add("no bare/seating stage (direct sharpen->oil) " + (!lastBare ? "ok" : "FAIL"));
+            // poor sharpen/oil (grade 1) with full seat share (1.0): share(1, 1/3) = 7/9; finer edge later raises to 1.0,
             // worse one later takes nothing away
-            seatGrade = 1f / 3f;
+            sharpenGrade = 1;
+            oilGrade = 1;
             ItemStack looseOne = forge(level, player, anvil, back, withStick(metal(claymore, 0)),
                 claymore, 1f, true);
-            seatGrade = 1f;
-            double looseDmg = damage(looseOne);
-            ForgeWork.finishStage(looseOne, 1);
+            sharpenGrade = 3;
+            oilGrade = 3;
             double edge1 = damage(looseOne);
             ForgeWork.finishStage(looseOne, 3);
             ForgeWork.finishStage(looseOne, 2);
             double edge3 = damage(looseOne);
-            ForgeWork.finishStage(piece, 3);
-            double whole = damage(piece);
-            boolean stagesOk = Math.abs(looseDmg - plain * 1.10) < 0.01 && Math.abs(edge1 - plain * (1 + 0.3 * 4 / 9.0)) < 0.01
-                && Math.abs(edge3 - plain * 1.20) < 0.01 && Math.abs(whole - plain * 1.30) < 0.01
-                && ForgeWork.stage(piece).getFloat("finish") == 1f;
+            boolean stagesOk = Math.abs(edge1 - plain * (1 + 0.3 * 7 / 9.0)) < 0.01
+                && Math.abs(edge3 - plain * 1.30) < 0.01;
             ok &= stagesOk;
-            out.add("stages: loose " + round(looseDmg) + ", +poor edge " + round(edge1) + ", +fine edge " + round(edge3)
-                + "; tight + fine edge " + round(whole) + (stagesOk ? " ok" : " FAIL"));
-            dmg = whole;
+            out.add("stages: poor finish " + round(edge1) + ", +fine edge " + round(edge3)
+                + "; full " + round(dmg) + (stagesOk ? " ok" : " FAIL"));
             // oiled ★★★: half the losses spared while the coat lasts, and it wears off
             ItemStack oiled = new ItemStack(claymore);
             SmithOil.oiled(player, InteractionHand.OFF_HAND, oiled, 3);
@@ -232,23 +234,172 @@ public final class SmithSelfTest {
             ok &= s3 >= 1 && s3 <= 2;
             out.add("missed strikes → " + s3 + "★");
 
-            // 4. forged up a tier: a diamond claymore from the iron one keeps its enchantment
+            // 4. Standalone forging (no upgrade base chain), multi-heat cycles, calibration & wrong-flame gates, & reach
             Item diamond = item("paladins:diamond_claymore");
             ForgingRecipe dr = ForgingRecipes.SERVER.forResult(diamond);
             if (dr != null) {
-                ItemStack base = piece.copy();
-                base.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 2);
+                boolean standaloneOk = dr.base() == null && ForgingRecipes.SERVER.fittings(dr).isEmpty();
                 List<ItemStack> mats = new ArrayList<>();
-                mats.add(base);
                 for (ForgingRecipe.Part p : dr.needs()) {
-                    if (dr.base() == null || !p.test(base)) {
-                        mats.add(p.picture());
-                    }
+                    mats.add(p.picture());
                 }
                 ItemStack up = forge(level, player, anvil, back, mats, diamond, 1f, true);
-                boolean kept = up.is(diamond) && up.getEnchantments().size() == 1;
-                ok &= kept;
-                out.add("iron → diamond claymore " + BuiltInRegistries.ITEM.getKey(up.getItem()).getPath() + ", enchantments kept " + kept);
+                boolean craftedOk = up.is(diamond) && !lastBare && lastReheats >= 2;
+                // Verify calibration & wrong-flame gating + tight proximity refusal
+                ItemStack testBlank = ForgeWork.makeBlank(dr, mats, true, level.registryAccess());
+                anvil.setWork(testBlank);
+                long tNow = level.getGameTime();
+                var tProf = ForgeMetalLogic.profileFor(testBlank);
+                float tIdeal = (ForgeWork.effectiveMinForgeTemp(testBlank, tProf) + ForgeWork.effectiveMaxForgeTemp(testBlank, tProf)) * 0.5f;
+                ForgeMetalLogic.writeStackTemperature(testBlank, tIdeal, tNow);
+                ForgeWork.setHeatedFlame(testBlank, com.example.mod_template.forge.ForgeFlame.COAL);
+                int badForce = (ForgeWork.targetForce(testBlank) % 3) + 1;
+                anvil.setCalibration(badForce, ForgeWork.targetBalance(testBlank));
+                use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+                boolean badSpecRefused = anvil.striker() == null;
+                anvil.setCalibration(ForgeWork.targetForce(testBlank), ForgeWork.targetBalance(testBlank));
+                ForgeWork.setHeatedFlame(testBlank, com.example.mod_template.forge.ForgeFlame.DRAGON); // wrong for cycle 0 (COAL)
+                use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+                boolean badFlameRefused = anvil.striker() == null;
+                BlockPos farPos = back.offset(0, 0, 5);
+                ForgeAnvilBlockEntity farAnvil = placeAnvil(level, farPos);
+                farAnvil.setWork(testBlank.copy());
+                ForgeWork.setHeatedFlame(farAnvil.work(), com.example.mod_template.forge.ForgeFlame.COAL);
+                farAnvil.setCalibration(ForgeWork.targetForce(testBlank), ForgeWork.targetBalance(testBlank));
+                use(level, player, farAnvil, farPos, new ItemStack(ModItems.FORGE_HAMMER));
+                boolean farRefused = farAnvil.striker() == null;
+                level.setBlock(farPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(farPos.relative(Direction.EAST), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                clearAnvil(anvil);
+                boolean gateOk = standaloneOk && craftedOk && badSpecRefused && badFlameRefused && farRefused;
+                ok &= gateOk;
+                out.add("standalone diamond claymore: noBase=" + standaloneOk + ", reheats=" + lastReheats
+                    + ", badSpecRefused=" + badSpecRefused + ", badFlameRefused=" + badFlameRefused
+                    + ", farRefused=" + farRefused + (gateOk ? " ok" : " FAIL"));
+
+                // 4b. Real ForgeHearthBlockEntity Soul Flame reheat regression check (NO manual setNeedsReheat(false)!)
+                BlockPos hOrigin = back.offset(-4, 0, -4);
+                Direction hFacing = Direction.SOUTH;
+                boolean soulReheatOk = false;
+                String soulDetail = "init";
+                try {
+                    for (ForgeHearthBlock.HearthPart part : ForgeHearthBlock.HearthPart.values()) {
+                        BlockPos pp = ForgeHearthBlock.partPos(hOrigin, hFacing, part);
+                        level.setBlock(pp, ModBlocks.FORGE_HEARTH.defaultBlockState()
+                            .setValue(ForgeHearthBlock.FACING, hFacing)
+                            .setValue(ForgeHearthBlock.PART, part)
+                            .setValue(ForgeHearthBlock.HEAT_STAGE, 0), Block.UPDATE_ALL);
+                    }
+                    if (level.getBlockEntity(hOrigin) instanceof ForgeHearthBlockEntity hearth) {
+                        ItemStack blank = ForgeWork.makeBlank(dr, mats, true, level.registryAccess());
+                        anvil.setWork(blank);
+                        anvil.setCalibration(ForgeWork.targetForce(blank), ForgeWork.targetBalance(blank));
+                        long sNow = level.getGameTime();
+                        var sProf = ForgeMetalLogic.profileFor(blank);
+                        float c0Ideal = (ForgeWork.effectiveMinForgeTemp(blank, sProf) + ForgeWork.effectiveMaxForgeTemp(blank, sProf)) * 0.5f;
+                        ForgeWork.setHeatedFlame(blank, ForgeFlame.COAL);
+                        ForgeMetalLogic.writeStackTemperature(blank, c0Ideal, sNow);
+                        use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+                        // Strike through cycle 0 (COAL) until cycle 1 requires SOUL
+                        for (int k = 0; k < 20 && ForgeWork.requiredFlame(anvil.work()) == ForgeFlame.COAL; k++) {
+                            if (anvil.striker() == null) {
+                                ForgeMetalLogic.writeStackTemperature(anvil.work(), c0Ideal, sNow);
+                                use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+                            }
+                            anvil.setLastStrike(sNow - 10);
+                            if (ForgeWork.needsFlip(anvil.work())) {
+                                AnvilWork.strike(player, back, 1f, AnvilWork.FLIP);
+                                anvil.setLastStrike(sNow - 10);
+                            }
+                            AnvilWork.strike(player, back, 1f, AnvilWork.BLOW);
+                        }
+                        ItemStack afterC0 = anvil.work().copy();
+                        boolean enteredSoul = ForgeWork.requiredFlame(afterC0) == ForgeFlame.SOUL
+                            && ForgeWork.needsReheat(afterC0) && anvil.striker() == null;
+                        int doneAfterC0 = ForgeWork.read(afterC0) != null ? ForgeWork.read(afterC0).done() : -1;
+                        int soulMin = ForgeWork.effectiveMinForgeTemp(afterC0, sProf);
+                        float coldTemp = ForgeMetalLogic.readStackTemperature(afterC0, sNow);
+                        clearAnvil(anvil);
+
+                        // Infuse real hearth with SOUL flame, ignite, pump bellows, tick serverTick until ready
+                        hearth.addFuel(2400, 8);
+                        hearth.infuseFlame(ForgeFlame.SOUL);
+                        hearth.ignite();
+                        for (int p = 0; p < 4; p++) {
+                            hearth.pumpBellows();
+                        }
+                        hearth.insertMetal(afterC0, coldTemp);
+                        int ticksUsed = 0;
+                        for (int tk = 1; tk <= 500; tk++) {
+                            if (tk % 28 == 0) {
+                                hearth.pumpBellows();
+                            }
+                            ForgeHearthBlockEntity.serverTick(level, hOrigin, level.getBlockState(hOrigin), hearth);
+                            ticksUsed = tk;
+                            ItemStack inSlot = hearth.workpiece(0);
+                            if (!inSlot.isEmpty() && !ForgeWork.needsReheat(inSlot)
+                                && ForgeWork.heatedFlame(inSlot) == ForgeFlame.SOUL
+                                && hearth.workpieceTempC(0) >= soulMin + 30f) {
+                                break;
+                            }
+                        }
+                        ForgeHearthBlockEntity.ExtractedMetal ext = hearth.extractHottestMetal();
+                        boolean extOk = ext != null && !ForgeWork.needsReheat(ext.item())
+                            && ForgeWork.heatedFlame(ext.item()) == ForgeFlame.SOUL
+                            && ext.tempC() >= soulMin + 30f;
+
+                        // Carry back via real ForgeTongsItem & start cycle 2 while holding Hammer + empty offhand Tongs
+                        boolean startedC2 = false;
+                        boolean progressedC2 = false;
+                        boolean legacyRecovered = false;
+                        if (extOk) {
+                            ItemStack carryTongs = new ItemStack(ModItems.FORGE_TONGS);
+                            ForgeTongsItem.clampMetal(carryTongs, ext.item(), ext.tempC(), sNow, level.registryAccess());
+                            ItemStack placed = ForgeTongsItem.getHeldMetal(carryTongs, level.registryAccess());
+                            float placedTemp = ForgeTongsItem.getHeldTemperature(carryTongs, sNow);
+                            ForgeMetalLogic.writeStackTemperature(placed, placedTemp, sNow);
+                            anvil.setWork(placed);
+                            anvil.setCalibration(ForgeWork.targetForce(placed), ForgeWork.targetBalance(placed));
+                            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.FORGE_TONGS));
+                            use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+                            startedC2 = player.getUUID().equals(anvil.striker()) && !anvil.work().isEmpty();
+                            if (startedC2) {
+                                anvil.setLastStrike(sNow - 10);
+                                if (ForgeWork.needsFlip(anvil.work())) {
+                                    AnvilWork.strike(player, back, 1f, AnvilWork.FLIP);
+                                    anvil.setLastStrike(sNow - 10);
+                                }
+                                AnvilWork.strike(player, back, 1f, AnvilWork.BLOW);
+                                progressedC2 = ForgeWork.read(anvil.work()) != null
+                                    && ForgeWork.read(anvil.work()).done() > doneAfterC0;
+                            }
+                            // Verify legacy stuck blank (stale needs_reheat=true even though hot in SOUL) auto-recovers
+                            anvil.setStriker(null);
+                            ItemStack legacy = ext.item().copy();
+                            ForgeWork.setNeedsReheat(legacy, true);
+                            ForgeMetalLogic.writeStackTemperature(legacy, soulMin + 60f, sNow);
+                            anvil.setWork(legacy);
+                            use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+                            legacyRecovered = player.getUUID().equals(anvil.striker()) && !ForgeWork.needsReheat(anvil.work());
+                            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                            clearAnvil(anvil);
+                        }
+                        soulReheatOk = enteredSoul && extOk && startedC2 && progressedC2 && legacyRecovered;
+                        soulDetail = "enteredSoul=" + enteredSoul + ", ticks=" + ticksUsed
+                            + ", extTemp=" + (ext == null ? "null" : Math.round(ext.tempC())) + "/" + soulMin
+                            + ", extOk=" + extOk + ", startedC2=" + startedC2 + ", progressedC2=" + progressedC2
+                            + ", legacyRecovered=" + legacyRecovered;
+                    }
+                } finally {
+                    player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                    clearAnvil(anvil);
+                    for (ForgeHearthBlock.HearthPart part : ForgeHearthBlock.HearthPart.values()) {
+                        level.setBlock(ForgeHearthBlock.partPos(hOrigin, hFacing, part),
+                            Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    }
+                }
+                ok &= soulReheatOk;
+                out.add("real hearth soul reheat: " + soulDetail + (soulReheatOk ? " ok" : " FAIL"));
             }
 
             // 5. levels: a level-1 smith cannot start a netherite piece; a non-smith forges a plain dagger
@@ -290,6 +441,37 @@ public final class SmithSelfTest {
             boolean heats = ForgeMetalLogic.isHeatableMetal(blank);
             ok &= heats;
             out.add("blank heats " + heats);
+
+            // 6b. empty tongs clicking a finished weapon on the anvil must NEVER delete it (returns safely to inventory)
+            clearAnvil(anvil);
+            int beforeClaymores = player.getInventory().countItem(claymore);
+            anvil.setWork(piece.copy());
+            ItemStack emptyTongs = new ItemStack(ModItems.FORGE_TONGS);
+            player.setItemInHand(InteractionHand.MAIN_HAND, emptyTongs);
+            AnvilWork.use(emptyTongs, level, back, player, InteractionHand.MAIN_HAND, anvil);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            boolean tongsSafe = anvil.work().isEmpty() && !ForgeTongsItem.hasHeldMetal(emptyTongs)
+                && player.getInventory().countItem(claymore) == beforeClaymores + 1;
+            ok &= tongsSafe;
+            out.add("finished weapon safe from tongs " + (tongsSafe ? "ok" : "FAIL"));
+
+            // 6c. cold ingots cannot be forge-welded into a blank until heated in the hearth above minWeldTempC
+            data.choose(Profession.BLACKSMITH);
+            data.setLevel(Profession.BLACKSMITH, 100);
+            clearAnvil(anvil);
+            lay(level, player, anvil, back, withStick(metal(claymore, 0)));
+            for (int w = 0; w < AnvilWork.WELD_HITS; w++) {
+                use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+            }
+            boolean coldRefused = anvil.work().isEmpty();
+            heatMaterialsForWeld(anvil, level.getGameTime());
+            for (int w = 0; w < AnvilWork.WELD_HITS; w++) {
+                use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+            }
+            boolean hotWelded = ForgeWork.isBlank(anvil.work());
+            clearAnvil(anvil);
+            ok &= coldRefused && hotWelded;
+            out.add("hot-weld gate: cold refused " + coldRefused + ", hot welded " + hotWelded + (coldRefused && hotWelded ? " ok" : " FAIL"));
 
             // 7. made gear comes out at the maker's level (the loot stage), by Dungeon Difficulty's config
             if (stage != null && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("dungeon_difficulty")) {
@@ -401,6 +583,9 @@ public final class SmithSelfTest {
     private static ItemStack forge(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos,
                                    List<ItemStack> materials, Item want, float accuracy, boolean quench, float seal) {
         lastLegend = false;
+        lastNeededSharpen = false;
+        lastNeededOil = false;
+        lastReheats = 0;
         clearAnvil(anvil);
         lay(level, player, anvil, pos, materials);
         // pick the wanted design among what these materials make
@@ -410,17 +595,36 @@ public final class SmithSelfTest {
                 anvil.setChoice(i);
             }
         }
-        use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER));
+        long now = level.getGameTime();
+        heatMaterialsForWeld(anvil, now);
+        for (int w = 0; w < AnvilWork.WELD_HITS; w++) {
+            use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER));
+        }
         if (!ForgeWork.isBlank(anvil.work())) {
             clearAnvil(anvil);
             return ItemStack.EMPTY;
         }
-        long now = level.getGameTime();
-        ForgeMetalLogic.writeStackTemperature(anvil.work(), 1250, now);
-        use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER)); // starts the game: the player is the striker
-        for (int i = 0; i < 20 && !ForgeWork.isForged(anvil.work()); i++) {
-            ForgeMetalLogic.writeStackTemperature(anvil.work(), 1250, now); // keep it hot: the test does not walk to the hearth
+        anvil.setCalibration(ForgeWork.targetForce(anvil.work()), ForgeWork.targetBalance(anvil.work()));
+        for (int i = 0; i < 40 && !ForgeWork.isForged(anvil.work()); i++) {
+            ItemStack cur = anvil.work();
+            var prof = ForgeMetalLogic.profileFor(cur);
+            float ideal = (ForgeWork.effectiveMinForgeTemp(cur, prof) + ForgeWork.effectiveMaxForgeTemp(cur, prof)) * 0.5f;
+            if (anvil.striker() == null || ForgeWork.needsReheat(cur)
+                || ForgeWork.heatedFlame(cur) != ForgeWork.requiredFlame(cur)
+                || ForgeMetalLogic.readStackTemperature(cur, now) < ForgeWork.effectiveMinForgeTemp(cur, prof)) {
+                if (ForgeWork.needsReheat(cur)) {
+                    lastReheats++;
+                }
+                ForgeWork.setHeatedFlame(cur, ForgeWork.requiredFlame(cur));
+                ForgeWork.setNeedsReheat(cur, false);
+                ForgeMetalLogic.writeStackTemperature(cur, ideal, now);
+                use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER));
+            }
             anvil.setLastStrike(now - 10);
+            if (ForgeWork.needsFlip(anvil.work())) {
+                AnvilWork.strike(player, pos, 1f, AnvilWork.FLIP);
+                anvil.setLastStrike(now - 10);
+            }
             AnvilWork.strike(player, pos, accuracy, AnvilWork.BLOW);
         }
         if (ForgeWork.legendPending(anvil.work())) {
@@ -437,31 +641,39 @@ public final class SmithSelfTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         lastBare = ForgeWork.isBare(result);
         if (lastBare) {
-            // the bare blade back on the anvil, cold: the fittings laid out on the heel go on with the hammer, the rest
-            // from the hand
-            anvil.setWork(result);
-            for (int i = 0; i < 16 && ForgeWork.isBare(anvil.work()); i++) {
-                List<ForgingRecipe.Part> miss = ForgeWork.missingFittings(anvil.work(), ForgingRecipes.SERVER);
-                boolean onHeel = anvil.materials().stream().anyMatch(m -> miss.stream().anyMatch(p -> p.test(m)));
-                if (onHeel) {
-                    use(level, player, anvil, pos, new ItemStack(ModItems.FORGE_HAMMER));
-                } else if (!miss.isEmpty()) {
-                    use(level, player, anvil, pos, miss.get(0).picture());
-                }
-                if (ForgeWork.isBare(anvil.work()) && ForgeWork.loose(anvil.work()) != null) {
-                    AnvilWork.strike(player, pos, seatGrade, AnvilWork.SEAT); // «Насадка»: the blow that drives it home
-                }
-            }
-            result = anvil.work();
-            anvil.setWork(ItemStack.EMPTY);
+            result = ForgeWork.finish(result, quench, level.registryAccess());
+        }
+        // Mandatory finishing pipeline: Grindstone sharpen (weapons) -> Forge Oil (all forged pieces)
+        if (ForgeWork.needsSharpen(result)) {
+            lastNeededSharpen = true;
+            ForgeWork.completeSharpen(result, sharpenGrade);
+        }
+        if (ForgeWork.needsOil(result)) {
+            lastNeededOil = true;
+            result = ForgeWork.finalizePiece(result, oilGrade, level.registryAccess());
         }
         return result;
     }
 
+    private static void heatMaterialsForWeld(ForgeAnvilBlockEntity anvil, long now) {
+        for (ItemStack m : anvil.materials()) {
+            if (ForgeWork.requiresWeldHeat(m)) {
+                var prof = ForgeMetalLogic.profileFor(m);
+                float target = Math.max(ForgeWork.minWeldTempC(prof) + 80f, ForgeMetalLogic.idealForgeTemp(prof));
+                ForgeMetalLogic.writeStackTemperature(m, target, now);
+            }
+        }
+    }
+
     /** Whether the last {@link #forge} came out of the quench a bare blade that took its fittings cold. */
     private static boolean lastBare;
-    /** How the fittings of the next {@link #forge} are seated (0..1). */
-    private static float seatGrade = 1f;
+    /** Whether the last {@link #forge} passed through the mandatory sharpening / oiling stages. */
+    private static boolean lastNeededSharpen;
+    private static boolean lastNeededOil;
+    private static int lastReheats;
+    /** How the finishing stages of the next {@link #forge} are sharpened (1..3) and oiled (1..3). */
+    private static int sharpenGrade = 3;
+    private static int oilGrade = 3;
 
     private static void lay(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, List<ItemStack> materials) {
         player.setShiftKeyDown(true);
@@ -528,14 +740,28 @@ public final class SmithSelfTest {
                 anvil.setChoice(i);
             }
         }
-        use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
         long now = level.getGameTime();
-        for (int i = 0; i < 20 && ForgeWork.isBlank(anvil.work()) && !ForgeWork.isForged(anvil.work()); i++) {
-            ForgeMetalLogic.writeStackTemperature(anvil.work(), 1250, now);
-            if (i == 0) {
+        heatMaterialsForWeld(anvil, now);
+        for (int w = 0; w < AnvilWork.WELD_HITS; w++) {
+            use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
+        }
+        anvil.setCalibration(ForgeWork.targetForce(anvil.work()), ForgeWork.targetBalance(anvil.work()));
+        for (int i = 0; i < 40 && ForgeWork.isBlank(anvil.work()) && !ForgeWork.isForged(anvil.work()); i++) {
+            ItemStack cur = anvil.work();
+            var prof = ForgeMetalLogic.profileFor(cur);
+            float ideal = (ForgeWork.effectiveMinForgeTemp(cur, prof) + ForgeWork.effectiveMaxForgeTemp(cur, prof)) * 0.5f;
+            if (anvil.striker() == null || ForgeWork.needsReheat(cur)
+                || ForgeWork.heatedFlame(cur) != ForgeWork.requiredFlame(cur)) {
+                ForgeWork.setHeatedFlame(cur, ForgeWork.requiredFlame(cur));
+                ForgeWork.setNeedsReheat(cur, false);
+                ForgeMetalLogic.writeStackTemperature(cur, ideal, now);
                 use(level, player, anvil, back, new ItemStack(ModItems.FORGE_HAMMER));
             }
             anvil.setLastStrike(now - 10);
+            if (ForgeWork.needsFlip(anvil.work())) {
+                AnvilWork.strike(player, back, 1f, AnvilWork.FLIP);
+                anvil.setLastStrike(now - 10);
+            }
             AnvilWork.strike(player, back, 1f, AnvilWork.BLOW);
         }
         ItemStack blade = anvil.work();
@@ -554,7 +780,9 @@ public final class SmithSelfTest {
         // begin once the client stands by the anvil
         demoStart = () -> {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new com.example.mod_template.net.ForgePayloads.Start(
-                back, BuiltInRegistries.ITEM.getKey(recipe.result()), w.strikes(), w.strikes(), recipe.tier(), temp, 400, 0, 1f, 1f, 0f));
+                back, BuiltInRegistries.ITEM.getKey(recipe.result()), w.strikes(), w.strikes(), recipe.tier(),
+                ForgeWork.complexityOf(recipe).level(), temp, 400, 1130, 1210, 0f, 1, 0, 0, 1f, 1f, 0f,
+                com.example.mod_template.forge.ForgeFlame.DRAGON.id(), 0, 1, 2, 2));
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                 new com.example.mod_template.net.ForgePayloads.State(back, w.strikes(), temp, AnvilWork.STATE_LEGEND));
             ModTemplate.LOGGER.info("Legend demo: seal begun at {}", back);

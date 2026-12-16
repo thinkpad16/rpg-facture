@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " O ",
+    "VDV",
+    "LCL"
+  ],
+  "key": {
+    "O": { "item": "mod_template:forge_oil" },
+    "V": { "item": "mod_template:verdantite_ingot" },
+    "D": { "item": "minecraft:diamond" },
+    "L": { "item": "minecraft:leather" },
+    "C": { "item": "minecraft:chain" }
+  },
+  "result": {
+    "id": "mod_template:field_repair_kit_3",
+    "count": 1
+  }
+}

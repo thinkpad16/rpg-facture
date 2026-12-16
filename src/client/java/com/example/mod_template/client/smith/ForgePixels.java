@@ -316,7 +316,7 @@ public final class ForgePixels {
 
     /** The marks of a piece forged in {@code strikes} steps: all but the last, which is the tempering. */
     public static int marksOf(int strikes) {
-        return Math.max(1, strikes - 1);
+        return com.example.mod_template.smith.ForgeWork.marksOf(strikes);
     }
 
     /** How {@code item}'s picture is beaten out in {@code strikes} steps: one band per mark, grip to tip. */
@@ -657,6 +657,8 @@ public final class ForgePixels {
     public static final class Overlay {
         /** The live mark's heart (pixel index), or -1. */
         public int mark = -1;
+        /** Upcoming mark preview shown during lead-in/gap so the smith can aim ahead, or -1. */
+        public int nextMark = -1;
         /** How far the live mark has run: the square lies on the frame at 0.5, closes into the heart at 1. */
         public float share;
         public float zone;
@@ -713,6 +715,13 @@ public final class ForgePixels {
         int[] revealed = {0, 0};
         /** The colour of the metal the piece is forged of (its ingot's), or -1 for the picture's own steel. */
         int metal = -1;
+        /** Overheat scorch on a blank (0..1): mottles the metal with dark charred scale and ember cracks. */
+        float scorch;
+
+        public Look scorch(float scorch) {
+            this.scorch = Mth.clamp(scorch, 0f, 1f);
+            return this;
+        }
 
         /** Forged of this metal: a diamond sword's blank is iron, a golden one gold. */
         public Look metal(int colour) {
@@ -862,6 +871,28 @@ public final class ForgePixels {
                 c = pic.argb()[i];
             }
             c = glow(c, look.temp);
+            boolean pixelLit = hot;
+            if (blank && look.scorch >= 0.12f) {
+                float s = Mth.clamp((look.scorch - 0.10f) / 0.80f, 0f, 1f);
+                float n = (hash(i * 47 + 19) & 255) / 255f;
+                if (look.scorch >= com.example.mod_template.smith.ForgeWork.SCORCH_RUINED) {
+                    int charCol = n < 0.22f ? 0x3A3232 : 0x161112;
+                    c = mix(c, charCol, 0.78f);
+                    pixelLit = look.temp > 920f && n > 0.86f;
+                    if (pixelLit) {
+                        c = mix(c, 0xB83612, 0.55f);
+                    }
+                } else if (n < s * 0.90f) {
+                    float edge = (s * 0.90f - n) / Math.max(0.05f, s * 0.90f);
+                    if (hot && edge < 0.22f) {
+                        c = mix(c, 0xB83812, 0.65f);
+                        pixelLit = true;
+                    } else {
+                        c = mix(c, 0x1E1515, Mth.clamp(0.42f + 0.45f * s, 0f, 0.86f));
+                        pixelLit = look.temp > 980f && edge < 0.45f;
+                    }
+                }
+            }
             if (shimmer > 0) {
                 c = mix(c, 0xFFF0C0, 0.12f * shimmer);
             }
@@ -869,7 +900,7 @@ public final class ForgePixels {
                 c = mix(c, look.tint, 0.62f);
             }
             col[i] = 0xFF000000 | c;
-            lit[i] = hot;
+            lit[i] = pixelLit;
         }
         float pulse = 0.5f + 0.5f * Mth.sin(look.time * 9.0f);
         List<int[]> raised = new ArrayList<>();
@@ -907,7 +938,8 @@ public final class ForgePixels {
                 if (c == 0) {
                     continue;
                 }
-                int light = lit[y * w + x] ? LightTexture.FULL_BRIGHT : look.light;
+                int light = lit[y * w + x] ? LightTexture.FULL_BRIGHT
+                    : (look.alpha < 1f ? LightTexture.FULL_BRIGHT : heatLight(look.light, look.temp));
                 float x0 = ox + x;
                 float x1 = x0 + 1;
                 float z0 = oz + y;
@@ -1043,6 +1075,23 @@ public final class ForgePixels {
             int grade = Mth.clamp(g.scored[k + 1], 0, 3);
             if (at >= 0 && at < w * h) {
                 raised.add(new int[] {at % w, at / w, SCORE_COLOUR[grade], 8});
+            }
+        }
+        // upcoming mark preview during lead-in / gap: soft pulsing amber pip so the player can aim ahead smoothly
+        if (g.mark < 0 && g.nextMark >= 0 && g.nextMark < w * h) {
+            int nx = g.nextMark % w;
+            int ny = g.nextMark / w;
+            int pip = mix(0xE88A28, 0xFFF2B0, glowPulse);
+            raised.add(new int[] {nx, ny, pip, 12});
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    if (dx == 0 && dy == 0) continue;
+                    int x = nx + dx, y = ny + dy;
+                    if (x >= 0 && y >= 0 && x < w && y < h && col[y * w + x] != 0) {
+                        col[y * w + x] = 0xFF000000 | mix(col[y * w + x], 0xFFB848, 0.25f + 0.20f * glowPulse);
+                        lit[y * w + x] = true;
+                    }
+                }
             }
         }
         // the live mark: a gold square with a green band inside closes in on the white heart; on the frame it flares
@@ -1221,9 +1270,18 @@ public final class ForgePixels {
      */
     public static void drawBar(PoseStack pose, MultiBufferSource buffers, float len, float wid, float hgt, int colour,
                                float temp, int light) {
-        int c = glow(colour, temp);
-        int lt = temp > 560f ? LightTexture.FULL_BRIGHT : light;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        drawBar(pose, buffers, len, wid, hgt, colour, temp, light, 1f, 0xFFFFFF);
+    }
+
+    /** As {@link #drawBar}, or a see-through ghost tinted toward {@code tint} when {@code alpha < 1}. */
+    public static void drawBar(PoseStack pose, MultiBufferSource buffers, float len, float wid, float hgt, int colour,
+                               float temp, int light, float alpha, int tint) {
+        boolean ghost = alpha < 0.999f;
+        int c = ghost ? mix(colour & 0xFFFFFF, tint, 0.70f) : glow(colour, temp);
+        int lt = ghost ? LightTexture.FULL_BRIGHT : heatLight(light, temp);
+        int a = Mth.clamp(Math.round(alpha * 255f), 0, 255);
+        // Back-face culling in ghost mode avoids double-blending back faces through front faces.
+        VertexConsumer vc = buffers.getBuffer(ghost ? RenderType.entityTranslucentCull(WHITE) : RenderType.entityCutoutNoCull(WHITE));
         PoseStack.Pose p = pose.last();
         float x0 = -wid / 2;
         float x1 = wid / 2;
@@ -1233,20 +1291,26 @@ public final class ForgePixels {
         float tx1 = x1 - wid * 0.17f;
         float tz0 = z0 + len * 0.07f;
         float tz1 = z1 - len * 0.07f;
-        int top = mix(c, 0xFFFFFF, temp > 560f ? 0.05f : 0.12f);
-        face(p, vc, tx0, hgt, tz0, tx0, hgt, tz1, tx1, hgt, tz1, tx1, hgt, tz0, top, 1f, 255, lt, 0, 1, 0);
-        face(p, vc, x0, 0, z1, x0, 0, z0, x1, 0, z0, x1, 0, z1, c, 0.5f, 255, lt, 0, -1, 0);
-        face(p, vc, tx0, hgt, tz0, x0, 0, z0, x0, 0, z1, tx0, hgt, tz1, c, 0.74f, 255, lt, -1, 0.5f, 0);
-        face(p, vc, tx1, hgt, tz1, x1, 0, z1, x1, 0, z0, tx1, hgt, tz0, c, 0.74f, 255, lt, 1, 0.5f, 0);
-        face(p, vc, tx1, hgt, tz0, x1, 0, z0, x0, 0, z0, tx0, hgt, tz0, c, 0.86f, 255, lt, 0, 0.5f, -1);
-        face(p, vc, tx0, hgt, tz1, x0, 0, z1, x1, 0, z1, tx1, hgt, tz1, c, 0.86f, 255, lt, 0, 0.5f, 1);
-        // the cast mark: a shallow darker panel on the top, and a thin bright edge round it
-        float y = hgt + Math.max(0.0005f, hgt * 0.01f);
-        float mx0 = tx0 + (tx1 - tx0) * 0.22f;
-        float mx1 = tx1 - (tx1 - tx0) * 0.22f;
-        float mz0 = tz0 + (tz1 - tz0) * 0.16f;
-        float mz1 = tz1 - (tz1 - tz0) * 0.16f;
-        face(p, vc, mx0, y, mz0, mx0, y, mz1, mx1, y, mz1, mx1, y, mz0, shade(c, 0.84f), 1f, 255, lt, 0, 1, 0);
+        int top = mix(c, 0xFFFFFF, (ghost || temp > 560f) ? 0.10f : 0.12f);
+        float sn = 0.8944272f;
+        float un = 0.4472136f;
+        face(p, vc, tx0, hgt, tz0, tx0, hgt, tz1, tx1, hgt, tz1, tx1, hgt, tz0, top, 1f, a, lt, 0, 1, 0);
+        if (!ghost) {
+            face(p, vc, x0, 0, z1, x0, 0, z0, x1, 0, z0, x1, 0, z1, c, 0.5f, a, lt, 0, -1, 0);
+        }
+        face(p, vc, tx0, hgt, tz0, x0, 0, z0, x0, 0, z1, tx0, hgt, tz1, c, 0.74f, a, lt, -sn, un, 0);
+        face(p, vc, tx1, hgt, tz1, x1, 0, z1, x1, 0, z0, tx1, hgt, tz0, c, 0.74f, a, lt, sn, un, 0);
+        face(p, vc, tx1, hgt, tz0, x1, 0, z0, x0, 0, z0, tx0, hgt, tz0, c, 0.86f, a, lt, 0, un, -sn);
+        face(p, vc, tx0, hgt, tz1, x0, 0, z1, x1, 0, z1, tx1, hgt, tz1, c, 0.86f, a, lt, 0, un, sn);
+        // the cast mark: a shallow darker panel on the top, skipped in ghost mode to keep translucency uniform
+        if (!ghost) {
+            float y = hgt + Math.max(0.0005f, hgt * 0.01f);
+            float mx0 = tx0 + (tx1 - tx0) * 0.22f;
+            float mx1 = tx1 - (tx1 - tx0) * 0.22f;
+            float mz0 = tz0 + (tz1 - tz0) * 0.16f;
+            float mz1 = tz1 - (tz1 - tz0) * 0.16f;
+            face(p, vc, mx0, y, mz0, mx0, y, mz1, mx1, y, mz1, mx1, y, mz0, shade(c, 0.84f), 1f, a, lt, 0, 1, 0);
+        }
     }
 
     /** A flat square ring around (cx, cz) between half-widths r0 and r1. */
@@ -1257,7 +1321,7 @@ public final class ForgePixels {
         face(p, vc, cx + r0, y, cz - r0, cx + r0, y, cz + r0, cx + r1, y, cz + r0, cx + r1, y, cz - r0, c, 1f, a, light, 0, 1, 0);
     }
 
-    private static void face(PoseStack.Pose p, VertexConsumer vc,
+    static void face(PoseStack.Pose p, VertexConsumer vc,
                              float x0, float y0, float z0, float x1, float y1, float z1,
                              float x2, float y2, float z2, float x3, float y3, float z3,
                              int c, float shade, int a, int light, float nx, float ny, float nz) {
@@ -1275,12 +1339,29 @@ public final class ForgePixels {
 
     /** Metal at this heat: cold it keeps its colour; hot it glows cherry, orange, then near white, keeping its detail. */
     public static int glow(int c, float temp) {
-        if (temp <= 360f) {
+        if (temp <= 260f) {
             return c & 0xFFFFFF;
         }
         int hot = ForgeMetalLogic.blackbodyRgb(c & 0xFFFFFF, temp);
         float lum = (0.3f * ((c >> 16) & 0xFF) + 0.59f * ((c >> 8) & 0xFF) + 0.11f * (c & 0xFF)) / 255f;
-        return shade(hot, 0.72f + 0.42f * lum);
+        float heatT = Mth.clamp((temp - 400f) / 720f, 0f, 1f);
+        // Dark metals (netherite, draconite) keep detail while red-hot, then climb to full incandescence when white-hot.
+        float factor = Mth.lerp(heatT, 0.78f + 0.34f * lum, 0.94f + 0.14f * lum);
+        return shade(hot, factor);
+    }
+
+    /** Lifts packed light smoothly toward {@link LightTexture#FULL_BRIGHT} as heated metal begins glowing cherry-red. */
+    public static int heatLight(int worldLight, float temp) {
+        if (temp >= 580f) {
+            return LightTexture.FULL_BRIGHT;
+        }
+        if (temp <= 260f) {
+            return worldLight;
+        }
+        float t = (temp - 260f) / 320f;
+        int block = Math.max(LightTexture.block(worldLight), Mth.clamp(Math.round(5f + 10f * t), 0, 15));
+        int sky = Math.max(LightTexture.sky(worldLight), Mth.clamp(Math.round(3f + 10f * t), 0, 15));
+        return LightTexture.pack(block, sky);
     }
 
     static int mix(int a, int b, float t) {

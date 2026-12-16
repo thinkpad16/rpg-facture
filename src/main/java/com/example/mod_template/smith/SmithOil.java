@@ -4,6 +4,7 @@ import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionXp;
 import com.example.mod_template.unlock.Unlocks;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -34,63 +35,104 @@ public final class SmithOil {
     private SmithOil() {
     }
 
-    /** A piece the oil takes: anything that wears (a weapon, armour, a tool), not a blank. */
+    /** A piece the oil takes: an assembled unoiled forged blank, or anything that wears (weapon, armour, shield, tool). */
     public static boolean oilable(ItemStack stack) {
+        if (ForgeWork.needsOil(stack)) {
+            return true;
+        }
         return !stack.isEmpty() && stack.isDamageableItem() && !ForgeWork.isBlank(stack) && !(stack.getItem() instanceof ForgeOilItem);
     }
 
-    /** Starts the game for this piece, the oil in {@code oilHand}; {@code piece} finds the piece again when it ends. */
-    public static void start(ServerPlayer p, BlockPos pos, InteractionHand oilHand, Supplier<ItemStack> piece) {
-        if (!SmithWorld.practises(p)) {
+    /** Writes a protective forge oil durability coat (grade 1..3) onto a finished piece. */
+    static void applyOilCoat(ItemStack piece, int grade) {
+        int g = Math.max(1, Math.min(3, grade));
+        CompoundTag c = new CompoundTag();
+        c.putInt("grade", g);
+        c.putInt("left", LASTS[g]);
+        CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.put(KEY, c));
+    }
+
+    /** Starts the in-world oiling game for this piece, replacing it via {@code setter} when finalizing a forged blank. */
+    public static void start(ServerPlayer p, BlockPos pos, InteractionHand oilHand, Supplier<ItemStack> piece, Consumer<ItemStack> setter) {
+        ItemStack target = piece.get();
+        boolean mandatory = ForgeWork.needsOil(target);
+        if (!mandatory && !SmithWorld.practises(p)) {
             p.displayClientMessage(Component.translatable("message.mod_template.oil.not_smith"), true);
             return;
         }
-        ItemStack target = piece.get();
         if (!oilable(target)) {
             p.displayClientMessage(Component.translatable("message.mod_template.oil.what"), true);
             return;
         }
+        var targetItem = ForgeWork.targetItem(target);
+        ForgingRecipe rec = ForgingRecipes.SERVER.forResult(targetItem);
+        int tier = rec != null ? rec.tier() : 2;
+        int comp = rec != null ? ForgeWork.complexityOf(rec).level() : 2;
+        int zones = Math.max(4, Math.min(6, comp + Math.max(2, tier - 1)));
+        float baseEase = CraftGame.ease(Unlocks.effectiveLevel(p, Profession.BLACKSMITH));
+        float tierPenalty = (tier >= 5 ? 0.24f : tier == 4 ? 0.14f : tier == 3 ? 0.06f : 0f) + (comp >= 3 ? 0.08f : 0f);
         int[] token = new int[1];
-        token[0] = CraftGame.start(p, pos, CraftGame.OIL, 4, CraftGame.ease(Unlocks.effectiveLevel(p, Profession.BLACKSMITH)),
-            BuiltInRegistries.ITEM.getId(target.getItem()), new CraftGame.Host() {
+        token[0] = CraftGame.start(p, pos, CraftGame.OIL, zones, Math.max(0f, baseEase - tierPenalty),
+            BuiltInRegistries.ITEM.getId(targetItem), new CraftGame.Host() {
                 @Override
                 public void played(ServerPlayer sp, int grade) {
-                    oiled(sp, oilHand, piece.get(), grade);
+                    oiled(sp, oilHand, piece.get(), setter, grade);
                 }
 
                 @Override
                 public boolean waiting(int t) {
                     ItemStack now = piece.get();
-                    return t == token[0] && oilable(now) && now.getItem() == target.getItem()
+                    return t == token[0] && oilable(now) && ForgeWork.targetItem(now) == targetItem
                         && p.getItemInHand(oilHand).getItem() instanceof ForgeOilItem;
                 }
             });
-        p.level().playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 0.7f, 1.1f);
+        p.level().playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 0.65f, 1.1f);
     }
 
-    /** The game is over: the coat by its grade, the oil spent either way. */
+    /** Convenience overload for legacy callers updating a finished stack in place. */
     static void oiled(ServerPlayer p, InteractionHand oilHand, ItemStack piece, int grade) {
+        oiled(p, oilHand, piece, s -> {}, grade);
+    }
+
+    /** The game is over: finalizes an unoiled forged blank into the finished gear, or refreshes a finished piece's coat. */
+    static void oiled(ServerPlayer p, InteractionHand oilHand, ItemStack piece, Consumer<ItemStack> setter, int grade) {
         if (!p.getAbilities().instabuild) {
             p.getItemInHand(oilHand).shrink(1);
         }
         if (grade <= 0) {
-            p.level().playSound(null, p.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 0.8f, 0.7f);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 0.55f, 0.72f);
             p.displayClientMessage(Component.translatable("message.mod_template.oil.patchy").withStyle(ChatFormatting.RED), true);
             ProfessionXp.award(p, Profession.BLACKSMITH, 1);
             return;
         }
-        CompoundTag c = new CompoundTag();
-        c.putInt("grade", grade);
-        c.putInt("left", LASTS[grade]);
-        CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.put(KEY, c));
+        if (ForgeWork.needsOil(piece)) {
+            ItemStack finished = ForgeWork.finalizePiece(piece, grade, p.level().registryAccess());
+            setter.accept(finished);
+            if (SmithWorld.practises(p)) {
+                ProfessionXp.award(p, Profession.BLACKSMITH, 5 + 3 * grade);
+            }
+            p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.45f, 1.2f);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.72f, 1.12f);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.36f, 1.48f);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.16f, 1.92f);
+            p.serverLevel().sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getY() + 1.1, p.getZ(), 10 + 4 * grade, 0.35, 0.25, 0.35, 0.4);
+            p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1.1, p.getZ(), 10, 0.30, 0.20, 0.30, 0.03);
+            int stars = com.example.mod_template.farmer.CropQuality.readFromStack(finished).level();
+            p.displayClientMessage(Component.translatable(
+                stars > 0 ? "message.mod_template.oil.finalized" : "message.mod_template.oil.finalized_rough",
+                finished.getHoverName(), stars).withStyle(ChatFormatting.GOLD), true);
+            return;
+        }
+        applyOilCoat(piece, grade);
         ProfessionXp.award(p, Profession.BLACKSMITH, 2 + 2 * grade);
-        p.level().playSound(null, p.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 0.9f, 1.3f + 0.1f * grade);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.45f, 1.15f + 0.08f * grade);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 0.28f, 1.08f + 0.06f * grade);
         p.serverLevel().sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getY() + 1.1, p.getZ(), 6 + 4 * grade, 0.3, 0.2, 0.3, 0.4);
         p.displayClientMessage(Component.translatable("message.mod_template.oil.done", Math.round(SPARE[grade] * 100), LASTS[grade])
             .withStyle(ChatFormatting.GOLD), true);
         if (!ForgeWork.finishedBySharpening(piece) && ForgeWork.finishStage(piece, grade) > 0f) {
-            // the first coat on new armour: the last third of its stars is set
-            p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.55f, 1.18f);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.32f, 1.46f);
             p.displayClientMessage(Component.translatable("message.mod_template.stage.oiled", grade).withStyle(ChatFormatting.GOLD), false);
         }
     }

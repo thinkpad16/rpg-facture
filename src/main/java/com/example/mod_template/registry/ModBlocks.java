@@ -7,6 +7,7 @@ import com.example.mod_template.forge.ForgeAnvilBlock;
 import com.example.mod_template.forge.ForgeHearthBlock;
 import com.example.mod_template.forge.ForgeMetalLogic;
 import com.example.mod_template.forge.ForgeToolRackBlock;
+import com.example.mod_template.forge.IngotPileBlock;
 import com.example.mod_template.forge.QuenchBarrelBlock;
 import com.example.mod_template.jeweler.JewelerTableBlock;
 import com.example.mod_template.jeweler.JewelerUpgradeBlock;
@@ -198,6 +199,19 @@ public final class ModBlocks {
             .requiresCorrectToolForDrops()
             .noOcclusion()
             .pushReaction(PushReaction.BLOCK))
+    );
+
+    // Placeable 3D floor ingot stack (Shift+RMB with any ingot on a flat solid surface)
+    public static final IngotPileBlock INGOT_PILE = Registry.register(
+        BuiltInRegistries.BLOCK,
+        ModTemplate.id("ingot_pile"),
+        new IngotPileBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL)
+            .sound(SoundType.METAL)
+            .strength(0.6f, 4.0f)
+            .noOcclusion()
+            .dynamicShape()
+            .pushReaction(PushReaction.DESTROY))
     );
 
     // 2-block Medieval Jeweler's Workbench + 3 Floor/Table Upgrades

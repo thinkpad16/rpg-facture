@@ -155,7 +155,7 @@ public final class FittingShowcase {
         if (t == 1) {
             net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse("paladins:diamond_claymore"));
             mc.setScreen(new com.example.mod_template.client.craft.CraftGameScreen(new com.example.mod_template.craft.CraftGame.Start(
-                com.example.mod_template.craft.CraftGame.OIL, 0, 7L, 6, 0f, BuiltInRegistries.ITEM.getId(item))));
+                com.example.mod_template.craft.CraftGame.OIL, 0, BlockPos.ZERO, 7L, 6, 0f, BuiltInRegistries.ITEM.getId(item))));
             return false;
         }
         if (!(mc.screen instanceof com.example.mod_template.client.craft.CraftGameScreen game)) {
