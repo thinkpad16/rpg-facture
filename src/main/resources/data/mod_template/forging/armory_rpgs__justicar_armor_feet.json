@@ -3,20 +3,19 @@
   "kind": "armor",
   "tier": 5,
   "level": 80,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 2
+    "count": 3
   },
-  "base": "paladins:netherite_crusader_armor_feet",
   "parts": [
     {
-      "item": "armory_rpgs:epic_armor_upgrade",
+      "item": "minecraft:leather",
       "count": 1
     },
     {
-      "item": "armory_rpgs:redeemer_upgrade_crystal",
-      "count": 1
+      "item": "minecraft:glowstone_dust",
+      "count": 2
     }
   ]
 }

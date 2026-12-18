@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ForgeAnvilBlockEntity extends BlockEntity {
 
-    public static final int MAX_MATERIALS = 8;
+    public static final int MAX_MATERIALS = 12;
 
     private final List<ItemStack> materials = new ArrayList<>();
     private ItemStack work = ItemStack.EMPTY;
@@ -38,6 +38,7 @@ public final class ForgeAnvilBlockEntity extends BlockEntity {
     /** Who is striking now, so two smiths do not beat one blank at once. */
     @Nullable
     private UUID striker;
+    private int strikerEntityId = -1;
     private long lastStrike;
     /** Active per-tick cooling rate while a striker works the blank (reduced by {@code forge_mastery}). */
     private float coolPerTick = ForgeMetalLogic.AIR_COOL_C_PER_TICK;
@@ -95,6 +96,7 @@ public final class ForgeAnvilBlockEntity extends BlockEntity {
     }
 
     public void setStriker(@Nullable UUID striker) {
+        strikerEntityId = -1;
         if (!java.util.Objects.equals(this.striker, striker)) {
             this.rhythmStreak = 0;
         }
@@ -103,6 +105,16 @@ public final class ForgeAnvilBlockEntity extends BlockEntity {
             this.coolPerTick = ForgeMetalLogic.AIR_COOL_C_PER_TICK;
             this.rhythmStreak = 0;
         }
+    }
+
+    /** A reconnect creates a new entity even when the smith's UUID stays the same. */
+    public void beginSession(net.minecraft.server.level.ServerPlayer smith) {
+        setStriker(smith.getUUID());
+        strikerEntityId = smith.getId();
+    }
+
+    public boolean sameSession(net.minecraft.server.level.ServerPlayer smith) {
+        return smith.getUUID().equals(striker) && smith.getId() == strikerEntityId;
     }
 
     public int selectedForce() {
@@ -167,7 +179,7 @@ public final class ForgeAnvilBlockEntity extends BlockEntity {
         }
         int capacity = 0;
         for (ItemStack m : materials) {
-            if (ItemStack.isSameItemSameComponents(m, copy) && m.getCount() < m.getMaxStackSize()) {
+            if (canMergeOnAnvil(m, copy) && m.getCount() < m.getMaxStackSize()) {
                 capacity += m.getMaxStackSize() - m.getCount();
             }
         }
@@ -177,9 +189,11 @@ public final class ForgeAnvilBlockEntity extends BlockEntity {
         if (capacity < copy.getCount()) {
             return false;
         }
+        long now = level != null ? level.getGameTime() : 0L;
         for (ItemStack m : materials) {
-            if (ItemStack.isSameItemSameComponents(m, copy) && m.getCount() < m.getMaxStackSize()) {
+            if (canMergeOnAnvil(m, copy) && m.getCount() < m.getMaxStackSize()) {
                 int move = Math.min(m.getMaxStackSize() - m.getCount(), copy.getCount());
+                mergeTemp(m, copy, move, now);
                 m.grow(move);
                 copy.shrink(move);
                 if (copy.isEmpty()) {
@@ -192,6 +206,42 @@ public final class ForgeAnvilBlockEntity extends BlockEntity {
         weldHits = 0;
         changed();
         return true;
+    }
+
+    /** True when two stacks represent the same item &amp; quality (even if their live ForgeTemp timestamps differ). */
+    private static boolean canMergeOnAnvil(ItemStack a, ItemStack b) {
+        if (ItemStack.isSameItemSameComponents(a, b)) {
+            return true;
+        }
+        if (!a.is(b.getItem())) {
+            return false;
+        }
+        if (!ForgeMetalLogic.isHeatableMetal(a)) {
+            return false;
+        }
+        ItemStack ca = a.copyWithCount(1);
+        ItemStack cb = b.copyWithCount(1);
+        ForgeMetalLogic.clearStackTemperature(ca);
+        ForgeMetalLogic.clearStackTemperature(cb);
+        return ItemStack.isSameItemSameComponents(ca, cb);
+    }
+
+    private static void mergeTemp(ItemStack target, ItemStack added, int move, long now) {
+        if (!ForgeMetalLogic.isHeatableMetal(target) || now <= 0L) {
+            return;
+        }
+        float tA = com.example.mod_template.smith.ForgeWork.requiresWeldHeat(target)
+            ? com.example.mod_template.smith.ForgeWork.weldTempOf(target, now)
+            : ForgeMetalLogic.readStackTemperature(target, now);
+        float tB = com.example.mod_template.smith.ForgeWork.requiresWeldHeat(added)
+            ? com.example.mod_template.smith.ForgeWork.weldTempOf(added, now)
+            : ForgeMetalLogic.readStackTemperature(added, now);
+        float avg = (tA * target.getCount() + tB * move) / Math.max(1, target.getCount() + move);
+        if (avg > ForgeMetalLogic.AMBIENT_TEMP_C + 5.0f) {
+            ForgeMetalLogic.writeStackTemperature(target, avg, now);
+        } else {
+            ForgeMetalLogic.clearStackTemperature(target);
+        }
     }
 
     private static void normalizeCooled(ItemStack stack, long now) {

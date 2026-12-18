@@ -1,10 +1,12 @@
 package com.example.mod_template.client.compat.emi;
 
 import com.example.mod_template.forge.ForgeFlame;
+import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.registry.ModBlocks;
 import com.example.mod_template.registry.ModItems;
 import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.Widget;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -19,13 +21,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Interactive, animated workshop mini-diagrams and synchronized numbered step callouts for the Blacksmith EMI guide.
- * Inspired by clean visual tutorial design (timed multi-frame blueprint scenes, pause on hover, clickable timeline and
- * step rows, tactile keycap badges, and unmistakable warning strips) — 100% original code using this mod's items.
+ * Rich interactive, animated workshop schematic dioramas and synchronized numbered step callouts for the Blacksmith
+ * EMI guide: tall 88px blueprint viewport with labeled multiblock cutaways (Hearth bottom coal vs top flame bed, Anvil
+ * center Force vs horn Style), animated tool motion, click ripples, spark/steam bursts, live minigame bar demos,
+ * manual prev/next frame buttons, hover pause, and clickable synchronized step rows.
  */
 final class EmiForgeScenes {
 
-    private static final long FRAME_MS = 2900L;
+    private static final long FRAME_MS = 4200L;
 
     private EmiForgeScenes() {
     }
@@ -54,7 +57,7 @@ final class EmiForgeScenes {
 
         void jumpTo(int frame, long nowMs) {
             lockedFrame = Mth.clamp(frame, 0, frameCount - 1);
-            lockedUntilMs = nowMs + 8500L;
+            lockedUntilMs = nowMs + 11000L;
         }
 
         boolean isLocked(long nowMs) {
@@ -83,49 +86,30 @@ final class EmiForgeScenes {
     /** Specification for one numbered step callout tied to an animation frame. */
     record StepSpec(String keycapKey, int accentColor, String textKey, boolean leftMouse, boolean rightMouse) { }
 
-    // ------------------------------------------------------------------ Interactive Step Row
+    // ------------------------------------------------------------------ Compact Active Step Panel (Create-Ponder style)
 
-    static final class StepRowWidget extends Widget {
+    /**
+     * Compact fixed-height (24px) panel synced to {@link SceneController#frame(long)} that shows ONLY the active
+     * animation step (keycap + mouse glyph + concise 1–2 line cue) plus a right-hand warning/tip badge ({@code !} or
+     * {@code ★}) whose hover tooltip shows the stage's warning note — eliminating multi-paragraph walls of text and
+     * keeping every EMI guide card strictly inside EMI's frame at all GUI scales.
+     */
+    static final class ActiveStepPanel extends Widget {
+        static final int HEIGHT = 24;
+        private static final int NOTE_W = 18;
         private final Bounds bounds;
-        private final int index;
-        private final StepSpec spec;
+        private final List<StepSpec> steps;
         private final SceneController ctrl;
-        private final Component keycap;
-        private final Component rawText;
-        private final List<FormattedCharSequence> lines;
-        private final float singleScale;
-        private final int textOffsetX;
+        private final Component noteText;
+        private final boolean noteWarning;
 
-        StepRowWidget(int x, int y, int width, int index, StepSpec spec, SceneController ctrl) {
-            Font font = Minecraft.getInstance().font;
-            this.index = index;
-            this.spec = spec;
+        ActiveStepPanel(int x, int y, int width, List<StepSpec> steps, SceneController ctrl,
+                        Component noteText, boolean noteWarning) {
+            this.bounds = new Bounds(x, y, width, HEIGHT);
+            this.steps = steps;
             this.ctrl = ctrl;
-            this.keycap = Component.translatable(spec.keycapKey());
-            this.rawText = Component.translatable(spec.textKey());
-            int badgeW = EmiForgeWidgets.keycapWidth(font, keycap);
-            int mouseW = (spec.leftMouse() || spec.rightMouse()) ? 10 : 0;
-            this.textOffsetX = 18 + badgeW + mouseW + 4;
-            int textW = Math.max(60, width - textOffsetX - 4);
-            int rawW = font.width(rawText);
-            if (rawW <= textW) {
-                this.singleScale = 1.0f;
-                this.lines = List.of();
-                this.bounds = new Bounds(x, y, width, 14);
-            } else if (rawW <= textW * 1.22f) {
-                this.singleScale = textW / (float) rawW;
-                this.lines = List.of();
-                this.bounds = new Bounds(x, y, width, 14);
-            } else {
-                this.singleScale = 0.0f;
-                this.lines = font.split(rawText, textW);
-                int h = Math.max(15, lines.size() * 9 + 4);
-                this.bounds = new Bounds(x, y, width, h);
-            }
-        }
-
-        int height() {
-            return bounds.height();
+            this.noteText = noteText;
+            this.noteWarning = noteWarning;
         }
 
         @Override
@@ -133,62 +117,121 @@ final class EmiForgeScenes {
             return bounds;
         }
 
+        private boolean inNote(int mouseX, int mouseY) {
+            return bounds.contains(mouseX, mouseY) && mouseX >= bounds.x() + bounds.width() - NOTE_W;
+        }
+
         @Override
         public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            if (steps.isEmpty()) return;
             Font font = Minecraft.getInstance().font;
             long now = Util.getMillis();
-            boolean active = ctrl.frame(now) == index;
-            boolean hov = bounds.contains(mouseX, mouseY);
+            int f = Mth.clamp(ctrl.frame(now), 0, steps.size() - 1);
+            StepSpec spec = steps.get(f);
+
             int x = bounds.x();
             int y = bounds.y();
             int w = bounds.width();
             int h = bounds.height();
-            EmiForgeWidgets.drawCalloutBox(g, x, y, w, h, spec.accentColor(), active, hov);
+            int mainW = w - NOTE_W - 2;
+            boolean hovMain = bounds.contains(mouseX, mouseY) && mouseX < x + mainW;
+            boolean hovNote = inNote(mouseX, mouseY);
 
-            // Numbered pill badge (1, 2, 3, 4)
+            EmiForgeWidgets.drawCalloutBox(g, x, y, mainW, h, spec.accentColor(), true, hovMain);
+
             int ny = y + (h - 10) / 2;
-            int numBg = active ? (spec.accentColor() | 0xFF000000) : 0xFF3D2E22;
-            int numTxt = active ? 0xFF140D08 : 0xFFFFEAB0;
+            int numBg = spec.accentColor() | 0xFF000000;
             g.fill(x + 5, ny, x + 15, ny + 10, numBg);
-            g.drawString(font, String.valueOf(index + 1), x + 8, ny + 1, numTxt, !active);
+            g.drawString(font, String.valueOf(f + 1), x + 8, ny + 1, 0xFF140D08, false);
 
-            // Keycap + optional mini mouse icon
+            Component keycap = Component.translatable(spec.keycapKey());
             int kx = x + 18;
             EmiForgeWidgets.drawKeycap(g, font, kx, ny, keycap, spec.accentColor());
-            if (spec.leftMouse() || spec.rightMouse()) {
-                int mx = kx + EmiForgeWidgets.keycapWidth(font, keycap) + 2;
-                EmiForgeWidgets.drawMouseIcon(g, mx, ny, spec.leftMouse(), spec.rightMouse());
+            int badgeW = EmiForgeWidgets.keycapWidth(font, keycap);
+            int mouseW = (spec.leftMouse() || spec.rightMouse()) ? 10 : 0;
+            if (mouseW > 0) {
+                EmiForgeWidgets.drawMouseIcon(g, kx + badgeW + 2, ny, spec.leftMouse(), spec.rightMouse());
             }
 
-            // Crisp single-line (auto-fit) or wrapped instruction text
-            int tc = active ? 0xFF1A120C : EmiForgeWidgets.COL_TEXT;
-            if (singleScale > 0.0f) {
-                if (singleScale >= 0.995f) {
-                    g.drawString(font, rawText, x + textOffsetX, y + (h - 7) / 2, tc, false);
+            int tx = kx + badgeW + mouseW + 5;
+            int availW = Math.max(60, mainW - (tx - x) - 5);
+            Component txt = Component.translatable(spec.textKey());
+            int rawW = font.width(txt);
+            int tc = 0xFF1A120C;
+            if (rawW <= availW) {
+                g.drawString(font, txt, tx, y + (h - 7) / 2, tc, false);
+            } else {
+                List<FormattedCharSequence> lines = font.split(txt, availW);
+                if (lines.size() <= 2) {
+                    int ty = y + (h - lines.size() * 9) / 2 + 1;
+                    for (FormattedCharSequence ln : lines) {
+                        g.drawString(font, ln, tx, ty, tc, false);
+                        ty += 9;
+                    }
                 } else {
+                    // Auto-scale gently so even verbose text fits cleanly in 2 crisp lines!
+                    float sc = 0.80f;
+                    int scaledW = Math.round(availW / sc);
+                    List<FormattedCharSequence> sl = font.split(txt, scaledW);
+                    int show = Math.min(2, sl.size());
                     g.pose().pushPose();
-                    g.pose().translate(x + textOffsetX, y + (h - 7f * singleScale) / 2f, 0f);
-                    g.pose().scale(singleScale, singleScale, 1f);
-                    g.drawString(font, rawText, 0, 0, tc, false);
+                    g.pose().translate(tx, y + (h - show * 9f * sc) / 2f + 0.5f, 0f);
+                    g.pose().scale(sc, sc, 1f);
+                    for (int i = 0; i < show; i++) {
+                        g.drawString(font, sl.get(i), 0, i * 9, tc, false);
+                    }
                     g.pose().popPose();
                 }
-            } else {
-                int ty = y + (h - lines.size() * 9) / 2 + 1;
-                for (FormattedCharSequence line : lines) {
-                    g.drawString(font, line, x + textOffsetX, ty, tc, false);
-                    ty += 9;
-                }
             }
+
+            // Right-hand warning / tip icon badge (hover for full note!)
+            int nx = x + w - NOTE_W;
+            int bg = noteWarning ? (hovNote ? 0x66D83020 : 0x38C82818) : (hovNote ? 0x5844A048 : 0x303A8A3C);
+            int rim = noteWarning ? (hovNote ? 0xFFFF6850 : 0xFFC83020) : (hovNote ? 0xFF7CE87A : 0xFF3E8E46);
+            g.fill(nx, y, nx + NOTE_W, y + h, bg);
+            g.fill(nx, y, nx + NOTE_W, y + 1, rim);
+            g.fill(nx, y + h - 1, nx + NOTE_W, y + h, rim);
+            g.fill(nx, y + 1, nx + 1, y + h - 1, rim);
+            g.fill(nx + NOTE_W - 1, y + 1, nx + NOTE_W, y + h - 1, rim);
+            g.drawCenteredString(font, noteWarning ? "!" : "★", nx + NOTE_W / 2, y + (h - 7) / 2,
+                noteWarning ? 0xFFFF5848 : 0xFF68DC70);
         }
 
         @Override
         public boolean mouseClicked(int mouseX, int mouseY, int button) {
-            if (button == 0 && bounds.contains(mouseX, mouseY)) {
+            if (button == 0 && bounds.contains(mouseX, mouseY) && !inNote(mouseX, mouseY)) {
                 EmiForgeWidgets.clickSound();
-                ctrl.jumpTo(index, Util.getMillis());
+                long now = Util.getMillis();
+                ctrl.jumpTo((ctrl.frame(now) + 1) % steps.size(), now);
                 return true;
             }
             return false;
+        }
+
+        @Override
+        public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
+            Font font = Minecraft.getInstance().font;
+            List<ClientTooltipComponent> out = new ArrayList<>();
+            if (inNote(mouseX, mouseY)) {
+                ChatFormatting fmt = noteWarning ? ChatFormatting.RED : ChatFormatting.GREEN;
+                for (FormattedCharSequence ln : font.split(noteText.copy().withStyle(fmt), 220)) {
+                    out.add(ClientTooltipComponent.create(ln));
+                }
+                return out;
+            }
+            int cur = ctrl.frame(Util.getMillis());
+            for (int i = 0; i < steps.size(); i++) {
+                StepSpec s = steps.get(i);
+                ChatFormatting fmt = i == cur ? ChatFormatting.GOLD : ChatFormatting.GRAY;
+                Component line = Component.literal((i + 1) + ". ").withStyle(i == cur ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY)
+                    .append(Component.translatable(s.textKey()).withStyle(fmt));
+                for (FormattedCharSequence ln : font.split(line, 230)) {
+                    out.add(ClientTooltipComponent.create(ln));
+                }
+            }
+            out.add(ClientTooltipComponent.create(
+                Component.translatable("emi.mod_template.scene.hint").withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText()));
+            return out;
         }
     }
 
@@ -211,16 +254,21 @@ final class EmiForgeScenes {
                 this.singleScale = 1.0f;
                 this.lines = List.of();
                 this.bounds = new Bounds(x, y, width, 13);
-            } else if (rawW <= avail * 1.24f) {
+            } else if (rawW <= avail * 1.38f) {
                 this.singleScale = avail / (float) rawW;
                 this.lines = List.of();
                 this.bounds = new Bounds(x, y, width, 13);
             } else {
+                // Keep the flame guide footer on one row, with the full instruction on hover.
                 this.singleScale = 0.0f;
                 this.lines = font.split(text, avail);
-                int h = Math.max(14, lines.size() * 9 + 4);
-                this.bounds = new Bounds(x, y, width, h);
+                this.bounds = new Bounds(x, y, width, 13);
             }
+        }
+
+        @Override
+        public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
+            return lines.stream().map(ClientTooltipComponent::create).toList();
         }
 
         int height() {
@@ -239,7 +287,7 @@ final class EmiForgeScenes {
             int y = bounds.y();
             int w = bounds.width();
             int h = bounds.height();
-            int bg = warning ? 0x26C82818 : 0x243A8A3C;
+            int bg = warning ? 0x28C82818 : 0x243A8A3C;
             int stripe = warning ? 0xFFC83020 : 0xFF3E8E46;
             int rim = warning ? 0x88A8281A : 0x88387A3E;
             g.fill(x, y, x + w, y + h, bg);
@@ -260,11 +308,8 @@ final class EmiForgeScenes {
                     g.pose().popPose();
                 }
             } else {
-                int ty = y + (h - lines.size() * 9) / 2 + 1;
-                for (FormattedCharSequence line : lines) {
-                    g.drawString(font, line, x + 15, ty, tc, false);
-                    ty += 9;
-                }
+                String preview = font.plainSubstrByWidth(rawText.getString(), w - 20 - font.width("..."));
+                g.drawString(font, preview + "...", x + 15, y + (h - 7) / 2, tc, false);
             }
         }
     }
@@ -306,28 +351,45 @@ final class EmiForgeScenes {
             int h = bounds.height();
 
             int dynTint = (stage == EmiForgeStages.Stage.HEAT && f >= 1 && f <= 2) ? ForgeFlame.SOUL.primaryRgb()
-                : (stage == EmiForgeStages.Stage.FORGE && f == 2) ? ForgeFlame.AMETHYST.primaryRgb()
+                : (stage == EmiForgeStages.Stage.FORGE && f == 3) ? ForgeFlame.AMETHYST.primaryRgb()
+                : (stage == EmiForgeStages.Stage.FORGE && f == 4) ? ForgeFlame.DRAGON.primaryRgb()
                 : tintRgb;
             EmiForgeWidgets.drawDioramaFrame(g, x, y, w, h, dynTint);
 
-            // Top-left live step caption + top-right reach / pause badge
+            // Top-left live step caption + frame counter
             Component cap = Component.translatable("emi.mod_template.scene." + stage.key + ".cap." + f);
-            g.fill(x + 3, y + 3, x + 8 + font.width(cap), y + 13, 0xB8120C08);
-            g.drawString(font, cap, x + 6, y + 4, 0xFFFFE6A0, true);
-            int reachW = 0;
+            String stepCount = "[" + (f + 1) + "/" + ctrl.frameCount + "] ";
+            int capW = font.width(stepCount) + font.width(cap);
+            g.fill(x + 3, y + 3, x + 9 + capW, y + 13, 0xCC120C08);
+            g.fill(x + 3, y + 3, x + 5, y + 13, dynTint | 0xFF000000);
+            g.drawString(font, stepCount, x + 7, y + 4, 0xFFB8A890, false);
+            g.drawString(font, cap, x + 7 + font.width(stepCount), y + 4, 0xFFFFE6A0, true);
+
+            // Top-right manual ◀ / ▶ buttons + optional ≤3 blocks reach badge + pause sign
+            int rx = x + w - 3;
+            int nextX0 = rx - 11;
+            int prevX0 = nextX0 - 12;
+            boolean hovNext = mouseX >= nextX0 && mouseX < rx && mouseY >= y + 3 && mouseY < y + 13;
+            boolean hovPrev = mouseX >= prevX0 && mouseX < nextX0 - 1 && mouseY >= y + 3 && mouseY < y + 13;
+            g.fill(nextX0, y + 3, rx, y + 13, hovNext ? 0xDD5A4024 : 0xCC18110C);
+            g.drawString(font, "▸", nextX0 + 3, y + 4, hovNext ? 0xFFFFFFFF : 0xFFFFD878, false);
+            g.fill(prevX0, y + 3, nextX0 - 1, y + 13, hovPrev ? 0xDD5A4024 : 0xCC18110C);
+            g.drawString(font, "◂", prevX0 + 3, y + 4, hovPrev ? 0xFFFFFFFF : 0xFFFFD878, false);
+            rx = prevX0 - 3;
+
             if (showReach) {
                 Component reach = Component.translatable("emi.mod_template.badge.reach");
-                reachW = EmiForgeWidgets.keycapWidth(font, reach);
-                EmiForgeWidgets.drawKeycap(g, font, x + w - reachW - 3, y + 3, reach, EmiForgeWidgets.KEY_CYAN);
+                int reachW = EmiForgeWidgets.keycapWidth(font, reach);
+                EmiForgeWidgets.drawKeycap(g, font, rx - reachW, y + 3, reach, EmiForgeWidgets.KEY_CYAN);
+                rx -= reachW + 3;
             }
             if (hov) {
                 String tag = "❚❚";
-                int px = showReach ? x + w - reachW - 6 - font.width(tag) : x + w - 4 - font.width(tag);
-                g.drawString(font, tag, px, y + 4, 0xCCFFD878, false);
+                g.drawString(font, tag, rx - font.width(tag), y + 4, 0xDDFFD878, false);
             }
 
-            // Render stage-specific animated diorama scene
-            int cy = y + h / 2 + 2;
+            // Stage-specific animated workshop schematic (adapts cleanly to viewport height)
+            int cy = y + h / 2;
             switch (stage) {
                 case BLANK -> drawBlankScene(g, font, x, y, w, h, cy, f, t);
                 case HEAT -> drawHeatScene(g, font, x, y, w, h, cy, f, t);
@@ -339,23 +401,37 @@ final class EmiForgeScenes {
                 case UTILITY -> drawUtilityScene(g, font, x, y, w, h, cy, f, t);
             }
 
-            // Bottom clickable timeline progress bar (one segment per frame)
+            // Bottom clickable numbered step pills with live progress fill (visual-first navigation!)
             int pad = 5;
             int gap = 3;
             int n = ctrl.frameCount;
             int segW = (w - pad * 2 - gap * (n - 1)) / n;
-            int ty = y + h - 5;
+            int tabH = 9;
+            int ty = y + h - tabH - 2;
             for (int i = 0; i < n; i++) {
                 int sx = x + pad + i * (segW + gap);
-                g.fill(sx, ty, sx + segW, ty + 3, 0xAA0C0806);
+                boolean hovTab = mouseX >= sx && mouseX < sx + segW && mouseY >= ty - 1 && mouseY <= ty + tabH;
+                g.fill(sx, ty, sx + segW, ty + tabH, hovTab ? 0xDD32251B : 0xCC150F0B);
                 if (i < f) {
-                    g.fill(sx, ty, sx + segW, ty + 3, 0xFFD9A848);
+                    g.fill(sx + 1, ty + 1, sx + segW - 1, ty + tabH - 1, 0xFF6B5022);
+                    g.fill(sx + 1, ty + tabH - 2, sx + segW - 1, ty + tabH - 1, 0xFFD9A848);
                 } else if (i == f) {
-                    int fw = Math.max(2, Math.round(segW * t));
-                    g.fill(sx, ty, sx + fw, ty + 3, 0xFFFFE680);
-                } else {
-                    g.fill(sx, ty, sx + segW, ty + 3, 0xFF3E3228);
+                    int fw = Math.max(3, Math.round((segW - 2) * t));
+                    g.fill(sx + 1, ty + 1, sx + 1 + fw, ty + tabH - 1, 0xCC8A621C);
+                    g.fill(sx + 1, ty + tabH - 2, sx + 1 + fw, ty + tabH - 1, 0xFFFFE680);
                 }
+                int rim = i == f ? 0xFFFFE278 : hovTab ? 0xFFD9B266 : 0xFF4A3A2C;
+                g.fill(sx, ty, sx + segW, ty + 1, rim);
+                g.fill(sx, ty + tabH - 1, sx + segW, ty + tabH, 0xFF0A0705);
+                g.fill(sx, ty + 1, sx + 1, ty + tabH - 1, rim);
+                g.fill(sx + segW - 1, ty + 1, sx + segW, ty + tabH - 1, rim);
+                String lbl = String.valueOf(i + 1);
+                int numCol = i == f ? 0xFFFFF8D0 : i < f ? 0xFFE8CA78 : (hovTab ? 0xFFFFFFFF : 0xFFA89884);
+                g.pose().pushPose();
+                g.pose().translate(sx + segW / 2f, ty + 1.5f, 0f);
+                g.pose().scale(0.76f, 0.76f, 1f);
+                g.drawString(font, lbl, -font.width(lbl) / 2, 0, numCol, false);
+                g.pose().popPose();
             }
         }
 
@@ -363,13 +439,22 @@ final class EmiForgeScenes {
         public boolean mouseClicked(int mouseX, int mouseY, int button) {
             if (button != 0 || !bounds.contains(mouseX, mouseY)) return false;
             EmiForgeWidgets.clickSound();
+            long now = Util.getMillis();
             int n = ctrl.frameCount;
-            int rel = mouseX - (bounds.x() + 5);
-            int span = Math.max(1, bounds.width() - 10);
-            if (mouseY >= bounds.y() + bounds.height() - 12) {
-                ctrl.jumpTo(Mth.clamp(rel * n / span, 0, n - 1), Util.getMillis());
+            int rx = bounds.x() + bounds.width() - 3;
+            int nextX0 = rx - 11;
+            int prevX0 = nextX0 - 12;
+            if (mouseY >= bounds.y() + 2 && mouseY <= bounds.y() + 14 && mouseX >= prevX0 && mouseX < rx) {
+                int cur = ctrl.frame(now);
+                ctrl.jumpTo(mouseX >= nextX0 ? (cur + 1) % n : (cur + n - 1) % n, now);
+                return true;
+            }
+            if (mouseY >= bounds.y() + bounds.height() - 14) {
+                int rel = mouseX - (bounds.x() + 5);
+                int span = Math.max(1, bounds.width() - 10);
+                ctrl.jumpTo(Mth.clamp(rel * n / span, 0, n - 1), now);
             } else {
-                ctrl.jumpTo((ctrl.frame(Util.getMillis()) + 1) % n, Util.getMillis());
+                ctrl.jumpTo((ctrl.frame(now) + 1) % n, now);
             }
             return true;
         }
@@ -380,292 +465,512 @@ final class EmiForgeScenes {
                 Component.translatable("emi.mod_template.scene.hint").withStyle(ChatFormatting.GRAY).getVisualOrderText()));
         }
 
-        // ---- 1. BLANK (Preheat -> Carry -> 3-blow Weld) ----
+        // ------------------------------------------------------------------ 1. BLANK (4 frames)
         private static void drawBlankScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
-            int left = x + 64, mid = x + w / 2, right = x + w - 64;
+            int left = x + 68, mid = x + w / 2, right = x + w - 68;
             ItemStack hearth = new ItemStack(ModBlocks.FORGE_HEARTH);
             ItemStack anvil = new ItemStack(ModBlocks.FORGE_ANVIL);
             ItemStack ingot = new ItemStack(Items.IRON_INGOT);
+            ItemStack oreIngot = new ItemStack(ModItems.ingotFor(RpgOreTier.SUNBRASS));
             ItemStack stick = new ItemStack(Items.STICK);
             ItemStack tongs = new ItemStack(ModItems.FORGE_TONGS);
             ItemStack hammer = new ItemStack(ModItems.FORGE_HAMMER);
             ItemStack blank = new ItemStack(ModItems.FORGE_BLANK);
+
             if (f == 0) {
-                EmiForgeWidgets.drawGlowDisc(g, left, cy + 4, 18, 0xFF7A20, 0.7f + 0.3f * t);
-                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 8, 1.35f);
+                // Step 1: Light Hearth (coal bottom + flint) & heat ingots until >= 460°C
+                EmiForgeWidgets.drawGlowDisc(g, left, cy + 4, 24, 0xFF7A20, 0.72f + 0.28f * Mth.sin(t * 10f));
+                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 8, 1.55f);
                 float drop = Math.min(1f, t * 2.2f);
-                EmiForgeWidgets.drawMiniItem(g, ingot, left + 2, Mth.lerp(drop, cy - 12, cy - 3), 0.88f);
-                // Rising temp gauge
-                int bx = mid - 12, by = cy + 2, bw = 122;
-                int curC = Math.round(Mth.lerp(t, 20, 520));
-                g.drawString(font, curC + "°C / ≥460°C", bx, by - 11, curC >= 460 ? 0xFF7CE87A : 0xFFFFC060, true);
-                g.fill(bx, by, bx + bw, by + 6, 0xFF281E18);
-                g.fill(bx, by, bx + Math.round(bw * t), by + 6, curC >= 460 ? 0xFFFF9828 : 0xFFB83818);
-                g.fill(bx + Math.round(bw * 0.88f), by - 2, bx + Math.round(bw * 0.88f) + 1, by + 8, 0xFF7CE87A);
+                EmiForgeWidgets.drawMiniItem(g, ingot, left - 6, Mth.lerp(drop, cy - 22, cy - 8), 0.92f);
+                EmiForgeWidgets.drawMiniItem(g, oreIngot, left + 8, Mth.lerp(drop, cy - 26, cy - 8), 0.92f);
+                EmiForgeWidgets.drawSparkBurst(g, left, cy - 4, (t * 2f) % 1f, 0xFFFFB040, true);
+                EmiForgeWidgets.drawPillTag(g, font, left, cy + 20, Component.translatable("emi.mod_template.dia.hearth_coal"), 0xFFFF8828, 0xFFFFE29A);
+
+                int bx = mid - 18, by = cy + 2, bw = 152;
+                int curC = Math.round(Mth.lerp(t, 20, 540));
+                g.drawString(font, curC + "°C", bx, by - 12, curC >= 460 ? 0xFF7CE87A : 0xFFFFC060, true);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.weld_min"),
+                    bx + bw - 34, by - 10, curC >= 460 ? 0xFF7CE87A : 0xFFD8CCB8, 0.82f, true);
+                g.fill(bx, by, bx + bw, by + 8, 0xFF281E18);
+                g.fill(bx, by, bx + Math.round(bw * t), by + 8, curC >= 460 ? 0xFFFF9828 : 0xFFB83818);
+                int markX = bx + Math.round(bw * 0.82f);
+                g.fill(markX, by - 3, markX + 2, by + 11, 0xFF7CE87A);
                 if (curC >= 460) {
-                    g.drawString(font, "✓ OK", bx + bw - 22, by - 11, 0xFF7CE87A, true);
+                    EmiForgeWidgets.drawPillTag(g, font, bx + bw / 2, by + 14,
+                        Component.translatable("emi.mod_template.dia.hot_ready"), 0xFF56D860, 0xFF98FF9A);
+                } else {
+                    EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.heating"),
+                        bx + bw / 2, by + 15, 0xFFD0C0A8, 0.82f, false);
                 }
             } else if (f == 1) {
-                EmiForgeWidgets.drawGlowDisc(g, left, cy + 6, 15, 0xFF7A20, 0.7f);
-                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 8, 1.2f);
-                EmiForgeWidgets.drawMiniItem(g, anvil, right, cy + 8, 1.25f);
-                EmiForgeWidgets.drawArrowAnim(g, left + 22, cy + 2, right - 24, t * 1.5f, 0xFFFFA838);
-                float carryX = Mth.lerp(Mth.clamp(t * 1.4f, 0f, 1f), left + 12, right - 12);
-                EmiForgeWidgets.drawGlowDisc(g, Math.round(carryX), cy - 8, 9, 0xFF9830, 0.85f);
-                EmiForgeWidgets.drawMiniItem(g, tongs, carryX, cy - 10, 0.85f);
-                EmiForgeWidgets.drawMiniItem(g, ingot, carryX + 4, cy - 7, 0.6f);
-                EmiForgeWidgets.drawMiniItem(g, stick, right + 18, cy - 6, 0.75f);
-                g.drawCenteredString(font, "+", right + 10, cy - 10, 0xFFD8CCB8);
+                // Step 2: Carry hot ingots with TONGS from Hearth -> Anvil (never bare hands!)
+                EmiForgeWidgets.drawGlowDisc(g, left, cy + 6, 18, 0xFF7A20, 0.7f);
+                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 8, 1.38f);
+                EmiForgeWidgets.drawMiniItem(g, anvil, right, cy + 8, 1.42f);
+                EmiForgeWidgets.drawArrowAnim(g, left + 26, cy + 4, right - 26, t * 1.5f, 0xFFFFA838);
+
+                float carryP = Mth.clamp(t * 1.35f, 0f, 1f);
+                float carryX = Mth.lerp(carryP, left + 8, right - 6);
+                float arcY = cy - 12 - Mth.sin(carryP * Mth.PI) * 10f;
+                EmiForgeWidgets.drawGlowDisc(g, Math.round(carryX), Math.round(arcY) + 2, 11, 0xFF9830, 0.9f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, tongs, carryX, arcY, 1.0f, -15f + carryP * 30f);
+                EmiForgeWidgets.drawMiniItem(g, ingot, carryX + 5, arcY + 4, 0.72f);
+                if (carryP > 0.9f) {
+                    EmiForgeWidgets.drawClickRipple(g, right, cy + 2, (carryP - 0.9f) * 10f, 0xFFFFC848);
+                }
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 19,
+                    Component.translatable("emi.mod_template.dia.tongs_only"), 0xFFE45440, 0xFFFFB0A0);
+            } else if (f == 2) {
+                // Step 3: Cold parts (stick/leather/gems) go right onto anvil by hand; Shift+RMB hammer changes recipe
+                EmiForgeWidgets.drawMiniItem(g, anvil, left + 26, cy + 9, 1.55f);
+                EmiForgeWidgets.drawGlowDisc(g, left + 16, cy - 2, 9, 0xFF8020, 0.7f);
+                EmiForgeWidgets.drawMiniItem(g, ingot, left + 16, cy - 3, 0.82f);
+                float drop = Math.min(1f, t * 2.0f);
+                EmiForgeWidgets.drawMiniItem(g, stick, left + 38, Mth.lerp(drop, cy - 26, cy - 5), 0.92f);
+                if (drop >= 0.95f) {
+                    EmiForgeWidgets.drawClickRipple(g, left + 38, cy - 5, (t - 0.47f) * 2f, 0xFF4EC8EC);
+                }
+                EmiForgeWidgets.drawPillTag(g, font, left + 26, cy + 21,
+                    Component.translatable("emi.mod_template.dia.cold_ok"), 0xFF4EC8EC, 0xFFB8F0FF);
+
+                // Right callout: change recipe plan
+                EmiForgeWidgets.drawMiniItem(g, hammer, right - 12, cy - 6, 1.15f);
+                EmiForgeWidgets.drawPillTag(g, font, right - 12, cy + 12,
+                    Component.translatable("emi.mod_template.dia.switch_plan"), 0xFFE8B442, 0xFFFFEAAC);
             } else {
-                EmiForgeWidgets.drawMiniItem(g, anvil, mid - 26, cy + 9, 1.35f);
+                // Step 4: 3 hammer blows weld everything into a hot Blank!
+                int ax = mid - 44;
+                EmiForgeWidgets.drawMiniItem(g, anvil, ax, cy + 10, 1.55f);
                 int hit = Math.min(3, 1 + (int) (t * 3f));
-                float slam = Math.abs(Mth.sin(t * 3f * Mth.PI));
-                EmiForgeWidgets.drawGlowDisc(g, mid - 26, cy - 2, 12, 0xFFFFB840, 1f - slam);
-                EmiForgeWidgets.drawMiniItem(g, hammer, mid - 22, cy - 5 - slam * 8f, 0.92f);
-                g.drawCenteredString(font, hit + "/3", mid - 50, cy + 4, 0xFFFFE078);
-                EmiForgeWidgets.drawArrowAnim(g, mid - 2, cy + 2, mid + 32, t * 1.4f, 0xFFFFD058);
-                EmiForgeWidgets.drawGlowDisc(g, mid + 54, cy + 2, 16, 0xFF8828, hit == 3 ? 0.9f : 0.3f);
-                EmiForgeWidgets.drawMiniItem(g, blank, mid + 54, cy + 2, hit == 3 ? 1.25f : 0.95f);
+                float swingPhase = (t * 3f) % 1f;
+                float slam = Mth.sin(swingPhase * Mth.PI);
+                EmiForgeWidgets.drawGlowDisc(g, ax, cy - 3, 14, 0xFFFFB840, 0.9f - slam * 0.6f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, hammer, ax + 6, cy - 12 - slam * 10f, 1.1f, -35f * slam);
+                if (swingPhase > 0.72f) {
+                    EmiForgeWidgets.drawSparkBurst(g, ax, cy - 2, (swingPhase - 0.72f) / 0.28f, 0xFFFFD848, false);
+                }
+                EmiForgeWidgets.drawPillTag(g, font, ax, cy + 22,
+                    Component.translatable("emi.mod_template.dia.weld_hits", hit), 0xFFFFB840, 0xFFFFF0A8);
+
+                EmiForgeWidgets.drawArrowAnim(g, ax + 28, cy + 2, mid + 34, t * 1.6f, 0xFFFFD058);
+                int bx = mid + 64;
+                EmiForgeWidgets.drawGlowDisc(g, bx, cy + 2, 22, 0xFF8828, hit == 3 ? 0.95f : 0.35f);
+                EmiForgeWidgets.drawMiniItem(g, blank, bx, cy + 2, hit == 3 ? 1.55f : 1.05f);
+                EmiForgeWidgets.drawPillTag(g, font, bx, cy + 22,
+                    Component.translatable("emi.mod_template.dia.blank_done"), 0xFF62C86A, 0xFFA8FFA8);
             }
         }
 
-        // ---- 2. HEAT (Load flame bed -> Ignite & Bellows -> Take on Ready -> Reset w/ Coal) ----
+        // ------------------------------------------------------------------ 2. HEAT (4 frames)
         private static void drawHeatScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
             int mid = x + w / 2;
             ItemStack hearth = new ItemStack(ModBlocks.FORGE_HEARTH);
             ItemStack blank = new ItemStack(ModItems.FORGE_BLANK);
+
             if (f == 0) {
-                boolean dropped = t > 0.45f;
-                EmiForgeWidgets.drawGlowDisc(g, mid, cy + 6, 20, dropped ? ForgeFlame.SOUL.primaryRgb() : 0xFF8020, 0.85f);
-                EmiForgeWidgets.drawMiniItem(g, hearth, mid, cy + 8, 1.4f);
-                if (!dropped) {
-                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.SOUL_SAND), mid, Mth.lerp(t / 0.45f, cy - 14, cy - 2), 0.9f);
-                } else {
-                    g.drawCenteredString(font, Component.translatable("flame.mod_template.soul"), mid, cy - 14, 0xFF66E2FF);
+                // Crystal-clear 2-compartment cutaway of the Forge Hearth!
+                int hx = x + 64;
+                // Schematic 2-floor hearth box (TOP firepot vs BOTTOM coal alcove)
+                g.fill(hx - 24, cy - 22, hx + 24, cy + 20, 0xFF2C2624);
+                // Top chamber (elemental flame bed)
+                boolean soulIn = t > 0.45f;
+                int topCol = soulIn ? 0xFF1A6078 : 0xFF5A3018;
+                g.fill(hx - 20, cy - 19, hx + 20, cy - 2, topCol);
+                g.fill(hx - 20, cy - 19, hx + 20, cy - 18, soulIn ? 0xFF4CE0FF : 0xFFFF9838);
+                // Divider bar
+                g.fill(hx - 24, cy - 2, hx + 24, cy + 2, 0xFF524844);
+                // Bottom chamber (coal alcove)
+                g.fill(hx - 20, cy + 2, hx + 20, cy + 17, 0xFF3E180C);
+                g.fill(hx - 20, cy + 16, hx + 20, cy + 17, 0xFFFF7020);
+                // Drop Soul Sand into TOP, Coal into BOTTOM
+                float drop = Math.min(1f, t / 0.45f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.SOUL_SAND), hx, Mth.lerp(drop, cy - 24, cy - 10), 0.9f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.COAL), hx, cy + 10, 0.85f);
+                if (soulIn) {
+                    EmiForgeWidgets.drawGlowDisc(g, hx, cy - 10, 14, ForgeFlame.SOUL.primaryRgb(), 0.7f);
                 }
-                // Side mini icons of the 4 elemental blocks
+
+                // Clear arrows + right-side callout pills pointing to TOP vs BOTTOM
+                EmiForgeWidgets.drawArrowAnim(g, hx + 28, cy - 10, hx + 62, t * 1.4f, 0xFF4EC8EC);
+                EmiForgeWidgets.drawPillTag(g, font, x + 208, cy - 15,
+                    Component.translatable("emi.mod_template.dia.hearth_top"), 0xFF4EC8EC, 0xFFB8F6FF);
+
+                EmiForgeWidgets.drawArrowAnim(g, hx + 28, cy + 10, hx + 62, t * 1.4f, 0xFFFF9838);
+                EmiForgeWidgets.drawPillTag(g, font, x + 208, cy + 5,
+                    Component.translatable("emi.mod_template.dia.hearth_bot"), 0xFFFF9838, 0xFFFFE09A);
+
+                // Tiny row of the 4 flame blocks under top label
                 ForgeFlame[] extra = {ForgeFlame.SOUL, ForgeFlame.AMETHYST, ForgeFlame.BLAZE, ForgeFlame.DRAGON};
                 for (int i = 0; i < extra.length; i++) {
-                    int ix = x + 46 + (i >= 2 ? w - 92 : 0);
-                    int iy = cy - 4 + (i % 2) * 16;
-                    EmiForgeWidgets.drawGlowDisc(g, ix, iy, 8, extra[i].primaryRgb(), 0.55f);
-                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(extra[i].iconItem()), ix, iy, 0.72f);
+                    int ix = x + 162 + i * 28;
+                    EmiForgeWidgets.drawGlowDisc(g, ix, cy + 23, 7, extra[i].primaryRgb(), 0.55f);
+                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(extra[i].iconItem()), ix, cy + 23, 0.72f);
                 }
             } else if (f == 1) {
-                int left = x + 78;
-                EmiForgeWidgets.drawGlowDisc(g, left, cy + 4, 20, ForgeFlame.SOUL.primaryRgb(), 0.7f + 0.3f * Mth.sin(t * 14f));
-                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 7, 1.25f);
-                float pump = Mth.sin(t * 6f * Mth.PI);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.FLINT_AND_STEEL), left - 22, cy - 6, 0.78f);
-                g.drawString(font, "»", left + 16 + Math.round(pump * 2), cy + 4, 0xFF70ECFF, true);
-                int bx = mid - 12, by = cy + 2, bw = 120;
-                int c = Math.round(Mth.lerp(t, 680, 1260));
-                g.drawString(font, c + "°C", bx, by - 10, 0xFF70ECFF, true);
-                g.fill(bx, by, bx + bw, by + 6, 0xFF18242C);
-                g.fill(bx, by, bx + Math.round(bw * t), by + 6, 0xFF38D4FF);
+                // Ignite with Flint & Steel + Pump Bellows on the right -> Temperature climbs!
+                int left = x + 76;
+                float pulse = 0.7f + 0.3f * Mth.sin(t * 14f);
+                EmiForgeWidgets.drawGlowDisc(g, left, cy + 2, 24, ForgeFlame.SOUL.primaryRgb(), pulse);
+                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 6, 1.5f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, new ItemStack(Items.FLINT_AND_STEEL), left - 26, cy - 8, 0.92f, -18f * Mth.sin(t * 8f));
+                EmiForgeWidgets.drawSparkBurst(g, left, cy - 8, (t * 2.5f) % 1f, 0xFF66E4FF, true);
+                // Animated bellows push on right side of hearth
+                float pump = Math.abs(Mth.sin(t * 4f * Mth.PI));
+                EmiForgeWidgets.drawPillTag(g, font, left + 26, cy + 20,
+                    Component.translatable("emi.mod_template.dia.bellows"), 0xFF4EC8EC, 0xFFB8F6FF);
+                g.drawString(font, "»»", left + 22 - Math.round(pump * 4), cy + 2, 0xFF70ECFF, true);
+
+                int bx = mid + 6, by = cy + 2, bw = 128;
+                int c = Math.round(Mth.lerp(t, 640, 1290));
+                g.drawString(font, c + "°C", bx, by - 13, 0xFF70ECFF, true);
+                g.fill(bx, by, bx + bw, by + 8, 0xFF18242C);
+                g.fill(bx, by, bx + Math.round(bw * t), by + 8, 0xFF38D4FF);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.pump_fast"),
+                    bx + bw / 2, by + 13, 0xFFC8E4F0, 0.80f, false);
             } else if (f == 2) {
-                int left = x + 56, right = x + w - 50;
-                EmiForgeWidgets.drawGlowDisc(g, left, cy + 4, 16, ForgeFlame.SOUL.primaryRgb(), 0.85f);
-                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 7, 1.22f);
-                EmiForgeWidgets.drawMiniItem(g, blank, left, cy - 6, 0.82f);
-                int bx = mid - 56, by = cy + 3, bw = 112;
-                g.fill(bx, by, bx + bw, by + 7, 0xFF241B15);
-                g.fill(bx + 40, by, bx + 82, by + 7, 0xFF3EA84E); // green ready window
-                g.fill(bx + 90, by, bx + bw, by + 7, 0xFFD02818); // red overheat!
-                int nx = bx + Math.round(Mth.lerp(Math.min(1f, t * 1.15f), 10, 68));
-                g.fill(nx - 1, by - 2, nx + 2, by + 9, 0xFFFFFFFF);
-                if (nx >= bx + 40) {
-                    g.drawCenteredString(font, "✓ OK!", right, cy - 11, 0xFF7CE87A);
-                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_TONGS), right, cy + 6, 0.9f);
+                // Thermometer zones: Cold | GREEN (chime + pull with tongs!) | RED (Overheat -> scorch!)
+                int left = x + 46, right = x + w - 44;
+                EmiForgeWidgets.drawGlowDisc(g, left, cy + 4, 18, ForgeFlame.SOUL.primaryRgb(), 0.85f);
+                EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 7, 1.38f);
+                EmiForgeWidgets.drawMiniItem(g, blank, left, cy - 9, 0.92f);
+
+                int bx = mid - 66, by = cy + 2, bw = 132;
+                g.fill(bx, by, bx + bw, by + 10, 0xFF241B15);
+                g.fill(bx + 44, by, bx + 94, by + 10, 0xFF3EA84E); // green ideal window
+                g.fill(bx + 100, by, bx + bw, by + 10, 0xFFD02818); // red overheat zone
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.zone_green"),
+                    bx + 69, by - 11, 0xFF7CE87A, 0.80f, true);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.zone_red"),
+                    bx + 116, by - 11, 0xFFFF6858, 0.78f, true);
+                int nx = bx + Math.round(Mth.lerp(Math.min(1f, t * 1.12f), 10, 74));
+                g.fill(nx - 1, by - 3, nx + 2, by + 13, 0xFFFFFFFF);
+                EmiForgeWidgets.drawPillTag(g, font, mid, by + 15,
+                    Component.translatable("emi.mod_template.dia.chime_pull"), 0xFF62C86A, 0xFFA8FFA8);
+
+                if (nx >= bx + 44) {
+                    EmiForgeWidgets.drawGlowDisc(g, right, cy + 4, 14, 0x62C86A, 0.75f);
+                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_TONGS), right, cy + 4, 1.15f);
+                    EmiForgeWidgets.drawClickRipple(g, right, cy + 4, (t * 2f) % 1f, 0xFF7CE87A);
                 }
             } else {
+                // Reset upper flame bed back to Coal with Shift+RMB Coal on TOP
                 boolean reset = t > 0.45f;
-                EmiForgeWidgets.drawGlowDisc(g, mid, cy + 5, 18, reset ? 0xFF9028 : ForgeFlame.DRAGON.primaryRgb(), 0.85f);
-                EmiForgeWidgets.drawMiniItem(g, hearth, mid, cy + 7, 1.25f);
+                int hx = mid;
+                EmiForgeWidgets.drawGlowDisc(g, hx, cy + 2, 24, reset ? 0xFF9028 : ForgeFlame.DRAGON.primaryRgb(), 0.9f);
+                EmiForgeWidgets.drawMiniItem(g, hearth, hx, cy + 6, 1.52f);
                 if (!reset) {
-                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.COAL), mid, Mth.lerp(t / 0.45f, cy - 14, cy - 2), 0.88f);
+                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.COAL), hx, Mth.lerp(t / 0.45f, cy - 26, cy - 8), 1.05f);
+                    EmiForgeWidgets.drawPillTag(g, font, hx, cy + 22,
+                        Component.translatable("emi.mod_template.dia.reset_top"), 0xFFE8B442, 0xFFFFEAAC);
                 } else {
-                    g.drawCenteredString(font, Component.translatable("flame.mod_template.coal"), mid, cy - 14, 0xFFFFB84C);
+                    EmiForgeWidgets.drawClickRipple(g, hx, cy - 4, (t - 0.45f) / 0.55f, 0xFFFFB84C);
+                    EmiForgeWidgets.drawPillTag(g, font, hx, cy - 22,
+                        Component.translatable("flame.mod_template.coal"), 0xFFFF9838, 0xFFFFD878);
+                    EmiForgeWidgets.drawPillTag(g, font, hx, cy + 22,
+                        Component.translatable("emi.mod_template.dia.reset_done"), 0xFF62C86A, 0xFFA8FFA8);
                 }
             }
         }
 
-        // ---- 3. FORGE (Calibrate -> Charge & Strike -> Flip & Reheat Loop -> Temper Sweep) ----
+        // ------------------------------------------------------------------ 3. FORGE (5 frames!)
         private static void drawForgeScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
             int mid = x + w / 2;
             ItemStack anvil = new ItemStack(ModBlocks.FORGE_ANVIL);
             ItemStack hammer = new ItemStack(ModItems.FORGE_HAMMER);
+            ItemStack blank = new ItemStack(ModItems.FORGE_BLANK);
+            ItemStack tongs = new ItemStack(ModItems.FORGE_TONGS);
+            ItemStack hearth = new ItemStack(ModBlocks.FORGE_HEARTH);
+
             if (f == 0) {
-                // Visual split anvil: BACK (Force) vs FRONT (Balance)
-                boolean forceOk = t > 0.35f;
-                boolean balOk = t > 0.70f;
-                g.fill(mid - 64, cy - 4, mid - 2, cy + 16, forceOk ? 0x4438A848 : 0x44C84028);
-                g.fill(mid + 2, cy - 4, mid + 64, cy + 16, balOk ? 0x4438A848 : 0x44C84028);
-                g.drawCenteredString(font, (forceOk ? "✓ " : "✗ ") + Component.translatable("emi.mod_template.scene.force").getString(),
-                    mid - 33, cy + 2, forceOk ? 0xFF7CE87A : 0xFFFF9070);
-                g.drawCenteredString(font, (balOk ? "✓ " : "✗ ") + Component.translatable("emi.mod_template.scene.style").getString(),
-                    mid + 33, cy + 2, balOk ? 0xFF7CE87A : 0xFFFF9070);
-                float hx = t < 0.5f ? mid - 33 : mid + 33;
-                float bob = Math.abs(Mth.sin(t * 4f * Mth.PI)) * 4f;
-                EmiForgeWidgets.drawMiniItem(g, hammer, hx, cy - 9 - bob, 0.82f);
+                // Clean side-by-side 2-Hammer Chooser: Light Forge Hammer vs Heavy Sledgehammer!
+                boolean heavySide = t >= 0.5f;
+                int lx = x + w / 4 + 4;
+                int rx = x + (w * 3) / 4 - 4;
+                // Left card: Light Forge Hammer (swords, daggers, bows, light armor)
+                g.fill(x + 10, cy - 26, mid - 4, cy + 28, !heavySide ? 0x4424586A : 0x261A1E24);
+                g.fill(x + 10, cy - 26, mid - 4, cy - 24, !heavySide ? 0xFF56E0FF : 0xFF3E4E56);
+                EmiForgeWidgets.drawGlowDisc(g, lx - 22, cy - 4, !heavySide ? 16 : 9, 0x4EC8EC, !heavySide ? 0.85f : 0.3f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, hammer, lx - 22, cy - 4, !heavySide ? 1.25f : 1.0f, !heavySide ? -12f : 0f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_SWORD), lx + 16, cy - 8, 0.92f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.BOW), lx + 34, cy + 2, 0.86f);
+                EmiForgeWidgets.drawPillTag(g, font, lx, cy + 16,
+                    Component.translatable("emi.mod_template.dia.hammer_light_card"), 0xFF4EC8EC, 0xFFB8F6FF);
+
+                // Right card: Heavy Sledgehammer (claymores, axes, hammers, shields, chestplates)
+                g.fill(mid + 4, cy - 26, x + w - 10, cy + 28, heavySide ? 0x4468481A : 0x26241E18);
+                g.fill(mid + 4, cy - 26, x + w - 10, cy - 24, heavySide ? 0xFFFFC848 : 0xFF564830);
+                EmiForgeWidgets.drawGlowDisc(g, rx - 22, cy - 4, heavySide ? 16 : 9, 0xFFB038, heavySide ? 0.85f : 0.3f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, new ItemStack(ModItems.HEAVY_FORGE_HAMMER), rx - 22, cy - 4,
+                    heavySide ? 1.25f : 1.0f, heavySide ? -12f : 0f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.NETHERITE_AXE), rx + 16, cy - 8, 0.92f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.SHIELD), rx + 34, cy + 2, 0.88f);
+                EmiForgeWidgets.drawPillTag(g, font, rx, cy + 16,
+                    Component.translatable("emi.mod_template.dia.hammer_heavy_card"), 0xFFFFB038, 0xFFFFEAAC);
             } else if (f == 1) {
-                // Live shrinking timing ring + golden charge bar below!
-                float share = (t * 1.4f) % 1.0f;
-                int rx = mid, ry = cy - 4;
+                // Live Hammer-Strike Minigame demo: left = shrinking ring on blade, right = golden charge meter!
+                float share = (t * 1.35f) % 1.0f;
+                int rx = x + 76, ry = cy - 4;
+                EmiForgeWidgets.drawGlowDisc(g, rx, ry, 20, 0xFF8828, 0.5f);
+                EmiForgeWidgets.drawMiniItem(g, blank, rx, ry, 1.35f);
+                // Center target + shrinking timing ring
                 g.fill(rx - 3, ry - 3, rx + 3, ry + 3, 0xFFFFFFFF);
-                int r = Math.max(3, Math.round(Mth.lerp(share, 13, 2)));
-                int rc = Math.abs(share - 0.5f) < 0.14f ? 0xFFFFE258 : 0xFF88D888;
+                int r = Math.max(3, Math.round(Mth.lerp(share, 18, 2)));
+                boolean sweet = Math.abs(share - 0.56f) < 0.14f;
+                int rc = sweet ? 0xFFFFE258 : 0xFF88D888;
                 g.fill(rx - r, ry - r, rx + r, ry - r + 1, rc);
                 g.fill(rx - r, ry + r - 1, rx + r, ry + r, rc);
                 g.fill(rx - r, ry - r, rx - r + 1, ry + r, rc);
                 g.fill(rx + r - 1, ry - r, rx + r, ry + r, rc);
-                // Charge bar
-                int bx = mid - 50, by = cy + 12, bw = 100;
-                g.fill(bx, by, bx + bw, by + 5, 0xFF281E18);
-                g.fill(bx + 44, by, bx + 68, by + 5, 0xFF8A6818);
+                if (sweet) {
+                    EmiForgeWidgets.drawSparkBurst(g, rx, ry, (share - 0.42f) / 0.28f, 0xFFFFE860, false);
+                    EmiForgeWidgets.drawPillTag(g, font, rx, cy + 20,
+                        Component.translatable("emi.mod_template.dia.release_now"), 0xFFFFE048, 0xFFFFF4A0);
+                } else {
+                    EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.wait_ring"),
+                        rx, cy + 21, 0xFFD8CCB8, 0.80f, false);
+                }
+
+                // Right side: Charge power bar with labeled gold sweet spot
+                int bx = mid - 12, by = cy - 2, bw = 148;
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.hold_lmb_bar"),
+                    bx + bw / 2, by - 13, 0xFFFFE498, 0.82f, true);
+                g.fill(bx, by, bx + bw, by + 10, 0xFF281E18);
+                g.fill(bx + 62, by, bx + 104, by + 10, 0xFF7A5E14); // gold sweet band
                 int fw = Math.round(bw * Mth.clamp(share * 1.25f, 0f, 1f));
-                g.fill(bx, by, bx + fw, by + 5, fw >= 44 && fw <= 68 ? 0xFFFFE45C : 0xFFE68028);
-                if (Math.abs(share - 0.5f) < 0.12f) {
-                    g.drawString(font, "✦", rx + 24, ry - 4, 0xFFFFE878, true);
-                }
+                g.fill(bx, by, bx + fw, by + 10, (fw >= 62 && fw <= 104) ? 0xFFFFE45C : 0xFFE68028);
+                g.fill(bx + 62, by - 1, bx + 104, by, 0xFFFFF090);
+                g.fill(bx + 62, by + 10, bx + 104, by + 11, 0xFFFFF090);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.gold_zone"),
+                    bx + 83, by + 15, 0xFFFFE068, 0.80f, true);
             } else if (f == 2) {
-                // Multi-heat flame sequence cycle loop!
-                ForgeFlame[] seq = ForgeFlame.values();
-                int gap = 40;
-                int sx = mid - (seq.length - 1) * gap / 2;
-                int activeIdx = Math.min(seq.length - 1, (int) (t * seq.length));
-                for (int i = 0; i < seq.length; i++) {
-                    int fx = sx + i * gap;
-                    boolean cur = i == activeIdx;
-                    EmiForgeWidgets.drawGlowDisc(g, fx, cy + 2, cur ? 13 : 8, seq[i].primaryRgb(), cur ? 0.95f : 0.4f);
-                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(seq[i].iconItem()), fx, cy + 2, cur ? 0.95f : 0.72f);
-                    g.drawCenteredString(font, String.valueOf(i + 1), fx, cy - 14, cur ? 0xFFFFFFFF : 0xFFA89888);
-                    if (i < seq.length - 1) {
-                        g.drawCenteredString(font, "›", fx + gap / 2, cy - 2, i < activeIdx ? 0xFFFFD868 : 0xFF706050);
-                    }
+                // Flip the workpiece on diamond marker (RMB with Hammer)!
+                int fx = mid;
+                EmiForgeWidgets.drawMiniItem(g, anvil, fx, cy + 12, 1.55f);
+                float flipDeg = t < 0.35f ? 0f : t < 0.72f ? Mth.lerp((t - 0.35f) / 0.37f, 0f, 180f) : 180f;
+                EmiForgeWidgets.drawGlowDisc(g, fx, cy - 6, 16, 0xC874FF, 0.7f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, blank, fx, cy - 6, 1.35f, flipDeg);
+                if (t < 0.45f) {
+                    // Glowing diamond flip glyph ❖
+                    g.drawCenteredString(font, "❖", fx, cy - 26, 0xFFFFD84C);
+                    EmiForgeWidgets.drawPillTag(g, font, fx, cy + 22,
+                        Component.translatable("emi.mod_template.dia.flip_rmb"), 0xFFC272F4, 0xFFF0C8FF);
+                } else {
+                    EmiForgeWidgets.drawSparkBurst(g, fx, cy - 6, (t - 0.45f) / 0.55f, 0xFFD888FF, false);
+                    EmiForgeWidgets.drawPillTag(g, font, fx, cy + 22,
+                        Component.translatable("emi.mod_template.dia.flipped_ok"), 0xFF62C86A, 0xFFA8FFA8);
                 }
+            } else if (f == 3) {
+                // Visual multi-stage thermal cycle loop: Anvil -> Quench Barrel -> Hearth (next Flame) -> Anvil!
+                int ax = x + 48, qx = x + 122, hx = x + 196, ax2 = x + w - 42;
+                int phase = Math.min(3, (int) (t * 4f));
+                ItemStack barrel = new ItemStack(ModBlocks.QUENCH_BARREL);
+                // 1. Anvil (stage 1)
+                EmiForgeWidgets.drawGlowDisc(g, ax, cy - 2, phase == 0 ? 17 : 9, 0xFFB038, phase == 0 ? 0.9f : 0.35f);
+                EmiForgeWidgets.drawMiniItem(g, anvil, ax, cy, phase == 0 ? 1.25f : 1.0f);
+                EmiForgeWidgets.drawArrowAnim(g, ax + 18, cy - 2, qx - 18, t * 1.6f, 0xFF4EC8EC);
+                // 2. Mid-Forge Quench Barrel!
+                EmiForgeWidgets.drawGlowDisc(g, qx, cy - 2, phase == 1 ? 18 : 10, 0x38D4FF, phase == 1 ? 0.95f : 0.40f);
+                EmiForgeWidgets.drawMiniItem(g, barrel, qx, cy, phase == 1 ? 1.28f : 1.02f);
+                if (phase == 1) {
+                    EmiForgeWidgets.drawSparkBurst(g, qx, cy - 10, (t * 4f) % 1f, 0xFFE8FAFF, true);
+                }
+                EmiForgeWidgets.drawArrowAnim(g, qx + 18, cy - 2, hx - 18, t * 1.6f, 0xFFC272F4);
+                // 3. Reheat on next Hearth Flame!
+                EmiForgeWidgets.drawGlowDisc(g, hx, cy - 2, phase == 2 ? 18 : 10, ForgeFlame.AMETHYST.primaryRgb(), phase == 2 ? 0.95f : 0.40f);
+                EmiForgeWidgets.drawMiniItem(g, hearth, hx, cy, phase == 2 ? 1.28f : 1.02f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ForgeFlame.SOUL.iconItem()), hx - 8, cy - 15, 0.68f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ForgeFlame.AMETHYST.iconItem()), hx + 8, cy - 15, 0.68f);
+                EmiForgeWidgets.drawArrowAnim(g, hx + 18, cy - 2, ax2 - 16, t * 1.6f, 0xFFFFD048);
+                // 4. Back to Anvil (stage 2+)
+                EmiForgeWidgets.drawGlowDisc(g, ax2, cy - 2, phase == 3 ? 17 : 9, 0x62C86A, phase == 3 ? 0.9f : 0.35f);
+                EmiForgeWidgets.drawMiniItem(g, hammer, ax2, cy - 2, phase == 3 ? 1.22f : 0.98f);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 20,
+                    Component.translatable("emi.mod_template.dia.reheat_loop"), 0xFF4EC8EC, 0xFFD0F4FF);
             } else {
-                // Tempering sweep across blade bar with glowing hot spots
-                int bx = mid - 72, by = cy, bw = 144;
-                g.fill(bx, by, bx + bw, by + 8, 0xFF302420);
-                int[] spots = {26, 70, 114};
+                // Tempering sweep across blade (3-6 passes, +1 for ★★★★ metal) + Seal of Legend!
+                int bx = mid - 86, by = cy - 4, bw = 172;
+                g.fill(bx, by, bx + bw, by + 12, 0xFF302420);
+                int[] spots = {28, 86, 144};
                 float line = (t < 0.5f) ? t * 2f : 2f - t * 2f;
                 int lx = bx + Math.round(bw * line);
+                boolean anyHit = false;
                 for (int sp : spots) {
-                    boolean hit = Math.abs((bx + sp) - lx) < 12;
-                    g.fill(bx + sp - 10, by, bx + sp + 10, by + 8, hit ? 0xFFFFE060 : 0xFFA048E0);
+                    boolean hit = Math.abs((bx + sp) - lx) < 13;
+                    anyHit |= hit;
+                    g.fill(bx + sp - 12, by, bx + sp + 12, by + 12, hit ? 0xFFFFE060 : 0xFFA048E0);
+                    g.fill(bx + sp - 12, by, bx + sp + 12, by + 1, 0xFFFFF4C0);
                 }
-                g.fill(lx - 1, by - 4, lx + 2, by + 12, 0xFFFFFFFF);
-                EmiForgeWidgets.drawMiniItem(g, anvil, bx - 16, cy + 4, 0.8f);
+                g.fill(lx - 1, by - 5, lx + 2, by + 17, 0xFFFFFFFF);
+                if (anyHit) {
+                    EmiForgeWidgets.drawSparkBurst(g, lx, by + 6, 0.45f, 0xFFFFE868, false);
+                }
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.temper_tap"),
+                    mid, by - 15, 0xFFFFE698, 0.84f, true);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 19,
+                    Component.translatable("emi.mod_template.dia.temper_legend"), 0xFFE8B442, 0xFFFFEAAC);
             }
         }
 
-        // ---- 4. QUENCH ----
+        // ------------------------------------------------------------------ 4. QUENCH (3 frames)
         private static void drawQuenchScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
             int mid = x + w / 2;
             ItemStack barrel = new ItemStack(ModBlocks.QUENCH_BARREL);
             if (f == 0) {
-                EmiForgeWidgets.drawGlowDisc(g, mid, cy + 8, 16, 0x38B8F0, t * 0.8f);
-                EmiForgeWidgets.drawMiniItem(g, barrel, mid, cy + 9, 1.35f);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.WATER_BUCKET), mid + 14, cy - 10 + t * 8f, 0.9f);
-                g.drawCenteredString(font, Math.min(3, 1 + (int) (t * 3f)) + "/3", mid - 24, cy + 4, 0xFF70DCFF);
+                int fillLvl = Math.min(3, 1 + (int) (t * 3f));
+                EmiForgeWidgets.drawGlowDisc(g, mid, cy + 6, 22, 0x38B8F0, 0.4f + fillLvl * 0.2f);
+                EmiForgeWidgets.drawMiniItem(g, barrel, mid, cy + 8, 1.58f);
+                float pour = (t * 3f) % 1f;
+                EmiForgeWidgets.drawRotatedMiniItem(g, new ItemStack(Items.WATER_BUCKET), mid + 24, cy - 12 + pour * 6f, 1.05f, -35f * pour);
+                EmiForgeWidgets.drawPillTag(g, font, mid - 58, cy + 2,
+                    Component.translatable("emi.mod_template.dia.water_lvl", fillLvl), 0xFF4EC8EC, 0xFFB8F6FF);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 22,
+                    Component.translatable("emi.mod_template.dia.fill_barrel"), 0xFF4EC8EC, 0xFFD8F8FF);
             } else if (f == 1) {
-                int dip = Math.min(3, 1 + (int) (t * 3f));
-                float plunge = Math.abs(Mth.sin(t * 3f * Mth.PI));
-                EmiForgeWidgets.drawGlowDisc(g, mid, cy + 6, 18, 0x80E0FF, 1f - plunge * 0.6f);
-                EmiForgeWidgets.drawMiniItem(g, barrel, mid, cy + 10, 1.35f);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_TONGS), mid, cy - 10 + plunge * 11f, 0.9f);
-                g.drawCenteredString(font, dip + "/3  ≥450°C", mid + 54, cy + 2, 0xFF70DCFF);
+                float plunge = Mth.sin(Mth.clamp(t * 2.2f, 0f, 1f) * Mth.PI);
+                boolean steam = t > 0.35f;
+                EmiForgeWidgets.drawGlowDisc(g, mid - 26, cy + 4, 22, steam ? 0x90ECFF : 0xFF8828, 0.85f);
+                EmiForgeWidgets.drawMiniItem(g, barrel, mid - 26, cy + 9, 1.55f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, new ItemStack(ModItems.FORGE_TONGS), mid - 26, cy - 14 + plunge * 14f, 1.08f, 18f);
+                if (steam) {
+                    EmiForgeWidgets.drawSparkBurst(g, mid - 26, cy - 2, (t - 0.35f) / 0.65f, 0xFFE8FAFF, true);
+                }
+                EmiForgeWidgets.drawPillTag(g, font, mid + 62, cy - 10,
+                    Component.translatable("emi.mod_template.dia.quench_one_dip"), 0xFF4EC8EC, 0xFFB8F6FF);
+                EmiForgeWidgets.drawPillTag(g, font, mid + 62, cy + 6,
+                    Component.translatable("emi.mod_template.dia.quench_hot"), 0xFF62C86A, 0xFFA8FFA8);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.quench_cold_warn"),
+                    mid + 62, cy + 21, 0xFFFF8878, 0.78f, true);
             } else {
-                EmiForgeWidgets.drawMiniItem(g, barrel, mid - 72, cy + 6, 1.15f);
-                EmiForgeWidgets.drawArrowAnim(g, mid - 48, cy + 4, mid - 10, t * 1.4f, 0xFF70DCFF);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.GRINDSTONE), mid + 14, cy + 5, 1.1f);
-                g.drawCenteredString(font, "/", mid + 38, cy + 2, 0xFFA89888);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_OIL), mid + 62, cy + 5, 1.1f);
+                EmiForgeWidgets.drawMiniItem(g, barrel, mid - 86, cy + 6, 1.38f);
+                EmiForgeWidgets.drawArrowAnim(g, mid - 60, cy + 4, mid - 18, t * 1.4f, 0xFF70DCFF);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.GRINDSTONE), mid + 12, cy + 3, 1.32f);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.for_blades"),
+                    mid + 12, cy + 20, 0xFFFFD878, 0.80f, true);
+                g.drawCenteredString(font, "/", mid + 48, cy, 0xFFA89888);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_OIL), mid + 84, cy + 3, 1.32f);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.for_armor"),
+                    mid + 84, cy + 20, 0xFF7AE8FF, 0.80f, true);
             }
         }
 
-        // ---- 5. SHARPEN ----
+        // ------------------------------------------------------------------ 5. SHARPEN (3 frames)
         private static void drawSharpenScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
             int mid = x + w / 2;
             if (f == 0) {
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_SWORD), mid - 34, cy + 2, 1.15f);
-                EmiForgeWidgets.drawArrowAnim(g, mid - 14, cy + 4, mid + 14, t * 1.4f, 0xFFFFD058);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.GRINDSTONE), mid + 34, cy + 6, 1.25f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_SWORD), mid - 46, cy + 2, 1.38f);
+                EmiForgeWidgets.drawArrowAnim(g, mid - 22, cy + 4, mid + 18, t * 1.4f, 0xFFFFD058);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.GRINDSTONE), mid + 46, cy + 6, 1.48f);
+                EmiForgeWidgets.drawClickRipple(g, mid + 46, cy + 4, (t * 2f) % 1f, 0xFFFFD058);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 22,
+                    Component.translatable("emi.mod_template.dia.world_no_gui"), 0xFFFFD058, 0xFFFFF0A8);
             } else if (f == 1) {
-                int bx = mid - 72, by = cy + 2, bw = 144;
-                g.fill(bx, by, bx + bw, by + 8, 0xFF28201A);
-                float drift = 0.5f + Mth.sin(t * 2f * Mth.PI) * 0.14f;
+                // Sword tilted against grindstone + sparks on top; pressure bar with green/gold/red labels below!
+                float tilt = -22f + Mth.sin(t * 6f * Mth.PI) * 5f;
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.GRINDSTONE), mid - 12, cy - 10, 1.2f);
+                EmiForgeWidgets.drawRotatedMiniItem(g, new ItemStack(Items.IRON_SWORD), mid + 10, cy - 14, 1.15f, tilt);
+                EmiForgeWidgets.drawSparkBurst(g, mid - 2, cy - 14, (t * 3f) % 1f, 0xFFFFE060, false);
+
+                int bx = mid - 92, by = cy + 6, bw = 184;
+                g.fill(bx, by, bx + bw, by + 10, 0xFF28201A);
+                float drift = 0.50f + Mth.sin(t * 2f * Mth.PI) * 0.12f;
                 int z0 = bx + Math.round(bw * (drift - 0.14f));
                 int z1 = bx + Math.round(bw * (drift + 0.14f));
                 int c0 = bx + Math.round(bw * (drift - 0.06f));
                 int c1 = bx + Math.round(bw * (drift + 0.06f));
-                g.fill(z0, by, z1, by + 8, 0xFF3E984E);
-                g.fill(c0, by, c1, by + 8, 0xFFFFD248);
-                g.fill(z1 + 10, by, bx + bw, by + 8, 0xFF9E2018);
+                g.fill(z0, by, z1, by + 10, 0xFF3E984E);
+                g.fill(c0, by, c1, by + 10, 0xFFFFD248);
+                g.fill(bx + bw - 34, by, bx + bw, by + 10, 0xFFB02018);
                 int nx = bx + Math.round(bw * (drift + Mth.sin(t * 6f * Mth.PI) * 0.05f));
-                g.fill(nx - 1, by - 3, nx + 2, by + 11, 0xFFFFFFFF);
+                g.fill(nx - 1, by - 3, nx + 2, by + 13, 0xFFFFFFFF);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.sharpen_hold"),
+                    bx + 46, by + 14, 0xFF90F090, 0.80f, true);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.sharpen_red"),
+                    bx + bw - 32, by + 14, 0xFFFF7868, 0.78f, true);
             } else {
                 for (int i = 0; i < 4; i++) {
-                    int px = mid - 58 + i * 30;
+                    int px = mid - 84 + i * 34;
                     boolean done = i <= (int) (t * 4f);
-                    g.fill(px, cy, px + 26, cy + 7, done ? 0xFFFFD048 : 0xFF342A22);
+                    g.fill(px, cy - 2, px + 30, cy + 9, done ? 0xFFFFD048 : 0xFF342A22);
+                    g.fill(px, cy - 2, px + 30, cy - 1, done ? 0xFFFFF6B0 : 0xFF56483C);
                 }
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_OIL), mid + 76, cy + 3, 1.0f);
+                EmiForgeWidgets.drawArrowAnim(g, mid + 54, cy + 3, mid + 76, t * 1.5f, 0xFF56D4F0);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_OIL), mid + 94, cy + 3, 1.32f);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 20,
+                    Component.translatable("emi.mod_template.dia.sharpen_done"), 0xFF62C86A, 0xFFA8FFA8);
             }
         }
 
-        // ---- 6. OIL ----
+        // ------------------------------------------------------------------ 6. OIL (3 frames)
         private static void drawOilScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
             int mid = x + w / 2;
             if (f == 0) {
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_OIL), mid - 34, cy + 2, 1.15f);
-                EmiForgeWidgets.drawArrowAnim(g, mid - 14, cy + 4, mid + 14, t * 1.4f, 0xFF56D4F0);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModBlocks.FORGE_ANVIL), mid + 34, cy + 6, 1.25f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.FORGE_OIL), mid - 46, cy + 2, 1.38f);
+                EmiForgeWidgets.drawArrowAnim(g, mid - 22, cy + 4, mid + 18, t * 1.4f, 0xFF56D4F0);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModBlocks.FORGE_ANVIL), mid + 46, cy + 6, 1.48f);
+                EmiForgeWidgets.drawClickRipple(g, mid + 46, cy + 4, (t * 2f) % 1f, 0xFF56D4F0);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 22,
+                    Component.translatable("emi.mod_template.dia.oil_start"), 0xFF4EC8EC, 0xFFB8F6FF);
             } else if (f == 1) {
-                int segW = 24, gap = 4, n = 5;
-                int bx = mid - (n * segW + (n - 1) * gap) / 2;
+                int segW = 28, gap = 4, n = 5;
+                int totalW = n * segW + (n - 1) * gap;
+                int bx = mid - totalW / 2;
                 float cur = t < 0.5f ? t * 2f : 2f - t * 2f;
                 int done = Math.min(n, (int) (t * (n + 1)));
                 for (int i = 0; i < n; i++) {
-                    g.fill(bx + i * (segW + gap), cy, bx + i * (segW + gap) + segW, cy + 8,
-                        i < done ? 0xFFD4A238 : 0xFF423E3C);
+                    g.fill(bx + i * (segW + gap), cy - 8, bx + i * (segW + gap) + segW, cy + 3,
+                        i < done ? 0xFFD4A238 : 0xFF484442);
                 }
-                int cx = bx + Math.round((n * segW + (n - 1) * gap) * cur);
-                g.fill(cx - 1, cy - 3, cx + 2, cy + 11, 0xFFFFF4B8);
-                // Oil rag bar underneath
-                g.fill(bx, cy + 13, bx + Math.round(136 * (1f - t * 0.6f)), cy + 16, 0xFFE0A838);
+                int cx = bx + Math.round(totalW * cur);
+                g.fill(cx - 1, cy - 12, cx + 2, cy + 7, 0xFFFFF4B8);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.oil_rule"),
+                    mid, cy - 23, 0xFFFFE698, 0.80f, true);
+                // Rag oil meter below + blinking RMB redip prompt!
+                float rag = 1f - ((t * 1.6f) % 1f);
+                g.fill(bx, cy + 12, bx + totalW, cy + 17, 0xFF282018);
+                g.fill(bx, cy + 12, bx + Math.round(totalW * rag), cy + 17, rag < 0.3f ? 0xFFE45440 : 0xFFE0A838);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 20,
+                    Component.translatable("emi.mod_template.dia.oil_redip"), rag < 0.35f ? 0xFFE45440 : 0xFF4EC8EC,
+                    rag < 0.35f ? 0xFFFFC0B0 : 0xFFD0F4FF);
             } else {
-                EmiForgeWidgets.drawGlowDisc(g, mid, cy + 2, 22, 0xFFFFD248, 0.7f + 0.3f * Mth.sin(t * 10f));
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.NETHERITE_SWORD), mid, cy + 2, 1.4f);
-                g.drawCenteredString(font, "★★★★", mid, cy - 15, 0xFFFFD84C);
+                EmiForgeWidgets.drawGlowDisc(g, mid, cy - 2, 26, 0xFFFFD248, 0.72f + 0.28f * Mth.sin(t * 10f));
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.NETHERITE_SWORD), mid, cy - 2, 1.62f);
+                g.drawCenteredString(font, "★★★★", mid, cy - 24, 0xFFFFD84C);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 20,
+                    Component.translatable("emi.mod_template.dia.stars_bonus"), 0xFFE8B442, 0xFFFFF0A8);
             }
         }
 
-        // ---- 7. INLAY ----
+        // ------------------------------------------------------------------ 7. INLAY (3 frames)
         private static void drawInlayScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
             int mid = x + w / 2;
             if (f == 0) {
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.AMETHYST_SHARD), mid - 42, cy + 2, 1.1f);
-                g.drawCenteredString(font, "+", mid - 24, cy - 2, 0xFFD8CCB8);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.DIAMOND_SWORD), mid - 8, cy + 2, 1.05f);
-                EmiForgeWidgets.drawArrowAnim(g, mid + 10, cy + 4, mid + 32, t * 1.4f, 0xFFC272F4);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModBlocks.FORGE_ANVIL), mid + 52, cy + 6, 1.2f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.AMETHYST_SHARD), mid - 58, cy + 2, 1.32f);
+                g.drawCenteredString(font, "+", mid - 34, cy - 2, 0xFFD8CCB8);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.DIAMOND_SWORD), mid - 12, cy + 2, 1.28f);
+                EmiForgeWidgets.drawArrowAnim(g, mid + 10, cy + 4, mid + 38, t * 1.4f, 0xFFC272F4);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModBlocks.FORGE_ANVIL), mid + 62, cy + 6, 1.42f);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 22,
+                    Component.translatable("emi.mod_template.dia.inlay_socket"), 0xFFC272F4, 0xFFF0C8FF);
             } else if (f == 1) {
-                int bx = mid - 66, by = cy + 2, bw = 132;
-                g.fill(bx, by, bx + bw, by + 7, 0xFF28201A);
-                g.fill(mid - 16, by, mid + 16, by + 7, 0xFF3E984E);
-                g.fill(mid - 6, by, mid + 6, by + 7, 0xFFC874FF);
-                int cx = bx + Math.round(bw * ((t * 1.5f) % 1f));
-                g.fill(cx - 1, by - 3, cx + 2, by + 10, 0xFFFFFFFF);
+                int bx = mid - 80, by = cy - 2, bw = 160;
+                g.fill(bx, by, bx + bw, by + 10, 0xFF28201A);
+                g.fill(mid - 22, by, mid + 22, by + 10, 0xFF3E984E);
+                g.fill(mid - 8, by, mid + 8, by + 10, 0xFFC874FF);
+                int cx = bx + Math.round(bw * ((t * 1.45f) % 1f));
+                g.fill(cx - 1, by - 4, cx + 2, by + 14, 0xFFFFFFFF);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 19,
+                    Component.translatable("emi.mod_template.dia.inlay_hit"), 0xFFC272F4, 0xFFF0C8FF);
             } else {
-                EmiForgeWidgets.drawGlowDisc(g, mid, cy + 2, 20, 0xC874FF, 0.85f);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.DIAMOND_SWORD), mid, cy + 2, 1.35f);
-                g.drawCenteredString(font, "✦✦✦", mid, cy - 15, 0xFFE2A8FF);
+                EmiForgeWidgets.drawGlowDisc(g, mid, cy - 2, 24, 0xC874FF, 0.85f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.DIAMOND_SWORD), mid, cy - 2, 1.55f);
+                g.drawCenteredString(font, "✦✦✦", mid, cy - 24, 0xFFE2A8FF);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 20,
+                    Component.translatable("emi.mod_template.dia.inlay_done"), 0xFF62C86A, 0xFFA8FFA8);
             }
         }
 
-        // ---- 8. UTILITY ----
+        // ------------------------------------------------------------------ 8. UTILITY & TIERS (4 frames)
         private static void drawUtilityScene(GuiGraphics g, Font font, int x, int y, int w, int h, int cy, int f, float t) {
             int mid = x + w / 2;
             if (f == 0) {
@@ -674,25 +979,47 @@ final class EmiForgeScenes {
                     new ItemStack(ModItems.FIELD_REPAIR_KIT_2),
                     new ItemStack(ModItems.FIELD_REPAIR_KIT_3)
                 };
-                String[] pcts = {"30%", "50%", "70%"};
+                String[] pcts = {"≤ 30%", "≤ 50%", "≤ 70%"};
                 for (int i = 0; i < 3; i++) {
-                    int kx = mid - 56 + i * 56;
-                    EmiForgeWidgets.drawMiniItem(g, kits[i], kx, cy, 1.15f);
-                    g.drawCenteredString(font, pcts[i], kx, cy + 12, 0xFF7CE87A);
+                    int kx = mid - 72 + i * 72;
+                    EmiForgeWidgets.drawMiniItem(g, kits[i], kx, cy - 4, 1.38f);
+                    EmiForgeWidgets.drawPillTag(g, font, kx, cy + 14, Component.literal(pcts[i]), 0xFF62C86A, 0xFFA8FFA8);
                 }
             } else if (f == 1) {
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_SWORD), mid - 48, cy + 2, 1.1f);
-                EmiForgeWidgets.drawArrowAnim(g, mid - 28, cy + 4, mid - 6, t * 1.4f, 0xFFFFAE46);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.GRINDSTONE), mid + 10, cy + 4, 1.1f);
-                EmiForgeWidgets.drawArrowAnim(g, mid + 26, cy + 4, mid + 46, t * 1.4f, 0xFF7CE87A);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_INGOT, 2), mid + 62, cy + 2, 1.1f);
-            } else {
-                for (int i = 0; i < 4; i++) {
-                    int ix = mid - 18 + (i % 2) * 14;
-                    int iy = cy + 8 - (i / 2) * 7;
-                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_INGOT), ix, iy, 0.9f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_SWORD), mid - 64, cy + 2, 1.35f);
+                EmiForgeWidgets.drawArrowAnim(g, mid - 38, cy + 4, mid - 12, t * 1.4f, 0xFFFFAE46);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.GRINDSTONE), mid + 8, cy + 4, 1.38f);
+                EmiForgeWidgets.drawArrowAnim(g, mid + 30, cy + 4, mid + 54, t * 1.4f, 0xFF7CE87A);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_INGOT, 2), mid + 74, cy + 2, 1.35f);
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 22,
+                    Component.translatable("emi.mod_template.dia.resmelt_hint"), 0xFFE8B442, 0xFFFFEAAC);
+            } else if (f == 2) {
+                for (int i = 0; i < 6; i++) {
+                    int ix = mid - 34 + (i % 3) * 16;
+                    int iy = cy + 8 - (i / 3) * 8;
+                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.IRON_INGOT), ix, iy, 1.05f);
                 }
-                g.drawCenteredString(font, "≤ 24", mid + 28, cy + 2, 0xFFFFD868);
+                EmiForgeWidgets.drawPillTag(g, font, mid + 54, cy + 2, Component.literal("≤ 24 шт."), 0xFF4EC8EC, 0xFFB8F6FF);
+            } else {
+                // Visual 5-tier RPG metal progression ladder!
+                RpgOreTier[] tiers = RpgOreTier.values();
+                String[] lvls = {"0–19", "20–39", "40–59", "60–79", "80+"};
+                int gap = 54;
+                int sx = mid - (tiers.length - 1) * gap / 2;
+                int hi = Math.min(tiers.length - 1, (int) (t * tiers.length));
+                for (int i = 0; i < tiers.length; i++) {
+                    int ix = sx + i * gap;
+                    boolean cur = i == hi;
+                    EmiForgeWidgets.drawGlowDisc(g, ix, cy - 6, cur ? 15 : 8, tiers[i].sparkEdgeColor(), cur ? 0.9f : 0.35f);
+                    EmiForgeWidgets.drawMiniItem(g, new ItemStack(ModItems.ingotFor(tiers[i])), ix, cy - 6, cur ? 1.18f : 0.88f);
+                    EmiForgeWidgets.drawTinyCentered(g, font, Component.literal(lvls[i]), ix, cy + 8,
+                        cur ? 0xFFFFE680 : 0xFFB8A890, 0.80f, cur);
+                    if (i < tiers.length - 1) {
+                        g.drawCenteredString(font, "›", ix + gap / 2, cy - 10, 0xFF8A7A68);
+                    }
+                }
+                EmiForgeWidgets.drawPillTag(g, font, mid, cy + 21,
+                    Component.translatable("emi.mod_template.dia.tiers_rule"), 0xFFE8B442, 0xFFFFEAAC);
             }
         }
     }

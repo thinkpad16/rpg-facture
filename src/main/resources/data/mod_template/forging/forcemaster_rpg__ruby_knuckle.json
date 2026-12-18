@@ -3,11 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 60,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:sunbrass_ingot",
-    "count": 4
+    "item": "mod_template:astralite_ingot",
+    "count": 2
   },
-  "base": "forcemaster_rpg:netherite_knuckle",
-  "parts": []
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 2
+    }
+  ]
 }

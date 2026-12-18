@@ -350,21 +350,42 @@ final class EmiForgeWidgets {
         w.addDrawable(4, y, width - 8, 1, (g, mx, my, delta) -> g.fill(0, 0, width - 8, 1, COL_RULE));
     }
 
+    // Two paragraphs of four lines at 10 px keep the tallest finishing card at 152 px.
+    private static final int MAX_TEXT_LINES = 4;
+
     /** Computes pixel height needed to render {@code text} word-wrapped to {@code maxWidth}. */
     static int wrappedHeight(Component text, int maxWidth, int lineHeight) {
         Font font = Minecraft.getInstance().font;
-        return Math.max(1, font.split(text, maxWidth).size()) * lineHeight;
+        return Mth.clamp(font.split(text, maxWidth).size(), 1, MAX_TEXT_LINES) * lineHeight;
     }
 
     /** Adds word-wrapped text lines at {@code (x, y)} and returns the Y coordinate immediately below the block. */
     static int addWrappedText(WidgetHolder w, Component text, int x, int y, int maxWidth, int color, int lineHeight) {
         Font font = Minecraft.getInstance().font;
         List<FormattedCharSequence> lines = font.split(text, maxWidth);
-        for (FormattedCharSequence line : lines) {
-            w.addText(line, x, y, color, false);
-            y += lineHeight;
+        if (lines.size() > MAX_TEXT_LINES) {
+            w.add(new Widget() {
+                @Override public Bounds getBounds() {
+                    return new Bounds(x, y, maxWidth, MAX_TEXT_LINES * lineHeight);
+                }
+
+                @Override public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+                    for (int i = 0; i < MAX_TEXT_LINES - 1; i++) {
+                        g.drawString(font, lines.get(i), x, y + i * lineHeight, color, false);
+                    }
+                    g.drawString(font, "...", x, y + (MAX_TEXT_LINES - 1) * lineHeight, color, false);
+                }
+
+                @Override public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
+                    return lines.stream().map(ClientTooltipComponent::create).toList();
+                }
+            });
+            return y + MAX_TEXT_LINES * lineHeight;
         }
-        return y;
+        for (int i = 0; i < lines.size(); i++) {
+            w.addText(lines.get(i), x, y + i * lineHeight, color, false);
+        }
+        return y + Math.max(1, lines.size()) * lineHeight;
     }
 
     /** Draws a riveted forged-iron &amp; brass header banner with gold title and an optional right-aligned badge pill. */
@@ -495,14 +516,83 @@ final class EmiForgeWidgets {
 
     /** Renders an {@link net.minecraft.world.item.ItemStack} centered at {@code (cx, cy)} with scale. */
     static void drawMiniItem(GuiGraphics g, net.minecraft.world.item.ItemStack stack, float cx, float cy, float scale) {
+        drawRotatedMiniItem(g, stack, cx, cy, scale, 0f);
+    }
+
+    /** Renders an {@link net.minecraft.world.item.ItemStack} centered at {@code (cx, cy)} with scale and Z rotation. */
+    static void drawRotatedMiniItem(GuiGraphics g, net.minecraft.world.item.ItemStack stack,
+                                    float cx, float cy, float scale, float angleDeg) {
         if (stack.isEmpty()) {
             return;
         }
         g.pose().pushPose();
         g.pose().translate(cx, cy, 40f);
+        if (Math.abs(angleDeg) > 0.01f) {
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angleDeg));
+        }
         g.pose().scale(scale, scale, 1f);
         g.renderItem(stack, -8, -8);
         g.pose().popPose();
+    }
+
+    /** Draws a crisp scaled centered text string without overflowing narrow diorama zones. */
+    static void drawTinyCentered(GuiGraphics g, Font font, Component text, float cx, float y, int color, float scale, boolean shadow) {
+        int w = font.width(text);
+        g.pose().pushPose();
+        g.pose().translate(cx, y, 120f);
+        g.pose().scale(scale, scale, 1f);
+        g.drawString(font, text, -w / 2, 0, color, shadow);
+        g.pose().popPose();
+    }
+
+    /** Draws a dark high-contrast callout pill badge centered horizontally at {@code cx} inside a diorama. */
+    static void drawPillTag(GuiGraphics g, Font font, int cx, int y, Component text, int accentRgb, int textColor) {
+        int tw = font.width(text);
+        float sc = 0.80f;
+        int pw = Math.round(tw * sc) + 8;
+        int ph = 10;
+        int x0 = cx - pw / 2;
+        int border = (accentRgb & 0x00FFFFFF) | 0xDD000000;
+        g.pose().pushPose();
+        g.pose().translate(0f, 0f, 110f);
+        g.fill(x0, y, x0 + pw, y + ph, 0xD8140E0A);
+        g.fill(x0, y, x0 + pw, y + 1, border);
+        g.fill(x0, y + ph - 1, x0 + pw, y + ph, 0xCC2A1E16);
+        g.fill(x0, y + 1, x0 + 1, y + ph - 1, border);
+        g.fill(x0 + pw - 1, y + 1, x0 + pw, y + ph - 1, border);
+        g.pose().translate(cx, y + 2f, 2f);
+        g.pose().scale(sc, sc, 1f);
+        g.drawString(font, text, -tw / 2, 0, textColor, true);
+        g.pose().popPose();
+    }
+
+    /** Draws an expanding hollow square click-ripple ring to visualize the exact moment of a click. */
+    static void drawClickRipple(GuiGraphics g, int cx, int cy, float phase, int rgb) {
+        float p = Mth.clamp(phase, 0f, 1f);
+        int r = 3 + Math.round(p * 11f);
+        int a = Mth.clamp(Math.round((1f - p) * 220f), 0, 255);
+        if (a <= 12) return;
+        int col = (a << 24) | (rgb & 0x00FFFFFF);
+        g.fill(cx - r, cy - r, cx + r, cy - r + 1, col);
+        g.fill(cx - r, cy + r - 1, cx + r, cy + r, col);
+        g.fill(cx - r, cy - r, cx - r + 1, cy + r, col);
+        g.fill(cx + r - 1, cy - r, cx + r, cy + r, col);
+    }
+
+    /** Draws lively pixel-art sparks or steam puffs bursting outward from {@code (cx, cy)}. */
+    static void drawSparkBurst(GuiGraphics g, int cx, int cy, float phase, int rgb, boolean riseUp) {
+        float p = Mth.clamp(phase, 0f, 1f);
+        int a = Mth.clamp(Math.round(Mth.sin(p * Mth.PI) * 240f), 0, 255);
+        if (a <= 16) return;
+        int col = (a << 24) | (rgb & 0x00FFFFFF);
+        int[][] dirs = {{-11, -7}, {-5, -13}, {4, -14}, {11, -8}, {-13, -1}, {13, -2}};
+        for (int i = 0; i < dirs.length; i++) {
+            float k = Mth.clamp(p * 1.15f - i * 0.04f, 0f, 1f);
+            int px = cx + Math.round(dirs[i][0] * k);
+            int py = cy + Math.round((riseUp ? dirs[i][1] * 1.35f : dirs[i][1] + k * 7f) * k);
+            int sz = (i % 2 == 0) ? 2 : 1;
+            g.fill(px, py, px + sz, py + sz, col);
+        }
     }
 
     /** Draws a Create-inspired callout step card with a bold left accent stripe and optional active glow. */
@@ -566,9 +656,18 @@ final class EmiForgeWidgets {
                 g.fill(cx + cw - 1, cy + 1, cx + cw, cy + 10, rim);
                 Component shortLbl = Component.translatable("emi.mod_template.chap_short." + stages[i].key);
                 boolean dark = active || i == hov;
-                if (font.width(shortLbl) <= cw - 2) {
-                    int tw = font.width(shortLbl);
-                    g.drawString(font, shortLbl, cx + (cw - tw) / 2, cy + 2, txt, dark);
+                int lw = Math.max(1, font.width(shortLbl));
+                float scale = Math.min(1.0f, Math.max(10f, cw - 3f) / lw);
+                if (scale >= 0.98f) {
+                    g.drawString(font, shortLbl, cx + (cw - lw) / 2, cy + 2, txt, dark);
+                } else if (scale >= 0.62f) {
+                    float dw = lw * scale;
+                    float dh = 8f * scale;
+                    g.pose().pushPose();
+                    g.pose().translate(cx + (cw - dw) * 0.5f, cy + (11f - dh) * 0.5f + 0.25f, 0f);
+                    g.pose().scale(scale, scale, 1f);
+                    g.drawString(font, shortLbl, 0, 0, txt, dark);
+                    g.pose().popPose();
                 } else {
                     String num = String.valueOf(stages[i].num);
                     g.drawString(font, num, cx + (cw - font.width(num)) / 2, cy + 2, txt, dark);

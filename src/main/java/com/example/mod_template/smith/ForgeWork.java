@@ -195,82 +195,150 @@ public final class ForgeWork {
         return complexityOf(path, recipe.kind(), recipe.metalCount(), trophies);
     }
 
-    /** Total forging steps (marks + final tempering sweep), scaling strictly with tier (2..5) &amp; complexity (1..3): 7..17. */
+    /** Total forging steps (marks + final tempering sweep), scaling cleanly with tier (2..5) &amp; complexity (1..3): 6..12. */
     public static int strikesFor(int tier, int complexity) {
         int t = Mth.clamp(tier, 2, 5);
         int c = Mth.clamp(complexity, 1, 3);
-        return 7 + (t - 2) * 2 + (c - 1) * 2;
+        return 5 + (t - 2) + c + (t >= 5 && c >= 3 ? 1 : 0);
     }
 
-    /** Number of alternating thermal tempering passes on the anvil (3..6, scaled by item complexity &amp; recipe tier). */
+    /** Number of alternating thermal tempering passes on the anvil (3..6, +1 for Legendary metal up to 7). */
     public static int temperingStagesFor(int tier, int complexity) {
-        int c = Math.max(1, Math.min(3, complexity));
-        if (c <= 1) {
-            return tier >= 5 ? 5 : tier >= 4 ? 4 : 3;
-        }
-        if (c == 2) {
-            return tier >= 5 ? 5 : tier >= 3 ? 4 : 3;
-        }
-        return tier >= 4 ? 6 : tier >= 3 ? 5 : 4;
+        return temperingStagesFor(tier, complexity, 2.0f);
     }
 
-    /** Number of hot water-barrel plunge cycles needed to fully harden a forged blade (2..4 by complexity &amp; tier). */
-    public static int quenchDipsFor(int tier, int complexity) {
+    public static int temperingStagesFor(int tier, int complexity, float materialStars) {
         int c = Math.max(1, Math.min(3, complexity));
-        if (c <= 1) {
-            return tier >= 5 ? 3 : 2;
-        }
-        if (c == 2) {
-            return tier >= 5 ? 4 : tier >= 3 ? 3 : 2;
-        }
-        return tier >= 4 ? 4 : 3;
-    }
-
-    /** Number of mandatory forge-heat cycles (reheats in the hearth) per craft (2..5). */
-    public static int heatCyclesFor(int tier, int complexity) {
-        int c = Mth.clamp(complexity, 1, 3);
+        int base;
         if (tier <= 2) {
-            return c >= 3 ? 3 : 2;
+            base = c >= 3 ? 4 : 3;
+        } else if (tier == 3) {
+            base = c >= 3 ? 5 : c == 2 ? 4 : 3;
+        } else if (tier == 4) {
+            base = c >= 2 ? 5 : 4;
+        } else {
+            base = c >= 3 ? 6 : 5;
+        }
+        int legendExtra = materialStars >= 3.25f ? 1 : 0;
+        return Math.min(tier >= 5 && c >= 3 ? 7 : 6, base + legendExtra);
+    }
+
+    /** Number of tempering passes for {@code recipe}, respecting datapack {@code stages.tempering} ({@code 0..10}). */
+    public static int temperingStagesFor(ForgingRecipe recipe, float materialStars) {
+        if (recipe.stages().tempering() >= 0) {
+            return Mth.clamp(recipe.stages().tempering(), 0, 10);
+        }
+        return temperingStagesFor(recipe.tier(), complexityOf(recipe).level(), materialStars);
+    }
+
+    /** Stored tempering passes for a forged blank (0 skips tempering cleanly; falls back to auto formula for legacy blanks). */
+    public static int temperingStagesFor(ItemStack stack) {
+        if (!isBlank(stack)) {
+            return 0;
+        }
+        CompoundTag t = workTag(stack);
+        if (t.contains("temper_stages")) {
+            return Mth.clamp(t.getInt("temper_stages"), 0, 10);
+        }
+        Work w = read(stack);
+        return w == null ? 3 : temperingStagesFor(tier(stack), complexityLevel(stack), w.material());
+    }
+
+    /** Single crisp plunge into water hardens a forged blade — no repetitive multi-dip clicking or water minigame. */
+    public static int quenchDipsFor(int tier, int complexity) {
+        return 1;
+    }
+
+    public static int quenchDipsFor(int tier, int complexity, float materialStars) {
+        return 1;
+    }
+
+    /** Number of mandatory forge-heat cycles (reheats in the hearth) per craft (1..4, strictly gradated by tier &amp; difficulty). */
+    public static int heatCyclesFor(int tier, int complexity) {
+        return heatCyclesFor(tier, complexity, defaultLevelForTier(tier), "");
+    }
+
+    public static int heatCyclesFor(int tier, int complexity, int level, String itemPath) {
+        return flameSequence(tier, complexity, level, itemPath).length;
+    }
+
+    private static int defaultLevelForTier(int tier) {
+        return switch (Mth.clamp(tier, 2, 5)) {
+            case 2 -> 5;
+            case 3 -> 25;
+            case 4 -> 45;
+            default -> 75;
+        };
+    }
+
+    /**
+     * Ordered sequence of elemental hearth flames required across each heat cycle of a craft — cleanly gradated by
+     * recipe tier, item level, and complexity so lower crafts stay snappy while mid/high tiers weave multi-stage
+     * forging → mid-quench → reheat → forging rhythms:
+     * <ul>
+     *   <li>Tier 2 Light (Starter dagger): Coal (1 cycle);</li>
+     *   <li>Tier 2 Standard / Heavy (Iron sword/armor/claymore): Coal → Coal (2 cycles with 1 mid-forge quench);</li>
+     *   <li>Tier 3 (Diamond/Rare): Coal → Soul Sand (2 cycles; Heavy adds a 3rd Soul cycle);</li>
+     *   <li>Tier 4 (Epic): Coal → Soul Sand → Amethyst (3 cycles with 2 mid-forge quenches);</li>
+     *   <li>Tier 5 lvl &lt; 75 (Masterwork): Coal → Amethyst → Magma (3 cycles);</li>
+     *   <li>Tier 5 lvl 75+ / Boss Relic: Coal → Magma → Dragon (3 cycles; lvl 85+ Heavy/Boss adds Amethyst for 4 cycles).</li>
+     * </ul>
+     */
+    public static ForgeFlame[] flameSequence(int tier, int complexity, int level, String itemPath) {
+        int c = Mth.clamp(complexity, 1, 3);
+        String p = itemPath == null ? "" : itemPath.toLowerCase(java.util.Locale.ROOT);
+        boolean bossRelic = p.contains("dragon") || p.contains("dracon") || p.contains("wither")
+            || p.contains("ender") || p.contains("abyss") || p.contains("legendary");
+        if (tier <= 2) {
+            return c >= 2
+                ? new ForgeFlame[] {ForgeFlame.COAL, ForgeFlame.COAL}
+                : new ForgeFlame[] {ForgeFlame.COAL};
         }
         if (tier == 3) {
-            return c >= 3 ? 4 : 3;
+            return c >= 3
+                ? new ForgeFlame[] {ForgeFlame.COAL, ForgeFlame.SOUL, ForgeFlame.SOUL}
+                : new ForgeFlame[] {ForgeFlame.COAL, ForgeFlame.SOUL};
         }
         if (tier == 4) {
-            return c <= 1 ? 3 : 4;
+            return new ForgeFlame[] {ForgeFlame.COAL, ForgeFlame.SOUL, ForgeFlame.AMETHYST};
         }
-        return c >= 3 ? 5 : 4;
-    }
-
-    /** Ordered sequence of elemental hearth flames required across each heat cycle of a craft. */
-    public static ForgeFlame[] flameSequence(int tier, int complexity, int level, String itemPath) {
-        int n = heatCyclesFor(tier, complexity);
-        ForgeFlame[] seq = new ForgeFlame[n];
-        String p = itemPath == null ? "" : itemPath.toLowerCase(java.util.Locale.ROOT);
-        boolean dragonBoss = p.contains("dragon") || p.contains("dracon") || p.contains("wither")
-            || p.contains("ender") || p.contains("abyss") || level >= 75;
-        for (int i = 0; i < n; i++) {
-            if (tier <= 2) {
-                seq[i] = ForgeFlame.COAL;
-            } else if (tier == 3) {
-                seq[i] = i == 0 ? ForgeFlame.COAL : ForgeFlame.SOUL;
-            } else if (tier == 4) {
-                seq[i] = i == 0 ? ForgeFlame.COAL : i == 1 ? ForgeFlame.SOUL : ForgeFlame.AMETHYST;
-            } else {
-                seq[i] = switch (i) {
-                    case 0 -> ForgeFlame.COAL;
-                    case 1 -> ForgeFlame.SOUL;
-                    case 2 -> ForgeFlame.AMETHYST;
-                    case 3 -> (n == 4 && dragonBoss) ? ForgeFlame.DRAGON : ForgeFlame.BLAZE;
-                    default -> ForgeFlame.DRAGON;
-                };
-            }
+        // Tier 5: split cleanly into Masterwork (lvl < 75 -> Amethyst/Magma) vs Endgame / Dragon-forged (lvl >= 75 or boss -> Dragon)
+        if (level < 75 && !bossRelic) {
+            return new ForgeFlame[] {ForgeFlame.COAL, ForgeFlame.AMETHYST, ForgeFlame.BLAZE};
         }
-        return seq;
+        if (c >= 3 && (level >= 85 || bossRelic)) {
+            return new ForgeFlame[] {ForgeFlame.COAL, ForgeFlame.AMETHYST, ForgeFlame.BLAZE, ForgeFlame.DRAGON};
+        }
+        return new ForgeFlame[] {ForgeFlame.COAL, ForgeFlame.BLAZE, ForgeFlame.DRAGON};
     }
 
     public static ForgeFlame[] flameSequence(ForgingRecipe recipe) {
+        if (recipe.stages().flames() != null && !recipe.stages().flames().isEmpty()) {
+            return recipe.stages().flames().toArray(ForgeFlame[]::new);
+        }
         String path = BuiltInRegistries.ITEM.getKey(recipe.result()).getPath();
         return flameSequence(recipe.tier(), complexityOf(recipe).level(), recipe.level(), path);
+    }
+
+    /** Stored elemental hearth flame sequence for a blank (respecting datapack {@code flames} overrides). */
+    public static ForgeFlame[] flameSequence(ItemStack stack) {
+        Work w = isBlank(stack) ? read(stack) : null;
+        if (w == null) {
+            return new ForgeFlame[] {ForgeFlame.COAL};
+        }
+        CompoundTag t = workTag(stack);
+        if (t.contains("flame_seq", Tag.TAG_INT_ARRAY)) {
+            int[] ids = t.getIntArray("flame_seq");
+            if (ids.length > 0) {
+                ForgeFlame[] seq = new ForgeFlame[ids.length];
+                for (int i = 0; i < ids.length; i++) {
+                    seq[i] = ForgeFlame.byId(ids[i]);
+                }
+                return seq;
+            }
+        }
+        int lvl = t.getInt("recipe_level");
+        return flameSequence(tier(stack), complexityLevel(stack), lvl, w.recipe().getPath());
     }
 
     /** Zero-based heat cycle index for {@code done} completed steps out of {@code strikes}. */
@@ -281,7 +349,7 @@ public final class ForgeWork {
     }
 
     public static int totalCycles(ItemStack stack) {
-        return isBlank(stack) ? heatCyclesFor(tier(stack), complexityLevel(stack)) : 1;
+        return isBlank(stack) && read(stack) != null ? flameSequence(stack).length : 1;
     }
 
     public static int currentCycle(ItemStack stack) {
@@ -295,10 +363,70 @@ public final class ForgeWork {
         if (w == null || isBare(stack) || isFinishing(stack)) {
             return ForgeFlame.COAL;
         }
-        int lvl = workTag(stack).getInt("recipe_level");
-        ForgeFlame[] seq = flameSequence(tier(stack), complexityLevel(stack), lvl, w.recipe().getPath());
+        ForgeFlame[] seq = flameSequence(stack);
         int idx = cycleOf(w.done(), w.strikes(), seq.length);
         return seq[Math.min(idx, seq.length - 1)];
+    }
+
+    /** Whether crossing between heat cycles requires a mid-forge water plunge (datapack {@code mid_quench}, default true). */
+    public static boolean requiresMidQuench(ForgingRecipe recipe) {
+        if (flameSequence(recipe).length <= 1) {
+            return false;
+        }
+        return recipe.stages().midQuench() != null ? recipe.stages().midQuench() : true;
+    }
+
+    public static boolean requiresMidQuench(ItemStack stack) {
+        if (!isBlank(stack) || totalCycles(stack) <= 1) {
+            return false;
+        }
+        CompoundTag t = workTag(stack);
+        return !t.contains("mid_quench_en") || t.getBoolean("mid_quench_en");
+    }
+
+    /** Whether final water-barrel quenching is required after anvil forging (datapack {@code quench}, default true). */
+    public static boolean requiresFinalQuench(ForgingRecipe recipe) {
+        return recipe.stages().quench() != null ? recipe.stages().quench() : true;
+    }
+
+    public static boolean requiresFinalQuench(ItemStack stack) {
+        if (!isBlank(stack)) {
+            return true;
+        }
+        CompoundTag t = workTag(stack);
+        return !t.contains("final_quench_en") || t.getBoolean("final_quench_en");
+    }
+
+    /** Whether mandatory Grindstone sharpening runs after quench (datapack {@code sharpen}, default melee weapons only). */
+    public static boolean requiresSharpen(ForgingRecipe recipe) {
+        if (recipe.stages().sharpen() != null) {
+            return recipe.stages().sharpen();
+        }
+        return finishedBySharpening(new ItemStack(recipe.result()));
+    }
+
+    public static boolean requiresSharpen(ItemStack stack) {
+        if (!isBlank(stack)) {
+            return finishedBySharpening(stack);
+        }
+        CompoundTag t = workTag(stack);
+        if (t.contains("opt_sharpen")) {
+            return t.getBoolean("opt_sharpen");
+        }
+        return finishedBySharpening(new ItemStack(targetItem(stack)));
+    }
+
+    /** Whether mandatory Forge Oil finishing runs before finalization (datapack {@code oil}, default true). */
+    public static boolean requiresOil(ForgingRecipe recipe) {
+        return recipe.stages().oil() != null ? recipe.stages().oil() : true;
+    }
+
+    public static boolean requiresOil(ItemStack stack) {
+        if (!isBlank(stack)) {
+            return true;
+        }
+        CompoundTag t = workTag(stack);
+        return !t.contains("opt_oil") || t.getBoolean("opt_oil");
     }
 
     public static ForgeFlame heatedFlame(ItemStack stack) {
@@ -321,16 +449,59 @@ public final class ForgeWork {
         }
     }
 
+    /** True when a blank finished a forging cycle and must be quenched in the water barrel before its next reheat. */
+    public static boolean needsMidQuench(ItemStack stack) {
+        return isBlank(stack) && !isForged(stack) && !isFinishing(stack) && !isBare(stack)
+            && workTag(stack).getBoolean("needs_mid_quench");
+    }
+
+    public static void setNeedsMidQuench(ItemStack stack, boolean value) {
+        if (read(stack) != null) {
+            editWork(stack, t -> {
+                t.putBoolean("needs_mid_quench", value);
+                if (!value) {
+                    t.putInt("mid_quench_dips", 0);
+                }
+            });
+        }
+    }
+
+    /** Single crisp plunge into water cools &amp; hardens a blank between forging stages (no tedious multi-dip water game). */
+    public static int midQuenchDipsFor(int tier, int complexity, int completedCycleIdx, float materialStars) {
+        return 1;
+    }
+
+    public static int midQuenchDipsNeeded(ItemStack stack) {
+        return 1;
+    }
+
+    public static int midQuenchDipsDone(ItemStack stack) {
+        return isBlank(stack) ? Math.max(0, workTag(stack).getInt("mid_quench_dips")) : 0;
+    }
+
+    /** Records one intermediate mid-forge water-barrel dip; returns the updated dip count for this mid-quench. */
+    public static int recordMidQuenchDip(ItemStack stack, long gameTime) {
+        if (!isBlank(stack)) {
+            return 1;
+        }
+        int next = midQuenchDipsDone(stack) + 1;
+        editWork(stack, t -> {
+            t.putInt("mid_quench_dips", next);
+            t.putLong("last_quench_tick", gameTime);
+        });
+        return next;
+    }
+
     /** Temperature offset (°C) added to a blank's forging window when working on an infused elemental flame. */
     public static int flameTempOffset(@Nullable ForgeFlame flame) {
         if (flame == null) {
             return 0;
         }
         return switch (flame) {
-            case SOUL -> 140;
-            case AMETHYST -> 260;
-            case BLAZE -> 360;
-            case DRAGON -> 480;
+            case SOUL -> 120;
+            case AMETHYST -> 220;
+            case BLAZE -> 320;
+            case DRAGON -> 420;
             default -> 0;
         };
     }
@@ -352,7 +523,7 @@ public final class ForgeWork {
         }
         ForgeFlame f = requiredFlame(stack);
         int over = effectiveOverheatTemp(stack, prof);
-        return Math.min(over - 45, base + flameTempOffset(f));
+        return Math.min(over - 55, base + flameTempOffset(f));
     }
 
     public static int effectiveMinForgeTemp(ItemStack stack, @Nullable ForgeMetalLogic.MetalProfile prof) {
@@ -362,69 +533,92 @@ public final class ForgeWork {
         }
         ForgeFlame f = requiredFlame(stack);
         int max = effectiveMaxForgeTemp(stack, prof);
-        return Math.min(max - 140, Math.max(450, base + flameTempOffset(f)));
+        return Math.min(max - 200, Math.max(450, base + flameTempOffset(f) - 25));
     }
 
-    /** Required Hammer Force anvil calibration (1=Light, 2=Medium, 3=Heavy) dialed on the anvil face. */
-    public static int requiredForce(String itemPath, String kind, int complexity) {
-        if (complexity <= 1) {
-            return 1;
-        }
-        if (complexity >= 3) {
-            return 3;
+    /**
+     * True when this piece must be forged with the Heavy Blacksmith Sledgehammer
+     * ({@code mod_template:heavy_forge_hammer}) instead of the Light Forge Hammer ({@code mod_template:forge_hammer}):
+     * heavy two-handed weapons, shields, chestplates, and top-tier T5 armor.
+     */
+    public static boolean requiresHeavyHammer(String itemPath, String kind, int tier) {
+        if ("shield".equals(kind)) {
+            return true;
         }
         String p = itemPath == null ? "" : itemPath.toLowerCase(java.util.Locale.ROOT);
-        if (p.contains("rapier") || p.contains("katana") || p.contains("sabre") || p.contains("scimitar")
-            || p.contains("bow") || p.contains("wand") || p.contains("cutlass") || p.contains("estoc")) {
-            return 1;
-        }
-        if (p.contains("mace") || p.contains("axe") || p.contains("hammer") || p.contains("pickaxe")
-            || p.contains("shield") || p.contains("morningstar") || p.contains("club") || p.contains("cleaver")) {
-            return 3;
-        }
-        return 2;
-    }
-
-    /** Required Balance/Style anvil calibration (1=Agile, 2=Balanced, 3=Massive) dialed on the anvil horn. */
-    public static int requiredBalance(String itemPath, String kind, int tier) {
-        String p = itemPath == null ? "" : itemPath.toLowerCase(java.util.Locale.ROOT);
-        if (p.contains("dagger") || p.contains("knife") || p.contains("rapier") || p.contains("katana")
-            || p.contains("sabre") || p.contains("scimitar") || p.contains("twinblade") || p.contains("claw")
-            || p.contains("sai") || p.contains("chakram") || p.contains("sickle") || p.contains("boots")
-            || p.contains("glove") || p.contains("gauntlet") || p.contains("hood") || p.contains("hat")
-            || (p.contains("bow") && !p.contains("heavy"))) {
-            return 1;
-        }
-        if (p.contains("warhammer") || p.contains("greathammer") || p.contains("maul") || p.contains("greataxe")
-            || p.contains("double_axe") || p.contains("battleaxe") || p.contains("claymore") || p.contains("greatsword")
-            || p.contains("halberd") || p.contains("flail") || p.contains("morningstar") || p.contains("mace")
-            || p.contains("hammer") || p.contains("chestplate") || p.contains("cuirass") || p.contains("brigandine")
+        if (p.contains("warhammer") || p.contains("greathammer") || p.contains("great_hammer") || p.contains("maul")
+            || p.contains("greataxe") || p.contains("double_axe") || p.contains("battleaxe") || p.contains("berserker_axe")
+            || p.contains("claymore") || p.contains("greatsword") || p.contains("halberd") || p.contains("glaive")
+            || p.contains("flail") || p.contains("morningstar") || p.contains("mace") || p.contains("hammer")
+            || p.contains("chestplate") || p.contains("chest") || p.contains("cuirass") || p.contains("brigandine")
             || p.contains("shield") || p.contains("aegis") || p.contains("heavy_crossbow") || p.contains("lance")
             || p.contains("pike")) {
-            return 3;
+            return true;
         }
-        if (tier >= 5 && "armor".equals(kind)) {
-            return 3;
+        return tier >= 5 && "armor".equals(kind);
+    }
+
+    public static boolean requiresHeavyHammer(ForgingRecipe recipe) {
+        if (recipe.stages().heavyHammer() != null) {
+            return recipe.stages().heavyHammer();
         }
-        return 2;
+        return requiresHeavyHammer(BuiltInRegistries.ITEM.getKey(recipe.result()).getPath(), recipe.kind(), recipe.tier());
+    }
+
+    public static boolean requiresHeavyHammer(ItemStack blank) {
+        if (!isBlank(blank)) {
+            return false;
+        }
+        CompoundTag t = workTag(blank);
+        if (t.contains("needs_heavy")) {
+            return t.getBoolean("needs_heavy");
+        }
+        Work w = read(blank);
+        if (w != null) {
+            return requiresHeavyHammer(w.recipe().getPath(), t.getInt("target_balance") >= 3 ? "shield" : "weapon", tier(blank));
+        }
+        return false;
+    }
+
+    public static Item requiredHammerItem(ForgingRecipe recipe) {
+        return requiresHeavyHammer(recipe) ? ModItems.HEAVY_FORGE_HAMMER : ModItems.FORGE_HAMMER;
+    }
+
+    public static Item requiredHammerItem(ItemStack blank) {
+        return requiresHeavyHammer(blank) ? ModItems.HEAVY_FORGE_HAMMER : ModItems.FORGE_HAMMER;
+    }
+
+    public static boolean matchesRequiredHammer(ItemStack blank, ItemStack held) {
+        if (!(held.getItem() instanceof com.example.mod_template.forge.ForgeHammerItem hammer)) {
+            return false;
+        }
+        return hammer.isHeavy() == requiresHeavyHammer(blank);
+    }
+
+    /** Legacy helper mapped cleanly onto the 2-hammer system (1 = Light Hammer, 3 = Heavy Sledgehammer). */
+    public static int requiredForce(String itemPath, String kind, int complexity) {
+        return requiresHeavyHammer(itemPath, kind, complexity >= 3 ? 5 : 2) ? 3 : 1;
+    }
+
+    /** Legacy helper mapped cleanly onto the 2-hammer system (1 = Light Hammer, 3 = Heavy Sledgehammer). */
+    public static int requiredBalance(String itemPath, String kind, int tier) {
+        return requiresHeavyHammer(itemPath, kind, tier) ? 3 : 1;
     }
 
     public static int requiredForce(ForgingRecipe recipe) {
-        return requiredForce(BuiltInRegistries.ITEM.getKey(recipe.result()).getPath(), recipe.kind(), complexityOf(recipe).level());
+        return requiresHeavyHammer(recipe) ? 3 : 1;
     }
 
     public static int requiredBalance(ForgingRecipe recipe) {
-        return requiredBalance(BuiltInRegistries.ITEM.getKey(recipe.result()).getPath(), recipe.kind(), recipe.tier());
+        return requiresHeavyHammer(recipe) ? 3 : 1;
     }
 
     public static int targetForce(ItemStack stack) {
-        int v = workTag(stack).getInt("target_force");
-        return v >= 1 && v <= 3 ? v : 2;
+        return requiresHeavyHammer(stack) ? 3 : 1;
     }
 
     public static int targetBalance(ItemStack stack) {
-        int v = workTag(stack).getInt("target_balance");
-        return v >= 1 && v <= 3 ? v : 2;
+        return requiresHeavyHammer(stack) ? 3 : 1;
     }
 
     public static String forceKey(int force) {
@@ -442,7 +636,47 @@ public final class ForgeWork {
     }
 
     public static int quenchDipsNeeded(ItemStack stack) {
-        return isBlank(stack) ? quenchDipsFor(tier(stack), complexityLevel(stack)) : 1;
+        return 1;
+    }
+
+    /** Highest individual star quality (1..4) among all materials welded into a blank (1 for plain unstarred metal). */
+    public static int maxMaterialStar(ItemStack stack) {
+        if (!isBlank(stack)) {
+            int s = CropQuality.readFromStack(stack).level();
+            return s > 0 ? s : 1;
+        }
+        int stored = workTag(stack).getInt("max_mat_star");
+        if (stored >= 1 && stored <= 4) {
+            return stored;
+        }
+        Work w = read(stack);
+        return w == null ? 1 : Mth.clamp(Math.round(w.material()), 1, 4);
+    }
+
+    /**
+     * Normalized 0..1 difficulty escalation driven by high-star / Legendary forging materials:
+     * <ul>
+     *   <li>Plain / ★★ alloys: {@code 0.0} (baseline);</li>
+     *   <li>Mixed ★★★ or a single ★★★★ Legendary ingot: {@code 0.25..0.65};</li>
+     *   <li>Full ★★★★ Legendary alloys: {@code 0.85..1.0} (harder, brisker minigames with extra tempering/quench).</li>
+     * </ul>
+     */
+    public static float materialDifficulty(float materialStars, int maxMatStar) {
+        float avgTerm = Mth.clamp((materialStars - 2.0f) / 2.0f, 0f, 1f);
+        float peakTerm = maxMatStar >= 4 ? 0.35f : maxMatStar == 3 ? 0.15f : 0f;
+        if (avgTerm <= 0.02f && peakTerm <= 0f) {
+            return 0f;
+        }
+        return Mth.clamp(avgTerm * 0.80f + peakTerm, 0f, 1f);
+    }
+
+    public static float materialDifficulty(ItemStack stack) {
+        if (isBlank(stack)) {
+            Work w = read(stack);
+            return w == null ? 0f : materialDifficulty(w.material(), maxMaterialStar(stack));
+        }
+        int stars = CropQuality.readFromStack(stack).level();
+        return stars >= 3 ? materialDifficulty((float) stars, stars) : 0f;
     }
 
     public static int quenchDipsDone(ItemStack stack) {
@@ -510,6 +744,15 @@ public final class ForgeWork {
     /** Number of marking strikes in a piece of {@code strikes} steps (the last step is tempering). */
     public static int marksOf(int strikes) {
         return Math.max(1, strikes - 1);
+    }
+
+    /** Number of marking strikes for a blank (equals {@code strikes} when datapack sets {@code tempering: 0}). */
+    public static int marksOf(ItemStack blank) {
+        Work w = isBlank(blank) ? read(blank) : null;
+        if (w == null) {
+            return 1;
+        }
+        return temperingStagesFor(blank) <= 0 ? Math.max(1, w.strikes()) : marksOf(w.strikes());
     }
 
     /** Strike indices where the blank must be flipped (1 flip for standard gear, 2 for Epic, 3 for long Legendary pieces). */
@@ -654,10 +897,10 @@ public final class ForgeWork {
         return effectiveForgingScore(averageAccuracy, scorch, 2);
     }
 
-    /** Tier-aware mastery curve: standard {@code x^1.40}, Epic (tier 4) {@code x^1.65}, Legendary (tier 5+) {@code x^1.85}. */
+    /** Tier-aware mastery curve: standard {@code x^1.22}, Epic (tier 4) {@code x^1.30}, Legendary (tier 5+) {@code x^1.40}. */
     public static float effectiveForgingScore(float averageAccuracy, float scorch, int tier) {
         float adj = Mth.clamp(averageAccuracy - scorchAccuracyPenalty(scorch), 0f, 1f);
-        double exp = tier >= 5 ? 1.85 : tier == 4 ? 1.65 : 1.40;
+        double exp = tier >= 5 ? 1.40 : tier == 4 ? 1.30 : 1.22;
         return (float) Math.pow(adj, exp);
     }
 
@@ -676,48 +919,113 @@ public final class ForgeWork {
         return book.forResult(result);
     }
 
-    /** The materials taken off the anvil become one blank. */
-    public static ItemStack makeBlank(ForgingRecipe recipe, List<ItemStack> taken, boolean smith, HolderLookup.Provider registries) {
+    private record MaterialGrade(float average, int peak) {}
+
+    /** Preview the same stacks that the next weld will consume, without touching the anvil. */
+    public static int previewStarCap(ForgingRecipe recipe, List<ItemStack> materials, long now) {
+        List<ItemStack> copies = new java.util.ArrayList<>(materials.size());
+        for (ItemStack stack : materials) {
+            copies.add(stack.copy());
+        }
+        return materialStarCap(grade(recipe, ForgingRecipes.takeToForge(recipe, copies, now)).average());
+    }
+
+    private static MaterialGrade grade(ForgingRecipe recipe, List<ItemStack> taken) {
         float stars = 0;
         int counted = 0;
+        boolean gradedBase = false;
         float oreStars = 0;
         int ores = 0;
+        float extraStars = 0;
+        int extras = 0;
+        int maxStar = 0;
         ForgingRecipe.Part ore = recipe.orePart();
-        CompoundTag base = null;
+        boolean skippedBase = false;
         for (ItemStack m : taken) {
-            if (recipe.base() != null && m.is(recipe.base()) && base == null) {
-                base = (CompoundTag) m.save(registries);
+            if (recipe.base() != null && m.is(recipe.base()) && !skippedBase) {
+                skippedBase = true;
                 continue;
             }
             if (m.is(recipe.metal())) {
-                stars += Alloys.starsOf(m) * m.getCount();
+                float s = Alloys.starsOf(m);
+                gradedBase |= Alloys.isExplicitlyGraded(m);
+                stars += s * m.getCount();
                 counted += m.getCount();
+                maxStar = Math.max(maxStar, Math.round(s));
             } else if (ore != null && ore.test(m)) {
-                oreStars += Alloys.starsOf(m) * m.getCount();
+                float s = Alloys.starsOf(m);
+                oreStars += s * m.getCount();
                 ores += m.getCount();
+                maxStar = Math.max(maxStar, Math.round(s));
+            } else if (Alloys.isExplicitlyGraded(m)) {
+                // Explicitly starred secondary metals/gems (e.g. ★★★★ diamond or secondary ingot) also enrich the blank
+                float s = Alloys.starsOf(m);
+                extraStars += s * m.getCount();
+                extras += m.getCount();
+                maxStar = Math.max(maxStar, Math.round(s));
             }
         }
+        float materialAvg;
         if (ores > 0) {
-            // the miner's ore beaten in with the metal: it weighs more in the stars than the plain metal
-            float metalAvg = counted == 0 ? 2.0f : stars / counted;
-            stars = Alloys.blend(metalAvg, oreStars / ores);
-            counted = 1;
+            // The alloy sets the grade for ordinary vanilla stock. For mixed graded stock,
+            // count every ingot so one exceptional ingot cannot stand in for the whole batch.
+            float oreAvg = oreStars / ores;
+            materialAvg = gradedBase ? Alloys.blend(stars / counted, oreAvg) : oreAvg;
+        } else if (counted > 0) {
+            materialAvg = stars / counted;
+        } else {
+            materialAvg = 1.0f;
         }
+        if (extras > 0) {
+            float extraAvg = extraStars / extras;
+            materialAvg = (ores > 0 || counted > 0) ? (0.75f * materialAvg + 0.25f * extraAvg) : extraAvg;
+        }
+        if (maxStar <= 0) {
+            maxStar = Math.max(1, Math.min(4, Math.round(materialAvg)));
+        }
+        return new MaterialGrade(materialAvg, maxStar);
+    }
+
+    /** The materials taken off the anvil become one blank. */
+    public static ItemStack makeBlank(ForgingRecipe recipe, List<ItemStack> taken, boolean smith, HolderLookup.Provider registries) {
+        MaterialGrade grade = grade(recipe, taken);
+        float materialAvg = grade.average();
         ItemStack blank = new ItemStack(ModItems.FORGE_BLANK);
         int comp = complexityOf(recipe).level();
-        int totalStrikes = strikesFor(recipe.tier(), comp);
+        int totalStrikes = recipe.stages().customStrikes() > 0 ? recipe.stages().customStrikes()
+            : (recipe.strikes() > 0 ? recipe.strikes() : strikesFor(recipe.tier(), comp));
         write(blank, new Work(BuiltInRegistries.ITEM.getKey(recipe.result()), recipe.metal(), totalStrikes, 0, 0,
-            counted == 0 ? 2.0f : stars / counted, smith, null));
-        int reqForce = requiredForce(recipe);
-        int reqBalance = requiredBalance(recipe);
+            materialAvg, smith, null));
+        boolean needsHeavy = requiresHeavyHammer(recipe);
+        int peakStar = grade.peak();
+        ForgeFlame[] seq = flameSequence(recipe);
+        int[] flameIds = new int[seq.length];
+        for (int i = 0; i < seq.length; i++) {
+            flameIds[i] = seq[i].id();
+        }
+        int temperStages = temperingStagesFor(recipe, materialAvg);
+        boolean midQuenchEn = requiresMidQuench(recipe);
+        boolean finalQuenchEn = requiresFinalQuench(recipe);
+        boolean optSharpen = requiresSharpen(recipe);
+        boolean optOil = requiresOil(recipe);
         editWork(blank, t -> {
             t.putInt("tier", recipe.tier());
             t.putInt("complexity", comp);
             t.putInt("recipe_level", recipe.level());
-            t.putInt("target_force", reqForce);
-            t.putInt("target_balance", reqBalance);
+            t.putInt("max_mat_star", peakStar);
+            t.putBoolean("needs_heavy", needsHeavy);
+            t.putInt("target_force", needsHeavy ? 3 : 1);
+            t.putInt("target_balance", needsHeavy ? 3 : 1);
+            t.putIntArray("flame_seq", flameIds);
+            t.putInt("temper_stages", temperStages);
+            t.putBoolean("mid_quench_en", midQuenchEn);
+            t.putBoolean("final_quench_en", finalQuenchEn);
+            t.putBoolean("opt_sharpen", optSharpen);
+            t.putBoolean("opt_oil", optOil);
             t.putInt("heated_flame", ForgeFlame.COAL.id());
             t.putBoolean("needs_reheat", false);
+            t.putBoolean("needs_mid_quench", false);
+            t.putInt("mid_quench_dips", 0);
         });
         return blank;
     }
@@ -956,10 +1264,22 @@ public final class ForgeWork {
             // legacy bare blade from an earlier save: advance straight into finishing with full seat share
             quenched = workTag(blade).getBoolean("quenched_out");
         }
-        Item result = BuiltInRegistries.ITEM.get(w.recipe());
         boolean q = quenched;
         float seat = 1f;
-        String nextPhase = finishedBySharpening(new ItemStack(result)) ? PHASE_SHARPEN : PHASE_OIL;
+        boolean needSharpen = requiresSharpen(blade);
+        boolean needOil = requiresOil(blade);
+        if (!needSharpen && !needOil) {
+            editWork(blade, t -> {
+                t.putBoolean("bare", false);
+                t.remove("loose");
+                t.putBoolean("quenched_out", q);
+                t.putFloat("seat_out", seat);
+                t.remove("finish_phase");
+            });
+            ForgeMetalLogic.clearStackTemperature(blade);
+            return finalizePiece(blade, 0, registries);
+        }
+        String nextPhase = needSharpen ? PHASE_SHARPEN : PHASE_OIL;
         editWork(blade, t -> {
             t.putBoolean("bare", false);
             t.remove("loose");
@@ -971,21 +1291,27 @@ public final class ForgeWork {
         return blade;
     }
 
-    /** Completes the mandatory Grindstone sharpening stage (grade 1..3) and advances the blank to mandatory oiling. */
+    /** Completes the mandatory Grindstone sharpening stage (grade 1..3) and advances the blank to mandatory oiling (if enabled). */
     public static void completeSharpen(ItemStack blank, int grade) {
         if (!needsSharpen(blank) || grade <= 0) {
             return;
         }
         int g = Math.max(1, Math.min(3, grade));
+        boolean oilNext = requiresOil(blank);
         editWork(blank, t -> {
             t.putInt("sharpen_grade", g);
-            t.putString("finish_phase", PHASE_OIL);
+            if (oilNext) {
+                t.putString("finish_phase", PHASE_OIL);
+            } else {
+                t.remove("finish_phase");
+            }
         });
     }
 
     /**
-     * Completes the mandatory Forge Oil stage (grade 1..3) and transforms the finished blank into the actual weapon,
-     * armor piece, or shield with full rolled level, staged stars, baked perks, sharpening buff, oil coat, and signature.
+     * Completes the mandatory Forge Oil stage (grade 1..3, or 0 when oiling is skipped by datapack) and transforms
+     * the finished blank into the actual weapon, armor piece, or shield with full rolled level, staged stars, baked perks,
+     * sharpening buff, optional oil coat, and signature.
      */
     public static ItemStack finalizePiece(ItemStack blade, int oilGrade, HolderLookup.Provider registries) {
         Work w = read(blade);
@@ -996,8 +1322,11 @@ public final class ForgeWork {
         boolean quenched = wt.getBoolean("quenched_out");
         float seat = wt.contains("seat_out") ? wt.getFloat("seat_out") : (isBare(blade) ? seatShare(blade) : 1f);
         int sharpGrade = wt.getInt("sharpen_grade");
-        int oGrade = Math.max(1, Math.min(3, oilGrade));
-        int finishGrade = sharpGrade > 0 ? Math.max(1, Math.min(3, Math.round((sharpGrade + oGrade) / 2.0f))) : oGrade;
+        boolean applyOil = oilGrade > 0;
+        int oGrade = applyOil ? Math.max(1, Math.min(3, oilGrade)) : 0;
+        int finishGrade = (sharpGrade > 0 && applyOil)
+            ? Math.max(1, Math.min(3, Math.round((sharpGrade + oGrade) / 2.0f)))
+            : (sharpGrade > 0 ? Math.max(1, Math.min(3, sharpGrade)) : (applyOil ? oGrade : 3));
         float finishShare = Mth.clamp(finishGrade / 3.0f, 0f, 1f);
         Item result = BuiltInRegistries.ITEM.get(w.recipe());
         ItemStack piece;
@@ -1033,7 +1362,9 @@ public final class ForgeWork {
         if (sharpGrade > 0 && SmithWorld.weapon(piece)) {
             SmithWorld.applySharpBuff(piece, sharpGrade);
         }
-        SmithOil.applyOilCoat(piece, oGrade);
+        if (applyOil) {
+            SmithOil.applyOilCoat(piece, oGrade);
+        }
         float burnWear = scorchDamageFraction(scorch(blade));
         if (burnWear > 0f && piece.isDamageableItem()) {
             int max = piece.getMaxDamage();
@@ -1065,6 +1396,14 @@ public final class ForgeWork {
         return data == null ? new CompoundTag() : data.copyTag().getCompound(KEY);
     }
 
+    /** A new smith taking over unfinished work must supply their own perks. */
+    public static void reassignSmith(ItemStack blank, boolean smith) {
+        CustomData.update(DataComponents.CUSTOM_DATA, blank, tag -> {
+            tag.getCompound(KEY).putBoolean("smith", smith);
+            tag.remove(SmithPerks.MARK);
+        });
+    }
+
     private static void editWork(ItemStack stack, java.util.function.Consumer<CompoundTag> edit) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
             CompoundTag work = tag.getCompound(KEY);
@@ -1082,8 +1421,26 @@ public final class ForgeWork {
         roll(forged, makerLevel, "", random);
     }
 
+    /**
+     * Probability (0..1) that an exceptional pure-★★★★ craft ignites the rare Seal of Legend ({@code Печать Легенди}):
+     * requires {@code p >= 0.90} (zero scorch, near-flawless forging), scaling from 22% at 0.90 to 50% at 1.00
+     * (+10% for a level-100 Grand Forgemaster). Truly rare, never handed out cheaply!
+     */
+    public static float legendTriggerChance(float p, boolean grandForgemaster) {
+        if (p < 0.90f) {
+            return 0.0f;
+        }
+        float t = Mth.clamp((p - 0.90f) / 0.10f, 0f, 1f);
+        return 0.22f + 0.28f * t + (grandForgemaster ? 0.10f : 0f);
+    }
+
     /** As {@link #roll(ItemStack, int, net.minecraft.util.RandomSource)}, noting who forged it for the finished piece. */
     public static void roll(ItemStack forged, int makerLevel, String makerName, net.minecraft.util.RandomSource random) {
+        roll(forged, makerLevel, makerName, random, false);
+    }
+
+    /** Internal/test hook allowing deterministic Seal ignition while gameplay uses {@link #legendTriggerChance}. */
+    static void roll(ItemStack forged, int makerLevel, String makerName, net.minecraft.util.RandomSource random, boolean forceLegend) {
         Work w = read(forged);
         if (w == null) {
             return;
@@ -1094,20 +1451,31 @@ public final class ForgeWork {
         int offset = rollOffset(p, random.nextGaussian());
         int level = makerLevel <= 0 ? 0
             : Math.max(1, Math.min(com.example.mod_template.compat.ItemLevels.CAP, makerLevel + offset));
-        int cap = starCap(w);
         int stage = scorchStage(burn);
-        // Legendary-tier weapons/armor (tier 5+ or legendary recipe) also unlock the Seal of Legend on a near-flawless run!
-        boolean legendaryRecipe = itemTier >= 5 || w.recipe().getPath().contains("legendary");
-        if (stage == 0 && legendaryRecipe && p >= 0.94f) {
-            cap = 4;
+        int cap = remainingStarCap(w.material(), burn);
+        // Master's Touch: a skilled Blacksmith with Master's Mark (lvl 60/85+) forging plain unstarred ★ metal flawlessly
+        // with zero scorch can elevate it to ★★ — NEVER to ★★★ or ★★★★ (those strictly require graded materials!).
+        int mastersRank = SmithPerks.mark(forged, "masters_mark");
+        if (w.smith() && cap == 1 && stage == 0 && mastersRank > 0) {
+            float masterThreshold = mastersRank >= 2 ? 0.80f : 0.88f;
+            if (p >= masterThreshold) {
+                cap = 2;
+            }
         }
-        if (stage >= 2) {
-            cap = Math.min(cap, 2);
+        int stars;
+        if (!w.smith()) {
+            stars = 0;
+        } else if (cap >= 4) {
+            boolean grand = SmithPerks.mark(forged, "grand_forgemaster") > 0;
+            float chance = legendTriggerChance(p, grand);
+            if (chance > 0f && (forceLegend || random.nextFloat() < chance)) {
+                stars = 4;
+            } else {
+                stars = rollStars(p, 3, random.nextGaussian());
+            }
+        } else {
+            stars = rollStars(p, cap, random.nextGaussian());
         }
-        if (stage >= 3) {
-            cap = 1;
-        }
-        int stars = w.smith() ? rollStars(p, cap, random.nextGaussian()) : 0;
         editWork(forged, t -> {
             t.putInt("maker_level", makerLevel);
             if (!makerName.isEmpty()) {
@@ -1131,26 +1499,58 @@ public final class ForgeWork {
     }
 
     /**
-     * Skill-driven star roll for a forging minigame graded {@code p} (0..1):
+     * Skill-and-material star roll for a forging minigame graded {@code p} (0..1) capped strictly at {@code cap} (1..4):
      * <ul>
-     *   <li>{@code p >= 0.86} (with {@code cap >= 4}): reliably earns {@code ★★★★} (unlocking the Seal of Legend);</li>
-     *   <li>{@code p < 0.82}: strictly capped at {@code ★★★} so Legendary cannot be luck-rolled on a weak run;</li>
-     *   <li>{@code ★ / ★★ / ★★★}: tightly anchored to minigame accuracy with minimal variance.</li>
+     *   <li>Materials define the exact ceiling ({@code cap}): plain metal caps at {@code ★★} (never Blue {@code ★★★}!),
+     *       Blue ({@code SELECT}) unlocks {@code ★★★}, and Gold ({@code PURE}) unlocks {@code ★★★★} + Seal of Legend;</li>
+     *   <li>Minigame precision {@code p} determines how closely the forged piece reaches that material ceiling.</li>
      * </ul>
      */
     public static int rollStars(float p, int cap, double g) {
+        int c = Math.max(1, Math.min(4, cap));
         double q = Math.max(0, Math.min(1, p));
-        if (cap >= 4 && q >= 0.86) {
+        if (c == 1) {
+            return 1;
+        }
+        if (c == 2) {
+            return q + g * 0.04 >= 0.55 ? 2 : 1;
+        }
+        if (c == 3) {
+            double v = q + g * 0.035;
+            return v >= 0.78 ? 3 : v >= 0.42 ? 2 : 1;
+        }
+        // cap == 4 (Pure Gold materials): requires >= 0.90 precision (never luck-rolled on sloppy play)
+        if (q >= 0.90 - 1e-5) {
             return 4;
         }
-        int maxAllowed = q < 0.82 ? Math.min(cap, 3) : cap;
-        double spread = 0.08 + 0.18 * (1 - q);
-        return (int) Math.max(1, Math.min(maxAllowed, Math.round(1 + 2.75 * q + g * spread)));
+        double v = q + g * 0.03;
+        return v >= 0.68 ? 3 : v >= 0.38 ? 2 : 1;
     }
 
-    /** The most stars these materials allow: plain metal ★★★, starred metal ★★★★. */
+    /**
+     * The most stars these materials allow (strictly governed by material quality):
+     * Plain/Unstarred or Fractured (&lt;1.5) → ★, Graded ★★ (1.5–2.49) → ★★, Select ★★★ (2.5–3.84) → ★★★,
+     * Pure Legendary ★★★★ (&ge;3.85) → ★★★★ (no sneaking 1 lucky ingot into plain metal!).
+     */
     public static int starCap(Work w) {
-        return Math.max(1, Math.min(4, Math.round(w.material()) + 1));
+        return materialStarCap(w.material());
+    }
+
+    public static int remainingStarCap(float material, float scorch) {
+        return Math.min(materialStarCap(material), Math.max(1, 4 - scorchStage(scorch)));
+    }
+
+    private static int materialStarCap(float m) {
+        if (m >= 3.85f) {
+            return 4;
+        }
+        if (m >= 2.5f) {
+            return 3;
+        }
+        if (m >= 1.5f) {
+            return 2;
+        }
+        return 1;
     }
 
     /** The level the forged blade comes out at: the rolled one, or the maker's for a blade forged before the roll. */
@@ -1202,7 +1602,7 @@ public final class ForgeWork {
         }
         float grade = w.averageAccuracy() * 3f;
         int stars = grade >= 2.5f ? 4 : grade >= 1.75f ? 3 : grade >= 1f ? 2 : 1;
-        int cap = Math.min(4, Math.round(w.material()) + 1); // plain metal (2) → ★★★; ★★★ ingots → ★★★★
+        int cap = starCap(w);
         return Math.max(1, Math.min(stars, cap));
     }
 
@@ -1318,15 +1718,112 @@ public final class ForgeWork {
         piece.set(DataComponents.ATTRIBUTE_MODIFIERS, b.build().withTooltip(mods.showInTooltip()));
     }
 
-    /** Blacksmith experience for a finished piece. */
+    /**
+     * Blacksmith XP for completing a forge blank — tuned to the 100+12·L² curve so active play reaches
+     * level 40 in ~1 week (~80 crafts) and level 100 in ~1 month (~370 crafts), while strongly rewarding forging
+     * diverse weapons, shields, and armor ({@code ×2.0 XP} on first craft of each blueprint, tapering on back-to-back repeats).
+     */
     public static void award(ServerPlayer player, ForgingRecipe recipe, Work w) {
-        int base = switch (recipe.tier()) {
-            case 2 -> 14;
-            case 3 -> 24;
-            case 4 -> 36;
-            default -> 55;
-        };
-        int xp = Math.round(base * (0.5f + 0.5f * w.averageAccuracy()) * (recipe.kind().equals("armor") ? 1.2f : 1f));
-        ProfessionXp.award(player, Profession.BLACKSMITH, Math.max(1, xp));
+        int lvl = recipe.level();
+        int base;
+        if (recipe.tier() <= 2) {
+            base = 900 + Math.max(0, lvl) * 30;
+        } else if (recipe.tier() == 3) {
+            base = 2400 + Math.max(0, lvl - 20) * 35;
+        } else if (recipe.tier() == 4) {
+            base = 5000 + Math.max(0, lvl - 40) * 55;
+        } else {
+            base = 8800 + Math.max(0, lvl - 60) * 110;
+        }
+        float accScale = 0.55f + 0.55f * Mth.clamp(w.averageAccuracy(), 0f, 1f);
+        boolean heavyOrArmor = "armor".equals(recipe.kind()) || complexityOf(recipe) == ItemComplexity.HEAVY;
+        float effortScale = heavyOrArmor ? 1.15f : 1.0f;
+        float matScale = w.material() >= 3.85f ? 1.35f : w.material() >= 2.5f ? 1.15f : 1.0f;
+        int smithLvl = com.example.mod_template.unlock.Unlocks.level(player, Profession.BLACKSMITH);
+        int over = Math.max(0, smithLvl - Math.max(lvl, Math.max(0, recipe.tier() - 2) * 20) - 25);
+        float taper = Math.max(0.30f, 1.0f - over * 0.025f);
+        SmithData.MasteryResult mastery = SmithData.of(player).recordForgedRecipe(recipe.id());
+        float varietyScale = SmithData.varietyMultiplier(mastery.firstTime(), mastery.recentMatches());
+        int xp = Math.max(25, Math.round(base * accScale * effortScale * matScale * taper * varietyScale));
+        ProfessionXp.award(player, Profession.BLACKSMITH, xp);
+        if (mastery.firstTime()) {
+            int total = Math.max(mastery.totalUnique(), ForgingRecipes.SERVER.all().size());
+            player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.55f, 1.42f);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                "message.mod_template.forge.first_craft",
+                recipe.result().getDescription().copy().withStyle(net.minecraft.ChatFormatting.GOLD),
+                xp, mastery.totalUnique(), total).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        } else if (mastery.recentMatches() >= 2) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                "message.mod_template.forge.repeat_hint").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    }
+
+    /**
+     * Announces a newly forged {@code ★★★★} Legendary item in server chat with dual opt-out:
+     * <ul>
+     *   <li>If the crafter disabled {@code /smith legend broadcast off}, nothing is sent to other players (only a subtle
+     *       private confirmation with a 1-click re-enable link is shown to the crafter);</li>
+     *   <li>Otherwise, every online player who has {@code /smith legend chat on} receives a golden announcement with item
+     *       tooltip hover and a 1-click mute button.</li>
+     * </ul>
+     */
+    public static void broadcastLegendary(ServerPlayer crafter, ItemStack finished) {
+        if (crafter == null || finished.isEmpty() || crafter.getServer() == null) {
+            return;
+        }
+        if (CropQuality.readFromStack(finished).level() < 4) {
+            return;
+        }
+        SmithData crafterData = SmithData.of(crafter);
+        if (!crafterData.announceOwn()) {
+            var enableBtn = net.minecraft.network.chat.Component.translatable("chat.mod_template.legend.btn_enable_own")
+                .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GRAY)
+                    .withUnderlined(true)
+                    .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                        net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/smith legend broadcast on"))
+                    .withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                        net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                        net.minecraft.network.chat.Component.translatable("chat.mod_template.legend.enable_own_hover"))));
+            crafter.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                "chat.mod_template.legend.private", finished.getDisplayName())
+                .withStyle(net.minecraft.ChatFormatting.GOLD)
+                .append(net.minecraft.network.chat.Component.literal(" "))
+                .append(enableBtn));
+            return;
+        }
+        var baseMsg = net.minecraft.network.chat.Component.translatable(
+            "chat.mod_template.legend.forged",
+            crafter.getDisplayName().copy().withStyle(net.minecraft.ChatFormatting.YELLOW, net.minecraft.ChatFormatting.BOLD),
+            finished.getDisplayName())
+            .withStyle(net.minecraft.ChatFormatting.GOLD);
+        var listenerMute = net.minecraft.network.chat.Component.translatable("chat.mod_template.legend.btn_mute")
+            .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.DARK_GRAY)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                    net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/smith legend chat off"))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                    net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                    net.minecraft.network.chat.Component.translatable("chat.mod_template.legend.mute_hover"))));
+        var crafterHide = net.minecraft.network.chat.Component.translatable("chat.mod_template.legend.btn_hide_own")
+            .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.DARK_GRAY)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                    net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/smith legend broadcast off"))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                    net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                    net.minecraft.network.chat.Component.translatable("chat.mod_template.legend.hide_own_hover"))));
+        for (ServerPlayer listener : crafter.getServer().getPlayerList().getPlayers()) {
+            boolean isSelf = listener.getUUID().equals(crafter.getUUID());
+            if (!isSelf && !SmithData.of(listener).receiveLegendChat()) {
+                continue;
+            }
+            listener.sendSystemMessage(baseMsg.copy()
+                .append(net.minecraft.network.chat.Component.literal(" "))
+                .append(isSelf ? crafterHide : listenerMute));
+            if (!isSelf) {
+                listener.playNotifySound(net.minecraft.sounds.SoundEvents.BELL_RESONATE,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.32f, 1.45f);
+            }
+        }
     }
 }

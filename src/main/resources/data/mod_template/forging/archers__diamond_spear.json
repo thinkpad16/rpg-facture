@@ -3,15 +3,22 @@
   "kind": "weapon",
   "tier": 3,
   "level": 20,
-  "strikes": 6,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 2
   },
-  "base": "archers:iron_spear",
   "parts": [
     {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
       "item": "minecraft:diamond",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
       "count": 1
     }
   ]

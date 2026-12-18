@@ -1,0 +1,409 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "modded_entity",
+    "box_uv": true
+  },
+  "name": "crystal_zombie",
+  "model_identifier": "mod_template:crystal_zombie",
+  "resolution": {
+    "width": 64,
+    "height": 64
+  },
+  "elements": [
+    {
+      "name": "head_base",
+      "from": [
+        -4,
+        24,
+        -4
+      ],
+      "to": [
+        4,
+        32,
+        4
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "0f9a8e12-d248-57f0-8bed-c4fb7c7e79f2"
+    },
+    {
+      "name": "head_crystal_main",
+      "from": [
+        1,
+        30,
+        -2
+      ],
+      "to": [
+        4,
+        37,
+        1
+      ],
+      "uv_offset": [
+        48,
+        34
+      ],
+      "origin": [
+        2.5,
+        31,
+        -0.5
+      ],
+      "rotation": [
+        12,
+        0,
+        22
+      ],
+      "uuid": "c501e60f-fbd3-52ea-a984-276f71c5f7c7"
+    },
+    {
+      "name": "head_crystal_bud",
+      "from": [
+        -3.5,
+        30,
+        0.5
+      ],
+      "to": [
+        -1.5,
+        35,
+        2.5
+      ],
+      "uv_offset": [
+        50,
+        48
+      ],
+      "origin": [
+        -2.5,
+        31,
+        1.5
+      ],
+      "rotation": [
+        -15,
+        0,
+        -20
+      ],
+      "uuid": "87b07f5c-4c1a-541d-8cc1-13afd95cb06c"
+    },
+    {
+      "name": "torso",
+      "from": [
+        -4,
+        12,
+        -2
+      ],
+      "to": [
+        4,
+        24,
+        2
+      ],
+      "uv_offset": [
+        16,
+        16
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "9699650f-bfee-557f-a7e1-c14f05c85f45"
+    },
+    {
+      "name": "back_crystal_l",
+      "from": [
+        -3.5,
+        19,
+        1
+      ],
+      "to": [
+        -0.5,
+        26,
+        4
+      ],
+      "uv_offset": [
+        48,
+        34
+      ],
+      "origin": [
+        -2,
+        20,
+        2
+      ],
+      "rotation": [
+        -28,
+        0,
+        -18
+      ],
+      "uuid": "a03859c6-962a-553b-9227-0a9146708469"
+    },
+    {
+      "name": "back_crystal_r",
+      "from": [
+        1,
+        17,
+        1.2
+      ],
+      "to": [
+        3,
+        22,
+        3.2
+      ],
+      "uv_offset": [
+        50,
+        48
+      ],
+      "origin": [
+        2,
+        18,
+        2
+      ],
+      "rotation": [
+        -32,
+        0,
+        22
+      ],
+      "uuid": "1884e683-000a-5271-b9a6-8a9dde89026c"
+    },
+    {
+      "name": "right_arm_base",
+      "from": [
+        -8,
+        12,
+        -2.0
+      ],
+      "to": [
+        -4,
+        24,
+        2.0
+      ],
+      "uv_offset": [
+        40,
+        16
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "1c9bab10-777c-57f8-a10a-17be105c871c"
+    },
+    {
+      "name": "shoulder_crystal",
+      "from": [
+        -8.5,
+        21,
+        -1.5
+      ],
+      "to": [
+        -5.5,
+        28,
+        1.5
+      ],
+      "uv_offset": [
+        48,
+        34
+      ],
+      "origin": [
+        -5.5,
+        22,
+        0
+      ],
+      "rotation": [
+        8,
+        0,
+        -28
+      ],
+      "uuid": "aeef6b9c-8b7b-5dd2-ac80-2f8979bdc504"
+    },
+    {
+      "name": "left_arm_base",
+      "from": [
+        4,
+        12,
+        -2.0
+      ],
+      "to": [
+        8,
+        24,
+        2.0
+      ],
+      "uv_offset": [
+        32,
+        48
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "bb51d619-a92b-5515-8028-d970b23ecebf"
+    },
+    {
+      "name": "right_leg_base",
+      "from": [
+        -4.0,
+        0,
+        -2.0
+      ],
+      "to": [
+        0.0,
+        12,
+        2.0
+      ],
+      "uv_offset": [
+        0,
+        16
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "76ca528a-492b-5df4-8364-958bafe42a5a"
+    },
+    {
+      "name": "left_leg_base",
+      "from": [
+        0.0,
+        0,
+        -2.0
+      ],
+      "to": [
+        4.0,
+        12,
+        2.0
+      ],
+      "uv_offset": [
+        16,
+        48
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "96d9b258-8a11-55dd-b5ad-0c751f071faa"
+    }
+  ],
+  "outliner": [
+    {
+      "name": "head",
+      "origin": [
+        0,
+        24,
+        0
+      ],
+      "uuid": "024c28b2-8ad0-5b07-bfbe-0c2fc766730d",
+      "children": [
+        "0f9a8e12-d248-57f0-8bed-c4fb7c7e79f2",
+        "c501e60f-fbd3-52ea-a984-276f71c5f7c7",
+        "87b07f5c-4c1a-541d-8cc1-13afd95cb06c"
+      ]
+    },
+    {
+      "name": "body",
+      "origin": [
+        0,
+        24,
+        0
+      ],
+      "uuid": "1979b592-2407-5993-b31a-1c51afb99158",
+      "children": [
+        "9699650f-bfee-557f-a7e1-c14f05c85f45",
+        "a03859c6-962a-553b-9227-0a9146708469",
+        "1884e683-000a-5271-b9a6-8a9dde89026c"
+      ]
+    },
+    {
+      "name": "right_arm",
+      "origin": [
+        -5,
+        22,
+        0
+      ],
+      "uuid": "c6c5e443-10d8-5734-ac6d-c0c4f33619f6",
+      "children": [
+        "1c9bab10-777c-57f8-a10a-17be105c871c",
+        "aeef6b9c-8b7b-5dd2-ac80-2f8979bdc504"
+      ]
+    },
+    {
+      "name": "left_arm",
+      "origin": [
+        5,
+        22,
+        0
+      ],
+      "uuid": "d9b2f903-063c-53d3-9261-d77a69d36d7e",
+      "children": [
+        "bb51d619-a92b-5515-8028-d970b23ecebf"
+      ]
+    },
+    {
+      "name": "right_leg",
+      "origin": [
+        -2,
+        12,
+        0
+      ],
+      "uuid": "25cd7c42-9ab1-5abe-8da5-a4d563f5dea7",
+      "children": [
+        "76ca528a-492b-5df4-8364-958bafe42a5a"
+      ]
+    },
+    {
+      "name": "left_leg",
+      "origin": [
+        2,
+        12,
+        0
+      ],
+      "uuid": "e3f6e5d7-236c-592c-94dd-f00c40c56686",
+      "children": [
+        "96d9b258-8a11-55dd-b5ad-0c751f071faa"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "crystal_zombie_verdantite.png",
+      "path": "src/main/resources/assets/mod_template/textures/entity/crystal_zombie_verdantite.png"
+    }
+  ]
+}

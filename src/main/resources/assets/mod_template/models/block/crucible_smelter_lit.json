@@ -1,0 +1,6 @@
+{
+  "parent": "mod_template:block/crucible_smelter",
+  "textures": {
+    "front": "mod_template:block/crucible_smelter_front_lit"
+  }
+}

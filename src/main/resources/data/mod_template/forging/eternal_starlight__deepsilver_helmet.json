@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:deepsilver_helmet",
+  "kind": "armor",
+  "tier": 2,
+  "level": 15,
+  "strikes": 7,
+  "metal": {
+    "item": "eternal_starlight:deepsilver_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 1
+    }
+  ]
+}

@@ -25,10 +25,10 @@ import org.jetbrains.annotations.Nullable;
 public enum ForgeFlame {
 
     COAL(0, "coal", 1280.0f, 520.0f, ChatFormatting.GOLD, 0xFFFF9A38, 0xFFFFD878, 0xFFE86418, 0),
-    SOUL(1, "soul", 1460.0f, 680.0f, ChatFormatting.AQUA, 0xFF38D4FF, 0xFFB0F4FF, 0xFF1478B8, 16000),
-    AMETHYST(2, "amethyst", 1600.0f, 780.0f, ChatFormatting.LIGHT_PURPLE, 0xFFC668FF, 0xFFF2C8FF, 0xFF7028B8, 16000),
-    BLAZE(3, "blaze", 1720.0f, 880.0f, ChatFormatting.RED, 0xFFFF4E24, 0xFFFFDC64, 0xFFA81808, 16000),
-    DRAGON(4, "dragon", 1880.0f, 980.0f, ChatFormatting.DARK_PURPLE, 0xFFE848FF, 0xFF78FFF0, 0xFF561088, 18000);
+    SOUL(1, "soul", 1460.0f, 740.0f, ChatFormatting.AQUA, 0xFF38D4FF, 0xFFB0F4FF, 0xFF1478B8, 16000),
+    AMETHYST(2, "amethyst", 1600.0f, 860.0f, ChatFormatting.LIGHT_PURPLE, 0xFFC668FF, 0xFFF2C8FF, 0xFF7028B8, 16000),
+    BLAZE(3, "blaze", 1720.0f, 980.0f, ChatFormatting.RED, 0xFFFF4E24, 0xFFFFDC64, 0xFFA81808, 16000),
+    DRAGON(4, "dragon", 1880.0f, 1120.0f, ChatFormatting.DARK_PURPLE, 0xFFE848FF, 0xFF78FFF0, 0xFF561088, 18000);
 
     private final int id;
     private final String key;
@@ -127,14 +127,26 @@ public enum ForgeFlame {
     }
 
     public static ForgeFlame byKey(@Nullable String key) {
-        if (key != null) {
-            for (ForgeFlame f : values()) {
-                if (f.key.equalsIgnoreCase(key)) {
-                    return f;
-                }
+        ForgeFlame parsed = tryParse(key);
+        return parsed != null ? parsed : COAL;
+    }
+
+    /** Parses a datapack flame name ({@code coal}, {@code soul}, {@code amethyst}, {@code blaze}/{@code magma}, {@code dragon}), or null. */
+    @Nullable
+    public static ForgeFlame tryParse(@Nullable String key) {
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        String k = key.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("magma".equals(k)) {
+            return BLAZE;
+        }
+        for (ForgeFlame f : values()) {
+            if (f.key.equals(k)) {
+                return f;
             }
         }
-        return COAL;
+        return null;
     }
 
     /** Returns the elemental flame infused by right-clicking the hearth with {@code stack}, or {@code null}. */

@@ -3,15 +3,22 @@
   "kind": "weapon",
   "tier": 4,
   "level": 40,
-  "strikes": 7,
+  "strikes": 10,
   "metal": {
     "item": "minecraft:netherite_ingot",
-    "count": 1
+    "count": 3
   },
-  "base": "bards_rpg:diamond_rapier",
   "parts": [
     {
-      "item": "minecraft:netherite_upgrade_smithing_template",
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:note_block",
       "count": 1
     }
   ]

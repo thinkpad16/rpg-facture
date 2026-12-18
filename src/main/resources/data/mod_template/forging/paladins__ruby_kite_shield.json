@@ -3,11 +3,27 @@
   "kind": "shield",
   "tier": 5,
   "level": 60,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:sunbrass_ingot",
-    "count": 6
+    "item": "mod_template:astralite_ingot",
+    "count": 4
   },
-  "base": "paladins:netherite_kite_shield",
-  "parts": []
+  "parts": [
+    {
+      "item": "minecraft:oak_planks",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
+    }
+  ]
 }

@@ -342,7 +342,7 @@ public final class ForgeVisuals {
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(stack);
         float workable = profile == null || shown.forming() == null ? 0 : profile.minForgeTempC();
         ForgePixels.Look look = ForgePixels.Look.of(light).heat(temp, workable).spot(-1, now / 20f).metal(metalColour(stack))
-            .scorch(ForgeWork.scorch(stack));
+            .scorch(ForgeWork.scorch(stack)).gui(context == ItemDisplayContext.GUI);
         if (shown.fit() != null) {
             look.bare(shown.fit(), shown.revealed());
         } else if (shown.forming() != null) {

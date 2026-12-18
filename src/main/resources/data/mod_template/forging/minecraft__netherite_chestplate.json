@@ -1,0 +1,21 @@
+{
+  "result": "minecraft:netherite_chestplate",
+  "kind": "armor",
+  "tier": 4,
+  "level": 50,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    }
+  ]
+}

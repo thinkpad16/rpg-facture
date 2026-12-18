@@ -3,19 +3,22 @@
   "kind": "weapon",
   "tier": 5,
   "level": 75,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:glacite_ingot",
-    "count": 2
+    "item": "mod_template:astralite_ingot",
+    "count": 3
   },
-  "base": "minecraft:netherite_axe",
   "parts": [
     {
-      "item": "loot_n_explore:frostmonarch_upgrade_smithing_template",
-      "count": 1
+      "item": "minecraft:stick",
+      "count": 2
     },
     {
       "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    },
+    {
+      "item": "minecraft:blue_ice",
       "count": 1
     }
   ]

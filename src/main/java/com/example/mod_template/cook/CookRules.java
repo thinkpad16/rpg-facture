@@ -256,7 +256,9 @@ public final class CookRules {
         if (mix.min() >= 2 && r.nextInt(100) < at(GRANDMAS_RECIPE, e.rank("grandmas_recipe"))) {
             s = CropQuality.MAX_STARS;
         }
-        s = Math.min(s, Math.min(CropQuality.MAX_STARS, maxStars(e.level())));
+        // Material ceiling: perks can lift a mixed dish up toward the best ingredient's stars,
+        // but non-blue / non-gold ingredients can never invent a higher-color dish!
+        s = Math.min(s, Math.min(mix.max(), Math.min(CropQuality.MAX_STARS, maxStars(e.level()))));
         boolean master = false;
         if (e.rank("chefs_masterpiece") > 0 && s >= 3
             && HarvestDiary.of(sp).harvestsToday(HarvestDiary.gameDay(sp.server), MASTERPIECE_KEY) == 0) {

@@ -1,0 +1,82 @@
+{
+  "variants": {
+    "facing=up,size=1": {
+      "model": "mod_template:block/verdantite_crystal_1"
+    },
+    "facing=up,size=2": {
+      "model": "mod_template:block/verdantite_crystal_2"
+    },
+    "facing=up,size=3": {
+      "model": "mod_template:block/verdantite_crystal_3"
+    },
+    "facing=down,size=1": {
+      "model": "mod_template:block/verdantite_crystal_1",
+      "x": 180
+    },
+    "facing=down,size=2": {
+      "model": "mod_template:block/verdantite_crystal_2",
+      "x": 180
+    },
+    "facing=down,size=3": {
+      "model": "mod_template:block/verdantite_crystal_3",
+      "x": 180
+    },
+    "facing=north,size=1": {
+      "model": "mod_template:block/verdantite_crystal_1",
+      "x": 90
+    },
+    "facing=north,size=2": {
+      "model": "mod_template:block/verdantite_crystal_2",
+      "x": 90
+    },
+    "facing=north,size=3": {
+      "model": "mod_template:block/verdantite_crystal_3",
+      "x": 90
+    },
+    "facing=south,size=1": {
+      "model": "mod_template:block/verdantite_crystal_1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,size=2": {
+      "model": "mod_template:block/verdantite_crystal_2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,size=3": {
+      "model": "mod_template:block/verdantite_crystal_3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,size=1": {
+      "model": "mod_template:block/verdantite_crystal_1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,size=2": {
+      "model": "mod_template:block/verdantite_crystal_2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,size=3": {
+      "model": "mod_template:block/verdantite_crystal_3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,size=1": {
+      "model": "mod_template:block/verdantite_crystal_1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,size=2": {
+      "model": "mod_template:block/verdantite_crystal_2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,size=3": {
+      "model": "mod_template:block/verdantite_crystal_3",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

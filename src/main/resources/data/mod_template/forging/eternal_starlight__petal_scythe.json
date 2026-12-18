@@ -1,0 +1,25 @@
+{
+  "result": "eternal_starlight:petal_scythe",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 55,
+  "strikes": 10,
+  "metal": {
+    "item": "eternal_starlight:deepsilver_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:tenacious_petal",
+      "count": 3
+    }
+  ]
+}

@@ -3,16 +3,19 @@
   "kind": "armor",
   "tier": 4,
   "level": 45,
-  "strikes": 7,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:netherite_ingot",
-    "count": 1
+    "count": 2
   },
-  "base": "berserker_rpg:northling_feet",
   "parts": [
     {
-      "item": "minecraft:netherite_upgrade_smithing_template",
+      "item": "minecraft:leather",
       "count": 1
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

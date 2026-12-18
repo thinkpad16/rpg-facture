@@ -1,0 +1,29 @@
+{
+  "result": "archers:netherite_longbow",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 3
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

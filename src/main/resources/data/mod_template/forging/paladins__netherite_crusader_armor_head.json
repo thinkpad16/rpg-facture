@@ -3,16 +3,19 @@
   "kind": "armor",
   "tier": 4,
   "level": 45,
-  "strikes": 7,
+  "strikes": 10,
   "metal": {
     "item": "minecraft:netherite_ingot",
-    "count": 1
+    "count": 3
   },
-  "base": "paladins:crusader_armor_head",
   "parts": [
     {
-      "item": "minecraft:netherite_upgrade_smithing_template",
+      "item": "minecraft:leather",
       "count": 1
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 2
     }
   ]
 }

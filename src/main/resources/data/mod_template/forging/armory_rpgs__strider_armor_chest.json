@@ -1,0 +1,21 @@
+{
+  "result": "armory_rpgs:strider_armor_chest",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 6
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    }
+  ]
+}

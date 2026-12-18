@@ -18,11 +18,15 @@ public final class EmiUnlocks implements EmiPlugin {
     /** Categories that only describe an item, not a way to make it. */
     private static final Set<String> KEEP_MODS = Set.of("florafare", "emi_loot", "emi_ores");
     private static final Set<String> KEEP = Set.of("emi:info", "emi:tag", "emi:world_interaction", "emi:fuel",
-        "emi:composting", "mod_template:forging_stages", "mod_template:forge_heating", "mod_template:forge_inlay");
+        "emi:composting", "mod_template:forging_stages", "mod_template:forge_heating", "mod_template:forge_inlay",
+        "mod_template:profession_guides", "mod_template:crucible_smelting", "mod_template:mining_veins",
+        "mod_template:mining_tools");
 
     @Override
     public void register(EmiRegistry registry) {
         EmiForging.register(registry);
+        EmiMining.register(registry);
+        EmiProfessions.register(registry);
         registry.removeRecipes(EmiUnlocks::locked);
     }
 

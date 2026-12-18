@@ -592,34 +592,41 @@ public final class TestGroundCommand {
         g.wall(bx, Blocks.DEEPSLATE_BRICKS, DyeColor.RED, "КОВАЛЬ", "кування");
         g.professionButtons(bx, Profession.BLACKSMITH);
         g.steps(bx,
-            "1. Горн: ПКМ|купкою вугілля|(до 32), потім|кресалом",
-            "2. Бочка: ПКМ|відром води|3 рази",
-            "3. Ковадло: 4|залізо + 1|сонцелатунь +|палиця",
-            "4. Молотом по|ковадлу →|заготовка",
-            "5. Кліщами|заготовку|на жар|горна",
-            "6. Міхи справа|від горна:|ПКМ багато|разів!",
+            "1. Горн: вугілля|ВНИЗ (до 32),|вогонь УВЕРХ|і кресалом",
+            "2. Бочка: ПКМ|відром води|до 3/3",
+            "3. Розігрій злитки|у горні й перенеси|кліщами на|ковадло",
+            "4. 3 удари|молотом →|зварка|заготовки",
+            "5. Обери молот:|Легкий або|Важку кувалду|(як в EMI)",
+            "6. Грій заготовку|в потрібному|полум'ї, качай|міхи справа",
             "7. Жовтий жар —|кліщами на|ковадло, гра|почнеться",
-            "8. Вгорі|панель: крок,|жар, прогрес",
-            "9. Бий молотом,|коли квадрат|ляже на|рамку",
-            "10. Гартування:|бий по плямі,|коли на ній|промінь",
-            "11. Бочка, далі|на ковадло:|ПКМ палицею,|шкірою, алмазом",
-            "12. Злитки ★★★★|→ «Печатка|Легенди»",
-            "13. Точило:|ПКМ зброєю →|«Заточка»",
-            "14. Камінь у|руці, зброя|в іншій, ПКМ|по ковадлу",
-            "15. Shift+ПКМ|молотом —|інший|задум");
-        g.chest(bx, 1, "інструменти", list(item("mod_template:forge_hammer", 1), item("mod_template:forge_tongs", 1), item("mod_template:forge_oil", 16),
+            "8. Затискай ЛКМ|у золоту зону|й відпускай у|центр кільця",
+            "9. На ромбі ПКМ|переверни; між|циклами грій|у новому вогні",
+            "10. Гартування:|3–6 проходів,|бий по плямах|під променем",
+            "11. Бочка: занур|кліщами 2–5×|гарячим ≥450°C,|забери рукою",
+            "12. Точило (2×):|3–5 зон для|мечів, потім|Олива на ковадлі",
+            "13. Злитки ★★★★|→ складніша гра|й «Печатка|Легенди»",
+            "14. Камінь у руці,|зброя в іншій,|ПКМ по ковадлу|→ Оправа",
+            "15. [H] біля|станції чи речі|→ гайд в EMI!");
+        g.chest(bx, 1, "інструменти", list(item("mod_template:forge_hammer", 1), item("mod_template:heavy_forge_hammer", 1),
+            item("mod_template:forge_tongs", 1), item("mod_template:forge_oil", 32),
             item("flint_and_steel", 1), item("coal", 64), item("coal", 64), item("charcoal", 64), item("water_bucket", 1),
-            item("water_bucket", 1), item("water_bucket", 1), item("bucket", 1)));
+            item("water_bucket", 1), item("soul_sand", 16), item("amethyst_block", 16), item("magma_block", 16),
+            item("crying_obsidian", 16), item("dragon_breath", 8), item("mod_template:field_repair_kit_1", 2),
+            item("mod_template:field_repair_kit_2", 2), item("mod_template:field_repair_kit_3", 2)));
         g.chest(bx, 3, "метал", list(item("iron_ingot", 64), stars("iron_ingot", 16, 4), stars("iron_ingot", 16, 3),
-            item("gold_ingot", 32), item("diamond", 32), item("netherite_ingot", 8), item("netherite_upgrade_smithing_template", 4),
-            stars("mod_template:sunbrass_ingot", 16, 3), stars("mod_template:glacite_ingot", 16, 3),
-            stars("mod_template:verdantite_ingot", 16, 3), stars("mod_template:astralite_ingot", 16, 4),
-            stars("mod_template:draconite_ingot", 16, 4)));
+            stars("iron_ingot", 16, 2), stars("iron_ingot", 16, 1),
+            item("gold_ingot", 32), item("diamond", 32), item("netherite_ingot", 16), item("netherite_upgrade_smithing_template", 8),
+            ore("mod_template:sunbrass_ingot", 16, OreQuality.PURE), stars("mod_template:sunbrass_ingot", 16, 3),
+            ore("mod_template:glacite_ingot", 16, OreQuality.SELECT), stars("mod_template:glacite_ingot", 16, 4),
+            ore("mod_template:verdantite_ingot", 16, OreQuality.PURE), stars("mod_template:astralite_ingot", 16, 4),
+            ore("mod_template:draconite_ingot", 16, OreQuality.PURE), stars("mod_template:draconite_ingot", 16, 4)));
         g.chest(bx, 5, "деталі", list(item("stick", 64), item("leather", 32), item("string", 32), item("amethyst_shard", 32),
-            item("oak_planks", 64), item("feather", 16), item("flint", 16), item("blaze_rod", 8), item("prismarine_crystals", 8),
-            item("obsidian", 8), item("chain", 16)));
+            item("oak_planks", 64), item("feather", 16), item("flint", 16), item("blaze_rod", 16), item("blaze_powder", 16),
+            item("magma_cream", 16), item("prismarine_crystals", 16), item("obsidian", 16), item("chain", 16),
+            item("emerald", 16), item("tripwire_hook", 8)));
         g.chest(bx, 7, "зброя й камені", list(item("iron_sword", 1), item("diamond_sword", 1), item("iron_axe", 1),
-            item("arsenal:iron_spear", 1), item("rogues:iron_dagger", 1), item("iron_chestplate", 1),
+            item("arsenal:unique_sickle_2", 1), item("arsenal:unique_claymore_1", 1), item("rogues:iron_dagger", 1),
+            item("iron_chestplate", 1),
             ore("mod_template:cut_sunbrass", 2, OreQuality.PURE), ore("mod_template:cut_glacite", 2, OreQuality.SELECT),
             ore("mod_template:cut_ruby", 2, OreQuality.PURE), ore("mod_template:cut_topaz", 2, OreQuality.SELECT)));
         g.place(g.at(bx, 1, 1, 5), "mod_template:forge_hearth");
@@ -628,10 +635,10 @@ public final class TestGroundCommand {
         g.place(g.at(bx, 13, 1, 4), "mod_template:forge_tool_rack");
         g.place(g.at(bx, 15, 1, 4), "grindstone");
         g.book(bx, 9, "Коваль: перевірка",
-            "КОВАЛЬ\n\n1. Стань ковалем 100.\n2. Горн: ПКМ купкою вугілля — воно з'являється внизу горна (до 32, пів стака); потім кресало, вугілля горить. Бочка: 3 відра води.\n3. На ковадло 4 залізні злитки + 1 злиток сонцелатуні (руду переплав у пічці) + палиця: блакитний привид меча/клеймори.",
-            "4. Молотом → заготовка. Кліщами в горн і качай міхи (ПКМ по дерев'яному крилу справа): без них жару для заліза не буде. Жовто-біла — на ковадло.\n5. Гра: панель угорі (крок, підказка, жар, прогрес), слово біля прицілу після кожного удару.",
-            "6. Розмітка I і II: бий, коли квадрат на рамці. Гартування: бий по плямах під променем.\n7. Метал вистиг — у горн і далі.\n8. Кліщами в бочку → виріб без оздоблення. Рукою з бочки на ковадло, ПКМ палицею, шкірою, алмазом (привиди на п'яті — чого бракує) → готово, зірки в підказці.",
-            "9. Руда ★★★★ (скриня «метал»): після гри — Печатка Легенди.\n10. Точило: ПКМ мечем → «Заточка», перша дає останню третину зірок; броні — олива.\n11. Огранений камінь + меч, ПКМ по ковадлу → «Оправа».");
+            "КОВАЛЬ\n\n1. Стань ковалем 100.\n2. Горн: вугілля клади ВНИЗ (у паливну нішу, до 32 шт.), а блоки полум'я (пісок душ, аметист, магма, плакучий обсидіан) — У ВЕРХНЮ ЧАШУ. Підпали кресалом.\n3. Бочка: наповни водою до 3/3.",
+            "4. Розігрій злитки в горні (≥360–560°C), виклади кліщами на ковадло разом із холодними деталями й вдар молотом 3 рази → заготовка.\n5. Візьми потрібний молот: Легкий ковальський молот (мечі, кинджали, луки, шоломи) або Важкий молот-кувалда (клеймори, сокири, молоти, щити, кіраси).\n6. Качай міхи справа, грій заготовку в потрібному полум'ї та перенось кліщами на ковадло.",
+            "7. Кування: затискай ЛКМ у золоту дугу, відпускай у центр кільця. На ромбі переверни (ПКМ). Між циклами грій у наступному полум'ї.\n8. Гартування: 3–6 проходів (+1 за ★★★★ метал) — бий по світлих плямах під променем.\n9. Бочка: занур гарячим (≥450°C) 2–5 разів (+1 за ★★★★), забери рукою.",
+            "10. Обов'язкове завершення: для клинкової зброї — Точило (3–5 довгих зон), потім Ковальська олива на ковадлі (для броні, щитів і луків — одразу Олива).\n11. Змішування зірок (40% метал + 60% руда, працює і OreQuality шахтаря!): ★★★–★★★★ метал ускладнює мініігри та відкриває Печатку Легенди!\n12. Натисни [H] біля станції або на заготовці — відкриється точний розділ EMI.");
     }
 
     private static void jeweler(Ground g, int bx) {

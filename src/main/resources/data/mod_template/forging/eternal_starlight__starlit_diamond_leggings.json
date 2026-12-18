@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:starlit_diamond_leggings",
+  "kind": "armor",
+  "tier": 4,
+  "level": 55,
+  "strikes": 10,
+  "metal": {
+    "item": "eternal_starlight:starlit_diamond",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ]
+}

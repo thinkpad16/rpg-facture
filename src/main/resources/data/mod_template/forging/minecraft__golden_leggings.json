@@ -1,0 +1,12 @@
+{
+  "result": "minecraft:golden_leggings",
+  "kind": "armor",
+  "tier": 2,
+  "level": 5,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 7
+  },
+  "parts": []
+}

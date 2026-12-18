@@ -1,0 +1,29 @@
+{
+  "result": "loot_n_explore:frost_haunt_axe",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 55,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    },
+    {
+      "item": "minecraft:blue_ice",
+      "count": 1
+    },
+    {
+      "item": "minecraft:packed_ice",
+      "count": 1
+    }
+  ]
+}

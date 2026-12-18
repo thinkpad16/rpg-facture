@@ -3,13 +3,20 @@
   "kind": "weapon",
   "tier": 3,
   "level": 25,
-  "strikes": 7,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 2
   },
-  "base": "forcemaster_rpg:iron_knuckle",
   "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
     {
       "item": "minecraft:diamond",
       "count": 3

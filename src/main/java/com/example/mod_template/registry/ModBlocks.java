@@ -9,6 +9,8 @@ import com.example.mod_template.forge.ForgeMetalLogic;
 import com.example.mod_template.forge.ForgeToolRackBlock;
 import com.example.mod_template.forge.IngotPileBlock;
 import com.example.mod_template.forge.QuenchBarrelBlock;
+import com.example.mod_template.mining.crucible.CrucibleSmelterBlock;
+import com.example.mod_template.mining.crystal.RpgCrystalBlock;
 import com.example.mod_template.jeweler.JewelerTableBlock;
 import com.example.mod_template.jeweler.JewelerUpgradeBlock;
 import com.example.mod_template.jeweler.JewelerUpgradeKind;
@@ -44,6 +46,7 @@ public final class ModBlocks {
     private static final Map<RpgOreTier, RpgOreBlock> REGENERATING_ORE_BLOCKS = new EnumMap<>(RpgOreTier.class);
     private static final Map<RpgOreTier, RpgOreBlock> NODE_BLOCKS = new EnumMap<>(RpgOreTier.class);
     private static final Map<RpgOreTier, RpgOreBlock> REGENERATING_NODE_BLOCKS = new EnumMap<>(RpgOreTier.class);
+    private static final Map<RpgOreTier, RpgCrystalBlock> CRYSTAL_BLOCKS = new EnumMap<>(RpgOreTier.class);
     private static final Map<RpgHerbTier, RpgHerbBlock> HERB_BLOCKS = new EnumMap<>(RpgHerbTier.class);
     private static final Map<RpgHerbTier, RpgHerbBlock> REGENERATING_HERB_BLOCKS = new EnumMap<>(RpgHerbTier.class);
     private static final Map<RpgMossTier, RpgMossBlock> MOSS_BLOCKS = new EnumMap<>(RpgMossTier.class);
@@ -82,6 +85,13 @@ public final class ModBlocks {
     public static final RpgOreBlock REGENERATING_VERDANTITE_NODE = registerOreNode(RpgOreTier.VERDANTITE, true, MapColor.EMERALD, SoundType.DEEPSLATE);
     public static final RpgOreBlock REGENERATING_ASTRALITE_NODE = registerOreNode(RpgOreTier.ASTRALITE, true, MapColor.COLOR_PURPLE, SoundType.AMETHYST);
     public static final RpgOreBlock REGENERATING_DRACONITE_NODE = registerOreNode(RpgOreTier.DRACONITE, true, MapColor.CRIMSON_STEM, SoundType.NETHERITE_BLOCK);
+
+    // 5 Tiered 3D Blockbench Wild Cave Crystal Clusters (solo spire, twin cluster, grand geode)
+    public static final RpgCrystalBlock SUNBRASS_CRYSTAL = registerCrystal(RpgOreTier.SUNBRASS, MapColor.COLOR_ORANGE);
+    public static final RpgCrystalBlock GLACITE_CRYSTAL = registerCrystal(RpgOreTier.GLACITE, MapColor.COLOR_CYAN);
+    public static final RpgCrystalBlock VERDANTITE_CRYSTAL = registerCrystal(RpgOreTier.VERDANTITE, MapColor.EMERALD);
+    public static final RpgCrystalBlock ASTRALITE_CRYSTAL = registerCrystal(RpgOreTier.ASTRALITE, MapColor.COLOR_PURPLE);
+    public static final RpgCrystalBlock DRACONITE_CRYSTAL = registerCrystal(RpgOreTier.DRACONITE, MapColor.CRIMSON_STEM);
 
     // 4 Vanilla-Style 3D Voxel Mushroom Clusters (Tier I - Tier IV) + Creative Regenerating Variants
     public static final RpgHerbBlock BROWNCAP_BUSH = registerHerb(RpgHerbTier.BROWNCAP, false, MapColor.DIRT, SoundType.FUNGUS);
@@ -214,6 +224,21 @@ public final class ModBlocks {
             .pushReaction(PushReaction.DESTROY))
     );
 
+    // Miner's 3D In-World Crucible Smelter (batch-melts 1-8 ores preserving ★★★-★★★★ star quality)
+    public static final CrucibleSmelterBlock CRUCIBLE_SMELTER = Registry.register(
+        BuiltInRegistries.BLOCK,
+        ModTemplate.id("crucible_smelter"),
+        new CrucibleSmelterBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.DEEPSLATE)
+            .sound(SoundType.DEEPSLATE_BRICKS)
+            .strength(4.0f, 12.0f)
+            .requiresCorrectToolForDrops()
+            .noOcclusion()
+            .pushReaction(PushReaction.BLOCK)
+            .lightLevel(state -> state.getValue(CrucibleSmelterBlock.LIT) ? 13
+                : state.getValue(CrucibleSmelterBlock.MOLTEN) ? 9 : 0))
+    );
+
     // 2-block Medieval Jeweler's Workbench + 3 Floor/Table Upgrades
     public static final JewelerTableBlock JEWELER_TABLE = Registry.register(
         BuiltInRegistries.BLOCK,
@@ -285,6 +310,33 @@ public final class ModBlocks {
             NODE_BLOCKS.put(tier, block);
         }
         return block;
+    }
+
+    private static RpgCrystalBlock registerCrystal(RpgOreTier tier, MapColor mapColor) {
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+            .mapColor(mapColor)
+            .sound(SoundType.AMETHYST_CLUSTER)
+            .strength(2.4f + tier.ordinal() * 0.45f, 6.0f)
+            .requiresCorrectToolForDrops()
+            .noOcclusion()
+            .pushReaction(PushReaction.DESTROY)
+            .lightLevel(state -> 4 + state.getValue(RpgCrystalBlock.SIZE) * 2);
+        RpgCrystalBlock block = new RpgCrystalBlock(tier, props);
+        Registry.register(BuiltInRegistries.BLOCK, ModTemplate.id(tier.id() + "_crystal"), block);
+        CRYSTAL_BLOCKS.put(tier, block);
+        return block;
+    }
+
+    public static RpgCrystalBlock crystalFor(RpgOreTier tier) {
+        return CRYSTAL_BLOCKS.get(tier);
+    }
+
+    public static Collection<RpgCrystalBlock> allCrystalBlocks() {
+        return CRYSTAL_BLOCKS.values();
+    }
+
+    public static RpgCrystalBlock[] allCrystalBlockArray() {
+        return CRYSTAL_BLOCKS.values().toArray(new RpgCrystalBlock[0]);
     }
 
     public static RpgOreBlock oreFor(RpgOreTier tier) {

@@ -3,12 +3,16 @@
   "kind": "shield",
   "tier": 2,
   "level": 15,
-  "strikes": 6,
+  "strikes": 8,
   "metal": {
     "item": "minecraft:gold_ingot",
-    "count": 6
+    "count": 4
   },
   "parts": [
+    {
+      "item": "minecraft:oak_planks",
+      "count": 2
+    },
     {
       "item": "minecraft:leather",
       "count": 1

@@ -1,0 +1,25 @@
+{
+  "result": "arsenal:unique_spear_1",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 80,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:prismarine_shard",
+      "count": 2
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 1
+    }
+  ]
+}

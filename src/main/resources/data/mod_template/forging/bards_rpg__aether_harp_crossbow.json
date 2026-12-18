@@ -1,0 +1,29 @@
+{
+  "result": "bards_rpg:aether_harp_crossbow",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 70,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 3
+    },
+    {
+      "item": "minecraft:tripwire_hook",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 2
+    }
+  ]
+}

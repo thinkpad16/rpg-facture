@@ -1,0 +1,25 @@
+{
+  "result": "archers_expansion:netherite_deadeye_head",
+  "kind": "armor",
+  "tier": 4,
+  "level": 45,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "mrpg_lib:hardened_leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

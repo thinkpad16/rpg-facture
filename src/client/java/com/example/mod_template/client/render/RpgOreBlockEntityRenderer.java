@@ -116,6 +116,7 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
         boolean onCooldown = (vs != null && vs.isOnCooldown())
             || (be.isRegenerating() && be.getBlockState().getValue(RpgOreBlock.DEPLETED));
         boolean isActive = !onCooldown && vs != null && vs.active;
+        boolean legend = isActive && vs.legendPending;
         int activeBranch = vs != null ? vs.currentBranch : 0;
         float interpCursor = vs != null ? vs.interpolatedCursor(partialTick) : 0.0f;
         int flashTicks = vs != null ? vs.flashTicks : 0;
@@ -238,7 +239,10 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
                 for (int i = 0; i <= litLimit; i++) {
                     SurfacePixel px = pixels.get(i);
                     int color;
-                    if (b < activeBranch) {
+                    if (legend) {
+                        float t = pixels.size() <= 1 ? 1.0f : (float) i / (float) (pixels.size() - 1);
+                        color = lerpColor(0xFFFFA014, 0xFFFFF4A8, 0.35f + 0.65f * t);
+                    } else if (b < activeBranch) {
                         float t = pixels.size() <= 1 ? 1.0f : (float) i / (float) (pixels.size() - 1);
                         color = lerpColor(tier.trailTailColor(), tier.trailMidColor(), t * 0.65f);
                     } else {
@@ -291,29 +295,33 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
         float minV = (level != null && VeinCluster.hasOreFace(level, spark.pos().relative(spBasis.dirNegV()), tier, regen, spark.facing())) ? -4.0f : 0.02f;
         float maxV = (level != null && VeinCluster.hasOreFace(level, spark.pos().relative(spBasis.dirPosV()), tier, regen, spark.facing())) ? 20.0f : 15.98f;
 
-        float pulse = 0.5f + 0.5f * Mth.sin(animTime * (isActive ? 0.34f : 0.16f));
+        float pulse = 0.5f + 0.5f * Mth.sin(animTime * (legend ? 0.52f : isActive ? 0.34f : 0.16f));
         float su = spark.u();
         float sv = spark.v();
-        float cell = 0.88f + pulse * 0.10f + (flashTicks > 0 ? 0.14f : 0.0f);
+        float cell = (legend ? 0.96f : 0.88f) + pulse * (legend ? 0.16f : 0.10f) + (flashTicks > 0 ? 0.14f : 0.0f);
 
-        float haloHalf = cell * 1.90f;
+        float haloHalf = cell * (legend ? 2.25f : 1.90f);
         int haloColor = withAlpha(
-            missRatio > 0.0f ? 0xFFDC2626 : tier.sparkEdgeColor(),
-            (int) (65 + pulse * 45)
+            missRatio > 0.0f ? 0xFFDC2626 : legend ? 0xFFFFD83A : tier.sparkEdgeColor(),
+            (int) ((legend ? 95 : 65) + pulse * (legend ? 65 : 45))
         );
         drawQuad(vc, pose, spBasis, sox, soy, soz,
             Mth.clamp(su - haloHalf, minU, maxU), Mth.clamp(sv - haloHalf, minV, maxV),
             Mth.clamp(su + haloHalf, minU, maxU), Mth.clamp(sv + haloHalf, minV, maxV),
             haloH, haloColor, LightTexture.FULL_BRIGHT);
 
+        int baseCore = legend ? 0xFFFFFFFF : tier.sparkCoreColor();
+        int baseHead = legend ? 0xFFFFE866 : tier.trailHeadColor();
+        int baseEdge = legend ? 0xFFFF9814 : tier.sparkEdgeColor();
+
         int coreCol = missRatio > 0.0f
-            ? lerpColor(tier.sparkCoreColor(), 0xFFFF3333, missRatio)
-            : (flashTicks > 0 ? 0xFFFFFFFF : tier.sparkCoreColor());
+            ? lerpColor(baseCore, 0xFFFF3333, missRatio)
+            : (flashTicks > 0 ? 0xFFFFFFFF : baseCore);
         int crossCol = missRatio > 0.0f
-            ? lerpColor(tier.trailHeadColor(), 0xFFDC2626, missRatio)
-            : lerpColor(tier.trailHeadColor(), tier.sparkCoreColor(), pulse * 0.35f);
+            ? lerpColor(baseHead, 0xFFDC2626, missRatio)
+            : lerpColor(baseHead, baseCore, pulse * 0.35f);
         int cornerCol = withAlpha(
-            missRatio > 0.0f ? 0xFF991B1B : tier.sparkEdgeColor(),
+            missRatio > 0.0f ? 0xFF991B1B : baseEdge,
             (int) (200 + pulse * 50)
         );
 
@@ -346,10 +354,18 @@ public class RpgOreBlockEntityRenderer implements BlockEntityRenderer<RpgOreBloc
             if (aim != null) {
                 float dist = (float) Math.hypot(aim[0] - su, aim[1] - sv);
                 boolean multi = be.getClusterForFace(ctrlFace) != null && be.getClusterForFace(ctrlFace).isMultiFace();
-                float hitRadius = tier.hitRadiusPixels() + (multi ? 0.25f : 0.0f);
+                int pickLvl = RpgOreBlockEntity.getPickaxeLevel(player.getMainHandItem());
+                int senseRank = com.example.mod_template.client.profession.ProfessionProgress.learnedRank(
+                    com.example.mod_template.profession.Profession.MINER, "miners_sense");
+                int focusLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
+                    com.example.mod_template.alchemy.ProfessionEffects.MINERS_FOCUS);
+                double baseR = tier.hitRadiusPixels()
+                    + (pickLvl > tier.requiredPickaxeLevel() ? 0.25 : 0.0)
+                    + (multi ? 0.25 : 0.0);
+                float hitRadius = (float) (baseR * (1.0 + 0.05 * senseRank + 0.12 * focusLvl) * (legend ? 0.88 : 1.0));
                 if (dist <= hitRadius) {
                     boolean inPerfect = dist <= tier.perfectRadiusPixels();
-                    int bracketColor = inPerfect ? 0xFFFFF59D : 0xDDFFFFFF;
+                    int bracketColor = legend ? 0xFFFFEA54 : (inPerfect ? 0xFFFFF59D : 0xDDFFFFFF);
                     float spread = inPerfect ? 1.50f : 1.80f;
                     drawCornerBrackets(vc, pose, spBasis, sox, soy, soz, su, sv, spread, 0.55f,
                         minU, maxU, minV, maxV, reticleH, bracketColor);

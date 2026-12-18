@@ -13,7 +13,7 @@ import net.minecraft.world.item.component.CustomData;
 public enum HerbQuality {
     CRUSHED(0, "crushed", ChatFormatting.GRAY),
     STANDARD(1, "standard", ChatFormatting.WHITE),
-    CHOICE(2, "choice", ChatFormatting.GREEN),
+    CHOICE(2, "choice", ChatFormatting.AQUA),
     PRISTINE(3, "pristine", ChatFormatting.GOLD);
 
     public static final String NBT_KEY = "HerbQuality";

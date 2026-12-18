@@ -14,6 +14,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,6 +28,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 /**
@@ -87,9 +89,10 @@ public final class AnvilWork {
         long now = level.getGameTime();
         ItemStack work = anvil.work();
         // Two-handed KCD2 flow: Hammer in mainhand + Forge Tongs in offhand lets RMB seamlessly clamp/place blanks
-        // (skip while sneaking with a blank so Shift+RMB still calibrates Hammer Force & Balance specs on the anvil).
+        // (never trigger during an active forging/legend session or while sneaking to calibrate Hammer Force & Balance).
+        boolean activeStriker = player.getUUID().equals(anvil.striker()) && now - anvil.lastStrike() < 120;
         if (stack.getItem() instanceof ForgeHammerItem && hand == InteractionHand.MAIN_HAND
-            && !(player.isShiftKeyDown() && !work.isEmpty())
+            && !activeStriker
             && shouldPassToOffhandTongs(player.getOffhandItem(), anvil, work, now)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -127,15 +130,27 @@ public final class AnvilWork {
                     sp.displayClientMessage(Component.translatable("message.mod_template.anvil.needs_oil")
                         .withStyle(ChatFormatting.AQUA), true);
                 } else if (ForgeWork.isBlank(work) && !ForgeWork.isForged(work)) {
-                    if (player.isShiftKeyDown()) {
-                        calibrateAnvil(sp, (ServerLevel) level, pos, anvil, work, part);
+                    if (!ForgeWork.matchesRequiredHammer(work, stack)) {
+                        cue(level, pos, Cue.NOPE);
+                        boolean heavy = ForgeWork.requiresHeavyHammer(work);
+                        sp.displayClientMessage(Component.translatable("message.mod_template.forge.wrong_hammer",
+                            ForgeWork.requiredHammerItem(work).getDescription().copy()
+                                .withStyle(heavy ? ChatFormatting.GOLD : ChatFormatting.AQUA))
+                            .withStyle(ChatFormatting.YELLOW), true);
                     } else if (sp.getUUID().equals(anvil.striker()) && ForgeWork.needsFlip(work)) {
                         performFlip(sp, (ServerLevel) level, pos, anvil, work, now);
-                    } else {
-                        startStriking(sp, anvil, pos, now);
+                    } else if (!activeStriker) {
+                        startStriking(sp, anvil, pos, now, stack);
                     }
                 } else if (ForgeWork.legendPending(work)) {
-                    resumeLegend(sp, anvil, pos, now);
+                    // Never restart an active Seal of Legend on an accidental RMB misclick!
+                    if (!anvil.sameSession(sp) || now - anvil.lastStrike() > 300) {
+                        resumeLegend(sp, anvil, pos, now);
+                    }
+                } else if (ForgeWork.isForged(work)) {
+                    cue(level, pos, Cue.READY);
+                    sp.displayClientMessage(Component.translatable("message.mod_template.anvil.ready_quench")
+                        .withStyle(ChatFormatting.GOLD), true);
                 } else {
                     cue(level, pos, Cue.READY);
                 }
@@ -186,8 +201,8 @@ public final class AnvilWork {
                     nextHits, WELD_HITS, recipe.result().getDescription()).withStyle(ChatFormatting.GOLD), true);
                 return ItemInteractionResult.SUCCESS;
             }
-            // only the metal goes into the blank: fittings laid beside it wait on the heel for after the quench
-            List<ItemStack> taken = ForgingRecipes.takeToForge(recipe, anvil.materials());
+            // Take the hottest (and highest-star) matching stacks first so weld validation and star blending always align!
+            List<ItemStack> taken = ForgingRecipes.takeToForge(recipe, anvil.materials(), now);
             ItemStack blank = ForgeWork.makeBlank(recipe, taken, isSmith(sp), level.registryAccess());
             if (isSmith(sp)) {
                 SmithPerks.stamp(blank, sp, recipe);
@@ -229,8 +244,11 @@ public final class AnvilWork {
                     ForgeMetalLogic.writeStackTemperature(held, temp, now);
                     anvil.setWork(held);
                     level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.35f, 1.6f);
-                    if (ForgeWork.isBlank(held) && !ForgeWork.isBare(held) && !ForgeWork.isFinishing(held)) {
-                        startStriking(sp, anvil, pos, now);
+                    if (ForgeWork.isBlank(held) && !ForgeWork.isForged(held) && !ForgeWork.isBare(held) && !ForgeWork.isFinishing(held)) {
+                        ItemStack other = hand == InteractionHand.MAIN_HAND ? sp.getOffhandItem() : sp.getMainHandItem();
+                        if (ForgeWork.matchesRequiredHammer(held, other)) {
+                            startStriking(sp, anvil, pos, now, other);
+                        }
                     }
                     return ItemInteractionResult.SUCCESS;
                 }
@@ -248,6 +266,10 @@ public final class AnvilWork {
                 return ItemInteractionResult.SUCCESS;
             }
             if (!work.isEmpty()) {
+                if (!canMoveSeal(anvil, sp, now) && isLockedByOther(anvil, sp, now)) {
+                    cue(level, pos, Cue.NOPE);
+                    return ItemInteractionResult.SUCCESS;
+                }
                 // Finished weapons/spears/armor cannot be clamped by tongs — safely hand them to the player instead of deleting them!
                 if (!ForgeTongsItem.canHold(work)) {
                     takeBack(level, pos, player, anvil);
@@ -309,7 +331,7 @@ public final class AnvilWork {
             return ItemInteractionResult.SUCCESS;
         }
         // Allow placing assembled finishing blanks (needsSharpen / needsOil) back onto the anvil by hand; auto-finish legacy bare blanks
-        if (work.isEmpty() && (ForgeWork.isBare(stack) || ForgeWork.isFinishing(stack))) {
+        if (work.isEmpty() && (ForgeWork.isBare(stack) || ForgeWork.isFinishing(stack) || ForgeWork.legendPending(stack))) {
             ItemStack placed = stack.copyWithCount(1);
             if (ForgeWork.isBare(placed)) {
                 placed = ForgeWork.finish(placed, true, level.registryAccess());
@@ -491,7 +513,8 @@ public final class AnvilWork {
         if (loose == null || !player.getUUID().equals(loose.getUUID("by"))) {
             return;
         }
-        int grade = Math.max(1, Math.min(3, Math.round(accuracy * 3f)));
+        float safe = Float.isFinite(accuracy) ? Math.max(0f, Math.min(1f, accuracy)) : 0f;
+        int grade = Math.max(1, Math.min(3, Math.round(safe * 3f)));
         ForgeWork.seat(work, grade);
         net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
         if (grade == 3) {
@@ -552,8 +575,25 @@ public final class AnvilWork {
         long now = level.getGameTime();
         boolean creative = player.getAbilities().instabuild;
         if (!work.isEmpty()) {
+            if (isLockedByOther(anvil, player, now)) {
+                cue(level, pos, Cue.NOPE);
+                return;
+            }
             float temp = ForgeMetalLogic.readStackTemperature(work, now);
             boolean hot = temp >= ForgeMetalLogic.BURN_HAZARD_TEMP_C;
+            // Misclick safety: never let an accidental bare-hand RMB destroy a pending Seal of Legend or hot quench!
+            if (ForgeWork.legendPending(work) && !player.isShiftKeyDown()) {
+                cue(level, pos, Cue.READY);
+                player.displayClientMessage(Component.translatable("message.mod_template.anvil.legend_bare_guard")
+                    .withStyle(ChatFormatting.GOLD), true);
+                return;
+            }
+            if (ForgeWork.isForged(work) && !player.isShiftKeyDown()) {
+                cue(level, pos, Cue.READY);
+                player.displayClientMessage(Component.translatable("message.mod_template.anvil.quench_bare_guard")
+                    .withStyle(ChatFormatting.YELLOW), true);
+                return;
+            }
             if (hot && !creative) {
                 ForgeMetalLogic.burnBareHand(player, level, pos, temp);
             }
@@ -609,18 +649,22 @@ public final class AnvilWork {
         }
     }
 
-    private static void startStriking(ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, long now) {
+    private static void startStriking(ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, long now,
+                                      ItemStack hammerStack) {
         ItemStack blank = anvil.work();
+        if (ForgeWork.isForged(blank)) {
+            return;
+        }
         if (ForgeWork.isRuined(blank)) {
             shatterRuined(player, player.serverLevel(), pos, anvil, blank);
             return;
         }
         ForgeWork.Work w = ForgeWork.read(blank);
         ForgingRecipe recipe = w == null ? null : ForgeWork.recipeOf(w, ForgingRecipes.SERVER);
-        if (recipe == null) {
+        if (recipe == null || !canWorkRecipe(player, pos, recipe)) {
             return;
         }
-        if (anvil.striker() != null && !anvil.striker().equals(player.getUUID()) && now - anvil.lastStrike() < 60) {
+        if (isLockedByOther(anvil, player, now)) {
             cue(player.serverLevel(), pos, Cue.NOPE);
             return;
         }
@@ -628,6 +672,12 @@ public final class AnvilWork {
         if (!ForgeMetalLogic.isWithinReach(player, pos, 0.45)) {
             player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far")
                 .withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
+        if (ForgeWork.needsMidQuench(blank)) {
+            cue(player.serverLevel(), pos, Cue.COLD);
+            player.displayClientMessage(Component.translatable("message.mod_template.forge.need_mid_quench")
+                .withStyle(ChatFormatting.AQUA), true);
             return;
         }
         int effMin = ForgeWork.effectiveMinForgeTemp(blank, profile);
@@ -661,15 +711,14 @@ public final class AnvilWork {
             ForgeWork.setNeedsReheat(blank, false);
             anvil.setWork(blank);
         }
-        int reqForce = ForgeWork.targetForce(blank);
-        int reqBalance = ForgeWork.targetBalance(blank);
-        if (anvil.selectedForce() != reqForce || anvil.selectedBalance() != reqBalance) {
+        boolean needsHeavy = ForgeWork.requiresHeavyHammer(blank);
+        int reqForce = needsHeavy ? 3 : 1;
+        int reqBalance = needsHeavy ? 3 : 1;
+        if (!ForgeWork.matchesRequiredHammer(blank, hammerStack)) {
             cue(player.serverLevel(), pos, Cue.NOPE);
-            player.displayClientMessage(Component.translatable("message.mod_template.forge.wrong_spec",
-                Component.translatable(ForgeWork.forceKey(reqForce)).withStyle(
-                    anvil.selectedForce() == reqForce ? ChatFormatting.GREEN : ChatFormatting.RED),
-                Component.translatable(ForgeWork.balanceKey(reqBalance)).withStyle(
-                    anvil.selectedBalance() == reqBalance ? ChatFormatting.GREEN : ChatFormatting.RED))
+            var reqHammer = ForgeWork.requiredHammerItem(blank);
+            player.displayClientMessage(Component.translatable("message.mod_template.forge.wrong_hammer",
+                reqHammer.getDescription().copy().withStyle(needsHeavy ? ChatFormatting.GOLD : ChatFormatting.AQUA))
                 .withStyle(ChatFormatting.YELLOW), true);
             return;
         }
@@ -682,33 +731,41 @@ public final class AnvilWork {
         int thermalLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
             com.example.mod_template.alchemy.ProfessionEffects.THERMAL_HOLD);
         ForgeWork.ItemComplexity complexity = ForgeWork.complexityOf(recipe);
-        float tierCool = recipe.tier() >= 5 ? 1.50f : recipe.tier() == 4 ? 1.38f : recipe.tier() == 3 ? 1.28f : 1.18f;
+        int maxMatStar = ForgeWork.maxMaterialStar(blank);
+        float matDiff = ForgeWork.materialDifficulty(w.material(), maxMatStar);
+        float tierCool = recipe.tier() >= 5 ? 1.12f : recipe.tier() == 4 ? 1.06f : recipe.tier() == 3 ? 1.00f : 0.94f;
+        int eyeRank = SmithPerks.rank(player, "eye_for_heat");
         float coolRate = ForgeMetalLogic.AIR_COOL_C_PER_TICK * tierCool * complexity.coolFactor()
+            * (1.0f + 0.12f * matDiff)
+            * (1.0f - 0.04f * eyeRank)
             * com.example.mod_template.alchemy.ProfessionEffects.anvilCoolFactor(thermalLvl);
         // Re-stamp heat at now so lazy cooling shifts smoothly onto the active session's coolRate.
         ForgeWork.setNeedsReheat(blank, false);
         ForgeMetalLogic.writeStackTemperature(blank, temp, now);
         anvil.setWork(blank);
-        anvil.setStriker(player.getUUID());
+        anvil.beginSession(player);
         anvil.setCoolPerTick(coolRate);
         anvil.setLastStrike(now);
-        // Forging pace scales by recipe tier, star quality, AND specific item complexity (Light dagger vs Heavy claymore/plate!)
+        // Clean, bounded difficulty scaling by tier, complexity, material quality (★★★/★★★★ Legendary metal!), and skill
         int lead = Math.max(0, Unlocks.level(player, Profession.BLACKSMITH) - recipe.level());
         float ease = Math.min(0.24f, lead * 0.008f);
-        float stars = Math.max(0.76f, Math.min(1.06f, 1f - 0.10f * (w.material() - 2f)));
-        float epicTime = recipe.tier() >= 5 ? 0.74f : recipe.tier() == 4 ? 0.82f : recipe.tier() == 3 ? 0.90f : 0.96f;
-        float epicSize = recipe.tier() >= 5 ? 0.72f : recipe.tier() == 4 ? 0.80f : recipe.tier() == 3 ? 0.88f : 0.94f;
-        float cycleTight = Math.max(0.82f, 1.0f - cycle * 0.045f);
-        float time = Math.max(0.54f, 1f - 0.05f * recipe.tier()) * (1f + ease) * stars * epicTime * cycleTight * complexity.timeFactor()
-            * com.example.mod_template.alchemy.ProfessionEffects.forgeTimeFactor(precisionLvl);
-        float size = Math.max(0.46f, 1f - 0.07f * recipe.tier()) * (1f + ease) * stars * epicSize * cycleTight * complexity.sizeFactor()
-            * (1f + 0.05f * SmithPerks.rank(player, "eye_for_heat"))
-            * com.example.mod_template.alchemy.ProfessionEffects.forgeSizeFactor(precisionLvl);
-        int extraSpots = Math.min(2, recipe.level() / 22);
+        float tierTime = recipe.tier() >= 5 ? 0.84f : recipe.tier() == 4 ? 0.90f : recipe.tier() == 3 ? 0.98f : 1.05f;
+        float tierSize = recipe.tier() >= 5 ? 0.82f : recipe.tier() == 4 ? 0.90f : recipe.tier() == 3 ? 0.98f : 1.06f;
+        float compMod = complexity == ForgeWork.ItemComplexity.HEAVY ? 0.94f
+            : complexity == ForgeWork.ItemComplexity.LIGHT ? 1.06f : 1.00f;
+        float matTimeMod = 1.0f - 0.14f * matDiff;
+        float matSizeMod = 1.0f - 0.15f * matDiff;
+        float time = net.minecraft.util.Mth.clamp(tierTime * compMod * matTimeMod * (1f + ease)
+            * com.example.mod_template.alchemy.ProfessionEffects.forgeTimeFactor(precisionLvl), 0.68f, 1.35f);
+        float size = net.minecraft.util.Mth.clamp(tierSize * compMod * matSizeMod * (1f + ease)
+            * (1f + 0.04f * eyeRank)
+            * com.example.mod_template.alchemy.ProfessionEffects.forgeSizeFactor(precisionLvl), 0.64f, 1.35f);
+        int extraSpots = (recipe.tier() >= 5 ? 1 : 0) + (matDiff >= 0.70f ? 1 : 0);
+        int temperStages = ForgeWork.temperingStagesFor(blank);
         ServerPlayNetworking.send(player, new ForgePayloads.Start(pos, BuiltInRegistries.ITEM.getKey(recipe.result()), w.done(),
             w.strikes(), recipe.tier(), complexity.level(), temp, effMin, effMax, effOver,
             ForgeWork.scorch(blank), ForgeWork.flipsDone(blank), precisionLvl, extraSpots, size, time, coolRate,
-            reqFlame.id(), cycle, totalCycles, reqForce, reqBalance));
+            reqFlame.id(), cycle, totalCycles, reqForce, reqBalance, w.material(), maxMatStar, temperStages));
     }
 
     /**
@@ -720,13 +777,13 @@ public final class AnvilWork {
         if (!ForgeWork.legendPending(blank)) {
             return;
         }
-        if (anvil.striker() != null && !anvil.striker().equals(player.getUUID()) && now - anvil.lastStrike() < 60) {
+        if (isLockedByOther(anvil, player, now)) {
             cue(player.serverLevel(), pos, Cue.NOPE);
             return;
         }
         ForgeWork.Work w = ForgeWork.read(blank);
         ForgingRecipe recipe = w == null ? null : ForgeWork.recipeOf(w, ForgingRecipes.SERVER);
-        if (recipe == null) {
+        if (recipe == null || !canWorkRecipe(player, pos, recipe)) {
             return;
         }
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(blank);
@@ -736,8 +793,9 @@ public final class AnvilWork {
         float savedTemp = Math.max(ForgeWork.notedHeat(blank), (float) minT);
         ForgeWork.noteHeat(blank, savedTemp);
         ForgeMetalLogic.writeStackTemperature(blank, savedTemp, now);
+        reserveSeal(blank, player, now);
         anvil.setWork(blank);
-        anvil.setStriker(player.getUUID());
+        anvil.beginSession(player);
         anvil.setLastStrike(now);
         int precisionLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
             com.example.mod_template.alchemy.ProfessionEffects.SMITHS_PRECISION);
@@ -745,7 +803,8 @@ public final class AnvilWork {
             w.done(), w.strikes(), recipe.tier(), ForgeWork.complexityOf(recipe).level(), savedTemp, minT, maxT, overT,
             ForgeWork.scorch(blank), ForgeWork.flipsDone(blank), precisionLvl, 0, 1f, 1f, ForgeMetalLogic.AIR_COOL_C_PER_TICK,
             ForgeWork.requiredFlame(blank).id(), ForgeWork.currentCycle(blank), ForgeWork.totalCycles(blank),
-            ForgeWork.targetForce(blank), ForgeWork.targetBalance(blank)));
+            ForgeWork.targetForce(blank), ForgeWork.targetBalance(blank), w.material(), ForgeWork.maxMaterialStar(blank),
+            ForgeWork.temperingStagesFor(blank)));
         ServerPlayNetworking.send(player, new ForgePayloads.State(pos, w.done(), savedTemp, STATE_LEGEND));
         player.serverLevel().playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.55f, 1.35f);
     }
@@ -773,17 +832,22 @@ public final class AnvilWork {
      */
     public static void strike(ServerPlayer player, BlockPos pos, float accuracy, int kind) {
         ServerLevel level = player.serverLevel();
-        if (!(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil) || !ForgeMetalLogic.isWithinReach(player, pos, 0.55)) {
+        if (!ForgeMetalLogic.isWithinReach(player, pos, 0.55) || !level.isLoaded(pos)
+            || !(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil)) {
             return;
         }
+        if (kind != BLOW && kind != PASSED && kind != TEMPER_BLOW && kind != LEGEND && kind != SEAT && kind != FLIP) {
+            return;
+        }
+        float safeAcc = Float.isFinite(accuracy) ? Math.max(0f, Math.min(1f, accuracy)) : 0f;
         long now = level.getGameTime();
         ItemStack blank = anvil.work();
         if (kind == LEGEND) {
-            sealed(player, level, pos, anvil, blank, accuracy, now);
+            sealed(player, level, pos, anvil, blank, safeAcc, now);
             return;
         }
         if (kind == SEAT) {
-            seated(player, level, pos, anvil, accuracy);
+            seated(player, level, pos, anvil, safeAcc);
             return;
         }
         if (ForgeWork.isRuined(blank)) {
@@ -804,56 +868,85 @@ public final class AnvilWork {
             || (blow && now - anvil.lastStrike() < 3)) {
             return;
         }
+        if (blow && !ForgeWork.matchesRequiredHammer(blank, player.getMainHandItem())) {
+            return;
+        }
         int thermalLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
             com.example.mod_template.alchemy.ProfessionEffects.THERMAL_HOLD);
         int wardLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
             com.example.mod_template.alchemy.ProfessionEffects.SCORCH_WARD);
         int blankTier = ForgeWork.tier(blank);
-        float tierCool = blankTier >= 5 ? 1.50f : blankTier == 4 ? 1.38f : blankTier == 3 ? 1.28f : 1.18f;
+        float tierCool = blankTier >= 5 ? 1.12f : blankTier == 4 ? 1.06f : blankTier == 3 ? 1.00f : 0.94f;
         float coolFactor = com.example.mod_template.alchemy.ProfessionEffects.anvilCoolFactor(thermalLvl);
         float coolRate = ForgeMetalLogic.AIR_COOL_C_PER_TICK * tierCool * coolFactor;
         anvil.setCoolPerTick(coolRate);
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(blank);
+        if (ForgeWork.needsMidQuench(blank)) {
+            cue(player.serverLevel(), pos, Cue.COLD);
+            player.displayClientMessage(Component.translatable("message.mod_template.forge.need_mid_quench")
+                .withStyle(ChatFormatting.AQUA), true);
+            return;
+        }
         int effMin = ForgeWork.effectiveMinForgeTemp(blank, profile);
         int effOver = ForgeWork.effectiveOverheatTemp(blank, profile);
         ForgeFlame reqFlame = ForgeWork.requiredFlame(blank);
+        ForgeWork.Work before = ForgeWork.read(blank);
+        boolean inTemperingStep = before != null && ForgeWork.temperingStagesFor(blank) > 0 && before.done() >= ForgeWork.marksOf(blank);
+        // Tempering sparks actively keep the blade glowing during the sweep passes so Dragon Flame / final sweeps never freeze out!
+        float effectiveCoolRate = inTemperingStep ? coolRate * 0.22f : coolRate;
         if (kind == TEMPER_BLOW) {
-            float temp = ForgeMetalLogic.readStackTemperature(blank, now, coolRate) - 6f * coolFactor;
-            anvil.setLastStrike(now);
-            ForgeMetalLogic.writeStackTemperature(blank, temp, now);
-            anvil.setWork(blank);
-            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f + 0.25f * accuracy, 1.2f + 0.4f * accuracy);
-            if (temp < effMin) {
-                anvil.setStriker(null);
-                ServerPlayNetworking.send(player, new ForgePayloads.State(pos, ForgeWork.read(blank).done(), temp, 2));
-                cue(level, pos, Cue.COLD);
+            if (!inTemperingStep) {
+                return;
             }
+            float temp = ForgeMetalLogic.readStackTemperature(blank, now, effectiveCoolRate) - 1.5f * coolFactor;
+            anvil.setLastStrike(now);
+            ForgeMetalLogic.writeStackTemperature(blank, Math.max(effMin - 120f, temp), now);
+            anvil.setWork(blank);
+            float heavyPitch = ForgeWork.requiresHeavyHammer(blank) ? 0.84f : 1.0f;
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f + 0.25f * safeAcc,
+                (1.2f + 0.4f * safeAcc) * heavyPitch);
             return;
         }
-        float temp = ForgeMetalLogic.readStackTemperature(blank, now, coolRate);
-        if (temp < effMin) {
-            ServerPlayNetworking.send(player, new ForgePayloads.State(pos, ForgeWork.read(blank).done(), temp, 2));
+        float temp = ForgeMetalLogic.readStackTemperature(blank, now, effectiveCoolRate);
+        // Never abort the final tempering completion packet because of passive cooling during the sweep animation!
+        boolean completingTemper = !blow && inTemperingStep;
+        if (!completingTemper && temp < effMin) {
+            ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done(), temp, 2));
             cue(level, pos, Cue.COLD);
             return;
         }
-        ForgeWork.Work before = ForgeWork.read(blank);
+        if (completingTemper) {
+            temp = Math.max(temp, ForgeWork.QUENCH_MIN_C + 220f);
+        }
         int cycleBefore = ForgeWork.cycleOf(before.done(), before.strikes(), ForgeWork.totalCycles(blank));
-        if (blow && ForgeWork.needsFlip(blank)) {
+        if (ForgeWork.needsFlip(blank)) {
             ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done(), temp, 0));
             return;
+        }
+        if (!blow && !inTemperingStep) {
+            // Expired mark sent by client: must ALWAYS score 0f and cannot bypass strike cadence
+            if (now - anvil.lastStrike() < 3) {
+                return;
+            }
+            safeAcc = 0f;
+            anvil.setLastStrike(now);
         }
         if (blow) {
             anvil.setLastStrike(now);
         }
         ForgingRecipe recipe = ForgeWork.recipeOf(before, ForgingRecipes.SERVER);
-        float a = Math.max(0, Math.min(1, accuracy));
+        if (recipe == null || !canWorkRecipe(player, pos, recipe)) {
+            anvil.setStriker(null);
+            return;
+        }
+        float a = safeAcc;
         if (blow) {
-            a += (1 - a) * 0.08f * SmithPerks.rank(player, "steady_hand"); // «Тверда рука»: a poor blow is less poor
+            a += (1 - a) * 0.06f * SmithPerks.rank(player, "steady_hand"); // «Тверда рука»: a poor blow is less poor
             if (profile != null && temp > effOver) {
-                // Hammering overheated metal scales and degrades the blank.
+                // Hammering overheated metal scales and degrades the blank (gentler increment so warnings register first).
                 float resist = com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(wardLvl);
-                ForgeWork.addScorch(blank, 0.11f * resist);
-                a = Math.min(a, 0.50f);
+                ForgeWork.addScorch(blank, 0.06f * resist);
+                a = Math.min(a, 0.55f);
                 net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
                 level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.45f, 1.45f);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, mid.x, mid.y + 0.04, mid.z, 4, 0.14, 0.03, 0.14, 0.015);
@@ -863,28 +956,19 @@ public final class AnvilWork {
                     ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done(), temp, STATE_RUINED));
                     return;
                 }
-            } else if (profile != null && temp < effMin + 50.0f) {
-                a *= 0.85f;
+            } else if (profile != null && temp < effMin + 40.0f) {
+                a *= 0.90f;
             }
             int tier = recipe == null ? blankTier : recipe.tier();
-            float tierDrop = tier >= 5 ? 1.24f : tier == 4 ? 1.15f : 1.04f;
             boolean overheatedNow = profile != null && temp > effOver;
-            if (!overheatedNow && a >= 0.68f) {
+            if (!overheatedNow && a >= 0.65f) {
                 anvil.setRhythmStreak(anvil.rhythmStreak() + 1);
             } else {
                 anvil.setRhythmStreak(0);
             }
-            // KCD2 Rhythm Flow: 3+ consecutive fine/exquisite blows conserve 15% anvil heat so skilled smiths stay in flow.
-            float rhythmSave = anvil.rhythmStreak() >= 3 ? 0.85f : 1.0f;
-            temp -= (18 + 4 * tier) * coolFactor * tierDrop * rhythmSave;
-            if (tier >= 4 && a <= 0.36f) {
-                temp -= 10f; // rough hits on Epic/Legendary metal waste precious heat
-            }
-        } else if (blankTier >= 4 && a <= 0.01f && before.done() < ForgeWork.marksOf(before.strikes())) {
-            anvil.setRhythmStreak(0);
-            float resist = com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(wardLvl);
-            ForgeWork.addScorch(blank, 0.045f * resist);
-            temp -= 20f;
+            // KCD2 Rhythm Flow: 3+ consecutive fine/exquisite blows conserve 25% anvil heat so skilled smiths stay in flow.
+            float rhythmSave = anvil.rhythmStreak() >= 3 ? 0.75f : 1.0f;
+            temp -= (10 + 2 * tier) * coolFactor * rhythmSave;
         } else {
             anvil.setRhythmStreak(0);
         }
@@ -894,18 +978,31 @@ public final class AnvilWork {
         int cycleAfter = afterWork == null ? cycleBefore : ForgeWork.cycleOf(afterWork.done(), afterWork.strikes(), totalCycles);
         boolean crossedCycle = !ForgeWork.isForged(after) && cycleAfter > cycleBefore;
         if (crossedCycle) {
-            int nextEffMin = ForgeWork.effectiveMinForgeTemp(after, profile);
+            boolean doMidQuench = ForgeWork.requiresMidQuench(after);
+            ForgeWork.setNeedsMidQuench(after, doMidQuench);
             ForgeWork.setNeedsReheat(after, true);
-            // Always drop strictly below the NEXT cycle's minimum temp so the smith must return to the hearth
-            temp = Math.max(ForgeMetalLogic.AMBIENT_TEMP_C + 180f, Math.min(temp - 120f, nextEffMin - 55f));
+            if (doMidQuench) {
+                // Keep the blank hot inside the juicy Thermal Shock band (595–820°C) so the smith can immediately lift it
+                // with Tongs and plunge it into the Quench Barrel before moving to the next Hearth flame!
+                temp = Math.max(ForgeWork.QUENCH_MIN_C + 145f, Math.min(Math.max(temp - 35f, 620f), 820f));
+            } else {
+                int nextMin = ForgeWork.effectiveMinForgeTemp(after, profile);
+                temp = Math.min(temp, Math.max(ForgeMetalLogic.AMBIENT_TEMP_C + 120f, nextMin - 90f));
+            }
         }
         ForgeMetalLogic.writeStackTemperature(after, temp, now);
         if (ForgeWork.isForged(after)) {
             // the game is over: its grade rolls the piece's level (the maker's −5..+10) and its stars
+            boolean smith = isSmith(player);
+            ForgeWork.reassignSmith(after, smith);
+            if (smith) {
+                SmithPerks.stamp(after, player, recipe);
+            }
             ForgeWork.roll(after, com.example.mod_template.compat.ItemLevels.characterLevel(player),
                 player.getGameProfile().getName(), level.random);
             if (ForgeWork.legendPending(after)) {
                 ForgeWork.noteHeat(after, temp);
+                reserveSeal(after, player, now);
             }
         }
         anvil.setWork(after);
@@ -930,6 +1027,14 @@ public final class AnvilWork {
                 return;
             }
             anvil.setStriker(null);
+            if (!ForgeWork.requiresFinalQuench(after)) {
+                ItemStack post = ForgeWork.finish(after, true, level.registryAccess());
+                anvil.setWork(post);
+                after = post;
+                if (!ForgeWork.isBlank(post)) {
+                    ForgeWork.broadcastLegendary(player, post);
+                }
+            }
             ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done() + 1, temp, 1));
             level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.78f, 1.02f);
             level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.34f, 1.40f);
@@ -951,13 +1056,22 @@ public final class AnvilWork {
             if (crossedCycle) {
                 ForgeFlame nextFlame = ForgeWork.requiredFlame(after);
                 net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
-                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.55f, 1.25f);
-                level.sendParticles(ParticleTypes.CLOUD, mid.x, mid.y + 0.08, mid.z, 8, 0.18, 0.06, 0.18, 0.02);
-                player.displayClientMessage(Component.translatable("message.mod_template.forge.cycle_done",
-                    cycleBefore + 1, totalCycles,
-                    Component.translatable(nextFlame.nameKey()).withStyle(nextFlame.chatColor()),
-                    Component.translatable(nextFlame.sourceKey()).withStyle(ChatFormatting.WHITE))
-                    .withStyle(ChatFormatting.GOLD), true);
+                level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.32f, 1.48f);
+                level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.45f, 1.32f);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, mid.x, mid.y + 0.08, mid.z, 8, 0.18, 0.05, 0.18, 0.02);
+                level.sendParticles(ParticleTypes.CLOUD, mid.x, mid.y + 0.09, mid.z, 7, 0.16, 0.06, 0.16, 0.02);
+                if (ForgeWork.needsMidQuench(after)) {
+                    player.displayClientMessage(Component.translatable("message.mod_template.forge.cycle_quench",
+                        cycleBefore + 1, totalCycles,
+                        Component.translatable(nextFlame.nameKey()).withStyle(nextFlame.chatColor()))
+                        .withStyle(ChatFormatting.AQUA), true);
+                } else {
+                    player.displayClientMessage(Component.translatable("message.mod_template.forge.cycle_reheat",
+                        cycleBefore + 1, totalCycles,
+                        Component.translatable(nextFlame.nameKey()).withStyle(nextFlame.chatColor()),
+                        Component.translatable(nextFlame.sourceKey()).withStyle(ChatFormatting.WHITE))
+                        .withStyle(ChatFormatting.GOLD), true);
+                }
             }
         }
     }
@@ -971,13 +1085,20 @@ public final class AnvilWork {
         if (!ForgeWork.legendPending(blank) || !player.getUUID().equals(anvil.striker())) {
             return;
         }
-        boolean won = grade >= 2f / 3f - 1e-3f;
+        // Seal of Legend is truly prestigious: requires >= 80% precision on the golden sparks!
+        boolean won = grade >= 0.80f - 1e-3f;
         ForgeWork.settleLegend(blank, won);
         float temp = ForgeWork.notedHeat(blank);
         ForgeMetalLogic.writeStackTemperature(blank, temp, now);
+        ForgeWork.Work w = ForgeWork.read(blank);
+        if (!ForgeWork.requiresFinalQuench(blank)) {
+            blank = ForgeWork.finish(blank, true, level.registryAccess());
+            if (!ForgeWork.isBlank(blank)) {
+                ForgeWork.broadcastLegendary(player, blank);
+            }
+        }
         anvil.setWork(blank);
         anvil.setStriker(null);
-        ForgeWork.Work w = ForgeWork.read(blank);
         ServerPlayNetworking.send(player, new ForgePayloads.State(pos, w == null ? 0 : w.done(), temp, won ? 1 : STATE_LEGEND_LOST));
         if (won) {
             level.playSound(null, pos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 0.8f, 1.2f);
@@ -1042,9 +1163,61 @@ public final class AnvilWork {
     }
 
     public static void stop(ServerPlayer player, BlockPos pos) {
-        if (player.serverLevel().getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil && player.getUUID().equals(anvil.striker())) {
+        ServerLevel level = player.serverLevel();
+        if (ForgeMetalLogic.isWithinReach(player, pos, 4.0) && level.isLoaded(pos)
+            && level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil
+            && player.getUUID().equals(anvil.striker())) {
             anvil.setStriker(null);
         }
+    }
+
+    private static boolean canWorkRecipe(ServerPlayer player, BlockPos pos, ForgingRecipe recipe) {
+        if (Unlocks.canForge(player, recipe.result())) {
+            return true;
+        }
+        cue(player.serverLevel(), pos, Cue.LOCKED);
+        player.displayClientMessage(Component.translatable("message.mod_template.anvil.locked",
+            recipe.result().getDescription(), recipe.level()).withStyle(ChatFormatting.RED), true);
+        return false;
+    }
+
+    // Keep ownership on the workpiece across disconnects, chunk unloads and moves between anvils.
+    private static void reserveSeal(ItemStack blank, ServerPlayer player, long now) {
+        CustomData.update(DataComponents.CUSTOM_DATA, blank, root -> {
+            CompoundTag work = root.getCompound(ForgeWork.KEY);
+            work.putUUID("seal_owner", player.getUUID());
+            work.putLong("seal_started", now);
+        });
+    }
+
+    private static CompoundTag sealData(ItemStack blank) {
+        return blank.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(ForgeWork.KEY);
+    }
+
+    private static boolean canMoveSeal(ForgeAnvilBlockEntity anvil, ServerPlayer player, long now) {
+        if (!player.isShiftKeyDown() || !ForgeWork.legendPending(anvil.work())) {
+            return false;
+        }
+        CompoundTag data = sealData(anvil.work());
+        if (!data.hasUUID("seal_owner") || now - data.getLong("seal_started") < 300) {
+            return false;
+        }
+        Player owner = player.serverLevel().getPlayerByUUID(data.getUUID("seal_owner"));
+        return owner == null || !ForgeMetalLogic.isWithinReach(owner, anvil.getBlockPos(), 4.0);
+    }
+
+    /** True when another smith is actively striking or owns the pending Seal of Legend. */
+    private static boolean isLockedByOther(ForgeAnvilBlockEntity anvil, Player player, long now) {
+        if (ForgeWork.legendPending(anvil.work())) {
+            CompoundTag data = sealData(anvil.work());
+            if (data.hasUUID("seal_owner") && !data.getUUID("seal_owner").equals(player.getUUID())) {
+                player.displayClientMessage(Component.translatable("message.mod_template.anvil.seal_reserved")
+                    .withStyle(ChatFormatting.YELLOW), true);
+                return true;
+            }
+        }
+        return anvil.striker() != null && !anvil.striker().equals(player.getUUID())
+            && (now - anvil.lastStrike() < 120 || ForgeWork.legendPending(anvil.work()));
     }
 
     /** The action-bar line: what the anvil makes of its materials, or what is missing. */
@@ -1074,7 +1247,8 @@ public final class AnvilWork {
         if (started.isEmpty()) {
             return Component.translatable("message.mod_template.anvil.nothing").withStyle(ChatFormatting.RED);
         }
-        ForgingRecipe r = started.get(0);
+        ForgingRecipe r = started.stream().filter(candidate -> Unlocks.canForge(player, candidate.result()))
+            .findFirst().orElse(started.getFirst());
         MutableComponent missing = Component.empty();
         boolean first = true;
         for (ForgingRecipe.Part p : ForgingRecipes.missingToForge(r, materials)) {
@@ -1124,42 +1298,19 @@ public final class AnvilWork {
             pos.getZ() + 0.5 + horn.getStepZ() * 0.42);
     }
 
-    /** Cycles Hammer Force (BACK face) or Balance/Style (FRONT horn) on the anvil with Shift+RMB Hammer. */
-    private static void calibrateAnvil(ServerPlayer player, ServerLevel level, BlockPos pos, ForgeAnvilBlockEntity anvil,
-                                       ItemStack blank, ForgeAnvilBlock.AnvilPart part) {
-        net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
-        if (part == ForgeAnvilBlock.AnvilPart.FRONT) {
-            int val = anvil.cycleBalance();
-            boolean match = val == ForgeWork.targetBalance(blank);
-            level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.6f, 1.15f + 0.18f * val);
-            level.sendParticles(match ? ParticleTypes.END_ROD : ParticleTypes.CRIT, mid.x, mid.y + 0.08, mid.z, 6, 0.14, 0.04, 0.14, 0.06);
-            player.displayClientMessage(Component.translatable("message.mod_template.anvil.cal_balance",
-                Component.translatable(ForgeWork.balanceKey(val)).withStyle(match ? ChatFormatting.GREEN : ChatFormatting.GOLD),
-                Component.translatable(ForgeWork.balanceKey(ForgeWork.targetBalance(blank))).withStyle(ChatFormatting.AQUA))
-                .withStyle(match ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
-        } else {
-            int val = anvil.cycleForce();
-            boolean match = val == ForgeWork.targetForce(blank);
-            level.playSound(null, pos, SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.65f, 1.0f + 0.22f * val);
-            level.sendParticles(match ? ParticleTypes.END_ROD : ParticleTypes.CRIT, mid.x, mid.y + 0.08, mid.z, 6, 0.14, 0.04, 0.14, 0.06);
-            player.displayClientMessage(Component.translatable("message.mod_template.anvil.cal_force",
-                Component.translatable(ForgeWork.forceKey(val)).withStyle(match ? ChatFormatting.GREEN : ChatFormatting.GOLD),
-                Component.translatable(ForgeWork.forceKey(ForgeWork.targetForce(blank))).withStyle(ChatFormatting.AQUA))
-                .withStyle(match ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
-        }
-    }
-
     /** A left click with the hammer from the client: the same as a right click. */
     public static void hammer(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
         ItemStack hammer = player.getMainHandItem();
-        if (!(hammer.getItem() instanceof ForgeHammerItem)
-            || !(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil)) {
+        if (!(hammer.getItem() instanceof ForgeHammerItem) || !level.isLoaded(pos)) {
             return;
         }
         if (!ForgeMetalLogic.isWithinReach(player, pos, 0.45)) {
             player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far")
                 .withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
+        if (!(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil)) {
             return;
         }
         use(hammer, level, pos, player, InteractionHand.MAIN_HAND, anvil);

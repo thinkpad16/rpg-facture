@@ -3,15 +3,19 @@
   "kind": "weapon",
   "tier": 2,
   "level": 0,
-  "strikes": 5,
+  "strikes": 7,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 2
   },
   "parts": [
     {
       "item": "minecraft:stick",
       "count": 2
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
     }
   ]
 }

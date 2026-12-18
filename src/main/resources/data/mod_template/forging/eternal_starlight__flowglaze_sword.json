@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:flowglaze_sword",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:glacite_shard",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:prismarine_crystals",
+      "count": 1
+    }
+  ]
+}

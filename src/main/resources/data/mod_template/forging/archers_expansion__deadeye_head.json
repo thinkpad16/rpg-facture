@@ -1,0 +1,29 @@
+{
+  "result": "archers_expansion:deadeye_head",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 9,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "mrpg_lib:hardened_leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:spider_eye",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

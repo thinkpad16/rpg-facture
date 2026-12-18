@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 85,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:astralite_ingot",
-    "count": 2
+    "item": "mod_template:draconite_ingot",
+    "count": 3
   },
-  "base": "bards_rpg:netherite_rapier",
   "parts": [
     {
-      "item": "loot_n_explore:wither_upgrade_smithing_template",
+      "item": "minecraft:stick",
       "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
     },
     {
       "item": "loot_n_explore:wither_spine",
       "count": 1
+    },
+    {
+      "item": "minecraft:coal",
+      "count": 2
     }
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "result": "eternal_starlight:amaramber_chestplate",
+  "kind": "armor",
+  "tier": 2,
+  "level": 10,
+  "strikes": 8,
+  "metal": {
+    "item": "eternal_starlight:amaramber_ingot",
+    "count": 6
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:honeycomb",
+      "count": 1
+    }
+  ]
+}

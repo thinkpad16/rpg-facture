@@ -73,12 +73,65 @@ public final class VeinGlow {
             if (player.level().getBlockEntity(p) instanceof RpgOreBlockEntity ore) {
                 blocks.add(p.immutable());
                 colors.add(color(ore));
+            } else if (s.getBlock() instanceof com.example.mod_template.mining.crystal.RpgCrystalBlock cb) {
+                blocks.add(p.immutable());
+                colors.add(com.example.mod_template.mining.crystal.RpgCrystalBlock.tierColorRgb(cb.getTier()));
             } else if (s.is(ConventionalBlockTags.ORES)) {
                 blocks.add(p.immutable());
-                colors.add(s.getMapColor(player.level(), p).col);
+                colors.add(vanillaOreColor(s, player.level(), p));
             }
         }
+        addDisguisedSpiders(player, at, 7, blocks, colors);
         send(player, blocks, colors, 60);
+    }
+
+    /** Vivid distinct highlight colors for vanilla &amp; modded block ores instead of flat stone gray. */
+    private static int vanillaOreColor(BlockState state, net.minecraft.world.level.Level level, BlockPos pos) {
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        if (id.contains("diamond")) return 0x4CF0FF;
+        if (id.contains("emerald")) return 0x38E868;
+        if (id.contains("gold")) return 0xFFD840;
+        if (id.contains("redstone")) return 0xFF3838;
+        if (id.contains("lapis")) return 0x3878FF;
+        if (id.contains("copper")) return 0xE87A38;
+        if (id.contains("iron")) return 0xDFC4A8;
+        if (id.contains("coal")) return 0x6A6E78;
+        if (id.contains("quartz")) return 0xF0E8DC;
+        if (id.contains("debris") || id.contains("netherite")) return 0xB86A48;
+        int map = state.getMapColor(level, pos).col;
+        return map != 0 ? map : 0xD8D0C0;
+    }
+
+    /** «Король-під-Горою» blessing: reveals all RPG ore veins &amp; disguised Crystal Spiders within 40 blocks. */
+    static void blessing(ServerPlayer player) {
+        List<BlockPos> blocks = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        for (RpgOreBlockEntity be : MiningContent.veinsNear(player.level(), player.blockPosition(), 40)) {
+            blocks.add(be.getBlockPos());
+            colors.add(color(be));
+        }
+        addDisguisedSpiders(player, player.blockPosition(), 24, blocks, colors);
+        send(player, blocks, colors, 50);
+    }
+
+    /** Highlights nearby disguised Crystal Spiders in warning crimson when scanned by Seismoprobe / echo / blessing. */
+    static void scanSpiders(ServerPlayer player, int radius) {
+        List<BlockPos> blocks = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        addDisguisedSpiders(player, player.blockPosition(), Math.min(28, radius), blocks, colors);
+        send(player, blocks, colors, 70);
+    }
+
+    private static void addDisguisedSpiders(ServerPlayer player, BlockPos center, int radius,
+                                            List<BlockPos> blocks, List<Integer> colors) {
+        var box = new net.minecraft.world.phys.AABB(center).inflate(radius);
+        for (var sp : player.level().getEntitiesOfClass(
+            com.example.mod_template.mining.crystal.CrystalSpiderEntity.class, box)) {
+            if (sp.isDisguised()) {
+                blocks.add(sp.blockPosition());
+                colors.add(0xFF3850);
+            }
+        }
     }
 
     /** «Шепіт каменю» (the jeweler's): every vein within the radius. */

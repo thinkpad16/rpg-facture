@@ -3,16 +3,23 @@
   "kind": "armor",
   "tier": 3,
   "level": 25,
-  "strikes": 6,
+  "strikes": 8,
   "metal": {
     "item": "minecraft:netherite_scrap",
-    "count": 1
+    "count": 3
   },
-  "base": "rogues:warrior_armor_feet",
   "parts": [
     {
-      "item": "minecraft:chain",
+      "item": "minecraft:leather",
       "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

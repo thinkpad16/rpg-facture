@@ -16,6 +16,7 @@ import com.example.mod_template.forge.IngotPileBlockEntity;
 import com.example.mod_template.forge.QuenchBarrelBlock;
 import com.example.mod_template.forge.QuenchBarrelBlockEntity;
 import com.example.mod_template.registry.ModBlocks;
+import com.example.mod_template.profession.Profession;
 import com.example.mod_template.smith.AnvilWork;
 import com.example.mod_template.smith.ForgeOilItem;
 import com.example.mod_template.smith.ForgeWork;
@@ -57,6 +58,8 @@ public final class ForgeInspectHud {
 
     private record Pips(int total, int filled, int filledCol, int activeCol) { }
 
+    private record CycleRoad(int totalCycles, int currentCycle, boolean needsMidQuench, boolean needsReheat, boolean isForged) { }
+
     private record Row(Component left, Component right, int leftCol, int rightCol,
                        @Nullable Bar bar, @Nullable Pips pips) {
         Row(Component left, int leftCol) {
@@ -85,6 +88,7 @@ public final class ForgeInspectHud {
         final int stageStep; // -1 = none, 0..5 = Blank..Oil
         int accent;
         ForgeUi.PlaqueTheme theme = ForgeUi.PlaqueTheme.IRON_BRASS;
+        @Nullable CycleRoad cycleRoad;
         final List<Row> rows = new ArrayList<>();
 
         Card(ItemStack icon, Component title, Component badge, int titleCol, int badgeCol, int stageStep) {
@@ -97,13 +101,15 @@ public final class ForgeInspectHud {
         }
     }
 
-    public static void render(GuiGraphics g, float partial) {
+    public static boolean render(GuiGraphics g, float partial) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) {
-            return;
+            return false;
         }
-        if (ForgeSession.current() != null || SeatSession.current() != null || SmithWorldSession.current() != null) {
-            return;
+        if (ForgeSession.current() != null || SeatSession.current() != null
+            || SmithWorldSession.current() != null
+            || com.example.mod_template.client.mining.MinerWorldSession.current() != null) {
+            return false;
         }
         Level level = mc.level;
         long now = level.getGameTime();
@@ -121,7 +127,9 @@ public final class ForgeInspectHud {
             } else if (state.getBlock() instanceof ForgeAnvilBlock) {
                 card = inspectAnvil(mc, level, pos, state, main, now, ticks);
             } else if (state.getBlock() instanceof QuenchBarrelBlock) {
-                card = inspectBarrel(level, pos, state, main, now);
+                ItemStack barrelHeld = main.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(main) ? main
+                    : off.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(off) ? off : main;
+                card = inspectBarrel(level, pos, state, barrelHeld, now, partial, ticks);
             } else if (state.getBlock() instanceof ForgeToolRackBlock) {
                 card = inspectToolRack(level, pos, state, main);
             } else if (state.getBlock() instanceof IngotPileBlock) {
@@ -143,7 +151,9 @@ public final class ForgeInspectHud {
                     com.example.mod_template.client.profession.ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
                 : null;
             drawCard(g, mc.font, card, emiHint, ticks);
+            return true;
         }
+        return false;
     }
 
     // ---------------------------------------------------------------- hearth
@@ -189,6 +199,18 @@ public final class ForgeInspectHud {
                 flame.primaryRgb(), ForgeUi.COL_CREAM));
         }
 
+        ForgeHearthBlock.HearthPart part = state.getValue(ForgeHearthBlock.PART);
+        boolean holdingInfusion = ForgeFlame.fromInfusionItem(held) != null;
+        boolean holdingFuel = ForgeMetalLogic.fuelTicksFor(held) > 0;
+        if (holdingInfusion && !part.isUpperHearth()) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.hearth.aim_top"), ForgeUi.COL_WARN));
+            return card;
+        }
+        if (holdingFuel && !part.isFuelAlcove() && !(part.isUpperHearth() && flame != ForgeFlame.COAL
+            && (held.is(net.minecraft.world.item.Items.COAL) || held.is(net.minecraft.world.item.Items.CHARCOAL)))) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.hearth.aim_bottom"), ForgeUi.COL_WARN));
+            return card;
+        }
         if (hearth.fuelTicks() <= 0) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.hearth.no_fuel"), ForgeUi.COL_WARN));
             return card;
@@ -209,20 +231,25 @@ public final class ForgeInspectHud {
             ForgeMetalLogic.MetalProfile prof = ForgeMetalLogic.profileFor(st);
             boolean rawWeld = ForgeWork.requiresWeldHeat(st);
             boolean isBlank = ForgeWork.isBlank(st) && !ForgeWork.isBare(st) && !ForgeWork.isFinishing(st);
+            boolean midQuench = ForgeWork.needsMidQuench(st);
             float minF = isBlank ? ForgeWork.effectiveMinForgeTemp(st, prof) : (prof != null ? prof.minForgeTempC() : 850f);
             float maxF = isBlank ? ForgeWork.effectiveMaxForgeTemp(st, prof) : (prof != null ? prof.maxForgeTempC() : 1130f);
             float overF = isBlank ? ForgeWork.effectiveOverheatTemp(st, prof) : (prof != null ? prof.overheatTempC() : 1210f);
             ForgeFlame reqFlame = isBlank ? ForgeWork.requiredFlame(st) : ForgeFlame.COAL;
-            boolean wrongFlame = isBlank && flame != reqFlame;
+            boolean wrongFlame = isBlank && !midQuench && flame != reqFlame;
             float scorch = ForgeWork.scorch(st);
             boolean ruined = ForgeWork.isRuined(st);
             Component status;
             int sCol;
-            float minTarget = rawWeld ? ForgeWork.minWeldTempC(prof) : minF;
+            float minTarget = midQuench ? ForgeWork.QUENCH_MIN_C : (rawWeld ? ForgeWork.minWeldTempC(prof) : minF);
             if (ruined) {
                 status = Component.translatable("hud.mod_template.inspect.state.ruined");
                 sCol = ForgeUi.COL_RED;
                 card.accent = ForgeUi.COL_RED;
+            } else if (midQuench && t >= ForgeWork.QUENCH_MIN_C) {
+                status = Component.translatable("hud.mod_template.inspect.state.quench_ready", Math.round(t));
+                sCol = ForgeUi.COL_CYAN;
+                card.accent = ForgeUi.COL_CYAN;
             } else if (wrongFlame) {
                 status = Component.translatable("hud.mod_template.inspect.hearth.wrong_flame_src",
                     Component.translatable(reqFlame.nameKey()),
@@ -256,9 +283,17 @@ public final class ForgeInspectHud {
         String hintKey;
         if (bellowsSide) {
             hintKey = "hud.mod_template.inspect.hearth.bellows";
+        } else if (holdingInfusion) {
+            hintKey = "hud.mod_template.inspect.hearth.infuse_top";
+        } else if (holdingFuel && part.isUpperHearth() && flame != ForgeFlame.COAL) {
+            hintKey = "hud.mod_template.inspect.hearth.fuel_or_reset";
+        } else if (holdingFuel) {
+            hintKey = "hud.mod_template.inspect.hearth.add_coal";
         } else if (held.getItem() instanceof ForgeTongsItem) {
             hintKey = ForgeTongsItem.hasHeldMetal(held) ? "hud.mod_template.inspect.hearth.tongs_put"
                 : (any ? "hud.mod_template.inspect.hearth.tongs_take" : "hud.mod_template.inspect.hearth.put");
+        } else if (part.isFuelAlcove()) {
+            hintKey = "hud.mod_template.inspect.hearth.bottom_hint";
         } else {
             hintKey = any ? "hud.mod_template.inspect.hearth.active" : "hud.mod_template.inspect.hearth.put";
         }
@@ -337,6 +372,9 @@ public final class ForgeInspectHud {
                 Card card = new Card(icon, trimName(work.getHoverName(), 24),
                     Component.literal(Math.round(temp) + "°C"), ForgeUi.COL_GOLD, hotEnough ? ForgeUi.COL_GREEN : ForgeUi.COL_RED, 3);
                 card.theme = ForgeUi.PlaqueTheme.forTier(tierOf(work));
+                if (ForgeWork.totalCycles(work) >= 2) {
+                    card.cycleRoad = new CycleRoad(ForgeWork.totalCycles(work), ForgeWork.currentCycle(work), false, false, true);
+                }
                 card.accent = hotEnough ? ForgeUi.COL_CYAN : ForgeUi.COL_RED;
                 card.rows.add(new Row(
                     Component.translatable(hotEnough ? "hud.mod_template.inspect.anvil.quench_hot"
@@ -360,24 +398,34 @@ public final class ForgeInspectHud {
                 float overF = ForgeWork.effectiveOverheatTemp(work, prof);
                 ForgeFlame reqFlame = ForgeWork.requiredFlame(work);
                 ForgeFlame curFlame = ForgeWork.heatedFlame(work);
-                boolean needsReheat = temp < minF;
-                boolean wrongFlame = curFlame != reqFlame;
-                int reqForce = ForgeWork.targetForce(work);
-                int reqBalance = ForgeWork.targetBalance(work);
-                boolean forceOk = anvil.selectedForce() == reqForce;
-                boolean balOk = anvil.selectedBalance() == reqBalance;
+                boolean needsMidQuench = ForgeWork.needsMidQuench(work);
+                boolean needsReheat = ForgeWork.needsReheat(work) || temp < minF;
+                boolean wrongFlame = !needsMidQuench && curFlame != reqFlame;
+                boolean needsHeavy = ForgeWork.requiresHeavyHammer(work);
+                ItemStack reqHammerStack = new ItemStack(ForgeWork.requiredHammerItem(work));
+                var mcPlayer = Minecraft.getInstance().player;
+                boolean hammerOk = ForgeWork.matchesRequiredHammer(work, held)
+                    || (mcPlayer != null && ForgeWork.matchesRequiredHammer(work, mcPlayer.getOffhandItem()));
                 int tier = rec != null ? rec.tier() : ForgeWork.tier(work);
-                int step = (needsReheat || wrongFlame) ? 1 : 2;
+                int step = needsMidQuench ? 3 : (needsReheat || wrongFlame) ? 1 : 2;
                 Component right = Component.literal((w != null ? w.done() + "/" + w.strikes() + "  " : "") + Math.round(temp) + "°C");
                 Card card = new Card(icon, trimName(work.getHoverName(), 24), right,
-                    tierColor(tier), temp > overF ? ForgeUi.COL_RED : !needsReheat ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED, step);
+                    tierColor(tier), needsMidQuench ? ForgeUi.COL_CYAN : temp > overF ? ForgeUi.COL_RED : !needsReheat ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED, step);
                 card.theme = ForgeUi.PlaqueTheme.forTier(tier);
-                card.accent = temp > overF ? ForgeUi.COL_RED : (wrongFlame || !forceOk || !balOk) ? ForgeUi.COL_WARN
+                if (ForgeWork.totalCycles(work) >= 2) {
+                    card.cycleRoad = new CycleRoad(ForgeWork.totalCycles(work), ForgeWork.currentCycle(work), needsMidQuench, needsReheat, false);
+                }
+                card.accent = needsMidQuench ? ForgeUi.COL_CYAN : temp > overF ? ForgeUi.COL_RED : (wrongFlame || !hammerOk) ? ForgeUi.COL_WARN
                     : !needsReheat ? ForgeUi.COL_GOLD : 0;
 
                 Component stateLine;
                 int stateCol;
-                if (ForgeWork.needsFlip(work)) {
+                if (needsMidQuench) {
+                    boolean hotQ = temp >= ForgeWork.QUENCH_MIN_C;
+                    stateLine = Component.translatable(hotQ ? "hud.mod_template.inspect.anvil.mid_quench"
+                        : "hud.mod_template.inspect.anvil.mid_quench_cold");
+                    stateCol = hotQ ? ForgeUi.COL_CYAN : ForgeUi.COL_RED;
+                } else if (ForgeWork.needsFlip(work)) {
                     stateLine = Component.translatable("hud.mod_template.inspect.anvil.flip");
                     stateCol = ForgeUi.COL_GOLD;
                 } else if (wrongFlame) {
@@ -393,9 +441,13 @@ public final class ForgeInspectHud {
                 } else if (temp > overF) {
                     stateLine = Component.translatable("hud.mod_template.forge.overheat_badge");
                     stateCol = ticks / 4 % 2 == 0 ? ForgeUi.COL_RED : 0xFFFFD0B8;
-                } else if (!forceOk || !balOk) {
-                    stateLine = Component.translatable("hud.mod_template.inspect.anvil.calibrate_hint");
+                } else if (!hammerOk) {
+                    stateLine = Component.translatable("hud.mod_template.inspect.anvil.need_hammer",
+                        reqHammerStack.getHoverName());
                     stateCol = ForgeUi.COL_WARN;
+                } else if (w != null && ForgeWork.temperingStagesFor(work) > 0 && w.done() >= ForgeWork.marksOf(work)) {
+                    stateLine = Component.translatable("hud.mod_template.inspect.anvil.strike_temper");
+                    stateCol = ForgeUi.COL_GOLD;
                 } else {
                     stateLine = Component.translatable("hud.mod_template.inspect.anvil.strike");
                     stateCol = ForgeUi.COL_GREEN;
@@ -404,24 +456,30 @@ public final class ForgeInspectHud {
                     .append(Component.translatable(reqFlame.nameKey()));
                 float scaleMax = Math.max(ForgeMetalLogic.MAX_BLAST_TEMP_C, overF + 50f);
                 card.rows.add(new Row(stateLine, cycRight, stateCol, reqFlame.primaryRgb(),
-                    new Bar(temp, ForgeMetalLogic.AMBIENT_TEMP_C, scaleMax, minF, maxF, overF, false)));
+                    new Bar(temp, ForgeMetalLogic.AMBIENT_TEMP_C, scaleMax,
+                        needsMidQuench ? ForgeWork.QUENCH_MIN_C : minF, maxF, overF, false)));
 
-                // Craft-specific Hammer Force & Balance calibration readouts
-                Component fLeft = Component.translatable("hud.mod_template.inspect.anvil.spec_force",
-                    Component.translatable(ForgeWork.forceKey(anvil.selectedForce())),
-                    forceOk ? Component.literal("✓") : Component.literal("→ ").append(Component.translatable(ForgeWork.forceKey(reqForce))));
-                card.rows.add(new Row(fLeft,
-                    forceOk ? Component.translatable("hud.mod_template.inspect.anvil.spec_ok")
-                        : Component.translatable("hud.mod_template.inspect.anvil.spec_hint_face"),
-                    forceOk ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN, forceOk ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED));
-                Component bLeft = Component.translatable("hud.mod_template.inspect.anvil.spec_balance",
-                    Component.translatable(ForgeWork.balanceKey(anvil.selectedBalance())),
-                    balOk ? Component.literal("✓") : Component.literal("→ ").append(Component.translatable(ForgeWork.balanceKey(reqBalance))));
-                card.rows.add(new Row(bLeft,
-                    balOk ? Component.translatable("hud.mod_template.inspect.anvil.spec_ok")
-                        : Component.translatable("hud.mod_template.inspect.anvil.spec_hint_horn"),
-                    balOk ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN, balOk ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED));
+                // Required Hammer readout (Light Forge Hammer vs Heavy Sledgehammer — zero manual calibration!)
+                Component hLeft = Component.translatable("hud.mod_template.inspect.anvil.req_hammer",
+                    reqHammerStack.getHoverName());
+                card.rows.add(new Row(hLeft,
+                    hammerOk ? Component.translatable("hud.mod_template.inspect.anvil.spec_ok")
+                        : Component.translatable("hud.mod_template.inspect.anvil.hammer_swap"),
+                    hammerOk ? ForgeUi.COL_GREEN : (needsHeavy ? ForgeUi.COL_GOLD : ForgeUi.COL_CYAN),
+                    hammerOk ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
 
+                if (w != null && w.smith()) {
+                    int cap = ForgeWork.remainingStarCap(w.material(), ForgeWork.scorch(work));
+                    int peak = ForgeWork.maxMaterialStar(work);
+                    float md = ForgeWork.materialDifficulty(w.material(), peak);
+                    String capStars = "★".repeat(cap) + "☆".repeat(Math.max(0, 4 - cap));
+                    int mCol = cap >= 4 ? ForgeUi.COL_GOLD : cap == 3 ? ForgeUi.COL_CYAN : ForgeUi.COL_WARN;
+                    card.rows.add(new Row(
+                        Component.translatable("hud.mod_template.inspect.anvil.alloy_stars",
+                            String.format(java.util.Locale.ROOT, "%.1f", w.material()), capStars),
+                        md >= 0.45f ? Component.translatable("hud.mod_template.inspect.anvil.legend_hard") : Component.empty(),
+                        mCol, 0xFFE088FF));
+                }
                 float scorch = ForgeWork.scorch(work);
                 if (scorch >= ForgeWork.SCORCH_SINGED) {
                     card.rows.add(new Row(
@@ -464,7 +522,8 @@ public final class ForgeInspectHud {
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.anvil.empty"), ForgeUi.COL_MUTED));
             return card;
         }
-        List<ForgingRecipe> ready = ForgingRecipes.CLIENT.readyToForge(mats);
+        AnvilPlan layout = AnvilPlan.of(anvil);
+        List<ForgingRecipe> ready = layout.ready();
         if (!ready.isEmpty()) {
             int idx = Math.floorMod(anvil.choice(), ready.size());
             ForgingRecipe r = ready.get(idx);
@@ -502,16 +561,47 @@ public final class ForgeInspectHud {
                 card.rows.add(new Row(Component.translatable(ready.size() > 1 ? "hud.mod_template.inspect.anvil.forge_multi"
                     : "hud.mod_template.inspect.anvil.forge"), ForgeUi.COL_GREEN));
             }
+            if (open) {
+                if (mc.player != null && !mc.player.getAbilities().instabuild && Unlocks.level(mc.player, Profession.BLACKSMITH) == 0) {
+                    card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.anvil.no_stars"), ForgeUi.COL_WARN));
+                } else {
+                    int cap = ForgeWork.previewStarCap(r, mats, now);
+                    card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.anvil.material_cap"),
+                        Component.literal("★".repeat(cap) + "☆".repeat(4 - cap)), ForgeUi.COL_CREAM,
+                        cap == 4 ? ForgeUi.COL_GOLD : cap == 3 ? ForgeUi.COL_CYAN : cap == 2 ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+                }
+                boolean needsHeavy = ForgeWork.requiresHeavyHammer(r);
+                ItemStack reqH = new ItemStack(ForgeWork.requiredHammerItem(r));
+                ForgeFlame[] seq = ForgeWork.flameSequence(r);
+                var flames = Component.empty();
+                for (int fi = 0; fi < seq.length; fi++) {
+                    if (fi > 0) {
+                        flames.append(Component.literal("→").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                    }
+                    flames.append(Component.translatable(seq[fi].nameKey()).withStyle(seq[fi].chatColor()));
+                }
+                card.rows.add(new Row(
+                    Component.translatable("hud.mod_template.inspect.anvil.req_hammer", reqH.getHoverName()),
+                    flames,
+                    needsHeavy ? ForgeUi.COL_GOLD : ForgeUi.COL_CYAN, ForgeUi.COL_CREAM));
+            }
             return card;
         }
-        List<ForgingRecipe> started = ForgingRecipes.CLIENT.startedToForge(mats);
-        if (!started.isEmpty()) {
-            ForgingRecipe r = started.get(0);
+        ForgingRecipe r = layout.suggestion();
+        if (r != null) {
             List<ForgingRecipe.Part> miss = ForgingRecipes.missingToForge(r, mats);
             Card card = new Card(new ItemStack(r.result()), trimName(r.result().getDescription(), 22),
                 tierLabel(r.tier()), ForgeUi.COL_WARN, tierColor(r.tier()), 0);
             card.theme = ForgeUi.PlaqueTheme.forTier(r.tier());
-            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.missing", formatParts(miss)), ForgeUi.COL_CREAM));
+            if (mc.player != null && !Unlocks.canForge(mc.player, r.result())) {
+                card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.anvil.locked", r.level()), ForgeUi.COL_RED));
+            }
+            for (ForgingRecipe.Part part : miss) {
+                ItemStack pic = part.picture();
+                Component name = pic.isEmpty() ? Component.literal(part.key()) : pic.getHoverName();
+                card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.missing", name),
+                    Component.literal("×" + part.count()), ForgeUi.COL_CREAM, ForgeUi.COL_WARN));
+            }
             return card;
         }
         Card card = new Card(new ItemStack(ModBlocks.FORGE_ANVIL),
@@ -524,7 +614,7 @@ public final class ForgeInspectHud {
     // ---------------------------------------------------------------- barrel
 
     @Nullable
-    private static Card inspectBarrel(Level level, BlockPos pos, BlockState state, ItemStack held, long now) {
+    private static Card inspectBarrel(Level level, BlockPos pos, BlockState state, ItemStack held, long now, float partial, int ticks) {
         if (!(level.getBlockEntity(pos) instanceof QuenchBarrelBlockEntity barrel)) {
             return null;
         }
@@ -537,7 +627,12 @@ public final class ForgeInspectHud {
         if (barrel.hasItem()) {
             card.theme = ForgeUi.PlaqueTheme.forTier(tierOf(barrel.storedItem()));
         } else if (held.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(held)) {
-            card.theme = ForgeUi.PlaqueTheme.forTier(tierOf(ForgeTongsItem.getHeldMetal(held, level.registryAccess())));
+            ItemStack in = ForgeTongsItem.getHeldMetal(held, level.registryAccess());
+            card.theme = ForgeUi.PlaqueTheme.forTier(tierOf(in));
+            if (ForgeWork.totalCycles(in) >= 2 && (ForgeWork.needsMidQuench(in) || ForgeWork.isForged(in))) {
+                card.cycleRoad = new CycleRoad(ForgeWork.totalCycles(in), ForgeWork.currentCycle(in),
+                    ForgeWork.needsMidQuench(in), ForgeWork.needsReheat(in), ForgeWork.isForged(in));
+            }
         }
 
         // Visual water level pips
@@ -556,9 +651,17 @@ public final class ForgeInspectHud {
             card.rows.add(new Row(trimName(st.getHoverName(), 28), Component.literal(Math.round(t) + "°C"),
                 ForgeUi.COL_CREAM, cool ? ForgeUi.COL_GREEN : ForgeUi.COL_CYAN,
                 new Bar(t, ForgeMetalLogic.AMBIENT_TEMP_C, 1100f, 20f, 1100f, 1200f, true)));
-            String key = cool ? "hud.mod_template.inspect.barrel.take"
+            String key = cool
+                ? (ForgeWork.isForged(st) ? "hud.mod_template.inspect.barrel.take_reheat"
+                    : ForgeWork.needsSharpen(st) ? "hud.mod_template.inspect.barrel.take_sharpen"
+                    : ForgeWork.needsOil(st) ? "hud.mod_template.inspect.barrel.take_oil"
+                    : "hud.mod_template.inspect.barrel.take")
                 : wl > 0 ? "hud.mod_template.inspect.barrel.cooling" : "hud.mod_template.inspect.barrel.dry";
             card.rows.add(new Row(Component.translatable(key), cool ? ForgeUi.COL_GREEN : wl > 0 ? ForgeUi.COL_CYAN : ForgeUi.COL_RED));
+            return card;
+        }
+        if (held.getItem() instanceof ForgeTongsItem && ForgeWork.legendPending(ForgeTongsItem.getHeldMetal(held, level.registryAccess()))) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.tongs.seal"), ForgeUi.COL_GOLD));
             return card;
         }
         if (wl <= 0) {
@@ -569,17 +672,21 @@ public final class ForgeInspectHud {
         if (held.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(held)) {
             ItemStack inner = ForgeTongsItem.getHeldMetal(held, level.registryAccess());
             float t = ForgeTongsItem.getHeldTemperature(held, now);
-            if (ForgeWork.isForged(inner)) {
+            boolean midQ = ForgeWork.needsMidQuench(inner);
+            boolean finQ = ForgeWork.isForged(inner);
+            if (midQ || finQ) {
                 boolean hot = t >= ForgeWork.QUENCH_MIN_C;
-                int qNeed = ForgeWork.quenchDipsNeeded(inner);
-                int qDone = ForgeWork.quenchDipsDone(inner);
-                card.accent = hot ? ForgeUi.COL_GREEN : ForgeUi.COL_RED;
-                card.rows.add(new Row(Component.translatable(hot ? "hud.mod_template.inspect.barrel.quench_ready"
-                    : "hud.mod_template.inspect.barrel.quench_cold", Math.round(t)), hot ? ForgeUi.COL_GREEN : ForgeUi.COL_RED));
-                if (qNeed > 1) {
+                card.accent = !hot ? ForgeUi.COL_RED : midQ ? ForgeUi.COL_CYAN : ForgeUi.COL_GREEN;
+                if (!hot) {
+                    card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.barrel.quench_cold", Math.round(t)), ForgeUi.COL_RED));
+                } else if (midQ) {
+                    ForgeFlame nextFl = ForgeWork.requiredFlame(inner);
                     card.rows.add(new Row(
-                        Component.translatable("hud.mod_template.inspect.quench_dips", qDone, qNeed),
-                        ForgeUi.COL_CYAN, new Pips(qNeed, qDone, ForgeUi.COL_CYAN, 0xFF70E0FF)));
+                        Component.translatable("hud.mod_template.inspect.barrel.mid_ready", Math.round(t)),
+                        Component.translatable(nextFl.nameKey()),
+                        ForgeUi.COL_CYAN, nextFl.primaryRgb()));
+                } else {
+                    card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.barrel.quench_ready", Math.round(t)), ForgeUi.COL_GREEN));
                 }
             } else {
                 card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.barrel.dip"), ForgeUi.COL_CYAN));
@@ -603,8 +710,8 @@ public final class ForgeInspectHud {
             ForgeUi.COL_GOLD, count == 2 ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM, -1);
         card.rows.add(new Row(
             Component.translatable("hud.mod_template.inspect.tool_rack.hammer"),
-            Component.translatable(rack.hasHammer() ? "hud.mod_template.inspect.tool_rack.present"
-                : "hud.mod_template.inspect.tool_rack.empty_slot"),
+            rack.hasHammer() ? trimName(rack.hammerStack().getHoverName(), 22)
+                : Component.translatable("hud.mod_template.inspect.tool_rack.empty_slot"),
             ForgeUi.COL_CREAM, rack.hasHammer() ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED));
         card.rows.add(new Row(
             Component.translatable("hud.mod_template.inspect.tool_rack.tongs"),
@@ -702,12 +809,16 @@ public final class ForgeInspectHud {
         float overF = isBlank ? ForgeWork.effectiveOverheatTemp(held, prof) : (prof != null ? prof.overheatTempC() : 1210f);
         int tCol = temp > overF ? (ticks / 4 % 2 == 0 ? ForgeUi.COL_RED : 0xFFFFD0B8)
             : temp >= minF ? ForgeUi.COL_GREEN : temp >= ForgeWork.QUENCH_MIN_C ? ForgeUi.COL_WARN : ForgeUi.COL_MUTED;
-        int step = ForgeWork.isForged(held) ? 3 : (isBlank ? (temp >= minF ? 2 : 1) : -1);
+        int step = ForgeWork.legendPending(held) ? 2 : (ForgeWork.isForged(held) || ForgeWork.needsMidQuench(held)) ? 3 : (isBlank ? (temp >= minF ? 2 : 1) : -1);
 
         Card card = new Card(displayIconFor(held), trimName(held.getHoverName(), 26),
             Component.literal(Math.round(temp) + "°C"), ForgeUi.COL_GOLD, tCol, step);
         if (ForgeWork.isBlank(held)) {
             card.theme = ForgeUi.PlaqueTheme.forTier(tierOf(held));
+            if (ForgeWork.totalCycles(held) >= 2 && (isBlank || ForgeWork.isForged(held))) {
+                card.cycleRoad = new CycleRoad(ForgeWork.totalCycles(held), ForgeWork.currentCycle(held),
+                    ForgeWork.needsMidQuench(held), ForgeWork.needsReheat(held), ForgeWork.isForged(held));
+            }
         }
         if (temp > overF) {
             card.accent = ForgeUi.COL_RED;
@@ -718,6 +829,15 @@ public final class ForgeInspectHud {
         if (ForgeWork.isRuined(held)) {
             sub = Component.translatable("hud.mod_template.inspect.anvil.ruined_hint");
             subCol = ForgeUi.COL_RED;
+        } else if (ForgeWork.legendPending(held)) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.tongs.seal"), ForgeUi.COL_GOLD));
+            return card;
+        } else if (ForgeWork.needsMidQuench(held)) {
+            boolean hot = temp >= ForgeWork.QUENCH_MIN_C;
+            sub = Component.translatable(hot ? "hud.mod_template.inspect.tongs.mid_quench"
+                : "hud.mod_template.inspect.tongs.quench_cold");
+            subCol = hot ? ForgeUi.COL_CYAN : ForgeUi.COL_RED;
+            card.accent = hot ? ForgeUi.COL_CYAN : ForgeUi.COL_RED;
         } else if (ForgeWork.isForged(held)) {
             boolean hot = temp >= ForgeWork.QUENCH_MIN_C;
             sub = Component.translatable(hot ? "hud.mod_template.inspect.tongs.quench" : "hud.mod_template.inspect.tongs.quench_cold");
@@ -756,11 +876,21 @@ public final class ForgeInspectHud {
             sub = Component.translatable("hud.mod_template.inspect.tongs.release");
             subCol = ForgeUi.COL_MUTED;
         }
-        float barMin = ForgeWork.requiresWeldHeat(held) ? ForgeWork.minWeldTempC(prof) : minF;
+        float barMin = (ForgeWork.isForged(held) || ForgeWork.needsMidQuench(held)) ? ForgeWork.QUENCH_MIN_C
+            : ForgeWork.requiresWeldHeat(held) ? ForgeWork.minWeldTempC(prof) : minF;
         float tScaleMax = Math.max(ForgeMetalLogic.MAX_BLAST_TEMP_C, overF + 50f);
         card.rows.add(new Row(sub, Component.empty(), subCol, subCol,
             new Bar(temp, ForgeMetalLogic.AMBIENT_TEMP_C, tScaleMax, barMin, maxF, overF, false)));
-        if (ForgeWork.isForged(held) && ForgeWork.quenchDipsNeeded(held) > 1) {
+        if (ForgeWork.isForged(held)) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.tongs.release_cost"), ForgeUi.COL_WARN));
+        }
+        if (ForgeWork.needsMidQuench(held) && ForgeWork.midQuenchDipsNeeded(held) > 1) {
+            int qNeed = ForgeWork.midQuenchDipsNeeded(held);
+            int qDone = ForgeWork.midQuenchDipsDone(held);
+            card.rows.add(new Row(
+                Component.translatable("hud.mod_template.inspect.quench_dips", qDone, qNeed),
+                ForgeUi.COL_CYAN, new Pips(qNeed, qDone, ForgeUi.COL_CYAN, 0xFF70E0FF)));
+        } else if (ForgeWork.isForged(held) && ForgeWork.quenchDipsNeeded(held) > 1) {
             int qNeed = ForgeWork.quenchDipsNeeded(held);
             int qDone = ForgeWork.quenchDipsDone(held);
             card.rows.add(new Row(
@@ -778,7 +908,8 @@ public final class ForgeInspectHud {
         int iconArea = 22;
         int headerW = iconArea + font.width(card.title)
             + (card.badge.getString().isEmpty() ? 0 : font.width(card.badge) + 14) + padX * 2;
-        int w = Math.max(216, headerW);
+        int minCardW = card.stageStep >= 0 ? 260 : 216;
+        int w = Math.max(minCardW, headerW);
         for (Row r : card.rows) {
             int lw = font.width(r.left());
             int rw = r.right().getString().isEmpty() ? 0 : font.width(r.right()) + 12;
@@ -788,12 +919,14 @@ public final class ForgeInspectHud {
         if (emiHint != null) {
             w = Math.max(w, font.width(emiHint) + padX * 2);
         }
-        w = Math.min(w, Math.max(216, sw - 20));
 
         // Compute dynamic height cleanly
         int totalH = 26; // header + socket + divider
         if (card.stageStep >= 0) {
-            totalH += 15;
+            totalH += 16;
+        }
+        if (card.cycleRoad != null) {
+            totalH += 14;
         }
         for (Row r : card.rows) {
             totalH += r.bar() != null ? 21 : 12;
@@ -803,7 +936,11 @@ public final class ForgeInspectHud {
         }
         totalH += 3;
 
-        int x0 = sw / 2 - w / 2;
+        // Fit the whole plaque, including long localized rows, at large GUI scales.
+        float scale = Math.min(1f, Math.min((sw - 16f) / w, (g.guiHeight() - 42f) / (totalH + 7)));
+        g.pose().pushPose();
+        g.pose().scale(scale, scale, 1f);
+        int x0 = Math.round((sw / scale - w) / 2f);
         int y0 = 7;
         ForgeUi.drawPlaque(g, x0, y0, w, totalH, card.theme, card.accent);
         ForgeUi.drawItemSocket(g, x0 + 6, y0 + 5, card.icon, card.theme);
@@ -821,6 +958,12 @@ public final class ForgeInspectHud {
 
         if (card.stageStep >= 0) {
             ForgeUi.drawStageStrip(g, font, x0 + padX, y, w - padX * 2, card.stageStep, ticks);
+            y += 15;
+        }
+        if (card.cycleRoad != null) {
+            CycleRoad cr = card.cycleRoad;
+            ForgeUi.drawCycleRoadmap(g, font, x0 + padX, y, w - padX * 2,
+                cr.totalCycles(), cr.currentCycle(), cr.needsMidQuench(), cr.needsReheat(), cr.isForged(), ticks);
             y += 14;
         }
 
@@ -851,6 +994,7 @@ public final class ForgeInspectHud {
             ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
             g.drawString(font, emiHint, x0 + padX, y + 3, 0xFFDAB464, false);
         }
+        g.pose().popPose();
     }
 
     private static ItemStack displayIconFor(ItemStack stack) {

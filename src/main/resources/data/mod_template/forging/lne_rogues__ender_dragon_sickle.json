@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 90,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 1
+    "count": 2
   },
-  "base": "rogues:netherite_sickle",
   "parts": [
     {
-      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "item": "minecraft:stick",
       "count": 1
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 2
     },
     {
       "item": "loot_n_explore:ender_dragon_scales",
       "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
     }
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "result": "archers_expansion:polar_stalker_feet",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
+    }
+  ]
+}

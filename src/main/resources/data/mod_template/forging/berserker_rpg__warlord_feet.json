@@ -3,20 +3,19 @@
   "kind": "armor",
   "tier": 5,
   "level": 80,
-  "strikes": 9,
+  "strikes": 10,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 2
+    "count": 3
   },
-  "base": "berserker_rpg:netherite_northling_feet",
   "parts": [
     {
-      "item": "armory_rpgs:epic_armor_upgrade",
+      "item": "minecraft:leather",
       "count": 1
     },
     {
-      "item": "mrpg_lib:ravager_upgrade_crystal",
-      "count": 1
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

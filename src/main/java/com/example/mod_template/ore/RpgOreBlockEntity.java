@@ -7,6 +7,7 @@ import com.example.mod_template.ore.FissureLayout.SparkSample;
 import com.example.mod_template.ore.VeinCluster.SurfaceNode;
 import com.example.mod_template.registry.ModBlockEntities;
 import com.example.mod_template.registry.ModItems;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -109,6 +110,13 @@ public class RpgOreBlockEntity extends BlockEntity {
         public int missFlashTicks;
         public int respawnTicks;
         public int respawnDuration;
+        // Rare ★★★★ Seal of Legend crystal finale right on the ore face
+        public boolean legendPending;
+        public int legendStrikesDone;
+        public int legendStrikesTotal;
+        public int legendMisses;
+        @Nullable
+        public java.util.UUID legendOwner;
 
         public float interpolatedCursor(float partialTick) {
             return prevCursorPos + (cursorPos - prevCursorPos) * partialTick;
@@ -140,6 +148,11 @@ public class RpgOreBlockEntity extends BlockEntity {
             combo = 0;
             perfectHits = 0;
             idleTicks = 0;
+            legendPending = false;
+            legendStrikesDone = 0;
+            legendStrikesTotal = 0;
+            legendMisses = 0;
+            legendOwner = null;
         }
 
         void saveTo(CompoundTag tag) {
@@ -161,6 +174,13 @@ public class RpgOreBlockEntity extends BlockEntity {
             tag.putInt("MissFlashTicks", missFlashTicks);
             tag.putInt("RespawnTicks", respawnTicks);
             tag.putInt("RespawnDuration", respawnDuration);
+            tag.putBoolean("LegendPending", legendPending);
+            tag.putInt("LegendDone", legendStrikesDone);
+            tag.putInt("LegendTotal", legendStrikesTotal);
+            tag.putInt("LegendMisses", legendMisses);
+            if (legendOwner != null) {
+                tag.putUUID("LegendOwner", legendOwner);
+            }
         }
 
         void loadFrom(CompoundTag tag) {
@@ -183,6 +203,11 @@ public class RpgOreBlockEntity extends BlockEntity {
             missFlashTicks = tag.getInt("MissFlashTicks");
             respawnTicks = tag.getInt("RespawnTicks");
             respawnDuration = tag.getInt("RespawnDuration");
+            legendPending = tag.getBoolean("LegendPending");
+            legendStrikesDone = tag.getInt("LegendDone");
+            legendStrikesTotal = tag.getInt("LegendTotal");
+            legendMisses = tag.getInt("LegendMisses");
+            legendOwner = tag.hasUUID("LegendOwner") ? tag.getUUID("LegendOwner") : null;
         }
     }
 
@@ -332,7 +357,7 @@ public class RpgOreBlockEntity extends BlockEntity {
         }
 
         vs.activeTicks++;
-        float baseGlide = tier.effectiveGlideSpeed(vs.totalStrikesLanded, vs.activeTicks);
+        float baseGlide = tier.effectiveGlideSpeed(vs.totalStrikesLanded, vs.activeTicks) * (vs.legendPending ? 1.18f : 1.0f);
 
         if (vs.surging) {
             float remaining = vs.surgeTargetPos - vs.cursorPos;
@@ -530,6 +555,9 @@ public class RpgOreBlockEntity extends BlockEntity {
             vs.idleTicks += playerNearby ? 1 : 2;
 
             if (vs.idleTicks >= idleTimeout) {
+                if (vs.legendPending) {
+                    vs.misses = Math.max(vs.misses, 1);
+                }
                 // Return cleanly to calm resting/idle state (preserving any prior miss yield penalty)
                 vs.resetActiveProgressPreserveMisses();
                 if (level instanceof ServerLevel serverLevel) {
@@ -832,6 +860,11 @@ public class RpgOreBlockEntity extends BlockEntity {
         if (!player.isCreative() && pickaxeLevel < tier.requiredPickaxeLevel()) {
             vs.strikeCooldownTicks = 8;
             serverLevel.playSound(null, soundPos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.4f, 0.55f);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                "message.mod_template.pickaxe_too_weak",
+                net.minecraft.network.chat.Component.translatable("hud.mod_template.inspect.ore.pick_" + tier.requiredPickaxeLevel()),
+                getBlockState().getBlock().getName())
+                .withStyle(net.minecraft.ChatFormatting.RED), true);
             return;
         }
         if (!player.isCreative() && !com.example.mod_template.mining.Mining.check(player, tier, isRegenerating())) {
@@ -885,6 +918,68 @@ public class RpgOreBlockEntity extends BlockEntity {
             + (cluster.isMultiFace() ? 0.25 : 0.0));
         int strikesRequired = layout.totalStrikes();
 
+        // =====================================================================
+        // RARE ★★★★ SEAL OF LEGEND FINALE ON THE ORE FACE
+        // =====================================================================
+        if (vs.legendPending) {
+            if (vs.legendOwner != null && !vs.legendOwner.equals(player.getUUID()) && vs.idleTicks < 100) {
+                return;
+            }
+            vs.idleTicks = 0;
+            double sealRadius = effectiveRadius * 0.88;
+            if (distPx <= sealRadius) {
+                vs.legendStrikesDone++;
+                vs.strikeCooldownTicks = 4;
+                vs.flashTicks = 8;
+                com.example.mod_template.gather.GameWords.hit(player, true, vs.legendStrikesDone, Math.max(1, vs.legendStrikesTotal));
+                serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, sparkWorld.x, sparkWorld.y, sparkWorld.z,
+                    12, 0.14, 0.14, 0.14, 0.12);
+                serverLevel.playSound(null, soundPos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS,
+                    0.70f, 1.35f + 0.10f * vs.legendStrikesDone);
+                if (vs.legendStrikesDone >= Math.max(1, vs.legendStrikesTotal)) {
+                    com.example.mod_template.mining.Mining.begin(player);
+                    try {
+                        int baseXp = com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), 0);
+                        com.example.mod_template.profession.ProfessionXp.awardMining(player,
+                            tier.ordinal(), Math.round(baseXp * 1.35f));
+                        completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing, true, player);
+                    } finally {
+                        com.example.mod_template.mining.Mining.end();
+                    }
+                    serverLevel.playSound(null, soundPos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 0.85f, 1.25f);
+                    return;
+                }
+                int maxIdx = Math.max(0, branch.length() - 1);
+                float nextTarget = maxIdx > 0 ? ((vs.cursorPos < maxIdx * 0.5f) ? maxIdx * 0.82f : maxIdx * 0.18f) : 0f;
+                vs.surgeTargetPos = nextTarget;
+                vs.direction = nextTarget >= vs.cursorPos ? 1 : -1;
+                vs.surging = maxIdx > 0;
+                setChanged();
+                syncToClients();
+            } else {
+                // Any miss during the golden Seal of Legend immediately shatters it — NEVER drops ★★★★ after a miss!
+                vs.legendMisses++;
+                vs.misses++;
+                vs.strikeCooldownTicks = 6;
+                vs.missFlashTicks = 9;
+                com.example.mod_template.gather.GameWords.say(player, "miss_spark", vs.legendStrikesDone, Math.max(1, vs.legendStrikesTotal));
+                serverLevel.playSound(null, soundPos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.75f, 0.9f);
+                com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(serverLevel, soundPos, tier, player, vs.misses);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.mining.legend_lost")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+                com.example.mod_template.mining.Mining.begin(player);
+                try {
+                    com.example.mod_template.profession.ProfessionXp.awardMining(player, tier.ordinal(),
+                        com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
+                    completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing, false, player);
+                } finally {
+                    com.example.mod_template.mining.Mining.end();
+                }
+                return;
+            }
+            return;
+        }
+
         if (distPx <= effectiveRadius) {
             // =================================================================
             // SUCCESSFUL STRIKE ON THE GLOWING SPARK
@@ -920,17 +1015,48 @@ public class RpgOreBlockEntity extends BlockEntity {
                 pitch + 0.15f
             );
 
-            // «Розкол по тріщині»: a lucky hit splits the vein at once.
+            // «Розкол по тріщині»: a lucky hit splits the vein at once AND credits remaining strikes as perfect so it NEVER lowers quality!
             if (vs.totalStrikesLanded < strikesRequired && com.example.mod_template.mining.Mining.splitAtOnce(player)) {
+                int remaining = strikesRequired - vs.totalStrikesLanded;
+                vs.perfectHits += remaining;
                 vs.totalStrikesLanded = strikesRequired;
                 serverLevel.playSound(null, soundPos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.9f, 0.8f);
             }
-            // Final strike -> IMMEDIATELY shatter the entire vein and award performance-scaled loot!
+            // Final strike -> check rare ★★★★ Seal of Legend ignition (ONLY on 0 misses!) or shatter cleanly!
             if (vs.totalStrikesLanded >= strikesRequired) {
+                var prelim = com.example.mod_template.mining.OreQuality.fromSplit(vs.misses, vs.perfectHits, strikesRequired);
+                if (vs.misses == 0 && prelim == com.example.mod_template.mining.OreQuality.PURE) {
+                    float perfRatio = vs.perfectHits / (float) Math.max(1, strikesRequired);
+                    float chance = com.example.mod_template.mining.Mining.legendTriggerChance(perfRatio, player);
+                    boolean tenthHeart = com.example.mod_template.mining.Mining.rank(player, "heart_of_mountain") > 0
+                        && (com.example.mod_template.mining.MinerData.of(player).veinsSplit() + 1) % 10 == 0;
+                    if (chance > 0f && (tenthHeart || serverLevel.random.nextFloat() < chance)) {
+                        vs.legendPending = true;
+                        vs.legendStrikesDone = 0;
+                        vs.legendStrikesTotal = tier.ordinal() >= 3 ? 5 : 4;
+                        vs.legendMisses = 0;
+                        vs.legendOwner = player.getUUID();
+                        vs.idleTicks = 0;
+                        vs.strikeCooldownTicks = 6;
+                        int maxIdx = Math.max(0, branch.length() - 1);
+                        vs.surgeTargetPos = maxIdx * 0.5f;
+                        vs.surging = maxIdx > 0;
+                        serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, sparkWorld.x, sparkWorld.y, sparkWorld.z,
+                            22, 0.22, 0.22, 0.22, 0.18);
+                        serverLevel.playSound(null, soundPos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.85f, 1.4f);
+                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                            "message.mod_template.mining.legend_seal", vs.legendStrikesTotal)
+                            .withStyle(net.minecraft.ChatFormatting.GOLD), true);
+                        setChanged();
+                        syncToClients();
+                        return;
+                    }
+                }
                 com.example.mod_template.mining.Mining.begin(player);
                 try {
-                    com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.MINER, com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
-                    completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing);
+                    com.example.mod_template.profession.ProfessionXp.awardMining(player, tier.ordinal(),
+                        com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
+                    completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing, false, player);
                 } finally {
                     com.example.mod_template.mining.Mining.end();
                 }
@@ -990,6 +1116,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                 hitWorld.x, hitWorld.y, hitWorld.z, 6, 0.07, 0.07, 0.07, 0.02
             );
             serverLevel.playSound(null, soundPos, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 0.75f, 0.65f);
+            com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(serverLevel, soundPos, tier, player, vs.misses);
 
             setChanged();
             syncToClients();
@@ -1008,7 +1135,9 @@ public class RpgOreBlockEntity extends BlockEntity {
         FissureLayout layout,
         VeinState vs,
         BlockPos dropAnchor,
-        Direction dropFacing
+        Direction dropFacing,
+        boolean allowPure,
+        @Nullable ServerPlayer miner
     ) {
         int fortuneLevel = com.example.mod_template.mining.Mining.fortune(getFortuneLevel(serverLevel, tool));
         int faceCount = cluster.size();
@@ -1026,7 +1155,8 @@ public class RpgOreBlockEntity extends BlockEntity {
             fortuneLevel,
             serverLevel.random.nextFloat()
         );
-        var graded = com.example.mod_template.mining.Mining.drops(drops.rawCount(), drops.coreCount(), vs.misses, vs.perfectHits, strikesRequired, serverLevel.random);
+        var graded = com.example.mod_template.mining.Mining.drops(drops.rawCount(), drops.coreCount(),
+            vs.misses, vs.perfectHits, strikesRequired, serverLevel.random, allowPure);
         int totalRaw = graded.raw();
         int totalCores = graded.cores();
         int perfPct = drops.performancePercent();
@@ -1096,11 +1226,21 @@ public class RpgOreBlockEntity extends BlockEntity {
         Item rawItem = resolveConfiguredItem(tierSettings.rawItemId(), ModItems.rawFor(tier));
         Item coreItem = resolveConfiguredItem(tierSettings.coreItemId(), ModItems.coreFor(tier));
 
+        ItemStack droppedRaw = ItemStack.EMPTY;
+        ItemStack droppedCore = ItemStack.EMPTY;
         if (totalRaw > 0 && rawItem != Items.AIR) {
-            spawnDrop(serverLevel, dropPos, dropVel, graded.rawStack(rawItem));
+            droppedRaw = graded.rawStack(rawItem);
+            spawnDrop(serverLevel, dropPos, dropVel, droppedRaw);
         }
         if (totalCores > 0 && coreItem != Items.AIR) {
-            spawnDrop(serverLevel, dropPos, dropVel.add(0.0, 0.06, 0.0), graded.coreStack(coreItem));
+            droppedCore = graded.coreStack(coreItem);
+            spawnDrop(serverLevel, dropPos, dropVel.add(0.0, 0.06, 0.0), droppedCore);
+        }
+        if (miner != null && allowPure
+            && (graded.ore() == com.example.mod_template.mining.OreQuality.PURE || graded.gem() == com.example.mod_template.mining.OreQuality.PURE)) {
+            ItemStack showcase = (!droppedCore.isEmpty() && graded.gem() == com.example.mod_template.mining.OreQuality.PURE)
+                ? droppedCore : droppedRaw;
+            com.example.mod_template.mining.Mining.broadcastLegendary(miner, tier, showcase);
         }
         if (totalXp > 0) {
             ExperienceOrb.award(serverLevel, dropPos, totalXp);
@@ -1117,7 +1257,8 @@ public class RpgOreBlockEntity extends BlockEntity {
      * Transitions a regenerating single-block boulder ore node into its hollowed crater state
      * on normal survival pickaxe mining (no fracture minigame) and schedules automatic regrowth.
      */
-    public void harvestRegeneratingSingleNode(ServerLevel serverLevel, BlockPos pos, BlockState oldState, ItemStack tool) {
+    public void harvestRegeneratingSingleNode(ServerLevel serverLevel, BlockPos pos, BlockState oldState, ItemStack tool,
+                                              @Nullable ServerPlayer miner) {
         if (!(oldState.getBlock() instanceof RpgOreBlock oreBlock) || !oreBlock.isSingleNode() || !oreBlock.isRegenerating()) {
             return;
         }
@@ -1126,29 +1267,44 @@ public class RpgOreBlockEntity extends BlockEntity {
         RpgOreTier tier = oreBlock.getTier();
         OreTierSettings tierSettings = OreSettingsManager.tier(tier);
 
-        VeinState vs = getOrCreateState(face);
-        vs.resetActiveProgressPreserveMisses();
-        vs.misses = 0;
-        vs.respawnDuration = tierSettings.regenCooldownForVein(1);
-        vs.respawnTicks = vs.respawnDuration;
-
-        int fortune = getFortuneLevel(serverLevel, tool);
-        int rawCount = 1 + (fortune > 0 ? serverLevel.random.nextInt(fortune + 1) : 0);
-        Item rawItem = resolveConfiguredItem(tierSettings.rawItemId(), ModItems.rawFor(tier));
-
-        OreFaceBasis basis = OreFaceBasis.of(face);
-        Vec3 dropPos = basis.toWorld(pos, 8.0, 8.0, 0.28);
-        Vec3 dropVel = basis.normalN().scale(0.14).add(0.0, 0.08, 0.0);
-        if (rawItem != Items.AIR && rawCount > 0) {
-            spawnDrop(serverLevel, dropPos, dropVel, new ItemStack(rawItem, rawCount));
+        if (miner != null) {
+            com.example.mod_template.mining.Mining.begin(miner);
         }
-        int xp = Math.max(0, Math.round(tierSettings.baseXp() * 0.5f));
-        if (xp > 0) {
-            ExperienceOrb.award(serverLevel, dropPos, xp);
+        try {
+            VeinState vs = getOrCreateState(face);
+            vs.resetActiveProgressPreserveMisses();
+            vs.misses = 0;
+            vs.respawnDuration = com.example.mod_template.mining.Mining.regrow(tierSettings.regenCooldownForVein(1));
+            vs.respawnTicks = vs.respawnDuration;
+
+            int fortune = com.example.mod_template.mining.Mining.fortune(getFortuneLevel(serverLevel, tool));
+            int rawCount = 1 + (fortune > 0 ? serverLevel.random.nextInt(fortune + 1) : 0);
+            Item rawItem = resolveConfiguredItem(tierSettings.rawItemId(), ModItems.rawFor(tier));
+
+            OreFaceBasis basis = OreFaceBasis.of(face);
+            Vec3 dropPos = basis.toWorld(pos, 8.0, 8.0, 0.28);
+            Vec3 dropVel = basis.normalN().scale(0.14).add(0.0, 0.08, 0.0);
+            if (rawItem != Items.AIR && rawCount > 0) {
+                ItemStack out = new ItemStack(rawItem, rawCount);
+                com.example.mod_template.mining.OreQuality.write(out, com.example.mod_template.mining.OreQuality.STANDARD);
+                spawnDrop(serverLevel, dropPos, dropVel, out);
+            }
+            if (miner != null) {
+                com.example.mod_template.profession.ProfessionXp.awardMining(miner, tier.ordinal(),
+                    com.example.mod_template.profession.ProfessionXp.singleNodeMining(tier.ordinal()));
+            }
+            int xp = Math.max(0, Math.round(tierSettings.baseXp() * 0.5f));
+            if (xp > 0) {
+                ExperienceOrb.award(serverLevel, dropPos, xp);
+            }
+            serverLevel.playSound(null, pos, tier.shatterSound(), SoundSource.BLOCKS, 0.9f, 1.0f);
+            setChanged();
+            syncToClients();
+        } finally {
+            if (miner != null) {
+                com.example.mod_template.mining.Mining.end();
+            }
         }
-        serverLevel.playSound(null, pos, tier.shatterSound(), SoundSource.BLOCKS, 0.9f, 1.0f);
-        setChanged();
-        syncToClients();
     }
 
     private static Item resolveConfiguredItem(String itemId, Item fallback) {

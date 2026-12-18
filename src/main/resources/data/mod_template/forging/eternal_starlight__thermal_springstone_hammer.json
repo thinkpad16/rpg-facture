@@ -1,0 +1,25 @@
+{
+  "result": "eternal_starlight:thermal_springstone_hammer",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 25,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:thermal_springstone_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:magma_cream",
+      "count": 1
+    }
+  ]
+}

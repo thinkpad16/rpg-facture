@@ -10,12 +10,16 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.server.MinecraftServer;
@@ -27,6 +31,7 @@ import net.minecraft.server.MinecraftServer;
 public final class SmithCombat {
 
     public static final String SHARP = "mod_template_sharp";
+    private static final String SHOT = "mod_template_smith_shot";
     private static final ThreadLocal<Boolean> REFLECTING = ThreadLocal.withInitial(() -> false);
 
     private SmithCombat() {
@@ -51,6 +56,54 @@ public final class SmithCombat {
         return d == null ? 0 : d.copyTag().getCompound(SHARP).getInt("hits");
     }
 
+    /** Vanilla stores a private copy of the firing weapon on each arrow, including across chunk saves. */
+    public static void recordShot(Player player, AbstractArrow arrow, ItemStack weapon) {
+        if (!(weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem)) {
+            return;
+        }
+        ItemStack copy = arrow.getWeaponItem();
+        if (copy == null || copy == weapon || copy.isEmpty()) {
+            return;
+        }
+        float factor = (float) rangedStarMultiplier(weapon) * (1 + 0.07f * SmithPerks.rank(player, "bows_and_crossbows"));
+        if (factor != 1f) {
+            CustomData.update(DataComponents.CUSTOM_DATA, copy, tag -> tag.putFloat(SHOT, factor));
+        }
+    }
+
+    private static boolean hasScaledRangedAttribute(ItemStack stack) {
+        for (var e : SmithPerks.modifiers(stack).modifiers()) {
+            if (e.modifier().amount() > 0 && e.attribute().getRegisteredName().equals("ranged_weapon:damage")
+                && !e.modifier().id().getNamespace().equals(ModTemplate.MOD_ID)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Forged quality multiplier for bows and crossbows that do not expose a native ranged-damage attribute
+     * (so forged ★..★★★★ vanilla &amp; RPG bows scale properly without double-scaling attribute-driven bows).
+     */
+    public static double rangedStarMultiplier(ItemStack stack) {
+        if (stack.isEmpty() || hasScaledRangedAttribute(stack)) {
+            return 1.0;
+        }
+        if (ForgeWork.isRough(stack)) {
+            return ForgeWork.multiplier(0);
+        }
+        var st = ForgeWork.stage(stack);
+        if (st != null) {
+            int stars = st.getInt("stars");
+            if (stars <= 0) {
+                return 1.0;
+            }
+            return ForgeWork.staged(stars, ForgeWork.share(st.getFloat("seat"), st.getFloat("finish")));
+        }
+        int stars = com.example.mod_template.farmer.CropQuality.readFromStack(stack).level();
+        return stars > 0 ? ForgeWork.multiplier(stars) : 1.0;
+    }
+
     private static void wearSharp(ItemStack weapon) {
         CustomData.update(DataComponents.CUSTOM_DATA, weapon, t -> {
             var s = t.getCompound(SHARP);
@@ -66,7 +119,10 @@ public final class SmithCombat {
 
     /** The damage a living thing takes, after the smith's work on both sides. */
     public static float hurt(LivingEntity victim, DamageSource source, float amount) {
-        if (amount <= 0 || REFLECTING.get() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (amount <= 0 || REFLECTING.get() || victim.level().isClientSide
+            || !victim.isAlive() || victim.isInvulnerableTo(source)
+            || victim.isDamageSourceBlocked(source) || victim.invulnerableTime > 10
+            || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return amount;
         }
         boolean melee = source.getDirectEntity() instanceof LivingEntity && source.getDirectEntity() == source.getEntity();
@@ -79,28 +135,29 @@ public final class SmithCombat {
                     wearSharp(weapon);
                 }
                 int keen = SmithPerks.mark(weapon, "keen_edge");
-                if (keen > 0 && attacker.getRandom().nextInt(100) < 2 * keen) {
-                    amount *= 1.5f;
+                if (keen > 0 && attacker.getRandom().nextInt(100) < 3 * keen) {
+                    amount *= 1.35f;
                     attacker.level().playSound(null, victim.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.1f);
                 }
-                if (SmithPerks.mark(weapon, "blood_on_steel") > 0) {
-                    attacker.heal(amount * 0.05f);
+            } else if (source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof AbstractArrow arrow) {
+                ItemStack copy = arrow.getWeaponItem();
+                CustomData data = copy == null ? null : copy.get(DataComponents.CUSTOM_DATA);
+                if (data != null && data.contains(SHOT)) {
+                    amount *= data.copyTag().getFloat(SHOT);
                 }
-            } else if (source.is(DamageTypeTags.IS_PROJECTILE)) {
-                amount *= 1 + 0.1f * SmithPerks.rank(attacker, "bows_and_crossbows");
             }
         }
         if (source.is(DamageTypeTags.IS_FIRE)) {
-            amount *= 1 - 0.1f * share(victim, "fireproof");
+            amount *= 1 - 0.12f * share(victim, "fireproof");
         }
         if (melee) {
-            float dodge = 0.05f * share(victim, "scale_armor");
+            float dodge = 0.06f * share(victim, "scale_armor");
             if (dodge > 0 && victim.getRandom().nextFloat() < dodge) {
                 victim.level().playSound(null, victim.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 1f, 1.6f);
                 return 0f;
             }
-            amount *= 1 - 0.05f * share(victim, "heavy_plate");
-            float spikes = 0.10f * share(victim, "spikes");
+            amount *= 1 - 0.06f * share(victim, "heavy_plate");
+            float spikes = 0.12f * share(victim, "spikes");
             if (spikes > 0 && source.getEntity() instanceof LivingEntity attacker) {
                 REFLECTING.set(true);
                 try {
@@ -113,6 +170,16 @@ public final class SmithCombat {
         return amount;
     }
 
+    /** Only health actually lost to the attack counts, excluding absorption, overkill and reflected damage. */
+    public static void lifeSteal(LivingEntity victim, DamageSource source, float lost) {
+        if (lost > 0 && !REFLECTING.get() && source.is(DamageTypes.PLAYER_ATTACK)
+            && source.getEntity() instanceof ServerPlayer attacker && attacker != victim
+            && source.getDirectEntity() == attacker && attacker.isAlive()
+            && SmithPerks.mark(attacker.getMainHandItem(), "blood_on_steel") > 0) {
+            attacker.heal(lost * 0.04f);
+        }
+    }
+
     /** «Незламний»: marked armour never wears past its last point. */
     public static int spareBreak(ItemStack stack, int amount) {
         amount = SmithOil.wear(stack, amount); // an oiled piece: the coat may spare the metal
@@ -122,15 +189,17 @@ public final class SmithCombat {
         return amount;
     }
 
-    /** The unbreakable set's aura: two or more pieces give the wearer's allies within 8 blocks +10% armour. */
+    /** The unbreakable set's aura: two or more pieces give the wearer's allies within 8 blocks +8% armour. */
     static void aura(MinecraftServer server) {
         Set<UUID> now = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (share(p, "unbreakable") >= 0.5f) {
-                for (ServerPlayer o : p.serverLevel().players()) {
-                    if (o != p && o.distanceToSqr(p) <= 64) {
-                        now.add(o.getUUID());
-                    }
+            if (!p.isAlive() || p.isSpectator() || share(p, "unbreakable") < 0.5f) {
+                continue;
+            }
+            for (ServerPlayer o : p.serverLevel().players()) {
+                if (o != p && o.isAlive() && !o.isSpectator() && o.distanceToSqr(p) <= 64
+                    && (p.isAlliedTo(o) || (p.getTeam() == null && o.getTeam() == null))) {
+                    now.add(o.getUUID());
                 }
             }
         }
@@ -142,7 +211,7 @@ public final class SmithCombat {
             }
             boolean in = now.contains(p.getUUID());
             if (in && armor.getModifier(id) == null) {
-                armor.addTransientModifier(new AttributeModifier(id, 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                armor.addTransientModifier(new AttributeModifier(id, 0.08, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             } else if (!in && armor.getModifier(id) != null) {
                 armor.removeModifier(id);
             }

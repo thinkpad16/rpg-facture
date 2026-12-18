@@ -3,14 +3,18 @@
   "kind": "weapon",
   "tier": 2,
   "level": 5,
-  "strikes": 5,
+  "strikes": 7,
   "metal": {
     "item": "minecraft:gold_ingot",
-    "count": 2
+    "count": 4
   },
   "parts": [
     {
       "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:chain",
       "count": 1
     }
   ]

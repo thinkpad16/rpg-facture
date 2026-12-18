@@ -1,5 +1,6 @@
 package com.example.mod_template.forge;
 
+import com.example.mod_template.smith.ForgeWork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -132,7 +133,10 @@ public final class ForgeTongsItem extends Item {
         float liveTemp = getHeldTemperature(tongsStack, gameTime);
         clearHeldMetal(tongsStack);
         if (!held.isEmpty()) {
-            if (com.example.mod_template.smith.ForgeWork.isForged(held)) {
+            if (ForgeWork.legendPending(held)) {
+                return held; // Moving a reserved blank must not cash out or erase its Seal.
+            }
+            if (ForgeWork.isForged(held)) {
                 // a forged blade let go of without a quench cools in the air: the piece, a star short
                 return com.example.mod_template.smith.ForgeWork.finish(held, false, registries);
             }
@@ -149,10 +153,15 @@ public final class ForgeTongsItem extends Item {
      */
     public static ItemStack quenchHeld(ItemStack tongsStack, float tempBefore, long gameTime, HolderLookup.Provider registries) {
         ItemStack held = getHeldMetal(tongsStack, registries);
-        if (com.example.mod_template.smith.ForgeWork.isForged(held)) {
+        if (ForgeWork.legendPending(held) || ForgeWork.needsMidQuench(held)) {
+            return ItemStack.EMPTY;
+        }
+        if (ForgeWork.isForged(held)) {
+            if (tempBefore < ForgeWork.QUENCH_MIN_C) {
+                return ItemStack.EMPTY;
+            }
             clearHeldMetal(tongsStack);
-            return com.example.mod_template.smith.ForgeWork.finish(held,
-                tempBefore >= com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C, registries);
+            return ForgeWork.finish(held, true, registries);
         }
         if (com.example.mod_template.smith.ForgeWork.isUnsettled(held)) {
             com.example.mod_template.smith.ForgeWork.quenched(held, tempBefore);
@@ -282,6 +291,46 @@ public final class ForgeTongsItem extends Item {
         return InteractionResultHolder.pass(stack);
     }
 
+    /** Validate before any transfer, including sneaking and direct insertion by hand. */
+    static boolean blockedQuench(ItemStack metal, float temp, boolean barrel, boolean water, Level level,
+                                  BlockPos pos, Player player) {
+        if (!ForgeWork.isForged(metal) && !ForgeWork.needsMidQuench(metal)) {
+            return false;
+        }
+        Component warning;
+        if (ForgeWork.legendPending(metal)) {
+            warning = Component.translatable("hud.mod_template.inspect.anvil.legend_pending");
+        } else if (!water) {
+            warning = Component.translatable("message.mod_template.quench.empty_barrel");
+        } else if (temp < ForgeWork.QUENCH_MIN_C) {
+            warning = Component.translatable("message.mod_template.quench.reheat_warning",
+                Math.round(temp), Math.round(ForgeWork.QUENCH_MIN_C));
+        } else if (!barrel && ForgeWork.needsMidQuench(metal)) {
+            warning = Component.translatable("message.mod_template.forge.need_mid_quench");
+        } else {
+            return false;
+        }
+        if (!level.isClientSide && player != null) {
+            player.displayClientMessage(warning.copy().withStyle(ChatFormatting.YELLOW), true);
+            level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.6f, 0.8f);
+        }
+        return true;
+    }
+
+    static void reportQuench(Player player, ItemStack finished) {
+        if (!ForgeWork.isBlank(finished) && player instanceof net.minecraft.server.level.ServerPlayer smith) {
+            ForgeWork.broadcastLegendary(smith, finished);
+        }
+        String key = com.example.mod_template.smith.ForgeWork.isBare(finished)
+            ? "message.mod_template.quench.bare"
+            : com.example.mod_template.smith.ForgeWork.needsSharpen(finished)
+                ? "message.mod_template.quench.sharpen"
+                : com.example.mod_template.smith.ForgeWork.needsOil(finished)
+                    ? "message.mod_template.quench.oil"
+                    : "message.mod_template.quench.done";
+        player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
+    }
+
     private InteractionResult performQuench(
         Level level,
         BlockPos pos,
@@ -298,52 +347,25 @@ public final class ForgeTongsItem extends Item {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         float temp = getHeldTemperature(stack, now);
+        ItemStack before = getHeldMetal(stack, level.registryAccess());
+        if (blockedQuench(before, temp, false, true, level, pos, player)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (temp <= ForgeMetalLogic.AMBIENT_TEMP_C + 40.0f) {
-            if (!level.isClientSide && player != null) {
-                ItemStack before = getHeldMetal(stack, level.registryAccess());
-                if (com.example.mod_template.smith.ForgeWork.isForged(before)) {
-                    player.displayClientMessage(Component.translatable("message.mod_template.quench.reheat_warning",
-                        Math.round(temp), Math.round(com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C))
-                        .withStyle(ChatFormatting.RED), true);
-                    level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.6f, 0.8f);
-                    return InteractionResult.SUCCESS;
-                }
-            }
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
-            ItemStack before = getHeldMetal(stack, level.registryAccess());
-            boolean wasForged = com.example.mod_template.smith.ForgeWork.isForged(before);
-            boolean hotEnough = temp >= com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C;
-            if (wasForged && !hotEnough && player != null && !player.isShiftKeyDown()) {
-                player.displayClientMessage(Component.translatable("message.mod_template.quench.reheat_warning",
-                    Math.round(temp), Math.round(com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C))
-                    .withStyle(ChatFormatting.RED), true);
-                level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.6f, 0.8f);
-                return InteractionResult.SUCCESS;
-            }
+            boolean wasForged = ForgeWork.isForged(before);
             ItemStack finished = quenchHeld(stack, temp, now, level.registryAccess());
-            if (!finished.isEmpty() && player != null && !player.getInventory().add(finished)) {
-                player.drop(finished, false);
-            }
             level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.72f, 0.95f + level.random.nextFloat() * 0.18f);
             level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.45f, 1.1f);
             if (wasForged && player != null) {
-                if (hotEnough) {
-                    level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.35f, 1.55f);
-                    level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.16f, 1.85f);
-                    String key = com.example.mod_template.smith.ForgeWork.isBare(finished)
-                        ? "message.mod_template.quench.bare"
-                        : com.example.mod_template.smith.ForgeWork.needsSharpen(finished)
-                            ? "message.mod_template.quench.sharpen"
-                            : com.example.mod_template.smith.ForgeWork.needsOil(finished)
-                                ? "message.mod_template.quench.oil"
-                                : "message.mod_template.quench.done";
-                    player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GOLD), true);
-                } else {
-                    player.displayClientMessage(Component.translatable("message.mod_template.quench.too_cold")
-                        .withStyle(ChatFormatting.RED), true);
-                }
+                level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.35f, 1.55f);
+                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.16f, 1.85f);
+                reportQuench(player, finished);
+            }
+            if (!finished.isEmpty() && player != null && !player.getInventory().add(finished)) {
+                player.drop(finished, false);
             }
             if (level instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.95, pos.getZ() + 0.5, 14, 0.22, 0.16, 0.22, 0.03);

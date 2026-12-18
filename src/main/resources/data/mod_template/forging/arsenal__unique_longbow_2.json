@@ -1,0 +1,29 @@
+{
+  "result": "arsenal:unique_longbow_2",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 85,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 3
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:crying_obsidian",
+      "count": 2
+    },
+    {
+      "item": "minecraft:ender_pearl",
+      "count": 2
+    }
+  ]
+}

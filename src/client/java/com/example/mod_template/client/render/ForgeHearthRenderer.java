@@ -114,7 +114,7 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         float comp = be.bellowsCompression(partialTick);
         renderAnimatedBellows(poseStack, bufferSource, comp, bellowsLight, upperRightLight);
 
-        // 2. The fuel in the lower opening: a lump for every piece of coal in the hearth, glowing while it burns
+        // 2. The coal pile in the lower firebox opening: always real coal, glowing red-orange when burning
         float now = level != null ? level.getGameTime() + partialTick : 0.0f;
         int pitLight = level != null
             ? LevelRenderer.getLightColor(level, ForgeHearthBlock.partPos(origin, facing, ForgeHearthBlock.HearthPart.X0_Y0_Z1).relative(facing))
@@ -122,12 +122,12 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         int heatStage = state.getValue(ForgeHearthBlock.HEAT_STAGE);
         renderCoalBed(be, poseStack, bufferSource, now, heatStage, pitLight);
 
-        // 2b. Infused elemental firepot bed (Soul Sand, Amethyst, Magma, Crying Obsidian) + animated voxel flame tongues
+        // 2b. Upper firepot elemental bed (Soul Sand, Amethyst, Magma, Crying Obsidian; Coal uses the block model directly)
         renderElementalFirepot(be, poseStack, bufferSource, now, heatStage, fireLight);
 
         // 3. Large Sculpted 3D Heated Metal Bars inside the cavernous coal firepot (slots 0..2)
         float timeSec = now * 0.05f;
-        float bedLift = be.flame() != ForgeFlame.COAL ? 0.22f : 0.0f;
+        float bedLift = be.flame() != ForgeFlame.COAL ? 0.68f : 0.35f;
         for (int slot = 0; slot < ForgeHearthBlockEntity.SLOT_COUNT; slot++) {
             ItemStack item = be.workpiece(slot);
             if (!item.isEmpty()) {
@@ -210,38 +210,20 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         if (top <= ForgeCoalPile.MOUND[0][1] + 0.01f) {
             return;
         }
+        // Lower firebox always holds real coal regardless of the elemental bed loaded in the upper firepot.
         boolean lit = be.isLit() && heat > 0;
-        ForgeFlame fl = be.flame();
-        boolean infused = fl != ForgeFlame.COAL;
-        ResourceLocation tex = infused ? flameTexture(fl) : COAL_TEX[lit ? (heat >= 3 ? 2 : 1) : 0];
+        ResourceLocation tex = COAL_TEX[lit ? (heat >= 4 ? 3 : heat >= 2 ? 2 : 1) : 0];
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entitySolid(tex));
         float r;
         float g;
         float b;
         int light;
-        float v0 = 0.0f;
-        float vScale = 1.0f;
-        if (fl == ForgeFlame.BLAZE) {
-            vScale = 1.0f / 3.0f;
-            v0 = (((int) (now * 0.14f)) % 3) * vScale;
-        }
-        if (infused && lit) {
+        if (lit) {
             float flicker = 0.5f + 0.5f * Mth.sin(now * 0.21f) * Mth.sin(now * 0.067f + 1.3f);
-            float k = Mth.clamp(0.68f + 0.06f * heat + 0.14f * flicker + 0.12f * be.airflow(), 0.0f, 1.0f);
-            float fr = ((fl.primaryRgb() >>> 16) & 0xFF) / 255.0f;
-            float fg = ((fl.primaryRgb() >>> 8) & 0xFF) / 255.0f;
-            float fb = (fl.primaryRgb() & 0xFF) / 255.0f;
-            float mix = fl == ForgeFlame.BLAZE ? 0.25f : 0.58f;
-            r = Mth.lerp(mix, 1.0f, fr) * k;
-            g = Mth.lerp(mix, 1.0f, fg) * k;
-            b = Mth.lerp(mix, 1.0f, fb) * k;
-            light = LightTexture.FULL_BRIGHT;
-        } else if (lit) {
-            float flicker = 0.5f + 0.5f * Mth.sin(now * 0.21f) * Mth.sin(now * 0.067f + 1.3f);
-            float k = Mth.clamp(0.62f + 0.06f * heat + 0.14f * flicker + 0.18f * be.airflow(), 0.0f, 1.0f);
+            float k = Mth.clamp(0.70f + 0.05f * heat + 0.14f * flicker + 0.16f * be.airflow(), 0.0f, 1.0f);
             r = k;
-            g = k * 0.95f;
-            b = k * 0.9f;
+            g = k * 0.94f;
+            b = k * 0.88f;
             light = LightTexture.FULL_BRIGHT;
         } else {
             r = g = b = 1.0f;
@@ -251,11 +233,7 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
             if (top <= m[1]) {
                 break;
             }
-            if (infused) {
-                drawBedBox(poseStack, vc, m[0], m[1], m[2], m[3], Math.min(m[4], top), m[5], v0, vScale, r, g, b, light);
-            } else {
-                drawTexturedBox(poseStack, vc, m[0], m[1], m[2], m[3], Math.min(m[4], top), m[5], r, g, b, light);
-            }
+            drawTiledBedBox(poseStack, vc, m[0], m[1], m[2], m[3], Math.min(m[4], top), m[5], 0.0f, 1.0f, r, g, b, light, 1.0f);
         }
     }
 
@@ -268,73 +246,161 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         int fireLight
     ) {
         ForgeFlame flame = be.flame();
-        boolean lit = be.isLit();
-        if (flame == ForgeFlame.COAL && (!lit || heat < 2)) {
-            return;
-        }
-        float fr = ((flame.primaryRgb() >>> 16) & 0xFF) / 255.0f;
-        float fg = ((flame.primaryRgb() >>> 8) & 0xFF) / 255.0f;
-        float fb = (flame.primaryRgb() & 0xFF) / 255.0f;
-        float cr = ((flame.coreRgb() >>> 16) & 0xFF) / 255.0f;
-        float cg = ((flame.coreRgb() >>> 8) & 0xFF) / 255.0f;
-        float cb = (flame.coreRgb() & 0xFF) / 255.0f;
-
         if (flame == ForgeFlame.COAL) {
             return;
         }
+        boolean lit = be.isLit();
         ResourceLocation tex = flameTexture(flame);
         float v0 = 0.0f;
         float vScale = 1.0f;
         if (flame == ForgeFlame.BLAZE) {
-            int frame = ((int) (now * 0.14f)) % 3;
+            // Vanilla magma.png is 16x48 (3 vertical animation frames); tile strictly within the active frame slice.
+            int frame = lit ? (((int) (now * 0.14f)) % 3) : 0;
             vScale = 1.0f / 3.0f;
             v0 = frame * vScale;
         }
-        float pulse = lit ? (0.86f + 0.14f * Mth.sin(now * 0.22f) * Mth.sin(now * 0.09f + 0.8f)) : 1.0f;
-        float tintMix = lit ? (flame == ForgeFlame.BLAZE ? 0.28f : 0.56f) : 0.12f;
-        float br = Mth.lerp(tintMix, 1.0f, fr) * pulse;
-        float bg = Mth.lerp(tintMix, 1.0f, fg) * pulse;
-        float bb = Mth.lerp(tintMix, 1.0f, fb) * pulse;
+        float pulse = lit ? (0.90f + 0.10f * Mth.sin(now * 0.22f) * Mth.sin(now * 0.09f + 0.8f)) : 1.0f;
+        float br;
+        float bg;
+        float bb;
+        if (lit) {
+            // Per-flame tuned base tint so dark textures (soul sand, crying obsidian) remain crisp without muddying.
+            switch (flame) {
+                case SOUL -> { br = 0.56f * pulse; bg = 0.90f * pulse; bb = 1.00f * pulse; }
+                case AMETHYST -> { br = 0.96f * pulse; bg = 0.78f * pulse; bb = 1.00f * pulse; }
+                case BLAZE -> { br = 1.00f * pulse; bg = 0.92f * pulse; bb = 0.82f * pulse; }
+                case DRAGON -> { br = 0.98f * pulse; bg = 0.74f * pulse; bb = 1.00f * pulse; }
+                default -> { br = bg = bb = pulse; }
+            }
+        } else {
+            br = bg = bb = 1.0f;
+        }
         int bedLight = lit ? LightTexture.FULL_BRIGHT : fireLight;
+        float sideLift = lit ? 1.12f : 1.0f;
         VertexConsumer bedVc = bufferSource.getBuffer(RenderType.entitySolid(tex));
-        // Exact 3-tier stepped filler bed matching forge_hearth_x0_y1_z0/z1 (+0.08px clearance, seals the front Z=24 seam)
-        drawBedBox(poseStack, bedVc, 4.96f, 17.52f, 3.96f, 27.04f, 18.92f, 24.06f, v0, vScale, br * 0.90f, bg * 0.90f, bb * 0.90f, bedLight);
-        drawBedBox(poseStack, bedVc, 6.92f, 18.88f, 5.92f, 25.08f, 19.88f, 21.08f, v0, vScale, br, bg, bb, bedLight);
-        drawBedBox(poseStack, bedVc, 9.92f, 19.88f, 7.92f, 22.08f, 20.58f, 18.08f, v0, vScale, br * 1.08f, bg * 1.08f, bb * 1.08f, bedLight);
+        // Exact 3-tier stepped filler bed matching forge_hearth_x0/x1_y1_z0/z1 (+0.08px clearance, seals Z=24 front seam)
+        drawTiledBedBox(poseStack, bedVc, 4.96f, 17.52f, 3.96f, 27.04f, 18.92f, 24.06f, v0, vScale, br * 0.92f, bg * 0.92f, bb * 0.92f, bedLight, sideLift);
+        drawTiledBedBox(poseStack, bedVc, 6.92f, 18.88f, 5.92f, 25.08f, 19.88f, 21.08f, v0, vScale, br, bg, bb, bedLight, sideLift);
+        drawTiledBedBox(poseStack, bedVc, 9.92f, 19.88f, 7.92f, 22.08f, 20.58f, 18.08f, v0, vScale, br * 1.05f, bg * 1.05f, bb * 1.05f, bedLight, sideLift);
 
         if (lit) {
-            // Subtle breathing elemental glow sheet directly across the filler surface (no protruding spikes or pillars)
+            // Saturated, low-alpha cohesive glow on each tier top so underlying vanilla pixel textures stay razor sharp.
+            float gr, gg, gb;
+            float tr, tg, tb;
+            float baseA;
+            switch (flame) {
+                case SOUL -> {
+                    gr = 0.05f; gg = 0.78f; gb = 1.00f;
+                    tr = 0.22f; tg = 0.90f; tb = 1.00f;
+                    baseA = 0.16f;
+                }
+                case AMETHYST -> {
+                    gr = 0.74f; gg = 0.34f; gb = 1.00f;
+                    tr = 0.86f; tg = 0.52f; tb = 1.00f;
+                    baseA = 0.11f;
+                }
+                case BLAZE -> {
+                    gr = 1.00f; gg = 0.36f; gb = 0.08f;
+                    tr = 1.00f; tg = 0.58f; tb = 0.14f;
+                    baseA = 0.10f;
+                }
+                case DRAGON -> {
+                    gr = 0.82f; gg = 0.20f; gb = 1.00f;
+                    tr = 0.94f; tg = 0.42f; tb = 1.00f;
+                    baseA = 0.13f;
+                }
+                default -> {
+                    gr = tr = 1.0f; gg = tg = 0.6f; gb = tb = 0.2f;
+                    baseA = 0.10f;
+                }
+            }
+            float breath = 0.86f + 0.14f * Mth.sin(now * 0.19f) + 0.10f * be.airflow();
             VertexConsumer glowVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
-            float glowA = 0.20f + 0.10f * Mth.sin(now * 0.19f) + 0.08f * be.airflow();
-            drawSolidBox(poseStack, glowVc, 5.00f, 18.93f, 4.00f, 27.00f, 18.97f, 24.02f,
-                fr, fg, fb, glowA * 0.78f, LightTexture.FULL_BRIGHT);
-            drawSolidBox(poseStack, glowVc, 6.96f, 19.89f, 5.96f, 25.04f, 19.93f, 21.04f,
-                fr, fg, fb, glowA * 0.92f, LightTexture.FULL_BRIGHT);
-            drawSolidBox(poseStack, glowVc, 9.96f, 20.59f, 7.96f, 22.04f, 20.63f, 18.04f,
-                cr, cg, cb, glowA, LightTexture.FULL_BRIGHT);
+            PoseStack.Pose pose = poseStack.last();
+            drawGlowTop(pose, glowVc, 5.00f, 27.00f, 4.00f, 24.02f, 18.935f, gr, gg, gb, Mth.clamp(baseA * 0.80f * breath, 0f, 0.28f));
+            drawGlowTop(pose, glowVc, 6.96f, 25.04f, 5.96f, 21.04f, 19.895f, gr, gg, gb, Mth.clamp(baseA * 1.00f * breath, 0f, 0.32f));
+            drawGlowTop(pose, glowVc, 9.96f, 22.04f, 7.96f, 18.04f, 20.595f, tr, tg, tb, Mth.clamp(baseA * 1.22f * breath, 0f, 0.36f));
         }
     }
 
-    private static void drawBedBox(
+    /** Draws a single flush full-bright translucent top quad in global hearth pixel coordinates. */
+    private static void drawGlowTop(
+        PoseStack.Pose pose, VertexConsumer vc,
+        float x0, float x1, float z0, float z1, float y,
+        float r, float g, float b, float a
+    ) {
+        quad(pose, vc, x0 / 16f, y / 16f, z0 / 16f, x0 / 16f, y / 16f, z1 / 16f,
+            x1 / 16f, y / 16f, z1 / 16f, x1 / 16f, y / 16f, z0 / 16f,
+            0f, 0f, 1f, 1f, r, g, b, a, LightTexture.FULL_BRIGHT, 0f, 1f, 0f);
+    }
+
+    /**
+     * Draws a stepped filler-bed box with 1:1 global-pixel-aligned 16px UV tiling strictly inside {@code [v0, v0+vScale]}
+     * so stacked tiers align seamlessly with zero stretching and zero frame bleed on animated textures like {@code magma.png}.
+     */
+    private static void drawTiledBedBox(
         PoseStack poseStack, VertexConsumer vc,
         float x0, float y0, float z0, float x1, float y1, float z1,
         float v0, float vScale,
-        float r, float g, float b, int light
+        float r, float g, float b, int light, float sideLift
     ) {
         PoseStack.Pose pose = poseStack.last();
-        float fx0 = x0 / 16.0f, fy0 = y0 / 16.0f, fz0 = z0 / 16.0f;
-        float fx1 = x1 / 16.0f, fy1 = y1 / 16.0f, fz1 = z1 / 16.0f;
-        float uX = Math.min(1.0f, Math.max(0.0625f, (x1 - x0) / 16.0f));
-        float uY = Math.min(1.0f, Math.max(0.0625f, (y1 - y0) / 16.0f));
-        float uZ = Math.min(1.0f, Math.max(0.0625f, (z1 - z0) / 16.0f));
-        float vZ = v0 + uZ * vScale;
-        float vY = v0 + uY * vScale;
         float cr = Mth.clamp(r, 0f, 1f), cg = Mth.clamp(g, 0f, 1f), cb = Mth.clamp(b, 0f, 1f);
-        quad(pose, vc, fx0, fy1, fz0, fx0, fy1, fz1, fx1, fy1, fz1, fx1, fy1, fz0, 0, v0, uX, vZ, cr, cg, cb, 1f, light, 0, 1, 0);
-        quad(pose, vc, fx0, fy1, fz1, fx0, fy0, fz1, fx1, fy0, fz1, fx1, fy1, fz1, 0, v0, uX, vY, cr * 0.9f, cg * 0.9f, cb * 0.9f, 1f, light, 0, 0, 1);
-        quad(pose, vc, fx1, fy1, fz0, fx1, fy0, fz0, fx0, fy0, fz0, fx0, fy1, fz0, 0, v0, uX, vY, cr * 0.85f, cg * 0.85f, cb * 0.85f, 1f, light, 0, 0, -1);
-        quad(pose, vc, fx1, fy1, fz1, fx1, fy0, fz1, fx1, fy0, fz0, fx1, fy1, fz0, 0, v0, uZ, vY, cr * 0.82f, cg * 0.82f, cb * 0.82f, 1f, light, 1, 0, 0);
-        quad(pose, vc, fx0, fy1, fz0, fx0, fy0, fz0, fx0, fy0, fz1, fx0, fy1, fz1, 0, v0, uZ, vY, cr * 0.82f, cg * 0.82f, cb * 0.82f, 1f, light, -1, 0, 0);
+        float sS = Mth.clamp(0.90f * sideLift, 0f, 1f);
+        float sN = Mth.clamp(0.85f * sideLift, 0f, 1f);
+        float sX = Mth.clamp(0.82f * sideLift, 0f, 1f);
+        float fy0 = y0 / 16.0f, fy1 = y1 / 16.0f;
+        float vySpan = Math.min(1.0f, Math.max(0.01f, (y1 - y0) / 16.0f));
+        float vyTopFrac = Mth.clamp(1.0f - (y1 - (float) Math.floor(y1 / 16.0f) * 16.0f) / 16.0f, 0.0f, 1.0f - vySpan);
+        float sideV0 = v0 + vyTopFrac * vScale;
+        float sideV1 = v0 + (vyTopFrac + vySpan) * vScale;
+
+        // Top face (UP): tile across both X and Z on the 16px grid
+        for (float tx = x0; tx < x1 - 1e-4f; ) {
+            float cellX = (float) Math.floor(tx / 16.0f) * 16.0f;
+            float nx = Math.min(x1, cellX + 16.0f);
+            float u0 = (tx - cellX) / 16.0f;
+            float u1 = (nx - cellX) / 16.0f;
+            for (float tz = z0; tz < z1 - 1e-4f; ) {
+                float cellZ = (float) Math.floor(tz / 16.0f) * 16.0f;
+                float nz = Math.min(z1, cellZ + 16.0f);
+                float tv0 = v0 + ((tz - cellZ) / 16.0f) * vScale;
+                float tv1 = v0 + ((nz - cellZ) / 16.0f) * vScale;
+                quad(pose, vc, tx / 16f, fy1, tz / 16f, tx / 16f, fy1, nz / 16f,
+                    nx / 16f, fy1, nz / 16f, nx / 16f, fy1, tz / 16f,
+                    u0, tv0, u1, tv1, cr, cg, cb, 1f, light, 0, 1, 0);
+                tz = nz;
+            }
+            tx = nx;
+        }
+        // South (+Z) & North (-Z): tile along X
+        for (float tx = x0; tx < x1 - 1e-4f; ) {
+            float cellX = (float) Math.floor(tx / 16.0f) * 16.0f;
+            float nx = Math.min(x1, cellX + 16.0f);
+            float u0 = (tx - cellX) / 16.0f;
+            float u1 = (nx - cellX) / 16.0f;
+            quad(pose, vc, tx / 16f, fy1, z1 / 16f, tx / 16f, fy0, z1 / 16f,
+                nx / 16f, fy0, z1 / 16f, nx / 16f, fy1, z1 / 16f,
+                u0, sideV0, u1, sideV1, cr * sS, cg * sS, cb * sS, 1f, light, 0, 0, 1);
+            quad(pose, vc, nx / 16f, fy1, z0 / 16f, nx / 16f, fy0, z0 / 16f,
+                tx / 16f, fy0, z0 / 16f, tx / 16f, fy1, z0 / 16f,
+                u0, sideV0, u1, sideV1, cr * sN, cg * sN, cb * sN, 1f, light, 0, 0, -1);
+            tx = nx;
+        }
+        // East (+X) & West (-X): tile along Z
+        for (float tz = z0; tz < z1 - 1e-4f; ) {
+            float cellZ = (float) Math.floor(tz / 16.0f) * 16.0f;
+            float nz = Math.min(z1, cellZ + 16.0f);
+            float u0 = (tz - cellZ) / 16.0f;
+            float u1 = (nz - cellZ) / 16.0f;
+            quad(pose, vc, x1 / 16f, fy1, nz / 16f, x1 / 16f, fy0, nz / 16f,
+                x1 / 16f, fy0, tz / 16f, x1 / 16f, fy1, tz / 16f,
+                u0, sideV0, u1, sideV1, cr * sX, cg * sX, cb * sX, 1f, light, 1, 0, 0);
+            quad(pose, vc, x0 / 16f, fy1, tz / 16f, x0 / 16f, fy0, tz / 16f,
+                x0 / 16f, fy0, nz / 16f, x0 / 16f, fy1, nz / 16f,
+                u0, sideV0, u1, sideV1, cr * sX, cg * sX, cb * sX, 1f, light, -1, 0, 0);
+            tz = nz;
+        }
     }
 
     private static void renderHeatedWorkpiece(
@@ -379,27 +445,6 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         quad(pose, vc, fx1, fy1, fz0, fx1, fy0, fz0, fx0, fy0, fz0, fx0, fy1, fz0, 0, 0, uX, uY, r * 0.85f, g * 0.85f, b * 0.85f, 1f, light, 0, 0, -1);
         quad(pose, vc, fx1, fy1, fz1, fx1, fy0, fz1, fx1, fy0, fz0, fx1, fy1, fz0, 0, 0, uZ, uY, r * 0.82f, g * 0.82f, b * 0.82f, 1f, light, 1, 0, 0);
         quad(pose, vc, fx0, fy1, fz0, fx0, fy0, fz0, fx0, fy0, fz1, fx0, fy1, fz1, 0, 0, uZ, uY, r * 0.82f, g * 0.82f, b * 0.82f, 1f, light, -1, 0, 0);
-    }
-
-    private static void drawSolidBox(
-        PoseStack poseStack,
-        VertexConsumer vc,
-        float x0, float y0, float z0,
-        float x1, float y1, float z1,
-        float r, float g, float b, float a,
-        int light
-    ) {
-        PoseStack.Pose pose = poseStack.last();
-        float fx0 = x0 / 16.0f, fy0 = y0 / 16.0f, fz0 = z0 / 16.0f;
-        float fx1 = x1 / 16.0f, fy1 = y1 / 16.0f, fz1 = z1 / 16.0f;
-        float sideShade = light == LightTexture.FULL_BRIGHT ? 0.95f : 0.82f;
-
-        quad(pose, vc, fx0, fy1, fz0, fx0, fy1, fz1, fx1, fy1, fz1, fx1, fy1, fz0, 0, 0, 1, 1, r, g, b, a, light, 0, 1, 0);
-        quad(pose, vc, fx0, fy0, fz1, fx0, fy0, fz0, fx1, fy0, fz0, fx1, fy0, fz1, 0, 0, 1, 1, r * 0.72f, g * 0.72f, b * 0.72f, a, light, 0, -1, 0);
-        quad(pose, vc, fx0, fy1, fz1, fx0, fy0, fz1, fx1, fy0, fz1, fx1, fy1, fz1, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, 0, 0, 1);
-        quad(pose, vc, fx1, fy1, fz0, fx1, fy0, fz0, fx0, fy0, fz0, fx0, fy1, fz0, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, 0, 0, -1);
-        quad(pose, vc, fx1, fy1, fz1, fx1, fy0, fz1, fx1, fy0, fz0, fx1, fy1, fz0, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, 1, 0, 0);
-        quad(pose, vc, fx0, fy1, fz0, fx0, fy0, fz0, fx0, fy0, fz1, fx0, fy1, fz1, 0, 0, 1, 1, r * sideShade, g * sideShade, b * sideShade, a, light, -1, 0, 0);
     }
 
     private static void quad(

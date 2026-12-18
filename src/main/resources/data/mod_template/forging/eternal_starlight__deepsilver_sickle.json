@@ -1,0 +1,25 @@
+{
+  "result": "eternal_starlight:deepsilver_sickle",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 15,
+  "strikes": 8,
+  "metal": {
+    "item": "eternal_starlight:deepsilver_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 1
+    }
+  ]
+}

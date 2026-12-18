@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:starfire_axe",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:thermal_springstone_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:blaze_powder",
+      "count": 1
+    }
+  ]
+}

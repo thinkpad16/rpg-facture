@@ -222,15 +222,25 @@ public final class Jewelcraft {
             "★".repeat(Math.max(1, stars))).withStyle(ChatFormatting.AQUA), true);
     }
 
-    /** The most stars these materials allow: ★★★, or ★★★★ with a fine gem (select or pure) or a starred base piece. */
+    /**
+     * The most stars these materials allow (strictly governed by material quality, matching Blacksmith/Alchemist/Cook):
+     * plain/standard materials cap at {@code ★★} (never Blue {@code ★★★}), Blue ({@code SELECT}) gems/materials
+     * unlock {@code ★★★}, and Gold ({@code PURE}) gems/materials unlock {@code ★★★★}.
+     */
     static int cap(List<ItemStack> taken) {
+        float sum = 0f;
+        int n = 0;
         for (ItemStack t : taken) {
-            if (t.getItem() instanceof CutGemItem && OreQuality.read(t).level() >= OreQuality.SELECT.level()
-                || CropQuality.readFromStack(t).level() >= 3) {
-                return 4;
+            if (t.getItem() instanceof CutGemItem
+                || com.example.mod_template.smith.Alloys.isExplicitlyGraded(t)) {
+                sum += com.example.mod_template.smith.Alloys.starsOf(t) * t.getCount();
+                n += t.getCount();
             }
         }
-        return 3;
+        if (n <= 0) {
+            return 2;
+        }
+        return Math.max(1, Math.min(4, Math.round(sum / n)));
     }
 
     /**

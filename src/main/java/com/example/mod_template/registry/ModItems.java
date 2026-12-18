@@ -47,6 +47,7 @@ public final class ModItems {
     private static final Map<RpgOreTier, Item> RAW_ITEMS = new EnumMap<>(RpgOreTier.class);
     private static final Map<RpgOreTier, Item> INGOT_ITEMS = new EnumMap<>(RpgOreTier.class);
     private static final Map<RpgOreTier, Item> CORE_ITEMS = new EnumMap<>(RpgOreTier.class);
+    private static final Map<RpgOreTier, BlockItem> CRYSTAL_ITEMS = new EnumMap<>(RpgOreTier.class);
 
     private static final Map<RpgHerbTier, BlockItem> HERB_BUSH_ITEMS = new EnumMap<>(RpgHerbTier.class);
     private static final Map<RpgHerbTier, BlockItem> REGENERATING_HERB_BUSH_ITEMS = new EnumMap<>(RpgHerbTier.class);
@@ -82,8 +83,13 @@ public final class ModItems {
     public static BlockItem FORGE_HEARTH;
     public static BlockItem QUENCH_BARREL;
     public static BlockItem FORGE_TOOL_RACK;
+    public static BlockItem CRUCIBLE_SMELTER;
+    public static Item CRYSTAL_SPIDER_SPAWN_EGG;
+    public static Item CRYSTAL_ZOMBIE_SPAWN_EGG;
+    public static Item CRYSTAL_SKELETON_SPAWN_EGG;
     public static Item FORGE_TONGS;
     public static Item FORGE_HAMMER;
+    public static Item HEAVY_FORGE_HAMMER;
     public static Item FORGE_OIL;
     public static Item FIELD_REPAIR_KIT_1;
     public static Item FIELD_REPAIR_KIT_2;
@@ -154,6 +160,13 @@ public final class ModItems {
                 new Item(new Item.Properties().rarity(rawRarity))
             );
             INGOT_ITEMS.put(tier, ingot);
+
+            BlockItem crystalItem = Registry.register(
+                BuiltInRegistries.ITEM,
+                ModTemplate.id(tier.id() + "_crystal"),
+                new BlockItem(ModBlocks.crystalFor(tier), new Item.Properties().rarity(coreRarity))
+            );
+            CRYSTAL_ITEMS.put(tier, crystalItem);
         }
 
         for (RpgHerbTier tier : RpgHerbTier.values()) {
@@ -397,7 +410,13 @@ public final class ModItems {
         FORGE_HAMMER = Registry.register(
             BuiltInRegistries.ITEM,
             ModTemplate.id("forge_hammer"),
-            new ForgeHammerItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON))
+            new ForgeHammerItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON), false)
+        );
+
+        HEAVY_FORGE_HAMMER = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("heavy_forge_hammer"),
+            new ForgeHammerItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON), true)
         );
 
         FORGE_OIL = Registry.register(
@@ -454,6 +473,30 @@ public final class ModItems {
             new JewelerUpgradeItem(JewelerUpgradeKind.VISE, ModBlocks.JEWELER_VISE_UPGRADE, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))
         );
 
+        CRUCIBLE_SMELTER = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("crucible_smelter"),
+            new BlockItem(ModBlocks.CRUCIBLE_SMELTER, new Item.Properties().rarity(Rarity.UNCOMMON))
+        );
+
+        CRYSTAL_SPIDER_SPAWN_EGG = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("crystal_spider_spawn_egg"),
+            new net.minecraft.world.item.SpawnEggItem(ModEntities.CRYSTAL_SPIDER, 0xFFFFFF, 0xFFFFFF, new Item.Properties().rarity(Rarity.RARE))
+        );
+
+        CRYSTAL_ZOMBIE_SPAWN_EGG = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("crystal_zombie_spawn_egg"),
+            new net.minecraft.world.item.SpawnEggItem(ModEntities.CRYSTAL_ZOMBIE, 0xFFFFFF, 0xFFFFFF, new Item.Properties().rarity(Rarity.RARE))
+        );
+
+        CRYSTAL_SKELETON_SPAWN_EGG = Registry.register(
+            BuiltInRegistries.ITEM,
+            ModTemplate.id("crystal_skeleton_spawn_egg"),
+            new net.minecraft.world.item.SpawnEggItem(ModEntities.CRYSTAL_SKELETON, 0xFFFFFF, 0xFFFFFF, new Item.Properties().rarity(Rarity.RARE))
+        );
+
         RPG_ORES_TAB = Registry.register(
             BuiltInRegistries.CREATIVE_MODE_TAB,
             ModTemplate.id("rpg_ores"),
@@ -461,6 +504,10 @@ public final class ModItems {
                 .title(Component.translatable("itemGroup.mod_template.rpg_ores"))
                 .icon(() -> new ItemStack(DEPOSIT_ITEMS.get(RpgOreTier.DRACONITE)))
                 .displayItems((params, output) -> {
+                    output.accept(CRUCIBLE_SMELTER);
+                    output.accept(CRYSTAL_SPIDER_SPAWN_EGG);
+                    output.accept(CRYSTAL_ZOMBIE_SPAWN_EGG);
+                    output.accept(CRYSTAL_SKELETON_SPAWN_EGG);
                     for (RpgOreTier tier : RpgOreTier.values()) {
                         output.accept(DEPOSIT_ITEMS.get(tier));
                         output.accept(REGENERATING_DEPOSIT_ITEMS.get(tier));
@@ -469,6 +516,7 @@ public final class ModItems {
                         output.accept(RAW_ITEMS.get(tier));
                         output.accept(INGOT_ITEMS.get(tier));
                         output.accept(CORE_ITEMS.get(tier));
+                        output.accept(CRYSTAL_ITEMS.get(tier));
                     }
                 })
                 .build()
@@ -554,6 +602,7 @@ public final class ModItems {
                     output.accept(QUENCH_BARREL);
                     output.accept(FORGE_TOOL_RACK);
                     output.accept(FORGE_HAMMER);
+                    output.accept(HEAVY_FORGE_HAMMER);
                     output.accept(FORGE_TONGS);
                     output.accept(FORGE_OIL);
                     output.accept(FIELD_REPAIR_KIT_1);
@@ -695,6 +744,10 @@ public final class ModItems {
 
     public static Item coreFor(RpgOreTier tier) {
         return CORE_ITEMS.get(tier);
+    }
+
+    public static BlockItem crystalFor(RpgOreTier tier) {
+        return CRYSTAL_ITEMS.get(tier);
     }
 
     private static Rarity rarityFor(int tierLevel, boolean isCore) {

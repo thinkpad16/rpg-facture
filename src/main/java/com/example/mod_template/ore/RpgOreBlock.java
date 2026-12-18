@@ -199,7 +199,16 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
             && be.wasDisruptedWhileActive()) {
             return List.of();
         }
-        return super.getDrops(state, params);
+        List<ItemStack> drops = super.getDrops(state, params);
+        var grade = singleNode ? com.example.mod_template.mining.OreQuality.STANDARD
+            : com.example.mod_template.mining.OreQuality.FRACTURED;
+        for (ItemStack d : drops) {
+            if (d.is(com.example.mod_template.registry.ModItems.rawFor(tier))
+                || d.is(com.example.mod_template.registry.ModItems.coreFor(tier))) {
+                com.example.mod_template.mining.OreQuality.write(d, grade);
+            }
+        }
+        return drops;
     }
 
     @Override
@@ -331,10 +340,17 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
                 BlockState depletedState = state.setValue(DEPLETED, true);
                 serverLevel.setBlock(pos, depletedState, Block.UPDATE_ALL);
                 if (serverLevel.getBlockEntity(pos) instanceof RpgOreBlockEntity newBe) {
-                    newBe.harvestRegeneratingSingleNode(serverLevel, pos, state, tool);
+                    newBe.harvestRegeneratingSingleNode(serverLevel, pos, state, tool,
+                        player instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
                 }
                 return;
             }
+        }
+        if (singleNode && !regenerating && level instanceof ServerLevel serverLevel
+            && player instanceof net.minecraft.server.level.ServerPlayer sp
+            && tool.is(ItemTags.PICKAXES) && RpgOreBlockEntity.getPickaxeLevel(tool) >= tier.requiredPickaxeLevel()) {
+            com.example.mod_template.profession.ProfessionXp.awardMining(sp, tier.ordinal(),
+                com.example.mod_template.profession.ProfessionXp.singleNodeMining(tier.ordinal()));
         }
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }

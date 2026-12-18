@@ -3,19 +3,22 @@
   "kind": "armor",
   "tier": 5,
   "level": 80,
-  "strikes": 10,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 4
+    "count": 6
   },
-  "base": "rogues:netherite_berserker_armor_chest",
   "parts": [
     {
-      "item": "armory_rpgs:epic_armor_upgrade",
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
       "count": 1
     },
     {
-      "item": "armory_rpgs:champion_upgrade_crystal",
+      "item": "minecraft:obsidian",
       "count": 1
     }
   ]

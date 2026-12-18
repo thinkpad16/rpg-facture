@@ -138,7 +138,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
         int ore = p.getAbilities().instabuild ? 3 : Alchemy.rank(p, "ore_to_metal");
         if (raw != null && ore > 0) {
             float made = n * ORE_YIELD[Math.min(3, ore)];
-            return new Plan(n, ingots(raw, roll(made, random), p, random));
+            return new Plan(n, carryQuality(in, ingots(raw, roll(made, random), p, random)));
         }
         RpgOreTier ingot = ingotTier(in.getItem());
         boolean gem = p.getAbilities().instabuild || Alchemy.rank(p, "metal_to_gem") > 0;
@@ -146,13 +146,13 @@ public final class CircleBlockEntity extends StationBlockEntity {
         if (ingot != null) {
             RpgOreTier[] t = RpgOreTier.values();
             if (gem && (ingot == RpgOreTier.SUNBRASS || ingot == RpgOreTier.GLACITE) && n >= 4) {
-                return new Plan(saved(n / 4 * 4, p, random), ingots(t[ingot.ordinal() + 1], n / 4, p, random));
+                return new Plan(saved(n / 4 * 4, p, random), carryQuality(in, ingots(t[ingot.ordinal() + 1], n / 4, p, random)));
             }
             if (great && ingot == RpgOreTier.ASTRALITE && n >= 4) {
-                return new Plan(saved(n / 4 * 4, p, random), List.of(new ItemStack(ModItems.ingotFor(RpgOreTier.DRACONITE), n / 4)));
+                return new Plan(saved(n / 4 * 4, p, random), carryQuality(in, List.of(new ItemStack(ModItems.ingotFor(RpgOreTier.DRACONITE), n / 4))));
             }
             if (great && ingot == RpgOreTier.DRACONITE) {
-                return new Plan(saved(n, p, random), stacks(ModItems.ingotFor(RpgOreTier.ASTRALITE), n * 3));
+                return new Plan(saved(n, p, random), carryQuality(in, stacks(ModItems.ingotFor(RpgOreTier.ASTRALITE), n * 3)));
             }
         }
         int solvent = Alchemy.rank(p, "solvent");
@@ -192,6 +192,17 @@ public final class CircleBlockEntity extends StationBlockEntity {
         List<ItemStack> out = new ArrayList<>(stacks(ModItems.ingotFor(tier), count - better));
         if (better > 0) {
             out.addAll(stacks(ModItems.ingotFor(RpgOreTier.values()[tier.ordinal() + 1]), better));
+        }
+        return out;
+    }
+
+    private static List<ItemStack> carryQuality(ItemStack in, List<ItemStack> items) {
+        if (!com.example.mod_template.mining.OreQuality.has(in)) {
+            return items;
+        }
+        List<ItemStack> out = new ArrayList<>(items.size());
+        for (ItemStack s : items) {
+            out.add(com.example.mod_template.mining.OreQuality.carry(in, s));
         }
         return out;
     }

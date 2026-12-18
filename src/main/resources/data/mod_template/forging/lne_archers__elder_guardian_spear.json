@@ -3,19 +3,22 @@
   "kind": "weapon",
   "tier": 5,
   "level": 80,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:verdantite_ingot",
-    "count": 1
+    "item": "mod_template:draconite_ingot",
+    "count": 2
   },
-  "base": "archers:netherite_spear",
   "parts": [
     {
-      "item": "loot_n_explore:guardian_upgrade_smithing_template",
-      "count": 1
+      "item": "minecraft:stick",
+      "count": 2
     },
     {
       "item": "loot_n_explore:elder_guardian_eye",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
       "count": 1
     }
   ]

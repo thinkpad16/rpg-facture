@@ -3,16 +3,23 @@
   "kind": "weapon",
   "tier": 4,
   "level": 40,
-  "strikes": 7,
+  "strikes": 10,
   "metal": {
     "item": "minecraft:netherite_ingot",
-    "count": 1
+    "count": 3
   },
-  "base": "rogues:diamond_glaive",
   "parts": [
     {
-      "item": "minecraft:netherite_upgrade_smithing_template",
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
       "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
     }
   ]
 }

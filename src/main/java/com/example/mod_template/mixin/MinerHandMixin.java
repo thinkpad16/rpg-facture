@@ -27,7 +27,8 @@ public abstract class MinerHandMixin {
     @ModifyVariable(method = "causeFoodExhaustion", at = @At("HEAD"), argsOnly = true)
     private float modTemplate$strongBack(float exhaustion) {
         Player self = (Player) (Object) this;
-        if (self.getMainHandItem().is(ItemTags.PICKAXES)) {
+        // Only reduce block-mining exhaustion (0.005f per break), not sprinting/jumping/combat hunger!
+        if (exhaustion <= 0.006f && self.getMainHandItem().is(ItemTags.PICKAXES)) {
             int r = Mining.rank(self, "strong_back");
             if (r > 0) {
                 return exhaustion * (1f - 0.1f * r);

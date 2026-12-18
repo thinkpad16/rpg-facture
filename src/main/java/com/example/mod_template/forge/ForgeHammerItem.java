@@ -13,14 +13,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 
 /**
- * 3D handheld Blacksmith's Forging Hammer ({@code mod_template:forge_hammer}) crafted with a heavy
- * satin-steel forging head, charred-oak haft, and dark wrought-iron pommel cap. Hangs cleanly on
- * the left hooks of {@link ForgeToolRackBlock} and drives anvil forging without breaking the anvil.
+ * 3D handheld Blacksmith's Forging Hammer ({@code mod_template:forge_hammer} — Light Forging Hammer;
+ * {@code mod_template:heavy_forge_hammer} — Heavy Sledgehammer). Hangs cleanly on the left hooks of
+ * {@link ForgeToolRackBlock} and drives anvil forging without breaking the anvil.
  */
 public final class ForgeHammerItem extends Item {
 
-    public ForgeHammerItem(Properties properties) {
+    private final boolean heavy;
+
+    public ForgeHammerItem(Properties properties, boolean heavy) {
         super(properties);
+        this.heavy = heavy;
+    }
+
+    /** True for the Heavy Blacksmith Sledgehammer (used for heavy two-handed weapons, shields, and heavy armor). */
+    public boolean isHeavy() {
+        return heavy;
     }
 
     @Override
@@ -31,6 +39,7 @@ public final class ForgeHammerItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.mod_template.forge_hammer").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(heavy ? "tooltip.mod_template.heavy_forge_hammer" : "tooltip.mod_template.forge_hammer")
+            .withStyle(heavy ? ChatFormatting.GOLD : ChatFormatting.GRAY));
     }
 }

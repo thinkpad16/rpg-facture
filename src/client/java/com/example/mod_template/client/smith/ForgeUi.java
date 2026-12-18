@@ -309,7 +309,7 @@ public final class ForgeUi {
 
     /**
      * Draws a compact 6-stage blacksmith journey breadcrumb strip ({@code activeStep} in {@code 0..5}:
-     * 0=Blank, 1=Hearth, 2=Forge, 3=Quench, 4=Seat, 5=Finish).
+     * 0=Weld, 1=Hearth, 2=Forge, 3=Quench, 4=Grind, 5=Oil) with auto-fitted labels so full stage names stay legible.
      */
     public static void drawStageStrip(GuiGraphics g, Font font, int x, int y, int w, int activeStep, int ticks) {
         String[] keys = {
@@ -321,26 +321,44 @@ public final class ForgeUi {
             "hud.mod_template.stage_short.5"
         };
         int n = keys.length;
-        int gap = 3;
-        int segW = Math.max(14, (w - gap * (n - 1)) / n);
+        int gap = 4;
+        int segW = Math.max(22, (w - gap * (n - 1)) / n);
         int usedW = segW * n + gap * (n - 1);
         int cx = x + Math.max(0, (w - usedW) / 2);
+        int h = 12;
         for (int i = 0; i < n; i++) {
             int sx = cx + i * (segW + gap);
             boolean done = i < activeStep;
             boolean active = i == activeStep;
-            int bg = done ? 0x80244828 : active ? (ticks / 8 % 2 == 0 ? 0xC05A3E18 : 0xC04A3214) : 0x701B1410;
-            int rim = done ? 0xFF60C868 : active ? COL_GOLD : 0xFF4A3A2A;
-            int txtCol = done ? COL_GREEN : active ? 0xFFFFF2B8 : 0xFF8C7E6C;
-            g.fill(sx, y, sx + segW, y + 11, bg);
+            int bg = done ? 0x9022482A : active ? (ticks / 8 % 2 == 0 ? 0xD4624218 : 0xCC4E3414) : 0x801A130F;
+            int rim = done ? 0xFF62CC6A : active ? COL_GOLD : 0xFF4A3A2A;
+            int txtCol = done ? COL_GREEN : active ? 0xFFFFF4C0 : 0xFF948676;
+            g.fill(sx, y, sx + segW, y + h, bg);
             g.fill(sx, y, sx + segW, y + 1, rim);
-            g.fill(sx, y + 10, sx + segW, y + 11, rim);
-            g.fill(sx, y + 1, sx + 1, y + 10, rim);
-            g.fill(sx + segW - 1, y + 1, sx + segW, y + 10, rim);
+            g.fill(sx, y + h - 1, sx + segW, y + h, rim);
+            g.fill(sx, y + 1, sx + 1, y + h - 1, rim);
+            g.fill(sx + segW - 1, y + 1, sx + segW, y + h - 1, rim);
+            if (done || active) {
+                g.fill(sx + 1, y + 1, sx + segW - 1, y + 2, active ? 0x38FFF0B8 : 0x24A8FFB0);
+            }
+            if (i + 1 < n) {
+                int dotCol = i < activeStep ? 0xFF62CC6A : 0xFF5A4838;
+                g.fill(sx + segW + 1, y + h / 2 - 1, sx + segW + 3, y + h / 2 + 1, dotCol);
+            }
             Component lbl = Component.translatable(keys[i]);
-            int lw = font.width(lbl);
-            if (lw <= segW - 2) {
+            int lw = Math.max(1, font.width(lbl));
+            float avail = Math.max(10f, segW - 4f);
+            float scale = Math.min(1.0f, avail / lw);
+            if (scale >= 0.98f) {
                 g.drawString(font, lbl, sx + (segW - lw) / 2, y + 2, txtCol, active);
+            } else if (scale >= 0.62f) {
+                float drawW = lw * scale;
+                float drawH = 8f * scale;
+                g.pose().pushPose();
+                g.pose().translate(sx + (segW - drawW) * 0.5f, y + (h - drawH) * 0.5f + 0.25f, 0f);
+                g.pose().scale(scale, scale, 1f);
+                g.drawString(font, lbl, 0, 0, txtCol, active);
+                g.pose().popPose();
             } else {
                 String num = String.valueOf(i + 1);
                 g.drawString(font, num, sx + (segW - font.width(num)) / 2, y + 2, txtCol, active);
@@ -358,6 +376,59 @@ public final class ForgeUi {
             if (i < filled) {
                 g.fill(px, y, px + pipW, y + 1, 0x48FFFFFF);
             }
+        }
+    }
+
+    /**
+     * Compact visual roadmap for multi-stage forging ({@code totalCycles >= 2}), showing every Forge → Mid-Quench →
+     * Reheat → Forge → Final-Quench hop in one clean scannable row with active pulse &amp; emerald completed nodes.
+     */
+    public static void drawCycleRoadmap(GuiGraphics g, Font font, int x, int y, int w, int totalCycles, int currentCycle,
+                                        boolean needsMidQuench, boolean needsReheat, boolean isForged, int ticks) {
+        int cyc = Math.max(2, totalCycles);
+        // Nodes: for each cycle i: Forge(i), then if i < cyc-1: Quench(i); at very end: Final Quench!
+        // Total nodes = 2 * cyc (e.g., 2 cycles -> ⚒1 › 💧 › ⚒2 › 💧★ ; 3 cycles -> ⚒1 › 💧 › ⚒2 › 💧 › ⚒3 › 💧★)
+        int nodeCount = cyc * 2;
+        int activeNode;
+        if (isForged) {
+            activeNode = nodeCount - 1;
+        } else if (needsMidQuench) {
+            activeNode = Math.max(0, (currentCycle - 1) * 2 + 1);
+        } else {
+            activeNode = Math.min(nodeCount - 2, currentCycle * 2);
+        }
+        int gap = 5;
+        int cellW = Math.max(18, Math.min(34, (w - gap * (nodeCount - 1)) / nodeCount));
+        int totalW = cellW * nodeCount + gap * (nodeCount - 1);
+        int sx0 = x + Math.max(0, (w - totalW) / 2);
+        int h = 11;
+        for (int i = 0; i < nodeCount; i++) {
+            int nx = sx0 + i * (cellW + gap);
+            boolean isQuenchNode = (i % 2 == 1);
+            boolean isFinalNode = (i == nodeCount - 1);
+            boolean done = i < activeNode;
+            boolean active = i == activeNode;
+            boolean pulse = ticks / 7 % 2 == 0;
+            int bg = done ? 0x9022482A
+                : active ? (isQuenchNode ? (pulse ? 0xD41B5E78 : 0xCC14485E) : (needsReheat ? 0xD46A3412 : (pulse ? 0xD4684818 : 0xCC503614)))
+                : 0x7A18120E;
+            int rim = done ? 0xFF62CC6A
+                : active ? (isQuenchNode ? COL_CYAN : (needsReheat ? 0xFFFF9838 : COL_GOLD))
+                : 0xFF46382A;
+            int txtCol = done ? COL_GREEN : active ? 0xFFFFF8D0 : 0xFF8C7E6E;
+
+            g.fill(nx, y, nx + cellW, y + h, bg);
+            g.fill(nx, y, nx + cellW, y + 1, rim);
+            g.fill(nx, y + h - 1, nx + cellW, y + h, rim);
+            g.fill(nx, y + 1, nx + 1, y + h - 1, rim);
+            g.fill(nx + cellW - 1, y + 1, nx + cellW, y + h - 1, rim);
+
+            if (i + 1 < nodeCount) {
+                g.drawString(font, "›", nx + cellW + 1, y + 1, i < activeNode ? 0xFF62CC6A : 0xFF6C5A46, false);
+            }
+            String lbl = done ? "✓" : isFinalNode ? "💧★" : isQuenchNode ? "💧" : (active && needsReheat ? "🔥" + (i / 2 + 1) : "⚒" + (i / 2 + 1));
+            int lw = font.width(lbl);
+            g.drawString(font, lbl, nx + (cellW - lw) / 2, y + 2, txtCol, active);
         }
     }
 }

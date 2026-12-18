@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 80,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:verdantite_ingot",
-    "count": 1
+    "item": "mod_template:draconite_ingot",
+    "count": 3
   },
-  "base": "minecraft:netherite_sword",
   "parts": [
     {
-      "item": "loot_n_explore:guardian_upgrade_smithing_template",
+      "item": "minecraft:stick",
       "count": 1
     },
     {
       "item": "loot_n_explore:elder_guardian_eye",
       "count": 1
+    },
+    {
+      "item": "minecraft:prismarine_crystals",
+      "count": 2
+    },
+    {
+      "item": "minecraft:prismarine_shard",
+      "count": 2
     }
   ]
 }

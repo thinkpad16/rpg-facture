@@ -1,0 +1,17 @@
+{
+  "result": "eternal_starlight:glacite_leggings",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:glacite_shard",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "result": "lne_archers:ender_dragon_rapid_crossbow",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 90,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:tripwire_hook",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    }
+  ]
+}

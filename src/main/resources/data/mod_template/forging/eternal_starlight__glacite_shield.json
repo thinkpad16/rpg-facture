@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:glacite_shield",
+  "kind": "shield",
+  "tier": 3,
+  "level": 25,
+  "strikes": 8,
+  "metal": {
+    "item": "eternal_starlight:glacite_shard",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:oak_planks",
+      "count": 3
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
+}

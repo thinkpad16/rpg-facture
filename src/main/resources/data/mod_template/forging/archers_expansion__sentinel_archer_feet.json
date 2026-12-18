@@ -3,19 +3,22 @@
   "kind": "armor",
   "tier": 5,
   "level": 80,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 2
+    "count": 3
   },
-  "base": "archers_expansion:netherite_war_archer_feet",
   "parts": [
     {
-      "item": "armory_rpgs:epic_armor_upgrade",
+      "item": "minecraft:leather",
       "count": 1
     },
     {
-      "item": "mrpg_lib:general_upgrade_crystal",
+      "item": "minecraft:prismarine_shard",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
       "count": 1
     }
   ]

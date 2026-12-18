@@ -3,16 +3,23 @@
   "kind": "weapon",
   "tier": 4,
   "level": 45,
-  "strikes": 8,
+  "strikes": 10,
   "metal": {
     "item": "minecraft:netherite_ingot",
-    "count": 1
+    "count": 2
   },
-  "base": "forcemaster_rpg:diamond_knuckle",
   "parts": [
     {
-      "item": "minecraft:netherite_upgrade_smithing_template",
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
       "count": 1
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 2
     }
   ]
 }

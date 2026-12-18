@@ -53,6 +53,9 @@ public class ModTemplateClient implements ClientModInitializer {
         for (RpgOreBlock block : ModBlocks.allOreBlocks()) {
             BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout());
         }
+        for (var crystal : ModBlocks.allCrystalBlocks()) {
+            BlockRenderLayerMap.INSTANCE.putBlock(crystal, RenderType.cutout());
+        }
         for (RpgHerbBlock block : ModBlocks.allHerbBlocks()) {
             BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout());
         }
@@ -73,6 +76,7 @@ public class ModTemplateClient implements ClientModInitializer {
         }
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.JEWELER_TABLE, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.JEWELER_MAGNIFIER_UPGRADE, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.CRUCIBLE_SMELTER, RenderType.cutout());
 
         // Gentle biome grass tint blend for Sylvan Moss & Jade Valley Reed!
         ColorProviderRegistry.BLOCK.register(
@@ -128,6 +132,26 @@ public class ModTemplateClient implements ClientModInitializer {
         BlockEntityRenderers.register(ModBlockEntities.FORGE_TOOL_RACK, ForgeToolRackRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.FORGE_ANVIL, com.example.mod_template.client.render.ForgeAnvilRenderer::new);
         BlockEntityRenderers.register(ModBlockEntities.INGOT_PILE, com.example.mod_template.client.render.IngotPileRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.CRUCIBLE_SMELTER, com.example.mod_template.client.render.CrucibleSmelterRenderer::new);
+        BlockEntityRenderers.register(ModBlockEntities.RPG_CRYSTAL, com.example.mod_template.client.render.RpgCrystalBlockEntityRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry.registerModelLayer(
+            com.example.mod_template.client.render.CrystalSpiderModel.LAYER,
+            com.example.mod_template.client.render.CrystalSpiderModel::createBodyLayer);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+            com.example.mod_template.registry.ModEntities.CRYSTAL_SPIDER,
+            com.example.mod_template.client.render.CrystalSpiderRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry.registerModelLayer(
+            com.example.mod_template.client.render.CrystalZombieModel.LAYER,
+            com.example.mod_template.client.render.CrystalZombieModel::createBodyLayer);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+            com.example.mod_template.registry.ModEntities.CRYSTAL_ZOMBIE,
+            com.example.mod_template.client.render.CrystalZombieRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry.registerModelLayer(
+            com.example.mod_template.client.render.CrystalSkeletonModel.LAYER,
+            com.example.mod_template.client.render.CrystalSkeletonModel::createBodyLayer);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+            com.example.mod_template.registry.ModEntities.CRYSTAL_SKELETON,
+            com.example.mod_template.client.render.CrystalSkeletonRenderer::new);
         com.example.mod_template.client.smith.ClientSmith.register();
         com.example.mod_template.client.cook.ClientCookSeal.register();
         com.example.mod_template.client.gather.ClientGather.register();
@@ -141,6 +165,10 @@ public class ModTemplateClient implements ClientModInitializer {
                     || payload.kind() == com.example.mod_template.craft.CraftGame.OIL
                     || anvilInlay) {
                     com.example.mod_template.client.smith.SmithWorldSession.begin(mc, payload);
+                } else if (payload.kind() == com.example.mod_template.craft.CraftGame.PAN
+                    || payload.kind() == com.example.mod_template.craft.CraftGame.POLISH
+                    || payload.kind() == com.example.mod_template.craft.CraftGame.SMELT) {
+                    com.example.mod_template.client.mining.MinerWorldSession.begin(mc, payload);
                 } else {
                     mc.setScreen(new com.example.mod_template.client.craft.CraftGameScreen(payload));
                 }
@@ -151,6 +179,7 @@ public class ModTemplateClient implements ClientModInitializer {
         com.example.mod_template.client.jeweler.ClientJewelcraft.register();
         com.example.mod_template.client.smith.ClientSmithPerks.register();
         OreMinigameClientHandler.register();
+        CrystalMinigameClientHandler.register();
         HerbMinigameClientHandler.register();
         MossMinigameClientHandler.register();
         BambooMinigameClientHandler.register();

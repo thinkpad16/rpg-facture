@@ -3,16 +3,23 @@
   "kind": "armor",
   "tier": 4,
   "level": 45,
-  "strikes": 8,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:netherite_ingot",
-    "count": 1
+    "count": 4
   },
-  "base": "rogues:berserker_armor_legs",
   "parts": [
     {
-      "item": "minecraft:netherite_upgrade_smithing_template",
-      "count": 1
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

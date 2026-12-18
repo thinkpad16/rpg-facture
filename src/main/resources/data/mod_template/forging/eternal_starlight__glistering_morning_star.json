@@ -1,0 +1,29 @@
+{
+  "result": "eternal_starlight:glistering_morning_star",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 80,
+  "strikes": 12,
+  "metal": {
+    "item": "eternal_starlight:aethersent_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:blossom_of_stars",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:starcore",
+      "count": 1
+    }
+  ]
+}

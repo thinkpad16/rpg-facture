@@ -6,17 +6,24 @@
   "strikes": 9,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 1
+    "count": 2
   },
-  "base": "rogues:netherite_dagger",
   "parts": [
     {
-      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:leather",
       "count": 1
     },
     {
       "item": "loot_n_explore:ender_dragon_scales",
       "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
     }
   ]
 }

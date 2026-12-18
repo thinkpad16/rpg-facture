@@ -2,6 +2,7 @@ package com.example.mod_template.client.render;
 
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.client.smith.ForgePixels;
+import com.example.mod_template.client.smith.AnvilPlan;
 import com.example.mod_template.client.smith.ForgeSession;
 import com.example.mod_template.client.smith.ForgeShapes;
 import com.example.mod_template.client.smith.ForgeVisuals;
@@ -168,13 +169,14 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
         ForgingRecipe planned = null;
         List<ForgingRecipe.Part> missing = List.of();
         if (work.isEmpty() && !materials.isEmpty()) {
-            List<ForgingRecipe> ready = ForgingRecipes.CLIENT.readyToForge(materials);
+            AnvilPlan plan = AnvilPlan.of(be);
+            List<ForgingRecipe> ready = plan.ready();
             if (!ready.isEmpty()) {
                 planned = ready.get(Math.floorMod(be.choice(), ready.size()));
             } else {
-                List<ForgingRecipe> started = ForgingRecipes.CLIENT.startedToForge(materials);
-                if (!started.isEmpty()) {
-                    missing = ForgingRecipes.missingToForge(started.get(0), materials);
+                ForgingRecipe suggestion = plan.suggestion();
+                if (suggestion != null) {
+                    missing = ForgingRecipes.missingToForge(suggestion, materials);
                 }
             }
         } else if (ForgeWork.isBare(work)) {
@@ -443,7 +445,7 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
             temp = session.temp();
             flipP = session.flipProgress(partial);
             flipped = session.flipped();
-            if (flipP <= 0f && (profile == null || temp >= profile.minForgeTempC() || session.inLegend())) {
+            if (flipP <= 0f && (profile == null || temp >= ForgeWork.effectiveMinForgeTemp(work, profile) || session.inLegend())) {
                 game = session.overlay(partial);
             }
         }
@@ -481,14 +483,28 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
                 WHOLE_SINCE.put(be.getBlockPos().immutable(), time);
             }
             ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1, game, done);
-            // Golden shimmering aura while Seal of Legend (★★★★) is waiting to be resumed on this blade!
-            if (session == null && ForgeWork.legendPending(work)) {
+            // Diegetic 3D stage halos when waiting between cycles (aqua quench pulse vs next flame pulse) or Seal of Legend!
+            if (session == null && ForgeWork.isBlank(work)) {
                 ForgeWork.Work wk = ForgeWork.read(work);
                 if (wk != null) {
-                    float pulse = 0.5f + 0.5f * Mth.sin(time * 4.2f);
-                    pose.translate(0, 0.008f + 0.008f * pulse, 0);
-                    ForgeVisuals.drawGhost(pose, buffers, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(wk.recipe()),
-                        ForgeVisuals.ANVIL_SIZE * (1.01f + 0.02f * pulse), 0.24f + 0.22f * pulse, 0xFFD966);
+                    if (ForgeWork.legendPending(work)) {
+                        float pulse = 0.5f + 0.5f * Mth.sin(time * 4.2f);
+                        pose.translate(0, 0.008f + 0.008f * pulse, 0);
+                        ForgeVisuals.drawGhost(pose, buffers, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(wk.recipe()),
+                            ForgeVisuals.ANVIL_SIZE * (1.01f + 0.02f * pulse), 0.24f + 0.22f * pulse, 0xFFD966);
+                    } else if (ForgeWork.needsMidQuench(work)) {
+                        float pulse = 0.5f + 0.5f * Mth.sin(time * 5.2f);
+                        pose.translate(0, 0.006f + 0.009f * pulse, 0);
+                        ForgeVisuals.drawGhost(pose, buffers, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(wk.recipe()),
+                            ForgeVisuals.ANVIL_SIZE * (1.02f + 0.03f * pulse), 0.22f + 0.24f * pulse, 0x4CE2FF);
+                    } else if (!ForgeWork.isForged(work) && !ForgeWork.isFinishing(work) && !ForgeWork.isBare(work)
+                        && (ForgeWork.needsReheat(work) || ForgeWork.heatedFlame(work) != ForgeWork.requiredFlame(work))) {
+                        float pulse = 0.5f + 0.5f * Mth.sin(time * 3.8f);
+                        int flRgb = ForgeWork.requiredFlame(work).primaryRgb();
+                        pose.translate(0, 0.005f + 0.006f * pulse, 0);
+                        ForgeVisuals.drawGhost(pose, buffers, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(wk.recipe()),
+                            ForgeVisuals.ANVIL_SIZE * (1.01f + 0.02f * pulse), 0.16f + 0.16f * pulse, flRgb);
+                    }
                 }
             }
             Float whole = WHOLE_SINCE.get(be.getBlockPos());

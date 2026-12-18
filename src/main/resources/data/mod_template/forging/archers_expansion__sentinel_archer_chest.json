@@ -3,19 +3,26 @@
   "kind": "armor",
   "tier": 5,
   "level": 80,
-  "strikes": 10,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 4
+    "count": 6
   },
-  "base": "archers_expansion:netherite_war_archer_chest",
   "parts": [
     {
-      "item": "armory_rpgs:epic_armor_upgrade",
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
       "count": 1
     },
     {
-      "item": "mrpg_lib:general_upgrade_crystal",
+      "item": "minecraft:spider_eye",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
       "count": 1
     }
   ]

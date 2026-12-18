@@ -1,0 +1,29 @@
+{
+  "result": "archers:rapid_crossbow",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 15,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:tripwire_hook",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

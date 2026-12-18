@@ -1,0 +1,10 @@
+{
+  "type": "mod_template:rpg_crystal_cluster",
+  "config": {
+    "tier": "sunbrass",
+    "min_deposits": 1,
+    "max_deposits": 3,
+    "search_radius": 5,
+    "host_blocks": "#minecraft:base_stone_overworld"
+  }
+}

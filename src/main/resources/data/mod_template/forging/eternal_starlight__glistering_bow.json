@@ -1,0 +1,29 @@
+{
+  "result": "eternal_starlight:glistering_bow",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 75,
+  "strikes": 12,
+  "metal": {
+    "item": "eternal_starlight:aethersent_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:blossom_of_stars",
+      "count": 1
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 2
+    }
+  ]
+}

@@ -3,19 +3,22 @@
   "kind": "weapon",
   "tier": 5,
   "level": 90,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 2
+    "count": 3
   },
-  "base": "minecraft:netherite_axe",
   "parts": [
     {
-      "item": "loot_n_explore:dragon_upgrade_smithing_template",
-      "count": 1
+      "item": "minecraft:stick",
+      "count": 2
     },
     {
       "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    },
+    {
+      "item": "minecraft:crying_obsidian",
       "count": 1
     }
   ]

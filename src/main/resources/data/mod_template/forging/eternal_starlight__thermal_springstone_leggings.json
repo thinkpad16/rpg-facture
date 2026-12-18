@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:thermal_springstone_leggings",
+  "kind": "armor",
+  "tier": 3,
+  "level": 20,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:thermal_springstone_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:magma_cream",
+      "count": 1
+    }
+  ]
+}

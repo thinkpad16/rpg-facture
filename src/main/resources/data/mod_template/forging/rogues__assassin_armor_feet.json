@@ -1,0 +1,25 @@
+{
+  "result": "rogues:assassin_armor_feet",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
+    },
+    {
+      "item": "minecraft:ink_sac",
+      "count": 1
+    }
+  ]
+}

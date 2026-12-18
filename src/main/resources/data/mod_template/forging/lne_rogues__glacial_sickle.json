@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 75,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:glacite_ingot",
-    "count": 1
+    "item": "mod_template:astralite_ingot",
+    "count": 2
   },
-  "base": "rogues:netherite_sickle",
   "parts": [
     {
-      "item": "loot_n_explore:frostmonarch_upgrade_smithing_template",
+      "item": "minecraft:stick",
       "count": 1
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 2
     },
     {
       "item": "loot_n_explore:frozen_soul",
       "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
     }
   ]
 }

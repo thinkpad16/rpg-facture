@@ -90,26 +90,29 @@ public final class SmithPerks {
         CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.put(MARK, mark));
         String kind = mark.getString("kind");
         boolean weapon = kind.equals("weapon");
-        double all = 1 + 0.05 * mark.getInt("masters_mark") + (mark.getBoolean("rare_metal") && mark.getInt("grand_forgemaster") > 0 ? 0.10 : 0);
+        boolean rareMetal = mark.getBoolean("rare_metal");
+        boolean grand = mark.getInt("grand_forgemaster") > 0;
+        double all = 1 + 0.04 * mark.getInt("masters_mark") + (rareMetal && grand ? 0.08 : 0);
         double damage = all;
         double armor = all;
         double speed = 0;
         if (weapon) {
-            damage += mark.getInt("blade_oath") > 0 ? 0.05 : 0;
+            damage += mark.getInt("blade_oath") > 0 ? 0.04 : 0;
             damage += mark.getInt("axes_and_hammers") > 0
                 && (is(piece, "axe") || is(piece, "hammer") || is(piece, "mace") || is(piece, "halberd")
                     || is(piece, "flail") || is(piece, "club") || is(piece, "maul") || is(piece, "morningstar")
-                    || is(piece, "cleaver")) ? 0.10 : 0;
-            damage += legend && mark.getInt("legendary_blade") > 0 ? 0.15 : 0;
-            speed += 0.05 * mark.getInt("blade_balance");
+                    || is(piece, "cleaver")) ? 0.08 : 0;
+            damage += legend && mark.getInt("legendary_blade") > 0 ? 0.10 : 0;
+            speed += 0.04 * mark.getInt("blade_balance");
             speed += mark.getInt("swords_and_spears") > 0
                 && (is(piece, "sword") || is(piece, "spear") || is(piece, "glaive") || is(piece, "claymore")
                     || is(piece, "rapier") || is(piece, "katana") || is(piece, "dagger") || is(piece, "sickle")
                     || is(piece, "scythe") || is(piece, "cutlass") || is(piece, "sabre") || is(piece, "scimitar")
                     || is(piece, "blade") || is(piece, "lance") || is(piece, "pike") || is(piece, "trident")
-                    || is(piece, "sai") || is(piece, "chakram")) ? 0.10 : 0;
+                    || is(piece, "sai") || is(piece, "chakram")) ? 0.08 : 0;
             int damascus = mark.getInt("damascus_steel");
-            if (damascus > 0 && random.nextInt(100) < 10 * damascus) {
+            int damascusChance = damascus >= 2 ? 25 : damascus == 1 ? 12 : 0;
+            if (damascusChance > 0 && random.nextInt(100) < damascusChance) {
                 Jewel.setSockets(piece, 2);
                 CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.getCompound(MARK).putBoolean("damascus", true));
             }
@@ -119,9 +122,10 @@ public final class SmithPerks {
         rebuild(piece, damage, armor, speed, kind.equals("armor") ? mark.getInt("dense_weave") : 0,
             kind.equals("armor") && mark.getInt("fitting") > 0, kind.equals("armor") && mark.getInt("chainmail") > 0);
         int temper = mark.getInt("tempering");
-        if (quenched && temper > 0 && piece.has(DataComponents.MAX_DAMAGE)) {
+        float durBonus = (quenched && temper > 0 ? 0.10f * temper : 0f) + (rareMetal && grand ? 0.15f : 0f);
+        if (durBonus > 0f && piece.has(DataComponents.MAX_DAMAGE)) {
             int max = piece.getOrDefault(DataComponents.MAX_DAMAGE, 0);
-            piece.set(DataComponents.MAX_DAMAGE, Math.round(max * (1 + 0.05f * temper)));
+            piece.set(DataComponents.MAX_DAMAGE, Math.round(max * (1 + durBonus)));
         }
     }
 
@@ -164,7 +168,7 @@ public final class SmithPerks {
                 AttributeModifier.Operation.ADD_VALUE), group);
         }
         if (chain) {
-            b.add(Attributes.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(ModTemplate.id("smith_chain" + slotSuffix), 0.1,
+            b.add(Attributes.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(ModTemplate.id("smith_chain" + slotSuffix), 0.15,
                 AttributeModifier.Operation.ADD_VALUE), group);
         }
         piece.set(DataComponents.ATTRIBUTE_MODIFIERS, b.build().withTooltip(mods.showInTooltip()));

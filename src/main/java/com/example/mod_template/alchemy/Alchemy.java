@@ -227,22 +227,22 @@ public final class Alchemy {
     }
 
     /**
-     * The grade of a finished batch. Not stirred (a machine's or a careless batch): at most plain. Stirred: the
-     * ingredients' quality, one step better for a great stir (a good one: a half chance); a poor stir may boil over (25%
-     * less 5% a rank of «Чуття інгредієнтів»); the Philosopher's Stone adds a quarter chance of a step.
+     * The grade of a finished batch (strictly capped by ingredient quality {@code base}, never inventing higher tiers):
+     * not stirred → at most plain; good/perfect stir ({@code >= 2}) preserves full ingredient grade {@code base};
+     * weak stir ({@code 1}) risks boil-over ({@code -1}, reduced by «Чуття інгредієнтів» and prevented by the
+     * Philosopher's Stone); spoiled stir ({@code 0}) drops {@code -1}.
      */
     public static PotionGrade batchGrade(int base, int stir, Brewer brewer, RandomSource random) {
         if (stir < 0) {
             return PotionGrade.of(Math.min(base, 1));
         }
-        int q = step(base, stir, random);
-        if (stir <= 1 && random.nextInt(100) < Math.max(0, 25 - 5 * brewer.sense())) {
+        int q = base;
+        if (stir == 0) {
+            q--;
+        } else if (stir == 1 && !brewer.stone() && random.nextInt(100) < Math.max(0, 25 - 5 * brewer.sense())) {
             q--;
         }
-        if (brewer.stone() && random.nextInt(4) == 0) {
-            q++;
-        }
-        return PotionGrade.of(q);
+        return PotionGrade.of(Math.max(0, Math.min(base, q)));
     }
 
     /**

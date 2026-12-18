@@ -1,0 +1,29 @@
+{
+  "result": "rogues:assassin_armor_chest",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 9,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 6
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 3
+    },
+    {
+      "item": "minecraft:ink_sac",
+      "count": 1
+    }
+  ]
+}

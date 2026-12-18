@@ -1,5 +1,6 @@
 package com.example.mod_template.forge;
 
+import com.example.mod_template.smith.ForgeWork;
 import com.example.mod_template.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -32,6 +33,12 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
     private int steamTicks;
     private float evapHeatAccum;
     private int syncTicker;
+    private int dipFlashTicks;
+    private boolean lastDipPerfect;
+    private long lastDipGameTime;
+    private int dipPulseTier = 2;
+    private int dipPulseComplex = 2;
+    private float dipPulseMatDiff;
 
     public record RetrievedMetal(ItemStack item, float tempC) { }
 
@@ -48,6 +55,9 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
             if (be.steamTicks == 0) {
                 dirty = true;
             }
+        }
+        if (be.dipFlashTicks > 0) {
+            be.dipFlashTicks--;
         }
 
         if (!be.storedItem.isEmpty() && be.itemTempC > ForgeMetalLogic.AMBIENT_TEMP_C) {
@@ -106,15 +116,30 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         if (be.steamTicks > 0) {
             be.steamTicks--;
         }
+        if (be.dipFlashTicks > 0) {
+            be.dipFlashTicks--;
+        }
     }
 
     /** Records an instant dip-quench from Forge Tongs: boils water briefly and accumulates evaporation heat. */
     public void recordDirectQuench(Level level, BlockPos pos, BlockState state, float quenchedTempC) {
+        recordDirectQuench(level, pos, state, quenchedTempC, false, 2, 2, 0f);
+    }
+
+    /** Records a rhythmic dip-quench with synced client plunge flash &amp; timing-ring parameters. */
+    public void recordDirectQuench(Level level, BlockPos pos, BlockState state, float quenchedTempC,
+                                   boolean perfectBeat, int tier, int complexity, float matDiff) {
         float released = Math.max(0.0f, quenchedTempC - ForgeMetalLogic.AMBIENT_TEMP_C);
         if (released <= 20.0f) {
             return;
         }
-        steamTicks = Math.max(steamTicks, 60);
+        steamTicks = Math.max(steamTicks, 64);
+        dipFlashTicks = 18;
+        lastDipPerfect = perfectBeat;
+        lastDipGameTime = level.getGameTime();
+        dipPulseTier = tier;
+        dipPulseComplex = complexity;
+        dipPulseMatDiff = matDiff;
         consumeEvaporationHeat(level, pos, state, released);
         setChanged();
         syncToClients();
@@ -137,6 +162,10 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         if (!storedItem.isEmpty() || single.isEmpty()) {
             return false;
         }
+        if (ForgeWork.legendPending(single) || ((ForgeWork.isForged(single) || ForgeWork.needsMidQuench(single))
+            && (tempC < ForgeWork.QUENCH_MIN_C || getBlockState().getValue(QuenchBarrelBlock.WATER_LEVEL) <= 0))) {
+            return false;
+        }
         ItemStack copy = single.copyWithCount(1);
         ForgeMetalLogic.clearStackTemperature(copy);
         storedItem = copy;
@@ -146,6 +175,11 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
                 // a forged blade let into the water becomes the piece, quenched if it went in hot
                 storedItem = com.example.mod_template.smith.ForgeWork.finish(copy,
                     itemTempC >= com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C, level.registryAccess());
+            } else if (com.example.mod_template.smith.ForgeWork.needsMidQuench(copy)
+                && itemTempC >= com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C) {
+                // soaking a hot mid-forge blank underwater also resolves its mid-quench cleanly (no rhythm bonus)
+                com.example.mod_template.smith.ForgeWork.setNeedsMidQuench(copy, false);
+                com.example.mod_template.smith.ForgeWork.setNeedsReheat(copy, true);
             } else {
                 com.example.mod_template.smith.ForgeWork.quenched(copy, itemTempC); // a forged piece soaked hot is quenched
             }
@@ -206,6 +240,30 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         return Mth.clamp(steamTicks / 60.0f, 0.0f, 1.0f);
     }
 
+    public float dipFlashProgress() {
+        return Mth.clamp(dipFlashTicks / 18.0f, 0.0f, 1.0f);
+    }
+
+    public boolean lastDipPerfect() {
+        return lastDipPerfect;
+    }
+
+    public long lastDipGameTime() {
+        return lastDipGameTime;
+    }
+
+    public int dipPulseTier() {
+        return dipPulseTier;
+    }
+
+    public int dipPulseComplex() {
+        return dipPulseComplex;
+    }
+
+    public float dipPulseMatDiff() {
+        return dipPulseMatDiff;
+    }
+
     private void syncToClients() {
         if (level != null && !level.isClientSide) {
             BlockState state = getBlockState();
@@ -219,6 +277,12 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         tag.putFloat("ItemTempC", itemTempC);
         tag.putInt("SteamTicks", steamTicks);
         tag.putFloat("EvapHeat", evapHeatAccum);
+        tag.putInt("DipFlash", dipFlashTicks);
+        tag.putBoolean("DipPerfect", lastDipPerfect);
+        tag.putLong("LastDipTime", lastDipGameTime);
+        tag.putInt("DipTier", dipPulseTier);
+        tag.putInt("DipComplex", dipPulseComplex);
+        tag.putFloat("DipMatDiff", dipPulseMatDiff);
         if (!storedItem.isEmpty()) {
             Tag saved = storedItem.save(registries);
             if (saved instanceof CompoundTag itemTag) {
@@ -233,6 +297,12 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         itemTempC = Mth.clamp(tag.getFloat("ItemTempC"), ForgeMetalLogic.AMBIENT_TEMP_C, ForgeMetalLogic.MAX_BLAST_TEMP_C);
         steamTicks = Math.max(0, tag.getInt("SteamTicks"));
         evapHeatAccum = Math.max(0.0f, tag.getFloat("EvapHeat"));
+        dipFlashTicks = Math.max(0, tag.getInt("DipFlash"));
+        lastDipPerfect = tag.getBoolean("DipPerfect");
+        lastDipGameTime = tag.getLong("LastDipTime");
+        dipPulseTier = tag.contains("DipTier") ? tag.getInt("DipTier") : 2;
+        dipPulseComplex = tag.contains("DipComplex") ? tag.getInt("DipComplex") : 2;
+        dipPulseMatDiff = tag.getFloat("DipMatDiff");
         storedItem = tag.contains("StoredItem", Tag.TAG_COMPOUND)
             ? ItemStack.parseOptional(registries, tag.getCompound("StoredItem"))
             : ItemStack.EMPTY;

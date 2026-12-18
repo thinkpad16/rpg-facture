@@ -274,11 +274,11 @@ public class RpgOreClusterFeature extends Feature<RpgOreClusterConfig> {
         return null;
     }
 
-    private static boolean isValidSurface(
+    static boolean isValidCaveSurface(
         WorldGenLevel level,
         BlockPos pos,
         Direction facing,
-        RpgOreClusterConfig config
+        net.minecraft.core.HolderSet<Block> hostBlocks
     ) {
         BlockState existing = level.getBlockState(pos);
         if (!existing.isAir()) {
@@ -289,25 +289,28 @@ public class RpgOreClusterFeature extends Feature<RpgOreClusterConfig> {
             return false;
         }
         BlockState supportState = level.getBlockState(supportPos);
-        if (!config.hostBlocks().contains(supportState.getBlockHolder())) {
+        if (!hostBlocks.contains(supportState.getBlockHolder())) {
             return false;
         }
         if (!supportState.isFaceSturdy(level, supportPos, facing)) {
             return false;
         }
-        // 1. Never spawn inside, touching, or overhanging any water or lava (5x5x5 fluid-free zone!)
         if (hasNearbyFluid(level, pos, 2)) {
             return false;
         }
-        // 2. Never spawn inside or within 5 blocks of any generated structure (Trial Chambers, Strongholds, Mineshafts, etc.)
         if (isInsideOrNearStructure(level, pos)) {
             return false;
         }
-        // 3. Never spawn next to dungeon/structure/geode blocks (catches Monster Rooms & far-start Trial Chambers too!)
-        if (hasNonNaturalCaveBlocksNearby(level, pos, 3)) {
-            return false;
-        }
-        return true;
+        return !hasNonNaturalCaveBlocksNearby(level, pos, 3);
+    }
+
+    private static boolean isValidSurface(
+        WorldGenLevel level,
+        BlockPos pos,
+        Direction facing,
+        RpgOreClusterConfig config
+    ) {
+        return isValidCaveSurface(level, pos, facing, config.hostBlocks());
     }
 
     /** Rejects any position that has water, lava, or any other fluid within {@code radius} blocks in 3D. */
@@ -350,9 +353,10 @@ public class RpgOreClusterFeature extends Feature<RpgOreClusterConfig> {
                 int scx = ChunkPos.getX(packedChunk);
                 int scz = ChunkPos.getZ(packedChunk);
                 if (!level.hasChunk(scx, scz)) {
-                    // Structure started outside the 3x3 worldgen region (e.g. massive Trial Chamber / Ancient City / Mineshaft)
-                    // Reject underground Y safely so we never overlap far-reaching underground structure rooms.
-                    if (pos.getY() <= 40) {
+                    // Only reject deep caves when a distant mega-structure starts outside the 3x3 worldgen region;
+                    // regular nearby surface/mineshaft blocks are already filtered precisely by hasNonNaturalCaveBlocksNearby!
+                    String sid = String.valueOf(structure.type());
+                    if (pos.getY() <= -24 && (sid.contains("ancient_city") || sid.contains("trial_chambers") || sid.contains("stronghold"))) {
                         return true;
                     }
                     continue;

@@ -94,7 +94,8 @@ public final class MortarBlockEntity extends StationBlockEntity {
         float n = powderFor(in, grade);
         int count = (int) n + (p.getRandom().nextFloat() < n - (int) n ? 1 : 0) + Alchemy.rank(p, "mortar_pestle");
         count = Math.max(1, count);
-        int quality = Alchemy.step(HerbQuality.readFromStack(in).level(), grade, p.getRandom());
+        int inQ = HerbQuality.readFromStack(in).level();
+        int quality = grade >= 2 ? inQ : Math.max(0, inQ - (grade == 0 ? 1 : (p.getRandom().nextBoolean() ? 1 : 0)));
         items.set(0, ItemStack.EMPTY);
         int left = count;
         while (left > 0) {

@@ -1,0 +1,29 @@
+{
+  "result": "eternal_starlight:doomeden_rapier",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 85,
+  "strikes": 12,
+  "metal": {
+    "item": "eternal_starlight:unrealium_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "eternal_starlight:eclipse_core",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:starcore",
+      "count": 1
+    }
+  ]
+}

@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 80,
-  "strikes": 10,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:verdantite_ingot",
-    "count": 2
+    "item": "mod_template:draconite_ingot",
+    "count": 5
   },
-  "base": "berserker_rpg:netherite_berserker_axe",
   "parts": [
     {
-      "item": "loot_n_explore:guardian_upgrade_smithing_template",
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
       "count": 1
     },
     {
       "item": "loot_n_explore:elder_guardian_eye",
       "count": 1
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

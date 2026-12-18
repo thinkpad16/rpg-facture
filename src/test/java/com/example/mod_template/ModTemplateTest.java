@@ -1788,7 +1788,10 @@ class ModTemplateTest {
     @Test
     void forgeHammerAndToolRackHaveValidModelsZeroOverlapsAndTranslations() throws Exception {
         // 1. Verify all 3 crisp 16x16 hammer textures & tool rack iron texture
-        for (String tex : new String[] { "item/forge_hammer_head", "item/forge_hammer_wood", "item/forge_hammer_iron", "block/forge_tool_rack_iron" }) {
+        for (String tex : new String[] {
+            "item/forge_hammer_head", "item/heavy_forge_hammer_head", "item/heavy_forge_hammer_brass",
+            "item/forge_hammer_wood", "item/forge_hammer_iron", "block/forge_tool_rack_iron"
+        }) {
             try (var texIn = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/" + tex + ".png")) {
                 assertNotNull(texIn, "Missing texture " + tex);
                 java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texIn);
@@ -1842,6 +1845,7 @@ class ModTemplateTest {
         for (String path : new String[] {
             "/assets/mod_template/models/item/forge_tongs.json",
             "/assets/mod_template/models/item/forge_hammer.json",
+            "/assets/mod_template/models/item/heavy_forge_hammer.json",
             "/assets/mod_template/models/block/forge_tool_rack_lower.json",
             "/assets/mod_template/models/block/forge_tool_rack_upper.json",
             "/assets/mod_template/models/block/forge_anvil_back.json",
@@ -1864,6 +1868,8 @@ class ModTemplateTest {
                     .getAsJsonObject();
                 assertTrue(map.has("item.mod_template.forge_hammer"), "Missing forge_hammer name in " + lang);
                 assertTrue(map.has("tooltip.mod_template.forge_hammer"), "Missing forge_hammer tooltip in " + lang);
+                assertTrue(map.has("item.mod_template.heavy_forge_hammer"), "Missing heavy_forge_hammer name in " + lang);
+                assertTrue(map.has("tooltip.mod_template.heavy_forge_hammer"), "Missing heavy_forge_hammer tooltip in " + lang);
                 assertTrue(map.has("block.mod_template.forge_tool_rack"), "Missing forge_tool_rack name in " + lang);
                 assertTrue(map.has("tooltip.mod_template.forge_tool_rack"), "Missing forge_tool_rack tooltip in " + lang);
             }
@@ -2304,7 +2310,7 @@ class ModTemplateTest {
     void blacksmithStationRecipesTongsHeatModelsAndStarMultipliersAreValid() throws Exception {
         // 1. All 6 core blacksmith stations & tools must have valid Survival crafting recipes with distinct patterns
         String[] recipes = {
-            "forge_hammer", "forge_tongs", "forge_anvil", "forge_hearth", "quench_barrel", "forge_tool_rack"
+            "forge_hammer", "heavy_forge_hammer", "forge_tongs", "forge_anvil", "forge_hearth", "quench_barrel", "forge_tool_rack"
         };
         Set<String> signatures = new HashSet<>();
         for (String id : recipes) {
@@ -2364,12 +2370,27 @@ class ModTemplateTest {
         assertEquals(3, com.example.mod_template.smith.ForgeWork.temperingStagesFor(2, 2));
         assertEquals(4, com.example.mod_template.smith.ForgeWork.temperingStagesFor(2, 3));
         assertEquals(6, com.example.mod_template.smith.ForgeWork.temperingStagesFor(5, 3));
+        assertEquals(4, com.example.mod_template.smith.ForgeWork.temperingStagesFor(2, 2, 3.6f));
+        assertEquals(7, com.example.mod_template.smith.ForgeWork.temperingStagesFor(5, 3, 4.0f));
 
-        assertEquals(2, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 1));
-        assertEquals(2, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 2));
-        assertEquals(4, com.example.mod_template.smith.ForgeWork.quenchDipsFor(4, 3));
+        // Single crisp plunge quench (water minigame & multi-dip spam removed)
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 1));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 2));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 3));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.quenchDipsFor(4, 3));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.quenchDipsFor(5, 3));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.quenchDipsFor(2, 2, 3.6f));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.quenchDipsFor(5, 3, 4.0f));
 
-        // Final Blacksmith overhaul: 5 elemental hearth flames, scaling strikes/heat cycles & per-craft calibration
+        // Material-star difficulty progression: plain/2★ -> 0, mixed 3★/4★ -> intermediate, full 4★ Legendary -> 1.0
+        assertEquals(0f, com.example.mod_template.smith.ForgeWork.materialDifficulty(2.0f, 2), 1e-6f);
+        float diffMix3 = com.example.mod_template.smith.ForgeWork.materialDifficulty(2.5f, 3);
+        float diffMix4 = com.example.mod_template.smith.ForgeWork.materialDifficulty(2.8f, 4);
+        float diffLeg4 = com.example.mod_template.smith.ForgeWork.materialDifficulty(4.0f, 4);
+        assertTrue(diffMix3 > 0.25f && diffMix3 < diffMix4 && diffMix4 < diffLeg4 && Math.abs(diffLeg4 - 1.0f) < 1e-6f,
+            "Expected monotonic materialDifficulty: " + diffMix3 + " < " + diffMix4 + " < " + diffLeg4);
+
+        // Final Blacksmith overhaul: 5 elemental hearth flames, tier-gradated flame sequences & per-craft calibration
         assertEquals(5, com.example.mod_template.forge.ForgeFlame.values().length);
         assertTrue(com.example.mod_template.forge.ForgeFlame.COAL.maxBlastTempC()
             < com.example.mod_template.forge.ForgeFlame.SOUL.maxBlastTempC());
@@ -2379,27 +2400,115 @@ class ModTemplateTest {
             < com.example.mod_template.forge.ForgeFlame.BLAZE.maxBlastTempC());
         assertTrue(com.example.mod_template.forge.ForgeFlame.BLAZE.maxBlastTempC()
             < com.example.mod_template.forge.ForgeFlame.DRAGON.maxBlastTempC());
-        assertEquals(7, com.example.mod_template.smith.ForgeWork.strikesFor(2, 1));
-        assertEquals(17, com.example.mod_template.smith.ForgeWork.strikesFor(5, 3));
-        assertEquals(2, com.example.mod_template.smith.ForgeWork.heatCyclesFor(2, 1));
-        assertEquals(5, com.example.mod_template.smith.ForgeWork.heatCyclesFor(5, 3));
-        var seq5 = com.example.mod_template.smith.ForgeWork.flameSequence(5, 3, 80, "draconite_claymore");
-        assertEquals(5, seq5.length);
-        assertEquals(com.example.mod_template.forge.ForgeFlame.COAL, seq5[0]);
-        assertEquals(com.example.mod_template.forge.ForgeFlame.SOUL, seq5[1]);
-        assertEquals(com.example.mod_template.forge.ForgeFlame.AMETHYST, seq5[2]);
-        assertEquals(com.example.mod_template.forge.ForgeFlame.BLAZE, seq5[3]);
-        assertEquals(com.example.mod_template.forge.ForgeFlame.DRAGON, seq5[4]);
+        assertEquals(6, com.example.mod_template.smith.ForgeWork.strikesFor(2, 1));
+        assertEquals(12, com.example.mod_template.smith.ForgeWork.strikesFor(5, 3));
+        // Clean tier gradation with multi-stage forge → mid-quench → reheat loops (starter dagger stays 1 snappy cycle!)
+        var seqT2Light = com.example.mod_template.smith.ForgeWork.flameSequence(2, 1, 0, "iron_dagger");
+        assertArrayEquals(new com.example.mod_template.forge.ForgeFlame[] {
+            com.example.mod_template.forge.ForgeFlame.COAL
+        }, seqT2Light);
+        var seqT2 = com.example.mod_template.smith.ForgeWork.flameSequence(2, 2, 5, "iron_sword");
+        assertArrayEquals(new com.example.mod_template.forge.ForgeFlame[] {
+            com.example.mod_template.forge.ForgeFlame.COAL,
+            com.example.mod_template.forge.ForgeFlame.COAL
+        }, seqT2);
+        var seqT3 = com.example.mod_template.smith.ForgeWork.flameSequence(3, 2, 25, "diamond_sword");
+        assertArrayEquals(new com.example.mod_template.forge.ForgeFlame[] {
+            com.example.mod_template.forge.ForgeFlame.COAL,
+            com.example.mod_template.forge.ForgeFlame.SOUL
+        }, seqT3);
+        var seqT4 = com.example.mod_template.smith.ForgeWork.flameSequence(4, 2, 45, "netherite_sword");
+        assertArrayEquals(new com.example.mod_template.forge.ForgeFlame[] {
+            com.example.mod_template.forge.ForgeFlame.COAL,
+            com.example.mod_template.forge.ForgeFlame.SOUL,
+            com.example.mod_template.forge.ForgeFlame.AMETHYST
+        }, seqT4);
+        var seqT5Mid = com.example.mod_template.smith.ForgeWork.flameSequence(5, 2, 65, "astralite_sword");
+        assertArrayEquals(new com.example.mod_template.forge.ForgeFlame[] {
+            com.example.mod_template.forge.ForgeFlame.COAL,
+            com.example.mod_template.forge.ForgeFlame.AMETHYST,
+            com.example.mod_template.forge.ForgeFlame.BLAZE
+        }, seqT5Mid);
+        var seqT5Boss = com.example.mod_template.smith.ForgeWork.flameSequence(5, 3, 85, "draconite_claymore");
+        assertArrayEquals(new com.example.mod_template.forge.ForgeFlame[] {
+            com.example.mod_template.forge.ForgeFlame.COAL,
+            com.example.mod_template.forge.ForgeFlame.AMETHYST,
+            com.example.mod_template.forge.ForgeFlame.BLAZE,
+            com.example.mod_template.forge.ForgeFlame.DRAGON
+        }, seqT5Boss);
+        // Mid-forge quench is 1 crisp plunge (no water minigame); Legendaries (★★★★) are genuinely rare & earned!
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.midQuenchDipsFor(2, 2, 0, 2.0f));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.midQuenchDipsFor(4, 2, 1, 2.0f));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.midQuenchDipsFor(5, 3, 0, 4.0f));
+        assertEquals(0f, com.example.mod_template.smith.ForgeWork.legendTriggerChance(0.89f, true), 1e-6f);
+        assertEquals(0.22f, com.example.mod_template.smith.ForgeWork.legendTriggerChance(0.90f, false), 1e-4f);
+        assertEquals(0.50f, com.example.mod_template.smith.ForgeWork.legendTriggerChance(1.00f, false), 1e-4f);
+        assertEquals(0.60f, com.example.mod_template.smith.ForgeWork.legendTriggerChance(1.00f, true), 1e-4f);
+        // Honest starCap: plain unstarred (1.0) -> ★; graded 2.0 -> ★★; mixed 3.5 -> ★★★ (NOT 4★!); pure >=3.85 -> ★★★★
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.starCap(
+            new com.example.mod_template.smith.ForgeWork.Work(net.minecraft.resources.ResourceLocation.withDefaultNamespace("iron_sword"),
+                null, 8, 8, 8f, 1.0f, true, null)));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.starCap(
+            new com.example.mod_template.smith.ForgeWork.Work(net.minecraft.resources.ResourceLocation.withDefaultNamespace("iron_sword"),
+                null, 8, 8, 8f, 3.55f, true, null)));
+        assertEquals(4, com.example.mod_template.smith.ForgeWork.starCap(
+            new com.example.mod_template.smith.ForgeWork.Work(net.minecraft.resources.ResourceLocation.withDefaultNamespace("iron_sword"),
+                null, 8, 8, 8f, 3.90f, true, null)));
+        assertFalse(com.example.mod_template.smith.ForgeWork.requiresHeavyHammer("iron_dagger", "weapon", 2));
+        assertFalse(com.example.mod_template.smith.ForgeWork.requiresHeavyHammer("iron_sword", "weapon", 2));
+        assertTrue(com.example.mod_template.smith.ForgeWork.requiresHeavyHammer("iron_claymore", "weapon", 2));
+        assertTrue(com.example.mod_template.smith.ForgeWork.requiresHeavyHammer("paladin_chestplate", "armor", 3));
+        assertTrue(com.example.mod_template.smith.ForgeWork.requiresHeavyHammer("iron_kite_shield", "shield", 2));
         assertEquals(1, com.example.mod_template.smith.ForgeWork.requiredForce("iron_dagger", "weapon", 1));
         assertEquals(3, com.example.mod_template.smith.ForgeWork.requiredForce("iron_claymore", "weapon", 3));
         assertEquals(1, com.example.mod_template.smith.ForgeWork.requiredBalance("iron_dagger", "weapon", 2));
         assertEquals(3, com.example.mod_template.smith.ForgeWork.requiredBalance("iron_claymore", "weapon", 2));
         assertTrue(com.example.mod_template.forge.ForgeMetalLogic.STATION_REACH <= 3.5);
 
-        // Minigame-driven Legendary: strong performance (>= 0.86) reliably earns ★★★★; sloppy (< 0.82) NEVER luck-rolls ★★★★!
+        // The HUD and the server apply the same material and overheat limits.
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.remainingStarCap(1.49f, 0));
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.remainingStarCap(1.5f, 0));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.remainingStarCap(2.5f, 0));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.remainingStarCap(3.84f, 0));
+        assertEquals(4, com.example.mod_template.smith.ForgeWork.remainingStarCap(3.85f, 0));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.remainingStarCap(4, 0.15f));
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.remainingStarCap(4, 0.45f));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.remainingStarCap(4, 0.85f));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.remainingStarCap(1, 0.15f));
         assertEquals(4, com.example.mod_template.smith.ForgeWork.rollStars(0.90f, 4, -2.5));
         assertTrue(com.example.mod_template.smith.ForgeWork.rollStars(0.75f, 4, 3.0) <= 3);
         assertEquals(1, com.example.mod_template.smith.ForgeWork.rollStars(0.0f, 4, 0.0));
+
+        // 4b. Datapack flame aliases & SmithData dual legendary chat toggles + variety / first-craft ×2 XP
+        assertEquals(com.example.mod_template.forge.ForgeFlame.BLAZE, com.example.mod_template.forge.ForgeFlame.tryParse("magma"));
+        assertEquals(com.example.mod_template.forge.ForgeFlame.DRAGON, com.example.mod_template.forge.ForgeFlame.tryParse("DRAGON"));
+        assertNull(com.example.mod_template.forge.ForgeFlame.tryParse("nonexistent_flame"));
+        com.example.mod_template.smith.SmithData sd = new com.example.mod_template.smith.SmithData();
+        assertTrue(sd.announceOwn());
+        assertTrue(sd.receiveLegendChat());
+        sd.setAnnounceOwn(false);
+        assertFalse(sd.announceOwn());
+        assertTrue(sd.receiveLegendChat());
+        sd.setReceiveLegendChat(false);
+        assertFalse(sd.receiveLegendChat());
+        var rSword = net.minecraft.resources.ResourceLocation.withDefaultNamespace("iron_sword");
+        var rAxe = net.minecraft.resources.ResourceLocation.withDefaultNamespace("iron_axe");
+        var m1 = sd.recordForgedRecipe(rSword);
+        assertTrue(m1.firstTime());
+        assertEquals(0, m1.recentMatches());
+        assertEquals(1, m1.totalUnique());
+        assertEquals(2.0f, com.example.mod_template.smith.SmithData.varietyMultiplier(m1.firstTime(), m1.recentMatches()), 1e-4f);
+        var m2 = sd.recordForgedRecipe(rSword);
+        assertFalse(m2.firstTime());
+        assertEquals(1, m2.recentMatches());
+        assertEquals(0.75f, com.example.mod_template.smith.SmithData.varietyMultiplier(m2.firstTime(), m2.recentMatches()), 1e-4f);
+        var m3 = sd.recordForgedRecipe(rSword);
+        assertEquals(2, m3.recentMatches());
+        assertEquals(0.55f, com.example.mod_template.smith.SmithData.varietyMultiplier(m3.firstTime(), m3.recentMatches()), 1e-4f);
+        var m4 = sd.recordForgedRecipe(rAxe);
+        assertTrue(m4.firstTime());
+        assertEquals(2, m4.totalUnique());
+        assertEquals(2.0f, com.example.mod_template.smith.SmithData.varietyMultiplier(m4.firstTime(), m4.recentMatches()), 1e-4f);
 
         // 5. Hot-weld preheat thresholds & translation keys for mandatory sharpen/oil + in-world minigames
         assertTrue(com.example.mod_template.smith.ForgeWork.WELD_COOL_FACTOR > 0.2f
@@ -2440,7 +2549,37 @@ class ModTemplateTest {
             "emi.mod_template.chap_short.heat", "emi.mod_template.chap_short.forge",
             "emi.mod_template.step.heat.0", "emi.mod_template.step.forge.2", "emi.mod_template.note.forge",
             "emi.mod_template.flames.btn", "emi.mod_template.flames.tier.4", "emi.mod_template.flames.short.1",
-            "emi.mod_template.forging.mats_legend", "emi.mod_template.forging.flames_lbl", "emi.mod_template.chip_lbl.blank"
+            "emi.mod_template.forging.mats_legend", "emi.mod_template.forging.flames_lbl", "emi.mod_template.chip_lbl.blank",
+            "message.mod_template.hearth.fuel_bottom_only", "message.mod_template.hearth.flame_top_only",
+            "message.mod_template.hearth.need_coal", "message.mod_template.hearth.infused_need_coal",
+            "message.mod_template.hearth.already_infused",
+            "hud.mod_template.inspect.hearth.aim_top", "hud.mod_template.inspect.hearth.aim_bottom",
+            "hud.mod_template.inspect.hearth.bottom_hint",
+            "message.mod_template.anvil.ready_quench", "message.mod_template.anvil.legend_bare_guard",
+            "message.mod_template.anvil.quench_bare_guard", "hud.mod_template.forge.step.next_cycle",
+            "hud.mod_template.forge.how.next_cycle", "hud.mod_template.forge.how.cold_flame",
+            "hud.mod_template.inspect.anvil.strike_temper",
+            "emi.mod_template.flames.alt_soul", "emi.mod_template.flames.alt_dragon",
+            "hud.mod_template.forge.temper_stage.6", "hud.mod_template.inspect.anvil.legend_hard",
+            "tooltip.mod_template.forge_blank.alloy_stars", "tooltip.mod_template.forge_blank.legend_challenge",
+            "hud.mod_template.inspect.anvil.alloy_stars",
+            "emi.mod_template.forging.open_guide", "emi.mod_template.forging.spec_force_how",
+            "emi.mod_template.forging.spec_bal_how", "emi.mod_template.forging.flames_more",
+            "emi.mod_template.step.blank.3", "emi.mod_template.step.forge.4", "emi.mod_template.step.utility.3",
+            "emi.mod_template.dia.hearth_top", "emi.mod_template.dia.hearth_bot",
+            "emi.mod_template.dia.anvil_center", "emi.mod_template.dia.anvil_horn",
+            "emi.mod_template.dia.tiers_rule",
+            "message.mod_template.forge.wrong_hammer", "hud.mod_template.forge.hammer_light",
+            "hud.mod_template.forge.hammer_heavy", "hud.mod_template.inspect.anvil.req_hammer",
+            "tooltip.mod_template.forge_blank.req_hammer", "emi.mod_template.forging.hammer_lbl",
+            "emi.mod_template.dia.hammer_light_card", "emi.mod_template.dia.hammer_heavy_card",
+            "message.mod_template.forge.cycle_reheat", "message.mod_template.forge.first_craft",
+            "message.mod_template.forge.repeat_hint",
+            "chat.mod_template.legend.forged", "chat.mod_template.legend.private",
+            "chat.mod_template.legend.btn_mute", "chat.mod_template.legend.btn_hide_own",
+            "command.mod_template.smith.header", "command.mod_template.smith.mastery_line",
+            "emi.mod_template.forging.variety_rule", "emi.mod_template.vis.skipped",
+            "emi.mod_template.vis.grind_only", "emi.mod_template.vis.direct_done"
         };
         for (String lang : new String[] { "uk_ua", "en_us" }) {
             try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
@@ -2452,6 +2591,267 @@ class ModTemplateTest {
                         "Missing translation key " + k + " in " + lang + ".json");
                 }
             }
+        }
+
+        // 6. Validate all forging recipe JSON files on disk: well-formed, no duplicate results, ZERO ingredient collisions,
+        // ZERO smithing templates/upgrades, ZERO base upgrade chains, and strict tier -> RPG alloy progression!
+        java.nio.file.Path forgingDir = java.nio.file.Path.of("src/main/resources/data/mod_template/forging");
+        assertTrue(java.nio.file.Files.isDirectory(forgingDir), "Missing forging recipe directory");
+        java.util.Set<String> seenResults = new java.util.HashSet<>();
+        java.util.Map<String, String> seenSignatures = new java.util.HashMap<>();
+        java.util.Set<String> plainMetals = java.util.Set.of(
+            "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:copper_ingot", "minecraft:netherite_ingot");
+        try (var stream = java.nio.file.Files.list(forgingDir)) {
+            for (java.nio.file.Path p : stream.filter(f -> f.toString().endsWith(".json")).toList()) {
+                JsonObject r = JsonParser.parseString(java.nio.file.Files.readString(p, java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                String res = r.get("result").getAsString();
+                assertTrue(seenResults.add(res), "Duplicate forging recipe result: " + res + " in " + p.getFileName());
+                assertFalse(r.has("base"), "Standalone forging recipe must not have base upgrade chain: " + p.getFileName());
+                assertTrue(r.get("tier").getAsInt() >= 1 && r.get("tier").getAsInt() <= 5, "Invalid tier in " + p.getFileName());
+                int lvl = r.get("level").getAsInt();
+                assertTrue(lvl >= 0 && lvl <= 100, "Invalid level in " + p.getFileName());
+                String kind = r.get("kind").getAsString();
+                assertTrue("weapon".equals(kind) || "armor".equals(kind) || "shield".equals(kind),
+                    "Invalid kind in " + p.getFileName() + ": " + kind);
+                JsonObject metal = r.getAsJsonObject("metal");
+                assertNotNull(metal, "Missing metal object in " + p.getFileName());
+                int metalCnt = metal.get("count").getAsInt();
+                assertTrue(metalCnt >= 1, "Invalid metal count in " + p.getFileName());
+                String metalItem = metal.get("item").getAsString();
+                assertFalse(metalItem.isBlank(), "Blank metal item in " + p.getFileName());
+                String expectedAlloy = lvl < 20 ? "mod_template:sunbrass_ingot"
+                    : lvl < 40 ? "mod_template:glacite_ingot"
+                    : lvl < 60 ? "mod_template:verdantite_ingot"
+                    : lvl < 80 ? "mod_template:astralite_ingot"
+                    : "mod_template:draconite_ingot";
+                if (metalItem.startsWith("mod_template:") && metalItem.endsWith("_ingot")) {
+                    assertEquals(expectedAlloy, metalItem,
+                        "Out-of-tier RPG metal in " + p.getFileName() + " (lvl " + lvl + ")");
+                }
+                java.util.TreeMap<String, Integer> bag = new java.util.TreeMap<>();
+                bag.merge(metalItem, metalCnt, Integer::sum);
+                if (plainMetals.contains(metalItem)) {
+                    bag.merge(expectedAlloy, Math.max(1, (metalCnt + 3) / 4), Integer::sum);
+                }
+                if (r.has("parts")) {
+                    for (var pe : r.getAsJsonArray("parts")) {
+                        JsonObject po = pe.getAsJsonObject();
+                        String it = po.has("item") ? po.get("item").getAsString() : "#" + po.get("tag").getAsString();
+                        String low = it.toLowerCase(java.util.Locale.ROOT);
+                        if (!low.startsWith("mod_template:")) {
+                            assertFalse(low.contains("template") || low.contains("upgrade"),
+                                "Forbidden template/upgrade part " + it + " in " + p.getFileName());
+                        }
+                        bag.merge(it, po.get("count").getAsInt(), Integer::sum);
+                    }
+                }
+                String sig = bag.toString();
+                String prev = seenSignatures.putIfAbsent(sig, res);
+                assertNull(prev, "Colliding forging ingredient multiset between " + prev + " and " + res + ": " + sig);
+            }
+        }
+        assertTrue(seenResults.size() >= 450, "Expected comprehensive RPG forging coverage (>=450), got " + seenResults.size());
+        for (String expected : new String[] {
+            "arsenal:unique_sickle_2", "arsenal:unique_claymore_1", "arsenal:unique_shield_1",
+            "paladins:iron_claymore", "minecraft:iron_sword", "minecraft:diamond_chestplate",
+            "eternal_starlight:deepsilver_sword", "lne_archers:ender_dragon_bow", "farmersdelight:iron_knife"
+        }) {
+            assertTrue(seenResults.contains(expected), "Missing expected forging recipe for " + expected);
+        }
+
+        // 7. Unified Material + Minigame Quality Law across professions (non-blue materials NEVER produce Blue ★★★!)
+        assertEquals(net.minecraft.ChatFormatting.AQUA, com.example.mod_template.mining.OreQuality.SELECT.color());
+        assertEquals(net.minecraft.ChatFormatting.AQUA, com.example.mod_template.herb.HerbQuality.CHOICE.color());
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.rollStars(1.0f, 2, 0.0));
+        assertEquals(1, com.example.mod_template.smith.ForgeWork.rollStars(0.2f, 2, 0.0));
+        assertEquals(3, com.example.mod_template.smith.ForgeWork.rollStars(0.9f, 3, 0.0));
+        assertEquals(2, com.example.mod_template.smith.ForgeWork.rollStars(0.55f, 3, 0.0));
+        assertEquals(com.example.mod_template.alchemy.PotionGrade.PLAIN,
+            com.example.mod_template.alchemy.Alchemy.batchGrade(1, 3, com.example.mod_template.alchemy.Alchemy.Brewer.NONE,
+                net.minecraft.util.RandomSource.create(42)));
+        assertEquals(com.example.mod_template.alchemy.PotionGrade.CLEAR,
+            com.example.mod_template.alchemy.Alchemy.batchGrade(2, 3, com.example.mod_template.alchemy.Alchemy.Brewer.NONE,
+                net.minecraft.util.RandomSource.create(42)));
+    }
+
+    @Test
+    void minerOverhaulCrucibleAssetsQualityPerksAndWorldgenAreConsistent() throws Exception {
+        // 1. Crucible Smelter blockstate, 3D models, recipe, loot table, pickaxe tag, and 4x 16x16 PNGs
+        String[] jsonAssets = {
+            "/assets/mod_template/blockstates/crucible_smelter.json",
+            "/assets/mod_template/models/block/crucible_smelter.json",
+            "/assets/mod_template/models/block/crucible_smelter_lit.json",
+            "/assets/mod_template/models/item/crucible_smelter.json",
+            "/data/mod_template/recipe/crucible_smelter.json",
+            "/data/mod_template/loot_table/blocks/crucible_smelter.json"
+        };
+        for (String res : jsonAssets) {
+            try (var in = ModTemplateTest.class.getResourceAsStream(res)) {
+                assertNotNull(in, "Missing Crucible Smelter asset: " + res);
+                assertNotNull(JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
+            }
+        }
+        try (var in = ModTemplateTest.class.getResourceAsStream("/data/minecraft/tags/block/mineable/pickaxe.json")) {
+            assertNotNull(in);
+            assertTrue(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("mod_template:crucible_smelter"));
+        }
+
+        // 2. Verify all 4 Crucible Smelter block textures + 12 redrawn Miner item sprites are crisp 16x16 PNGs
+        String[] pngs = {
+            "/assets/mod_template/textures/block/crucible_smelter_side.png",
+            "/assets/mod_template/textures/block/crucible_smelter_front.png",
+            "/assets/mod_template/textures/block/crucible_smelter_front_lit.png",
+            "/assets/mod_template/textures/block/crucible_smelter_top.png",
+            "/assets/mod_template/textures/item/gold_pan.png",
+            "/assets/mod_template/textures/item/seismoprobe.png",
+            "/assets/mod_template/textures/item/raw_sunbrass.png",
+            "/assets/mod_template/textures/item/sunbrass_core.png",
+            "/assets/mod_template/textures/item/glacite_shard.png",
+            "/assets/mod_template/textures/item/glacite_heart.png",
+            "/assets/mod_template/textures/item/verdantite_chunk.png",
+            "/assets/mod_template/textures/item/verdantite_gem.png",
+            "/assets/mod_template/textures/item/astralite_fragment.png",
+            "/assets/mod_template/textures/item/astralite_singularity.png",
+            "/assets/mod_template/textures/item/draconite_clump.png",
+            "/assets/mod_template/textures/item/draconite_ruby.png"
+        };
+        for (String p : pngs) {
+            try (var in = ModTemplateTest.class.getResourceAsStream(p)) {
+                assertNotNull(in, "Missing texture: " + p);
+                var img = javax.imageio.ImageIO.read(in);
+                assertNotNull(img, "Unreadable PNG: " + p);
+                assertEquals(16, img.getWidth(), "Width != 16 for " + p);
+                assertEquals(16, img.getHeight(), "Height != 16 for " + p);
+            }
+        }
+
+        // 3. Rebalanced Miner XP curve (matched to Blacksmith ~1 wk Lv 40 / ~1 mo Lv 100), Gold Pan & perks
+        assertEquals(60, com.example.mod_template.profession.ProfessionXp.mining(0, 1, 1));
+        assertTrue(com.example.mod_template.profession.ProfessionXp.mining(4, 1, 1) >= 700
+            && com.example.mod_template.profession.ProfessionXp.mining(4, 1, 1) <= 850);
+        assertEquals(12, com.example.mod_template.mining.GoldPan.GRAINS);
+        assertEquals(6, com.example.mod_template.mining.GoldPan.SCOOPS);
+        int prevSingle = 0, prevCrys = 0, prevSpider = 0;
+        for (int i = 0; i < 5; i++) {
+            int s = com.example.mod_template.profession.ProfessionXp.singleNodeMining(i);
+            int c = com.example.mod_template.profession.ProfessionXp.crystalMining(i, 2);
+            int sp = com.example.mod_template.profession.ProfessionXp.crystalSpiderXp(i, true);
+            assertTrue(s > prevSingle && c > prevCrys && sp > prevSpider);
+            prevSingle = s; prevCrys = c; prevSpider = sp;
+        }
+        assertEquals(0f, com.example.mod_template.mining.Mining.legendTriggerChance(0.49f, null));
+        assertTrue(com.example.mod_template.mining.Mining.legendTriggerChance(0.50f, null) >= 0.20f);
+        assertTrue(com.example.mod_template.mining.Mining.legendTriggerChance(1.00f, null) <= 0.75f);
+        assertEquals(1.0f, com.example.mod_template.mining.Mining.smeltSpeedMultiplier(null));
+        assertEquals(0.10f, com.example.mod_template.mining.Mining.smeltBonusIngotChance(null), 1e-5f);
+        var minerTree = com.example.mod_template.profession.ProfessionTrees.get(com.example.mod_template.profession.Profession.MINER);
+        assertTrue(minerTree.perks().stream().anyMatch(p -> p.id().equals("eternal_veins")),
+            "Saved perk id eternal_veins must be preserved");
+        assertTrue(minerTree.perks().stream().anyMatch(p -> p.id().equals("king_under_mountain")),
+            "Saved perk id king_under_mountain must be preserved");
+
+        // 4. Deep ore vein, single-block boulder node, and crystal/spider worldgen JSON sanity
+        for (RpgOreTier t : RpgOreTier.values()) {
+            for (String kind : new String[] { "_overworld", "_node_overworld", "_crystal_overworld" }) {
+                for (String dir : new String[] { "configured_feature", "placed_feature" }) {
+                    String path = "/data/mod_template/worldgen/" + dir + "/" + t.id() + kind + ".json";
+                    try (var in = ModTemplateTest.class.getResourceAsStream(path)) {
+                        assertNotNull(in, "Missing worldgen JSON: " + path);
+                        assertNotNull(JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
+                    }
+                }
+            }
+            // Crystal blockstate, 3 size models, item model, 2 block PNGs (16x16), 2 spider entity PNGs (64x64)
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/blockstates/" + t.id() + "_crystal.json"));
+            assertNotNull(ModTemplateTest.class.getResourceAsStream("/assets/mod_template/models/item/" + t.id() + "_crystal.json"));
+            for (int sz = 1; sz <= 3; sz++) {
+                String mPath = "/assets/mod_template/models/block/" + t.id() + "_crystal_" + sz + ".json";
+                try (var mIn = ModTemplateTest.class.getResourceAsStream(mPath)) {
+                    assertNotNull(mIn, "Missing crystal model: " + mPath);
+                    JsonObject model = JsonParser.parseString(new String(mIn.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                    for (var elRaw : model.getAsJsonArray("elements")) {
+                        JsonObject el = elRaw.getAsJsonObject();
+                        var from = el.getAsJsonArray("from");
+                        var to = el.getAsJsonArray("to");
+                        double dx = Math.max(0.01, to.get(0).getAsDouble() - from.get(0).getAsDouble());
+                        double dy = Math.max(0.01, to.get(1).getAsDouble() - from.get(1).getAsDouble());
+                        double dz = Math.max(0.01, to.get(2).getAsDouble() - from.get(2).getAsDouble());
+                        JsonObject faces = el.getAsJsonObject("faces");
+                        for (String fk : faces.keySet()) {
+                            var uv = faces.getAsJsonObject(fk).getAsJsonArray("uv");
+                            double uw = Math.abs(uv.get(2).getAsDouble() - uv.get(0).getAsDouble());
+                            double vh = Math.abs(uv.get(3).getAsDouble() - uv.get(1).getAsDouble());
+                            double fw = (fk.equals("east") || fk.equals("west")) ? dz : dx;
+                            double fh = (fk.equals("up") || fk.equals("down")) ? dz : dy;
+                            assertTrue(uw / fw <= 1.05 && vh / fh <= 1.05,
+                                "Squished UV density on " + mPath + " face " + fk + ": " + (uw / fw) + "x" + (vh / fh));
+                        }
+                    }
+                }
+            }
+            for (String tex : new String[] { "_crystal_base.png", "_crystal_spire.png" }) {
+                try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/block/" + t.id() + tex)) {
+                    assertNotNull(in, "Missing crystal texture: " + t.id() + tex);
+                    var img = javax.imageio.ImageIO.read(in);
+                    assertEquals(16, img.getWidth());
+                    assertEquals(16, img.getHeight());
+                }
+            }
+            for (String mob : new String[] { "crystal_spider_", "crystal_zombie_", "crystal_skeleton_" }) {
+                for (String etex : new String[] { ".png", "_glow.png" }) {
+                    try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/entity/" + mob + t.id() + etex)) {
+                        assertNotNull(in, "Missing crystal mob texture: " + mob + t.id() + etex);
+                        var img = javax.imageio.ImageIO.read(in);
+                        assertEquals(64, img.getWidth());
+                        assertEquals(64, img.getHeight());
+                    }
+                }
+            }
+        }
+        // 5. Blockbench source .bbmodel projects exist and parse as valid JSON
+        for (String bb : new String[] {
+            "docs/blockbench/rpg_crystal_cluster.bbmodel",
+            "docs/blockbench/crystal_spider.bbmodel",
+            "docs/blockbench/crystal_zombie.bbmodel",
+            "docs/blockbench/crystal_skeleton.bbmodel"
+        }) {
+            java.nio.file.Path p = java.nio.file.Path.of(bb);
+            assertTrue(java.nio.file.Files.isRegularFile(p), "Missing Blockbench model: " + bb);
+            assertNotNull(JsonParser.parseString(java.nio.file.Files.readString(p, java.nio.charset.StandardCharsets.UTF_8)));
+        }
+        for (String egg : new String[] { "crystal_spider_spawn_egg.png", "crystal_zombie_spawn_egg.png", "crystal_skeleton_spawn_egg.png" }) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/item/" + egg)) {
+                assertNotNull(in, "Missing spawn egg texture: " + egg);
+                var img = javax.imageio.ImageIO.read(in);
+                assertEquals(16, img.getWidth());
+                assertEquals(16, img.getHeight());
+            }
+        }
+        // 6. RpgCrystalGeometry exact 3D round-trip & raycast verification across all 6 FACING orientations
+        BlockPos originPos = new BlockPos(10, 40, -12);
+        for (Direction dir : Direction.values()) {
+            for (var sp : com.example.mod_template.mining.crystal.RpgCrystalGeometry.allSpires(3)) {
+                Vec3 local = com.example.mod_template.mining.crystal.RpgCrystalGeometry.resonanceCenterBlockLocal(sp, dir, 0.5f);
+                double bandDist = com.example.mod_template.mining.crystal.RpgCrystalGeometry.distanceToResonanceBand(sp, dir, 0.5f, local);
+                assertTrue(bandDist < 1e-4, "Crystal resonance transform drift on " + dir + "/" + sp.id() + ": " + bandDist);
+                Vec3 worldTarget = Vec3.atLowerCornerOf(originPos).add(local);
+                Vec3 eye = worldTarget.add(1.8, 0.6, 1.4);
+                Vec3 look = worldTarget.subtract(eye).normalize();
+                Vec3 hit = com.example.mod_template.mining.crystal.RpgCrystalGeometry.raycastSpire(originPos, sp, dir, eye, look, 0.02, 6.0);
+                assertNotNull(hit, "Crystal spire raycast missed on " + dir + "/" + sp.id());
+                assertTrue(com.example.mod_template.mining.crystal.RpgCrystalGeometry.distanceToResonanceBand(sp, dir, 0.5f, hit) < 0.14,
+                    "Crystal raycast hit too far from band on " + dir + "/" + sp.id());
+            }
+        }
+        // 7. All 5 ore tiers are represented in natural cave strata + Spawn Egg 5-tier cycle
+        assertEquals(RpgOreTier.SUNBRASS, com.example.mod_template.mining.crystal.CrystalCaveMobs.tierForDepth(40));
+        assertEquals(RpgOreTier.GLACITE, com.example.mod_template.mining.crystal.CrystalCaveMobs.tierForDepth(14));
+        assertEquals(RpgOreTier.VERDANTITE, com.example.mod_template.mining.crystal.CrystalCaveMobs.tierForDepth(-6));
+        assertEquals(RpgOreTier.ASTRALITE, com.example.mod_template.mining.crystal.CrystalCaveMobs.tierForDepth(-26));
+        assertEquals(RpgOreTier.DRACONITE, com.example.mod_template.mining.crystal.CrystalCaveMobs.tierForDepth(-48));
+        for (RpgOreTier expected : RpgOreTier.values()) {
+            assertEquals(expected, com.example.mod_template.mining.crystal.CrystalCaveMobs.nextEggTier("junit_cycle"));
         }
     }
 }

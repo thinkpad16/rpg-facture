@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:starlit_diamond_helmet",
+  "kind": "armor",
+  "tier": 4,
+  "level": 55,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:starlit_diamond",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ]
+}

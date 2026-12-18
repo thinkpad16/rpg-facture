@@ -3,11 +3,23 @@
   "kind": "weapon",
   "tier": 5,
   "level": 70,
-  "strikes": 8,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:astralite_ingot",
-    "count": 1
+    "count": 2
   },
-  "base": "archers:netherite_spear",
-  "parts": []
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 2
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
 }

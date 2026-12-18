@@ -1,0 +1,21 @@
+{
+  "result": "minecraft:diamond_axe",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 20,
+  "strikes": 9,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 3
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    }
+  ]
+}

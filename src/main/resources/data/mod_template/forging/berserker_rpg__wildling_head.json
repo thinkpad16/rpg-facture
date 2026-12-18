@@ -3,18 +3,22 @@
   "kind": "armor",
   "tier": 2,
   "level": 5,
-  "strikes": 5,
+  "strikes": 8,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 4
   },
   "parts": [
     {
-      "item": "#mrpg_lib:wolf_fur",
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "mrpg_lib:wolf_fur",
       "count": 3
     },
     {
-      "item": "minecraft:leather",
+      "item": "minecraft:bone",
       "count": 2
     }
   ]

@@ -1,10 +1,10 @@
 package com.example.mod_template.client.compat.emi;
 
 import com.example.mod_template.ModTemplate;
+import com.example.mod_template.client.compat.emi.EmiForgeScenes.ActiveStepPanel;
 import com.example.mod_template.client.compat.emi.EmiForgeScenes.CalloutStripWidget;
 import com.example.mod_template.client.compat.emi.EmiForgeScenes.SceneController;
 import com.example.mod_template.client.compat.emi.EmiForgeScenes.SceneViewportWidget;
-import com.example.mod_template.client.compat.emi.EmiForgeScenes.StepRowWidget;
 import com.example.mod_template.client.compat.emi.EmiForgeScenes.StepSpec;
 import com.example.mod_template.forge.ForgeFlame;
 import com.example.mod_template.forge.ForgeMetalLogic;
@@ -97,12 +97,19 @@ final class EmiForgeStages {
     };
 
     private static final int STAGE_W = 304;
-    private static final int CARD_W = 248;
-    private static final int VIEW_H = 54;
+    private static final int STAGE_H = 158;
+    private static final int CARD_W = 264;
+    private static final int VIEW_H = 82;
 
     private static final Map<Stage, EmiRecipe> STAGE_MAP = new EnumMap<>(Stage.class);
     private static final Map<Item, EmiRecipe> HEAT_BY_METAL = new HashMap<>();
     private static @Nullable EmiRecipe flamesCard;
+    private static @Nullable EmiRecipe salvageCard;
+
+    @Nullable
+    static EmiRecipe salvageRecipe() {
+        return salvageCard;
+    }
 
     private EmiForgeStages() {
     }
@@ -134,6 +141,7 @@ final class EmiForgeStages {
         registry.addWorkstation(STAGES_CATEGORY, EmiStack.of(ModBlocks.FORGE_TOOL_RACK));
         registry.addWorkstation(STAGES_CATEGORY, EmiStack.of(Items.GRINDSTONE));
         registry.addWorkstation(STAGES_CATEGORY, EmiStack.of(ModItems.FORGE_HAMMER));
+        registry.addWorkstation(STAGES_CATEGORY, EmiStack.of(ModItems.HEAVY_FORGE_HAMMER));
         registry.addWorkstation(STAGES_CATEGORY, EmiStack.of(ModItems.FORGE_TONGS));
 
         registry.addCategory(HEATING_CATEGORY);
@@ -189,13 +197,15 @@ final class EmiForgeStages {
         addStage(registry, new StageCard(
             Stage.BLANK, null, Stage.HEAT, MidBtn.TEMPS,
             List.of(ingots),
-            List.of(EmiStack.of(ModBlocks.FORGE_HEARTH), EmiStack.of(ModItems.FORGE_TONGS), EmiStack.of(ModBlocks.FORGE_ANVIL), EmiStack.of(ModItems.FORGE_HAMMER)),
+            List.of(EmiStack.of(ModBlocks.FORGE_HEARTH), EmiStack.of(ModItems.FORGE_TONGS), EmiStack.of(ModBlocks.FORGE_ANVIL),
+                EmiStack.of(ModItems.FORGE_HAMMER), EmiStack.of(ModItems.HEAVY_FORGE_HAMMER)),
             List.of(EmiStack.of(ModItems.FORGE_BLANK)),
             "1/8", true, true, 0xFF8828,
             List.of(
                 step("rmb", EmiForgeWidgets.KEY_GOLD, "blank", 0, false, true),
-                step("rmb", EmiForgeWidgets.KEY_CYAN, "blank", 1, false, true),
-                step("lmb_rmb", EmiForgeWidgets.KEY_GREEN, "blank", 2, true, true)
+                step("rmb", EmiForgeWidgets.KEY_RED, "blank", 1, false, true),
+                step("rmb", EmiForgeWidgets.KEY_CYAN, "blank", 2, false, true),
+                step("lmb_rmb", EmiForgeWidgets.KEY_GREEN, "blank", 3, true, true)
             )
         ));
         addStage(registry, new StageCard(
@@ -214,14 +224,16 @@ final class EmiForgeStages {
         addStage(registry, new StageCard(
             Stage.FORGE, Stage.HEAT, Stage.QUENCH, MidBtn.FLAMES,
             List.of(EmiStack.of(ModItems.FORGE_BLANK)),
-            List.of(EmiStack.of(ModBlocks.FORGE_ANVIL), EmiStack.of(ModItems.FORGE_HAMMER), EmiStack.of(ModItems.FORGE_TONGS)),
+            List.of(EmiStack.of(ModBlocks.FORGE_ANVIL), EmiStack.of(ModItems.FORGE_HAMMER),
+                EmiStack.of(ModItems.HEAVY_FORGE_HAMMER), EmiStack.of(ModItems.FORGE_TONGS)),
             List.of(EmiStack.of(ModItems.FORGE_BLANK)),
             "3/8", false, true, 0xFFD048,
             List.of(
-                step("shift_rmb", EmiForgeWidgets.KEY_GOLD, "forge", 0, false, true),
+                step("lmb_rmb", EmiForgeWidgets.KEY_GOLD, "forge", 0, true, true),
                 step("hold_lmb", EmiForgeWidgets.KEY_GREEN, "forge", 1, true, false),
                 step("rmb", EmiForgeWidgets.KEY_PURPLE, "forge", 2, false, true),
-                step("lmb", EmiForgeWidgets.KEY_CYAN, "forge", 3, true, false)
+                step("rmb", EmiForgeWidgets.KEY_CYAN, "forge", 3, false, true),
+                step("lmb", EmiForgeWidgets.KEY_GOLD, "forge", 4, true, false)
             )
         ));
         addStage(registry, new StageCard(
@@ -281,24 +293,37 @@ final class EmiForgeStages {
             List.of(
                 step("rmb", EmiForgeWidgets.KEY_GREEN, "utility", 0, false, true),
                 step("shift_rmb", EmiForgeWidgets.KEY_GOLD, "utility", 1, false, true),
-                step("shift_rmb", EmiForgeWidgets.KEY_CYAN, "utility", 2, false, true)
+                step("shift_rmb", EmiForgeWidgets.KEY_CYAN, "utility", 2, false, true),
+                step("done", EmiForgeWidgets.KEY_PURPLE, "utility", 3, false, false)
             )
         ));
 
-        // Elemental Hearth Flames overview card (first card inside «Нагрів металів»!)
+        salvageCard = new StageCard(
+            Stage.FORGE, Stage.HEAT, Stage.BLANK, MidBtn.NONE,
+            List.of(EmiStack.of(ModItems.FORGE_BLANK)),
+            List.of(EmiStack.of(ModBlocks.FORGE_ANVIL), EmiStack.of(ModItems.FORGE_HAMMER)),
+            List.of(EmiStack.of(Items.COAL)), "!", true, true, 0xFF7744,
+            List.of(new StepSpec("emi.mod_template.key.lmb", EmiForgeWidgets.KEY_GOLD,
+                "tooltip.mod_template.forge_blank.ruined_how", true, false))
+        ) {
+            @Override String pageKey() { return "salvage"; }
+            @Override Component title() { return Component.translatable("hud.mod_template.inspect.state.ruined"); }
+            @Override Component note() { return Component.translatable("hud.mod_template.inspect.anvil.ruined_hint"); }
+        };
+        registry.addRecipe(salvageCard);
         flamesCard = new FlamesCard();
         registry.addRecipe(flamesCard);
 
-        // Heating cards for every forgeable metal (ordered by forging heat)
-        addHeat(registry, Items.GOLD_INGOT, Items.RAW_GOLD, "gold");
-        addHeat(registry, Items.COPPER_INGOT, Items.RAW_COPPER, "copper");
-        addHeat(registry, ModItems.ingotFor(RpgOreTier.GLACITE), ModItems.rawFor(RpgOreTier.GLACITE), "glacite");
-        addHeat(registry, ModItems.ingotFor(RpgOreTier.SUNBRASS), ModItems.rawFor(RpgOreTier.SUNBRASS), "sunbrass");
-        addHeat(registry, ModItems.ingotFor(RpgOreTier.VERDANTITE), ModItems.rawFor(RpgOreTier.VERDANTITE), "verdantite");
-        addHeat(registry, Items.IRON_INGOT, Items.RAW_IRON, "iron");
-        addHeat(registry, ModItems.ingotFor(RpgOreTier.ASTRALITE), ModItems.rawFor(RpgOreTier.ASTRALITE), "astralite");
+        // Heating cards for every forgeable metal ingot (raw ores smelt in the Miner's Crucible Smelter!)
+        addHeat(registry, Items.GOLD_INGOT, null, "gold");
+        addHeat(registry, Items.COPPER_INGOT, null, "copper");
+        addHeat(registry, ModItems.ingotFor(RpgOreTier.GLACITE), null, "glacite");
+        addHeat(registry, ModItems.ingotFor(RpgOreTier.SUNBRASS), null, "sunbrass");
+        addHeat(registry, ModItems.ingotFor(RpgOreTier.VERDANTITE), null, "verdantite");
+        addHeat(registry, Items.IRON_INGOT, null, "iron");
+        addHeat(registry, ModItems.ingotFor(RpgOreTier.ASTRALITE), null, "astralite");
         addHeat(registry, Items.NETHERITE_INGOT, Items.NETHERITE_SCRAP, "netherite");
-        addHeat(registry, ModItems.ingotFor(RpgOreTier.DRACONITE), ModItems.rawFor(RpgOreTier.DRACONITE), "draconite");
+        addHeat(registry, ModItems.ingotFor(RpgOreTier.DRACONITE), null, "draconite");
     }
 
     private static StepSpec step(String key, int accent, String stageKey, int idx, boolean leftMouse, boolean rightMouse) {
@@ -341,7 +366,7 @@ final class EmiForgeStages {
 
     // ------------------------------------------------------------------ StageCard
 
-    private static final class StageCard implements EmiRecipe {
+    private static class StageCard implements EmiRecipe {
         final Stage stage;
         final @Nullable Stage prev;
         final @Nullable Stage next;
@@ -372,8 +397,12 @@ final class EmiForgeStages {
             this.steps = steps;
         }
 
+        String pageKey() { return stage.key; }
+        Component title() { return Component.translatable("emi.mod_template.stage." + stage.key + ".title"); }
+        Component note() { return Component.translatable("emi.mod_template.note." + stage.key); }
+
         @Override public EmiRecipeCategory getCategory() { return STAGES_CATEGORY; }
-        @Override public ResourceLocation getId() { return ModTemplate.id("/forge_stage/" + stage.key); }
+        @Override public ResourceLocation getId() { return ModTemplate.id("/forge_stage/" + pageKey()); }
         @Override public List<EmiIngredient> getInputs() { return inputs; }
         @Override public List<EmiIngredient> getCatalysts() { return catalysts; }
         @Override public List<EmiStack> getOutputs() { return outputs; }
@@ -382,15 +411,7 @@ final class EmiForgeStages {
 
         @Override
         public int getDisplayHeight() {
-            int innerW = STAGE_W - 8;
-            SceneController dummy = new SceneController(steps.size());
-            int y = 29 + VIEW_H + 2; // banner (14) + chapter bar (11) + viewport (VIEW_H)
-            for (int i = 0; i < steps.size(); i++) {
-                y += new StepRowWidget(4, y, innerW, i, steps.get(i), dummy).height() + 1;
-            }
-            CalloutStripWidget note = new CalloutStripWidget(4, y + 1, innerW,
-                Component.translatable("emi.mod_template.note." + stage.key), noteWarning);
-            return y + 1 + note.height() + 2 + 18 + 2;
+            return STAGE_H;
         }
 
         @Override
@@ -398,40 +419,25 @@ final class EmiForgeStages {
             int width = getDisplayWidth();
             int innerW = width - 8;
             SceneController ctrl = new SceneController(steps.size());
-
-            int y = 29 + VIEW_H + 2;
-            List<StepRowWidget> rows = new ArrayList<>(steps.size());
-            for (int i = 0; i < steps.size(); i++) {
-                StepRowWidget row = new StepRowWidget(4, y, innerW, i, steps.get(i), ctrl);
-                rows.add(row);
-                y += row.height() + 1;
-            }
-            CalloutStripWidget note = new CalloutStripWidget(4, y + 1, innerW,
-                Component.translatable("emi.mod_template.note." + stage.key), noteWarning);
-            int barY = y + 1 + note.height() + 2;
+            int barY = 138;
             int navY = barY + 2;
-            int height = barY + 18 + 2;
 
-            EmiForgeWidgets.addCardBackdrop(w, width, height);
+            EmiForgeWidgets.addCardBackdrop(w, width, STAGE_H);
             EmiForgeWidgets.addBanner(w, width,
-                Component.translatable("emi.mod_template.stage." + stage.key + ".title"),
+                title(),
                 Component.literal(badge), 0xFFE8DCC0);
 
             // 1. Clickable 1..8 chapter jump strip
-            w.add(new EmiForgeWidgets.MiniChapterBarWidget(4, 16, innerW, stage));
+            w.add(new EmiForgeWidgets.MiniChapterBarWidget(4, 15, innerW, stage));
 
-            // 2. Animated blueprint workshop diorama synced with step callouts
-            w.add(new SceneViewportWidget(4, 29, innerW, VIEW_H, stage, ctrl, showReach, tintRgb));
+            // 2. Animated blueprint workshop diorama synced with active step panel
+            w.add(new SceneViewportWidget(4, 28, innerW, VIEW_H, stage, ctrl, showReach, tintRgb));
 
-            // 3. Clickable numbered step rows (keycap + mini mouse icon + crisp copy)
-            for (StepRowWidget row : rows) {
-                w.add(row);
-            }
+            // 3. Single synced active-step panel + right-hand warning/tip icon badge (ZERO stacked text walls!)
+            w.add(new ActiveStepPanel(4, 112, innerW, steps, ctrl,
+                note(), noteWarning));
 
-            // 4. Warning / troubleshooting tip callout strip
-            w.add(note);
-
-            // 5. Unified compact bottom bar: Prev | [inputs › output] + [optional shortcut] | Next
+            // 4. Unified compact bottom bar: Prev | [inputs › output] + [optional shortcut] | Next
             int leftEdge = 4;
             if (prev != null) {
                 Stage p = prev;
@@ -495,10 +501,10 @@ final class EmiForgeStages {
     private static final class FlamesCard implements EmiRecipe {
         private final List<EmiIngredient> inputs = List.of(
             EmiStack.of(Items.COAL),
-            EmiStack.of(Items.SOUL_SAND),
+            EmiIngredient.of(List.of(EmiStack.of(Items.SOUL_SAND), EmiStack.of(Items.SOUL_SOIL))),
             EmiStack.of(Items.AMETHYST_BLOCK),
             EmiStack.of(Items.MAGMA_BLOCK),
-            EmiStack.of(Items.CRYING_OBSIDIAN)
+            EmiIngredient.of(List.of(EmiStack.of(Items.CRYING_OBSIDIAN), EmiStack.of(Items.DRAGON_BREATH)))
         );
 
         @Override public EmiRecipeCategory getCategory() { return HEATING_CATEGORY; }
@@ -506,25 +512,27 @@ final class EmiForgeStages {
         @Override public List<EmiIngredient> getInputs() { return inputs; }
         @Override public List<EmiIngredient> getCatalysts() { return List.of(EmiStack.of(ModBlocks.FORGE_HEARTH), EmiStack.of(Items.FLINT_AND_STEEL)); }
         @Override public List<EmiStack> getOutputs() { return List.of(); }
+        private static final int FLAMES_W = 282;
+
         @Override public boolean supportsRecipeTree() { return false; }
-        @Override public int getDisplayWidth() { return CARD_W; }
+        @Override public int getDisplayWidth() { return FLAMES_W; }
 
         @Override
         public int getDisplayHeight() {
-            int afterRows = 17 + ForgeFlame.values().length * 24;
-            int noteH = new CalloutStripWidget(4, afterRows, CARD_W - 8,
+            int afterRows = 16 + ForgeFlame.values().length * 21;
+            int noteH = new CalloutStripWidget(4, afterRows, FLAMES_W - 8,
                 Component.translatable("emi.mod_template.flames.footer"), false).height();
-            return afterRows + noteH + 3 + 13 + 3;
+            return afterRows + noteH + 2 + 13 + 3;
         }
 
         @Override
         public void addWidgets(WidgetHolder w) {
             int width = getDisplayWidth();
             int innerW = width - 8;
-            int afterRows = 17 + ForgeFlame.values().length * 24;
+            int afterRows = 16 + ForgeFlame.values().length * 21;
             CalloutStripWidget note = new CalloutStripWidget(4, afterRows, innerW,
                 Component.translatable("emi.mod_template.flames.footer"), false);
-            int navY = afterRows + note.height() + 3;
+            int navY = afterRows + note.height() + 2;
             int height = navY + 13 + 3;
 
             EmiForgeWidgets.addCardBackdrop(w, width, height);
@@ -532,13 +540,13 @@ final class EmiForgeStages {
                 Component.translatable("emi.mod_template.flames.title"),
                 Component.literal("5 · °C"), 0xFF66D8FF);
 
-            int y = 17;
+            int y = 16;
             for (ForgeFlame fl : ForgeFlame.values()) {
                 final int accent = fl.primaryRgb() | 0xFF000000;
                 final int deep = fl.deepRgb() | 0xFF000000;
                 final int maxC = Math.round(fl.maxBlastTempC());
                 final int shift = ForgeWork.flameTempOffset(fl);
-                final int rowH = 22;
+                final int rowH = 20;
                 final int idx = fl.id();
                 w.addDrawable(4, y, innerW, rowH, (g, mx, my, d) -> {
                     Font font = Minecraft.getInstance().font;
@@ -549,26 +557,26 @@ final class EmiForgeStages {
                     g.fill(0, 0, 3, rowH, accent);
 
                     // Soft glow behind the block slot
-                    EmiForgeWidgets.drawGlowDisc(g, 13, 11, 10, fl.primaryRgb(), 0.65f);
+                    EmiForgeWidgets.drawGlowDisc(g, 13, 10, 9, fl.primaryRgb(), 0.65f);
 
                     // Flame name + source block
                     g.drawString(font, Component.translatable(fl.nameKey()), 25, 2, accent, true);
-                    g.drawString(font, Component.translatable(fl.sourceKey()), 25, 12, 0xFFCFC2AE, false);
+                    g.drawString(font, Component.translatable(fl.sourceKey()), 25, 11, 0xFFCFC2AE, false);
 
                     // Right column: tier pill + temp shift on top, proportional blast bar + °C below
-                    int rx = 132;
+                    int rx = 148;
                     int rw = innerW - rx - 4;
                     Component tierLbl = Component.translatable("emi.mod_template.flames.tier." + idx);
                     int tw = font.width(tierLbl) + 6;
-                    g.fill(rx, 2, rx + tw, 11, 0xAA100B08);
+                    g.fill(rx, 2, rx + tw, 10, 0xAA100B08);
                     g.fill(rx, 2, rx + tw, 3, accent);
-                    g.drawString(font, tierLbl, rx + 3, 3, 0xFFFFF0C8, false);
+                    g.drawString(font, tierLbl, rx + 3, 2, 0xFFFFF0C8, false);
 
                     Component shiftLbl = Component.translatable("emi.mod_template.flames.shift", shift);
-                    g.drawString(font, shiftLbl, rx + rw - font.width(shiftLbl), 3, 0xFFFFD878, false);
+                    g.drawString(font, shiftLbl, rx + rw - font.width(shiftLbl), 2, 0xFFFFD878, false);
 
                     int barW = rw - 38;
-                    int by = 14;
+                    int by = 13;
                     g.fill(rx, by, rx + barW, by + 5, 0xFF100B08);
                     float frac = Mth.clamp((maxC - 700f) / (1900f - 700f), 0.15f, 1.0f);
                     int fillW = Math.max(4, Math.round(barW * frac));
@@ -576,10 +584,20 @@ final class EmiForgeStages {
                     g.fill(rx, by, rx + fillW, by + 1, 0x55FFFFFF);
 
                     String cStr = maxC + "°C";
-                    g.drawString(font, cStr, rx + rw - font.width(cStr), 12, 0xFFF2E6D2, false);
+                    g.drawString(font, cStr, rx + rw - font.width(cStr), 11, 0xFFF2E6D2, false);
                 });
-                w.addSlot(EmiStack.of(fl.iconItem()), 8, y + 2).drawBack(false);
-                y += 24;
+                EmiIngredient slotIng = switch (fl) {
+                    case SOUL -> EmiIngredient.of(List.of(EmiStack.of(Items.SOUL_SAND), EmiStack.of(Items.SOUL_SOIL)));
+                    case DRAGON -> EmiIngredient.of(List.of(EmiStack.of(Items.CRYING_OBSIDIAN), EmiStack.of(Items.DRAGON_BREATH)));
+                    default -> EmiStack.of(fl.iconItem());
+                };
+                var flSlot = w.addSlot(slotIng, 8, y + 1).drawBack(false);
+                if (fl == ForgeFlame.SOUL) {
+                    flSlot.appendTooltip(Component.translatable("emi.mod_template.flames.alt_soul").withStyle(ChatFormatting.AQUA));
+                } else if (fl == ForgeFlame.DRAGON) {
+                    flSlot.appendTooltip(Component.translatable("emi.mod_template.flames.alt_dragon").withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+                y += 21;
             }
 
             w.add(note);
@@ -629,17 +647,7 @@ final class EmiForgeStages {
 
         @Override
         public int getDisplayHeight() {
-            int maxW = CARD_W - 10;
-            int h = 55;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.heat.weld_line",
-                ForgeWork.minWeldTempC(profile)), maxW, 10) + 1;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.heat.window_line",
-                profile.minForgeTempC(), profile.maxForgeTempC()), maxW, 10) + 1;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.heat.overheat_line",
-                profile.overheatTempC()), maxW, 10) + 1;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.heat.burn_line"), maxW, 10) + 4;
-            h += 28 + 5; // 5-flame shifted window strip
-            return Math.max(138, h + 16);
+            return 140;
         }
 
         @Override
@@ -652,32 +660,50 @@ final class EmiForgeStages {
                 Component.literal(profile.minForgeTempC() + "–" + profile.maxForgeTempC() + "°C"),
                 0xFFFFC85C);
 
-            w.addSlot(EmiStack.of(ingot), 5, 18);
+            w.addSlot(EmiStack.of(ingot), 5, 17);
             if (raw != null) {
-                w.addSlot(EmiStack.of(raw), 25, 18);
+                w.addSlot(EmiStack.of(raw), 25, 17);
             }
-            w.addSlot(EmiStack.of(ModBlocks.FORGE_HEARTH), 56, 18).catalyst(true);
-            w.addSlot(EmiStack.of(ModItems.FORGE_TONGS), 76, 18).catalyst(true);
-            w.addTexture(EmiTexture.FULL_FLAME, 102, 20);
-            w.addSlot(EmiStack.of(ModItems.FORGE_BLANK), 124, 18)
+            w.addSlot(EmiStack.of(ModBlocks.FORGE_HEARTH), 56, 17).catalyst(true);
+            w.addSlot(EmiStack.of(ModItems.FORGE_TONGS), 76, 17).catalyst(true);
+            w.addTexture(EmiTexture.FULL_FLAME, 102, 19);
+            w.addSlot(EmiStack.of(ModItems.FORGE_BLANK), 124, 17)
                 .appendTooltip(Component.translatable("emi.mod_template.heat.blank_tip").withStyle(ChatFormatting.GOLD));
 
             // Real smooth blackbody temperature spectrum bar with interactive cursor readout
-            w.add(new EmiForgeWidgets.TempBarWidget(5, 41, width - 10, 9,
+            w.add(new EmiForgeWidgets.TempBarWidget(5, 39, width - 10, 9,
                 profile.minForgeTempC(), profile.maxForgeTempC(), profile.overheatTempC()));
 
-            int ty = 55;
-            ty = EmiForgeWidgets.addWrappedText(w, Component.translatable("emi.mod_template.heat.weld_line",
-                ForgeWork.minWeldTempC(profile)), 5, ty, width - 10, EmiForgeWidgets.COL_ACCENT, 10) + 1;
-            ty = EmiForgeWidgets.addWrappedText(w, Component.translatable("emi.mod_template.heat.window_line",
-                profile.minForgeTempC(), profile.maxForgeTempC()), 5, ty, width - 10, EmiForgeWidgets.COL_TEXT, 10) + 1;
-            ty = EmiForgeWidgets.addWrappedText(w, Component.translatable("emi.mod_template.heat.overheat_line",
-                profile.overheatTempC()), 5, ty, width - 10, 0xFFB02418, 10) + 1;
-            ty = EmiForgeWidgets.addWrappedText(w, Component.translatable("emi.mod_template.heat.burn_line"),
-                5, ty, width - 10, EmiForgeWidgets.COL_MUTED, 10) + 4;
+            // 3 compact scannable stat pills in ONE row (zero prose walls!)
+            int weldC = ForgeWork.minWeldTempC(profile);
+            int pillY = 52;
+            int pillH = 22;
+            int innerW = width - 10;
+            int pillW = (innerW - 6) / 3;
+            w.addDrawable(5, pillY, innerW, pillH, (g, mx, my, d) -> {
+                Font font = Minecraft.getInstance().font;
+                drawHeatStatPill(g, font, 0, 0, pillW, pillH, 0xFFE89028,
+                    Component.translatable("emi.mod_template.heat.pill_weld"), "≥ " + weldC + "°C");
+                drawHeatStatPill(g, font, pillW + 3, 0, pillW, pillH, 0xFF4CC858,
+                    Component.translatable("emi.mod_template.heat.pill_forge"), profile.minForgeTempC() + "–" + profile.maxForgeTempC() + "°C");
+                drawHeatStatPill(g, font, (pillW + 3) * 2, 0, innerW - (pillW + 3) * 2, pillH, 0xFFE44838,
+                    Component.translatable("emi.mod_template.heat.pill_over"), "> " + profile.overheatTempC() + "°C");
+            });
+
+            // Single auto-scaled burn reminder line
+            w.addDrawable(5, 77, innerW, 10, (g, mx, my, d) -> {
+                Font font = Minecraft.getInstance().font;
+                Component burn = Component.translatable("emi.mod_template.heat.burn_line");
+                float sc = Math.min(0.84f, innerW / (float) Math.max(1, font.width(burn)));
+                g.pose().pushPose();
+                g.pose().translate(innerW / 2f, 1f, 0f);
+                g.pose().scale(sc, sc, 1f);
+                g.drawString(font, burn, -font.width(burn) / 2, 0, EmiForgeWidgets.COL_MUTED, false);
+                g.pose().popPose();
+            });
 
             // Interactive 5-flame shifted forging-window strip (click any column -> FlamesCard)
-            w.add(new FlameShiftStripWidget(5, ty, width - 10, 28, profile));
+            w.add(new FlameShiftStripWidget(5, 90, innerW, 28, profile));
 
             int navY = height - 16;
             var prevBtn = new EmiForgeWidgets.NavButtonWidget(
@@ -697,6 +723,26 @@ final class EmiForgeStages {
             int midX = leftEnd + Math.max(2, (rightStart - leftEnd - midW) / 2);
             w.add(new EmiForgeWidgets.NavButtonWidget(
                 midX, navY, midW, 13, midLbl, EmiForgeStages::flamesRecipe, null));
+        }
+
+        private static void drawHeatStatPill(GuiGraphics g, Font font, int x, int y, int w, int h,
+                                             int accent, Component label, String value) {
+            g.fillGradient(x, y, x + w, y + h, 0xFF281E17, 0xFF1A130F);
+            g.fill(x, y, x + w, y + 2, accent);
+            g.fill(x, y + h - 1, x + w, y + h, 0xFF120C08);
+            float lsc = Math.min(0.76f, (w - 6f) / Math.max(1, font.width(label)));
+            g.pose().pushPose();
+            g.pose().translate(x + w / 2f, y + 4f, 0f);
+            g.pose().scale(lsc, lsc, 1f);
+            g.drawString(font, label, -font.width(label) / 2, 0, accent, false);
+            g.pose().popPose();
+
+            float vsc = Math.min(0.84f, (w - 6f) / Math.max(1, font.width(value)));
+            g.pose().pushPose();
+            g.pose().translate(x + w / 2f, y + 12.5f, 0f);
+            g.pose().scale(vsc, vsc, 1f);
+            g.drawString(font, value, -font.width(value) / 2, 0, 0xFFFFF0D4, false);
+            g.pose().popPose();
         }
     }
 

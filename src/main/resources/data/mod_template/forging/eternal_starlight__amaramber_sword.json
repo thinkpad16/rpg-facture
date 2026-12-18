@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:amaramber_sword",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 10,
+  "strikes": 7,
+  "metal": {
+    "item": "eternal_starlight:amaramber_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:honeycomb",
+      "count": 1
+    }
+  ]
+}

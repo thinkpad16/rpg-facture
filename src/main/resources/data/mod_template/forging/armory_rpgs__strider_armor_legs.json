@@ -1,0 +1,17 @@
+{
+  "result": "armory_rpgs:strider_armor_legs",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    }
+  ]
+}

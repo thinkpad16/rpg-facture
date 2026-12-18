@@ -81,15 +81,30 @@ public final class ForgeBlankItem extends Item {
         }
         tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.strikes", w.done(), w.strikes()).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.metal", w.metal().getDescription()).withStyle(ChatFormatting.GRAY));
+        int cap = ForgeWork.starCap(w);
+        int peak = ForgeWork.maxMaterialStar(stack);
+        String capStars = "★".repeat(cap) + "☆".repeat(Math.max(0, 4 - cap));
+        ChatFormatting capCol = cap >= 4 ? ChatFormatting.GOLD : cap == 3 ? ChatFormatting.AQUA : cap == 2 ? ChatFormatting.GREEN : ChatFormatting.GRAY;
+        tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.alloy_stars",
+            String.format(java.util.Locale.ROOT, "%.1f", w.material()), capStars).withStyle(capCol));
+        if (ForgeWork.materialDifficulty(w.material(), peak) >= 0.45f) {
+            tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.legend_challenge")
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         if (w.done() < w.strikes()) {
+            if (ForgeWork.needsMidQuench(stack)) {
+                tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.mid_quench")
+                    .withStyle(ChatFormatting.AQUA));
+            }
             com.example.mod_template.forge.ForgeFlame req = ForgeWork.requiredFlame(stack);
             tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.cycle_flame",
                 ForgeWork.currentCycle(stack) + 1, ForgeWork.totalCycles(stack),
                 Component.translatable(req.nameKey()).withStyle(req.chatColor()),
                 Component.translatable(req.sourceKey()).withStyle(ChatFormatting.GRAY)).withStyle(ChatFormatting.YELLOW));
-            tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.specs",
-                Component.translatable(ForgeWork.forceKey(ForgeWork.targetForce(stack))).withStyle(ChatFormatting.AQUA),
-                Component.translatable(ForgeWork.balanceKey(ForgeWork.targetBalance(stack))).withStyle(ChatFormatting.AQUA))
+            boolean heavy = ForgeWork.requiresHeavyHammer(stack);
+            tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.req_hammer",
+                ForgeWork.requiredHammerItem(stack).getDescription().copy()
+                    .withStyle(heavy ? ChatFormatting.GOLD : ChatFormatting.AQUA))
                 .withStyle(ChatFormatting.GRAY));
         }
         float scorch = ForgeWork.scorch(stack);

@@ -1,0 +1,25 @@
+{
+  "result": "eternal_starlight:golem_steel_greatsword",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 50,
+  "strikes": 10,
+  "metal": {
+    "item": "eternal_starlight:golem_steel_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 3
+    }
+  ]
+}

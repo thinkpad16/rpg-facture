@@ -194,8 +194,10 @@ public final class JewelerWork {
         if (Gems.rawKind(raw) != tier) {
             return;
         }
-        // a Jewelry gem has no grade of its own: it comes in as a standard stone
+        // Mined ore cores keep strictly at most their raw OreQuality (non-blue stone never jumps to blue!);
+        // Jewelry-mod stones carry no mining grade, so high skill + perks decide up to SELECT/PURE.
         int q = tier.jewelry() ? OreQuality.STANDARD.level() : OreQuality.read(raw).level();
+        int maxQ = tier.jewelry() ? OreQuality.PURE.level() : q;
         if (!p.getAbilities().instabuild) {
             raw.shrink(1);
         }
@@ -206,19 +208,26 @@ public final class JewelerWork {
             ProfessionXp.award(p, Profession.JEWELER, 2);
             return;
         }
-        if (grade >= 3 || grade == 2 && r.nextBoolean()) {
-            q++;
-        } else if (grade == 0) {
-            q--;
+        if (tier.jewelry()) {
+            if (grade >= 3) {
+                q++;
+            } else if (grade <= 1) {
+                q--;
+            }
+        } else {
+            if (grade == 0 || (grade == 1 && r.nextBoolean())) {
+                q--;
+            }
         }
         int paste = rank(p, "polishing_paste");
-        if (paste > 0 && r.nextInt(100) < 15 * paste) {
+        if (paste > 0 && q < maxQ && r.nextInt(100) < 15 * paste) {
             q++;
         }
         int facets = rank(p, "facet_master");
-        if (grade >= 3 && facets > 0 && r.nextInt(100) < 20 * facets) {
+        if (grade >= 3 && facets > 0 && q < maxQ && r.nextInt(100) < 20 * facets) {
             q++;
         }
+        q = Math.max(0, Math.min(maxQ, q));
         int starRank = rank(p, "star_cut");
         boolean star = tier.starable() && starRank > 0 && r.nextInt(100) < 10 * starRank;
         int large = rank(p, "large_stones");

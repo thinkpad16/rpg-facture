@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:energy_sword",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 55,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:golem_steel_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:starcore",
+      "count": 1
+    }
+  ]
+}

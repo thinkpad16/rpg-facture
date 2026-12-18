@@ -3,19 +3,22 @@
   "kind": "weapon",
   "tier": 5,
   "level": 85,
-  "strikes": 9,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:astralite_ingot",
-    "count": 1
+    "item": "mod_template:draconite_ingot",
+    "count": 2
   },
-  "base": "archers:netherite_spear",
   "parts": [
     {
-      "item": "loot_n_explore:wither_upgrade_smithing_template",
-      "count": 1
+      "item": "minecraft:stick",
+      "count": 2
     },
     {
       "item": "loot_n_explore:wither_spine",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
       "count": 1
     }
   ]

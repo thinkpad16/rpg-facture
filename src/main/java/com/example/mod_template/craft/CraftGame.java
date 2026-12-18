@@ -34,6 +34,10 @@ public final class CraftGame {
     public static final int ENGRAVE = 9;
     /** The smith's oiling: a piece rubbed glossy with an oiled rag ({@code color} carries the piece's item id). */
     public static final int OIL = 10;
+    /** The miner's crucible smelter: skimming slag &amp; pouring molten ore cleanly into an ingot mold. */
+    public static final int SMELT = 11;
+    /** The miner's wild cave crystal: harmonic chisel strikes harvesting {@code ★–★★★★} crystal cores. */
+    public static final int CRYSTAL = 12;
 
     /** How long an answer is waited for. */
     private static final int ANSWER_TICKS = 20 * 120;
@@ -89,7 +93,8 @@ public final class CraftGame {
         }
     }
 
-    private record Active(int token, int kind, BlockPos pos, long started, Host host) {
+    private record Active(int token, int kind, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim,
+                          BlockPos pos, long started, Host host) {
     }
 
     private static final Map<UUID, Active> ACTIVE = new HashMap<>();
@@ -109,23 +114,26 @@ public final class CraftGame {
     /** Starts a game for the player at a block; returns its token. */
     public static int start(ServerPlayer player, BlockPos pos, int kind, int size, float ease, int color, Host host) {
         int token = nextToken++;
-        ACTIVE.put(player.getUUID(), new Active(token, kind, pos.immutable(), player.level().getGameTime(), host));
+        ACTIVE.put(player.getUUID(), new Active(token, kind, player.level().dimension(), pos.immutable(),
+            player.level().getGameTime(), host));
         float totalEase = ease + com.example.mod_template.alchemy.ProfessionEffects.craftEaseBonus(player, kind);
         ServerPlayNetworking.send(player, new Start(kind, token, pos.immutable(), player.getRandom().nextLong(), size,
-            Math.max(0f, Math.min(0.72f, totalEase)), color));
+            Math.max(-0.25f, Math.min(0.72f, totalEase)), color));
         return token;
     }
 
     /** Whether this player plays a game at that block right now. */
     public static boolean playing(ServerPlayer player, BlockPos pos) {
         Active a = ACTIVE.get(player.getUUID());
-        return a != null && a.pos().equals(pos) && player.level().getGameTime() - a.started() < ANSWER_TICKS;
+        return a != null && a.dim().equals(player.level().dimension()) && a.pos().equals(pos)
+            && player.level().getGameTime() - a.started() < ANSWER_TICKS;
     }
 
     /** Whether this player is currently inside any active craft game (e.g. to guard against accidental block breaking). */
     public static boolean playingAny(ServerPlayer player) {
         Active a = ACTIVE.get(player.getUUID());
-        return a != null && player.level().getGameTime() - a.started() < ANSWER_TICKS;
+        return a != null && a.dim().equals(player.level().dimension())
+            && player.level().getGameTime() - a.started() < ANSWER_TICKS;
     }
 
     /** The ease of a game by the alchemist's level: from level 35 up, up to half again as wide or slow. */
@@ -138,12 +146,15 @@ public final class CraftGame {
         if (a == null) {
             return;
         }
-        double maxDistSqr = (a.kind() == SHARPEN || a.kind() == SET) ? 16.0 : 64.0;
+        double maxDistSqr = (a.kind() == SHARPEN || a.kind() == SET || a.kind() == SMELT || a.kind() == POLISH || a.kind() == CRYSTAL) ? 16.0 : 64.0;
         if (a.kind() == OIL && player.level().getBlockState(a.pos()).getBlock() instanceof com.example.mod_template.forge.ForgeAnvilBlock) {
             maxDistSqr = 16.0;
         }
+        long elapsed = player.level().getGameTime() - a.started();
         if (a.token() != result.token() || result.grade() < 0
-            || player.level().getGameTime() - a.started() > ANSWER_TICKS
+            || !a.dim().equals(player.level().dimension())
+            || elapsed > ANSWER_TICKS
+            || (result.grade() > 0 && elapsed < 10)
             || player.getEyePosition().distanceToSqr(a.pos().getCenter()) > maxDistSqr) {
             return;
         }

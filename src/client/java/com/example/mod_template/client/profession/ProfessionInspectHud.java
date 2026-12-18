@@ -1,0 +1,780 @@
+package com.example.mod_template.client.profession;
+
+import com.example.mod_template.alchemy.Alchemy;
+import com.example.mod_template.alchemy.AlchemyContent;
+import com.example.mod_template.alchemy.AlembicBlockEntity;
+import com.example.mod_template.alchemy.CircleBlockEntity;
+import com.example.mod_template.alchemy.MortarBlockEntity;
+import com.example.mod_template.alchemy.PotionGrade;
+import com.example.mod_template.bamboo.RpgBambooBlock;
+import com.example.mod_template.bamboo.RpgBambooBlockEntity;
+import com.example.mod_template.client.smith.ForgeUi;
+import com.example.mod_template.farmer.TendedFarmlandBlock;
+import com.example.mod_template.gather.DryingRackBlock;
+import com.example.mod_template.gather.DryingRackBlockEntity;
+import com.example.mod_template.gather.GatherContent;
+import com.example.mod_template.gather.GatherKind;
+import com.example.mod_template.herb.RpgHerbBlock;
+import com.example.mod_template.herb.RpgHerbBlockEntity;
+import com.example.mod_template.jeweler.GemKind;
+import com.example.mod_template.jeweler.GemSocketItem;
+import com.example.mod_template.jeweler.Gems;
+import com.example.mod_template.jeweler.Jewel;
+import com.example.mod_template.jeweler.JewelerTableBlock;
+import com.example.mod_template.jeweler.JewelerUpgradeItem;
+import com.example.mod_template.lily.RpgLilyBlock;
+import com.example.mod_template.lily.RpgLilyBlockEntity;
+import com.example.mod_template.mining.Mining;
+import com.example.mod_template.mining.OreQuality;
+import com.example.mod_template.mining.crucible.CrucibleRecipes;
+import com.example.mod_template.mining.crucible.CrucibleSmelterBlock;
+import com.example.mod_template.mining.crucible.CrucibleSmelterBlockEntity;
+import com.example.mod_template.mining.crystal.RpgCrystalBlock;
+import com.example.mod_template.moss.RpgMossBlock;
+import com.example.mod_template.ore.RpgOreBlock;
+import com.example.mod_template.ore.RpgOreBlockEntity;
+import com.example.mod_template.ore.RpgOreTier;
+import com.example.mod_template.ore.VeinCluster;
+import com.example.mod_template.ore.VeinCluster.SurfaceNode;
+import com.example.mod_template.profession.Profession;
+import com.example.mod_template.reed.RpgReedBlock;
+import com.example.mod_template.reed.RpgReedBlockEntity;
+import com.example.mod_template.registry.ModBlocks;
+import com.example.mod_template.registry.ModItems;
+import com.example.mod_template.resin.RpgResinBlock;
+import com.example.mod_template.resin.RpgResinBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.ledok.potions_ld.vitality.RpgVitalityBushBlock;
+import net.ledok.potions_ld.vitality.RpgVitalityBushBlockEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Contextual top-center inspection HUD for every non-Blacksmith profession station and wild RPG resource node:
+ * Jeweler's Workbench, Alchemist's Mortar / Alembic / Transmutation Circle, Gatherer's Drying Rack,
+ * Farmer's Tended Farmland, plus wild RPG Ore veins and Gathering plants (Herb, Moss, Bamboo, Resin, Reed, Lily, Vitality).
+ * Styled with {@link ForgeUi} plaques for cohesive, instant player clarity with zero HUD overlap.
+ */
+public final class ProfessionInspectHud {
+
+    private ProfessionInspectHud() {
+    }
+
+    private record Progress(float frac, int col) { }
+
+    private record Pips(int total, int filled, int filledCol, int activeCol) { }
+
+    private record Row(Component left, Component right, int leftCol, int rightCol,
+                       @Nullable Progress bar, @Nullable Pips pips) {
+        Row(Component left, int leftCol) {
+            this(left, Component.empty(), leftCol, leftCol, null, null);
+        }
+
+        Row(Component left, Component right, int leftCol, int rightCol) {
+            this(left, right, leftCol, rightCol, null, null);
+        }
+
+        Row(Component left, Component right, int leftCol, int rightCol, Progress bar) {
+            this(left, right, leftCol, rightCol, bar, null);
+        }
+
+        Row(Component left, int leftCol, Pips pips) {
+            this(left, Component.empty(), leftCol, leftCol, null, pips);
+        }
+    }
+
+    private static final class Card {
+        final ItemStack icon;
+        final Component title;
+        final Component badge;
+        final int titleCol;
+        final int badgeCol;
+        int accent;
+        ForgeUi.PlaqueTheme theme = ForgeUi.PlaqueTheme.IRON_BRASS;
+        final List<Row> rows = new ArrayList<>();
+
+        Card(ItemStack icon, Component title, Component badge, int titleCol, int badgeCol) {
+            this.icon = icon;
+            this.title = title;
+            this.badge = badge;
+            this.titleCol = titleCol;
+            this.badgeCol = badgeCol;
+        }
+    }
+
+    public static void render(GuiGraphics g, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) {
+            return;
+        }
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
+            || mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > 20.25) {
+            return;
+        }
+        Level level = mc.level;
+        BlockPos pos = hit.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        Block block = state.getBlock();
+        ItemStack main = mc.player.getMainHandItem();
+        ItemStack off = mc.player.getOffhandItem();
+        int ticks = (int) (level.getGameTime() & 0x7FFFFFFF);
+
+        Card card = null;
+        if (block instanceof JewelerTableBlock) {
+            card = inspectJewelerTable(mc, level, pos, state, main, off);
+        } else if (block == AlchemyContent.MORTAR && level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) {
+            card = inspectMortar(mortar, main);
+        } else if (block == AlchemyContent.ALEMBIC && level.getBlockEntity(pos) instanceof AlembicBlockEntity alembic) {
+            card = inspectAlembic(alembic, main);
+        } else if (block == AlchemyContent.CIRCLE && level.getBlockEntity(pos) instanceof CircleBlockEntity circle) {
+            card = inspectCircle(circle, main);
+        } else if (block instanceof DryingRackBlock && level.getBlockEntity(pos) instanceof DryingRackBlockEntity rack) {
+            card = inspectDryingRack(rack, hit, main, ticks);
+        } else if (block instanceof TendedFarmlandBlock) {
+            card = inspectFarmland(state, main);
+        } else if (block instanceof CrucibleSmelterBlock && level.getBlockEntity(pos) instanceof CrucibleSmelterBlockEntity crucible) {
+            card = inspectCrucible(crucible, main, ticks);
+        } else if (block instanceof RpgCrystalBlock crystal) {
+            card = inspectCrystal(mc, level, pos, state, crystal, main);
+        } else if (block instanceof RpgOreBlock ore) {
+            card = inspectOre(mc, level, pos, state, ore, hit.getDirection(), main, ticks);
+        } else {
+            card = inspectGatherNode(mc, level, pos, state, main);
+        }
+
+        if (card != null) {
+            Component emiHint = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")
+                ? Component.translatable("hud.mod_template.inspect.emi_hint",
+                    ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
+                : null;
+            drawCard(g, mc.font, card, emiHint);
+        }
+    }
+
+    // ---------------------------------------------------------------- jeweler
+
+    private static Card inspectJewelerTable(Minecraft mc, Level level, BlockPos pos, BlockState state,
+                                            ItemStack main, ItemStack off) {
+        BlockPos ctrlPos = JewelerTableBlock.leftPos(pos, state);
+        BlockState ctrl = level.getBlockState(ctrlPos);
+        if (!(ctrl.getBlock() instanceof JewelerTableBlock)) {
+            ctrl = state;
+        }
+        boolean hasMag = ctrl.getValue(JewelerTableBlock.HAS_MAGNIFIER);
+        boolean hasScale = ctrl.getValue(JewelerTableBlock.HAS_SCALE);
+        boolean hasVise = ctrl.getValue(JewelerTableBlock.HAS_VISE);
+        int upgrades = (hasMag ? 1 : 0) + (hasScale ? 1 : 0) + (hasVise ? 1 : 0);
+
+        Card card = new Card(new ItemStack(ModBlocks.JEWELER_TABLE),
+            Component.translatable("hud.mod_template.inspect.jeweler.title"),
+            Component.translatable("hud.mod_template.inspect.jeweler.upgrades", upgrades, 3),
+            0xFFD89EFF, upgrades == 3 ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM);
+        card.theme = ForgeUi.PlaqueTheme.AMETHYST_GILDED;
+
+        // Upgrade chips row
+        var upLine = Component.empty()
+            .append(Component.translatable("hud.mod_template.inspect.jeweler.mag")
+                .withStyle(hasMag ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY))
+            .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+            .append(Component.translatable("hud.mod_template.inspect.jeweler.scale")
+                .withStyle(hasScale ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY))
+            .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+            .append(Component.translatable("hud.mod_template.inspect.jeweler.vise")
+                .withStyle(hasVise ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+        card.rows.add(new Row(upLine, ForgeUi.COL_CREAM));
+
+        // Context-aware hand action
+        GemKind raw = Gems.rawKind(main);
+        GemKind cut = Gems.cutKind(main);
+        int jLvl = Math.max(0, ProfessionProgress.levelIn(Profession.JEWELER));
+        boolean creative = mc.player != null && mc.player.getAbilities().instabuild;
+        if (main.getItem() instanceof JewelerUpgradeItem) {
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_upgrade"), ForgeUi.COL_GREEN));
+        } else if (raw != null) {
+            boolean ok = creative || jLvl >= raw.level();
+            card.accent = ok ? ForgeUi.COL_GREEN : ForgeUi.COL_RED;
+            card.rows.add(new Row(
+                Component.translatable(ok ? "hud.mod_template.inspect.jeweler.act_cut" : "hud.mod_template.inspect.jeweler.locked", raw.level()),
+                ok ? ForgeUi.COL_GREEN : ForgeUi.COL_RED));
+        } else if (cut != null) {
+            boolean readySet = Jewel.settable(off);
+            card.accent = readySet ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
+            card.rows.add(new Row(
+                Component.translatable(readySet ? "hud.mod_template.inspect.jeweler.act_set" : "hud.mod_template.inspect.jeweler.need_gear"),
+                readySet ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+        } else if (main.getItem() instanceof GemSocketItem) {
+            boolean gear = Jewel.gear(off);
+            card.accent = gear ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
+            card.rows.add(new Row(
+                Component.translatable(gear ? "hud.mod_template.inspect.jeweler.act_fit_socket" : "hud.mod_template.inspect.jeweler.need_gear_socket"),
+                gear ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+        } else if (main.is(Items.GOLD_INGOT)) {
+            card.accent = ForgeUi.COL_GOLD;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_make_socket"), ForgeUi.COL_GOLD));
+        } else if (main.is(Items.GOLDEN_HELMET)) {
+            card.accent = ForgeUi.COL_GOLD;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_crown"), ForgeUi.COL_GOLD));
+        } else if (main.isEmpty()) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_catalog"), ForgeUi.COL_GOLD));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.tip_short"), ForgeUi.COL_MUTED));
+        } else {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.tip_short"), ForgeUi.COL_MUTED));
+        }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- alchemy
+
+    private static Card inspectMortar(MortarBlockEntity mortar, ItemStack held) {
+        ItemStack in = mortar.item(0);
+        ItemStack icon = in.isEmpty() ? new ItemStack(AlchemyContent.MORTAR) : in.copyWithCount(1);
+        Card card = new Card(icon,
+            Component.translatable("hud.mod_template.inspect.mortar.title"),
+            in.isEmpty() ? Component.empty() : Component.literal("×" + in.getCount()),
+            ForgeUi.COL_GOLD, ForgeUi.COL_GREEN);
+        card.theme = ForgeUi.PlaqueTheme.SOUL_STEEL;
+        if (in.isEmpty()) {
+            boolean canLoad = Alchemy.grindKind(held) != null;
+            card.accent = canLoad ? ForgeUi.COL_GREEN : 0;
+            card.rows.add(new Row(Component.translatable(canLoad
+                ? "hud.mod_template.inspect.mortar.put_ready" : "hud.mod_template.inspect.mortar.empty"),
+                canLoad ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED));
+        } else {
+            boolean dried = DryingRackBlockEntity.isDried(in);
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(
+                trimName(in.getHoverName(), 24),
+                dried ? Component.translatable("hud.mod_template.inspect.mortar.dried_bonus") : Component.empty(),
+                ForgeUi.COL_CREAM, ForgeUi.COL_GOLD));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.mortar.grind"), ForgeUi.COL_GREEN));
+        }
+        return card;
+    }
+
+    private static Card inspectAlembic(AlembicBlockEntity alembic, ItemStack held) {
+        int filled = 0;
+        ItemStack first = ItemStack.EMPTY;
+        for (int i = 0; i < alembic.size(); i++) {
+            ItemStack st = alembic.item(i);
+            if (!st.isEmpty()) {
+                if (first.isEmpty()) {
+                    first = st;
+                }
+                filled++;
+            }
+        }
+        Card card = new Card(first.isEmpty() ? new ItemStack(AlchemyContent.ALEMBIC) : first.copyWithCount(1),
+            Component.translatable("hud.mod_template.inspect.alembic.title"),
+            Component.literal(filled + "/3"),
+            ForgeUi.COL_CYAN, filled >= 2 ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM);
+        card.theme = ForgeUi.PlaqueTheme.SOUL_STEEL;
+        card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.alembic.flasks"),
+            ForgeUi.COL_CREAM, new Pips(3, filled, ForgeUi.COL_CYAN, 0xFF80F0FF)));
+
+        if (filled == 0) {
+            boolean holdsPot = AlembicBlockEntity.potion(held);
+            card.accent = holdsPot ? ForgeUi.COL_GREEN : 0;
+            card.rows.add(new Row(Component.translatable(holdsPot
+                ? "hud.mod_template.inspect.alembic.put_ready" : "hud.mod_template.inspect.alembic.empty"),
+                holdsPot ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED));
+        } else {
+            ItemStack a = alembic.item(0);
+            ItemStack b = alembic.item(1);
+            boolean pair = !a.isEmpty() && !b.isEmpty()
+                && ItemStack.isSameItemSameComponents(a, b) && !PotionGrade.has(a, PotionGrade.CONCENTRATE);
+            boolean ready = pair || filled == 3;
+            card.accent = ready ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
+            card.rows.add(new Row(Component.translatable(pair
+                ? "hud.mod_template.inspect.alembic.ready_pair"
+                : filled == 3 ? "hud.mod_template.inspect.alembic.ready_three"
+                : "hud.mod_template.inspect.alembic.need_second"),
+                ready ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+        }
+        return card;
+    }
+
+    private static Card inspectCircle(CircleBlockEntity circle, ItemStack held) {
+        ItemStack in = circle.item(0);
+        ItemStack icon = in.isEmpty() ? new ItemStack(AlchemyContent.CIRCLE) : in.copyWithCount(1);
+        Card card = new Card(icon,
+            Component.translatable("hud.mod_template.inspect.circle.title"),
+            in.isEmpty() ? Component.empty() : Component.literal("×" + in.getCount()),
+            0xFFD490FF, ForgeUi.COL_GOLD);
+        card.theme = ForgeUi.PlaqueTheme.AMETHYST_GILDED;
+        if (in.isEmpty()) {
+            card.rows.add(new Row(Component.translatable(held.isEmpty()
+                ? "hud.mod_template.inspect.circle.empty" : "hud.mod_template.inspect.circle.put_ready"),
+                held.isEmpty() ? ForgeUi.COL_MUTED : ForgeUi.COL_GREEN));
+        } else {
+            card.accent = 0xFFD084FF;
+            card.rows.add(new Row(trimName(in.getHoverName(), 28), ForgeUi.COL_CREAM));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.circle.start"), ForgeUi.COL_GREEN));
+        }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- drying rack
+
+    private static Card inspectDryingRack(DryingRackBlockEntity rack, BlockHitResult hit, ItemStack held, int ticks) {
+        int filled = 0;
+        int anyCurled = -1;
+        for (int i = 0; i < DryingRackBlockEntity.HOOKS; i++) {
+            if (!rack.stack(i).isEmpty()) {
+                filled++;
+                if (rack.curled(i)) {
+                    anyCurled = i;
+                }
+            }
+        }
+        int hook = rack.hookAt(hit.getLocation());
+        ItemStack target = rack.stack(hook);
+        if (target.isEmpty() && anyCurled >= 0) {
+            hook = anyCurled;
+            target = rack.stack(hook);
+        }
+        ItemStack icon = target.isEmpty() ? new ItemStack(GatherContent.DRYING_RACK_ITEM) : target.copyWithCount(1);
+        Card card = new Card(icon,
+            Component.translatable("hud.mod_template.inspect.drying_rack.title"),
+            Component.literal(filled + "/" + DryingRackBlockEntity.HOOKS),
+            ForgeUi.COL_GOLD, filled > 0 ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM);
+        card.theme = ForgeUi.PlaqueTheme.IRON_BRASS;
+
+        if (!target.isEmpty()) {
+            boolean curled = rack.curled(hook);
+            boolean dried = rack.dried(hook);
+            float prog = rack.progress(hook);
+            int pct = dried ? 100 : Math.round(prog * 100);
+            int barCol = dried ? ForgeUi.COL_GREEN : curled ? ForgeUi.COL_GOLD : 0xFF7AD07A;
+            card.rows.add(new Row(
+                trimName(target.getHoverName(), 24),
+                Component.literal(pct + "%"),
+                ForgeUi.COL_CREAM, dried ? ForgeUi.COL_GREEN : ForgeUi.COL_GOLD,
+                new Progress(dried ? 1f : prog, barCol)));
+            if (curled) {
+                card.accent = ticks / 4 % 2 == 0 ? 0xFFFFE060 : ForgeUi.COL_WARN;
+                card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.drying_rack.turn_now"), card.accent));
+            } else if (dried) {
+                card.accent = ForgeUi.COL_GREEN;
+                card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.drying_rack.take"), ForgeUi.COL_GREEN));
+            } else {
+                card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.drying_rack.drying"), ForgeUi.COL_MUTED));
+            }
+        } else {
+            boolean dryable = DryingRackBlockEntity.dryable(held);
+            card.accent = dryable ? ForgeUi.COL_GREEN : 0;
+            card.rows.add(new Row(Component.translatable(dryable
+                ? "hud.mod_template.inspect.drying_rack.hang_ready"
+                : "hud.mod_template.inspect.drying_rack.empty"),
+                dryable ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED));
+        }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- tended farmland
+
+    private static Card inspectFarmland(BlockState state, ItemStack held) {
+        int fert = state.getValue(TendedFarmlandBlock.FERTILITY);
+        int moist = state.getValue(TendedFarmlandBlock.MOISTURE);
+        float mult = TendedFarmlandBlock.growthMultiplier(state);
+        boolean wet = moist > 0;
+        Card card = new Card(new ItemStack(com.example.mod_template.farmer.FarmerContent.TENDED_FARMLAND),
+            Component.translatable("hud.mod_template.inspect.farmland.title"),
+            Component.literal("×" + String.format(Locale.ROOT, "%.2f", mult)),
+            0xFF8CE07A, fert >= 2 ? ForgeUi.COL_GREEN : ForgeUi.COL_GOLD);
+        card.theme = ForgeUi.PlaqueTheme.IRON_BRASS;
+        card.rows.add(new Row(
+            TendedFarmlandBlock.fertilityName(fert),
+            fert >= 3 ? ForgeUi.COL_GREEN : fert >= 1 ? ForgeUi.COL_GOLD : ForgeUi.COL_RED,
+            new Pips(TendedFarmlandBlock.MAX_FERTILITY, fert, 0xFF66D86E, 0xFFA4F8A4)));
+        card.rows.add(new Row(
+            Component.translatable(wet ? "hud.mod_template.inspect.farmland.wet" : "hud.mod_template.inspect.farmland.dry"),
+            fert < TendedFarmlandBlock.MAX_FERTILITY
+                ? Component.translatable("hud.mod_template.inspect.farmland.add_humus")
+                : Component.translatable("hud.mod_template.inspect.farmland.max"),
+            wet ? ForgeUi.COL_CYAN : ForgeUi.COL_WARN,
+            held.is(com.example.mod_template.farmer.FarmerContent.HUMUS) && fert < TendedFarmlandBlock.MAX_FERTILITY ? ForgeUi.COL_GREEN : ForgeUi.COL_MUTED));
+        return card;
+    }
+
+    // ---------------------------------------------------------------- miner crucible smelter
+
+    private static Card inspectCrucible(CrucibleSmelterBlockEntity be, ItemStack held, int ticks) {
+        ItemStack ore = be.oreStack();
+        boolean molten = be.isMolten();
+        int fuel = be.fuelTicks();
+        float meltFrac = be.meltFraction();
+        float fuelFrac = Mth.clamp(fuel / (float) CrucibleSmelterBlockEntity.MAX_FUEL, 0f, 1f);
+
+        ItemStack icon = !ore.isEmpty() ? ore.copyWithCount(1) : new ItemStack(ModItems.CRUCIBLE_SMELTER);
+        Component badge = molten
+            ? Component.translatable("hud.mod_template.inspect.crucible.ready_badge")
+            : !ore.isEmpty()
+                ? Component.literal(ore.getCount() + "/" + CrucibleSmelterBlockEntity.MAX_BATCH)
+                : Component.translatable("hud.mod_template.inspect.crucible.empty_badge");
+        int badgeCol = molten ? ForgeUi.COL_GOLD : !ore.isEmpty() ? ForgeUi.COL_CYAN : ForgeUi.COL_MUTED;
+        int accentCol = molten ? ForgeUi.COL_GOLD : (fuel > 0 ? 0xFFFF8838 : ForgeUi.COL_MUTED);
+
+        Card card = new Card(icon, Component.translatable("block.mod_template.crucible_smelter"),
+            badge, ForgeUi.COL_GOLD, badgeCol);
+        card.theme = molten || fuel > 0 ? ForgeUi.PlaqueTheme.BLAZE_EMBER : ForgeUi.PlaqueTheme.IRON_BRASS;
+        card.accent = accentCol;
+
+        if (!ore.isEmpty()) {
+            OreQuality q = OreQuality.read(ore);
+            String stars = OreQuality.has(ore) ? "★".repeat(q.level() + 1) + " " : "";
+            Component oreLine = Component.literal(stars + ore.getCount() + "× ").append(trimName(ore.getHoverName(), 18));
+            int qCol = OreQuality.has(ore) && q.color().getColor() != null
+                ? (0xFF000000 | q.color().getColor()) : ForgeUi.COL_CREAM;
+            int pct = Math.round(meltFrac * 100f);
+            card.rows.add(new Row(oreLine, Component.literal(pct + "%"), qCol,
+                molten ? ForgeUi.COL_GOLD : ForgeUi.COL_CYAN,
+                new Progress(meltFrac, 0xFF000000 | (be.moltenColorRgb() & 0xFFFFFF))));
+        }
+
+        int fuelSec = Math.max(0, fuel / 20);
+        card.rows.add(new Row(
+            Component.translatable("hud.mod_template.inspect.crucible.fuel"),
+            fuel > 0 ? Component.literal(fuelSec + "s") : Component.translatable("hud.mod_template.inspect.crucible.no_fuel"),
+            ForgeUi.COL_MUTED, fuel > 0 ? ForgeUi.COL_WARN : ForgeUi.COL_RED,
+            new Progress(fuelFrac, fuel > 0 ? 0xFFFF7828 : 0xFF4A3830)));
+
+        if (molten) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crucible.cue_pour"),
+                ticks / 6 % 2 == 0 ? ForgeUi.COL_GOLD : 0xFFFFFFFF));
+        } else if (ore.isEmpty()) {
+            boolean holdingOre = CrucibleRecipes.forRaw(held) != null;
+            boolean holdingFuel = CrucibleRecipes.fuelTicks(held) > 0;
+            String cueKey = fuel <= 0 && !holdingFuel ? "hud.mod_template.inspect.crucible.cue_add_fuel_ore"
+                : "hud.mod_template.inspect.crucible.cue_add_ore";
+            card.rows.add(new Row(Component.translatable(cueKey),
+                (holdingOre || holdingFuel) ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM));
+        } else if (fuel <= 0) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crucible.cue_add_fuel"),
+                CrucibleRecipes.fuelTicks(held) > 0 ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+        } else {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crucible.cue_stoke"),
+                ForgeUi.COL_CREAM));
+        }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- wild cave crystal
+
+    private static Card inspectCrystal(Minecraft mc, net.minecraft.world.level.Level level, BlockPos pos, BlockState state, RpgCrystalBlock crystal, ItemStack held) {
+        RpgOreTier tier = crystal.getTier();
+        int sz = state.getValue(RpgCrystalBlock.SIZE);
+        int reqLvl = Mining.level(tier, false);
+        int myLvl = Math.max(0, ProfessionProgress.levelIn(Profession.MINER));
+        boolean creative = mc.player != null && mc.player.getAbilities().instabuild;
+        boolean unlocked = creative || myLvl >= reqLvl;
+        boolean hasPick = held.is(ItemTags.PICKAXES);
+        int reqPick = tier.requiredPickaxeLevel();
+        boolean pickStrong = creative || (hasPick && RpgOreBlockEntity.getPickaxeLevel(held) >= reqPick);
+
+        ItemStack icon = new ItemStack(ModItems.crystalFor(tier));
+        Component badge = reqLvl <= 0
+            ? Component.translatable("hud.mod_template.inspect.node.any_lvl")
+            : Component.translatable("hud.mod_template.inspect.node.miner_lvl", reqLvl);
+        Card card = new Card(icon, trimName(crystal.getName(), 24), badge,
+            0xFF000000 | RpgCrystalBlock.tierColorRgb(tier), unlocked ? ForgeUi.COL_GREEN : ForgeUi.COL_RED);
+        card.theme = ForgeUi.PlaqueTheme.forTier(Math.min(5, tier.ordinal() + 1));
+
+        Component pickLabel = Component.translatable("hud.mod_template.inspect.ore.pick_" + Mth.clamp(reqPick, 0, 4));
+        Component sizeLabel = Component.translatable("hud.mod_template.inspect.crystal.size_" + Mth.clamp(sz, 1, 3));
+        card.rows.add(new Row(pickLabel, sizeLabel,
+            pickStrong ? ForgeUi.COL_CREAM : (hasPick ? ForgeUi.COL_RED : ForgeUi.COL_WARN),
+            ForgeUi.COL_CYAN));
+
+        var be = level.getBlockEntity(pos) instanceof com.example.mod_template.mining.crystal.RpgCrystalBlockEntity cbe ? cbe : null;
+        if (!unlocked) {
+            card.accent = ForgeUi.COL_RED;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.node.locked_miner", reqLvl), ForgeUi.COL_RED));
+        } else if (!hasPick) {
+            card.accent = ForgeUi.COL_WARN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.ore.need_pick"), ForgeUi.COL_WARN));
+        } else if (!pickStrong) {
+            card.accent = ForgeUi.COL_RED;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.ore.pick_too_weak"), ForgeUi.COL_RED));
+        } else if (be != null && be.isLegendPending()) {
+            card.accent = ForgeUi.COL_GOLD;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.ore.legend_seal",
+                be.legendStrikesDone(), Math.max(1, be.legendStrikesTotal())), ForgeUi.COL_GOLD));
+        } else if (be != null && be.isActive()) {
+            card.accent = be.misses() > 0 ? ForgeUi.COL_WARN : ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crystal.progress",
+                be.strikesDone(), be.totalStrikesRequired()), card.accent));
+        } else {
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crystal.how"), ForgeUi.COL_GREEN));
+        }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- wild ore vein
+
+    private static Card inspectOre(Minecraft mc, Level level, BlockPos pos, BlockState state, RpgOreBlock ore,
+                                   net.minecraft.core.Direction hitFace, ItemStack held, int ticks) {
+        RpgOreTier tier = ore.getTier();
+        boolean eternal = ore.isRegenerating();
+        boolean depleted = state.hasProperty(RpgOreBlock.DEPLETED) && state.getValue(RpgOreBlock.DEPLETED);
+        int reqLvl = Mining.level(tier, eternal);
+        int myLvl = Math.max(0, ProfessionProgress.levelIn(Profession.MINER));
+        boolean creative = mc.player != null && mc.player.getAbilities().instabuild;
+        boolean unlocked = creative || myLvl >= reqLvl;
+        boolean hasPick = held.is(ItemTags.PICKAXES);
+        int reqPick = tier.requiredPickaxeLevel();
+        boolean pickStrong = creative || (hasPick && RpgOreBlockEntity.getPickaxeLevel(held) >= reqPick);
+
+        // Resolve live vein controller state (regen timer, vein size, active strikes, Seal of Legend!)
+        RpgOreBlockEntity.VeinState vs = null;
+        int veinNodes = 1;
+        if (!ore.isSingleNode() && level.getBlockEntity(pos) instanceof RpgOreBlockEntity be) {
+            net.minecraft.core.Direction face = ore.hasFace(state, hitFace) ? hitFace
+                : (be.getActiveFaces().isEmpty() ? hitFace : be.getActiveFaces().get(0));
+            VeinCluster cluster = be.getClusterForFace(face);
+            if (cluster != null) {
+                veinNodes = cluster.nodes().size();
+                SurfaceNode ctrl = cluster.controller();
+                if (level.getBlockEntity(ctrl.pos()) instanceof RpgOreBlockEntity ctrlBe) {
+                    vs = ctrlBe.getStateIfPresent(ctrl.facing());
+                }
+            }
+        }
+
+        ItemStack icon = new ItemStack(ModItems.rawFor(tier));
+        Component title = trimName(ore.getName(), 24);
+        Component badge = reqLvl <= 0
+            ? Component.translatable("hud.mod_template.inspect.node.any_lvl")
+            : Component.translatable("hud.mod_template.inspect.node.miner_lvl", reqLvl);
+        Card card = new Card(icon, title, badge,
+            tier.chatColor().getColor() != null ? (0xFF000000 | tier.chatColor().getColor()) : ForgeUi.COL_GOLD,
+            unlocked ? ForgeUi.COL_GREEN : ForgeUi.COL_RED);
+        card.theme = ForgeUi.PlaqueTheme.forTier(Math.min(5, tier.ordinal() + 1));
+
+        // Pickaxe tier + vein size info line
+        Component pickLabel = Component.translatable("hud.mod_template.inspect.ore.pick_" + Mth.clamp(reqPick, 0, 4));
+        Component sizeLabel = ore.isSingleNode()
+            ? Component.translatable("hud.mod_template.inspect.ore.boulder")
+            : Component.translatable("hud.mod_template.inspect.ore.vein_size", veinNodes);
+        card.rows.add(new Row(pickLabel, sizeLabel,
+            pickStrong ? ForgeUi.COL_CREAM : (hasPick ? ForgeUi.COL_RED : ForgeUi.COL_WARN),
+            ForgeUi.COL_MUTED));
+
+        if (depleted || (vs != null && vs.isOnCooldown())) {
+            card.accent = ForgeUi.COL_MUTED;
+            int sec = vs != null && vs.respawnTicks > 0 ? Math.max(1, (vs.respawnTicks + 19) / 20) : 0;
+            Component regen = sec > 0
+                ? Component.translatable("hud.mod_template.inspect.ore.regrowing_sec", sec)
+                : Component.translatable("hud.mod_template.inspect.node.regrowing");
+            card.rows.add(new Row(regen, ForgeUi.COL_MUTED));
+        } else if (!unlocked) {
+            card.accent = ForgeUi.COL_RED;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.node.locked_miner", reqLvl), ForgeUi.COL_RED));
+        } else if (!hasPick) {
+            card.accent = ForgeUi.COL_WARN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.ore.need_pick"), ForgeUi.COL_WARN));
+        } else if (!pickStrong) {
+            card.accent = ForgeUi.COL_RED;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.ore.pick_too_weak"), ForgeUi.COL_RED));
+        } else if (vs != null && vs.active && vs.legendPending) {
+            card.theme = ForgeUi.PlaqueTheme.CRIMSON_DRAGON;
+            card.accent = ForgeUi.COL_GOLD;
+            card.rows.add(new Row(
+                Component.translatable("hud.mod_template.inspect.ore.legend_seal",
+                    vs.legendStrikesDone, Math.max(1, vs.legendStrikesTotal)),
+                ticks / 4 % 2 == 0 ? ForgeUi.COL_GOLD : 0xFFFFFFFF));
+        } else if (vs != null && vs.active) {
+            card.accent = ForgeUi.COL_CYAN;
+            card.rows.add(new Row(
+                Component.translatable("hud.mod_template.inspect.ore.active_hits", vs.totalStrikesLanded),
+                Component.translatable("hud.mod_template.inspect.ore.active_misses", vs.misses),
+                ForgeUi.COL_GREEN, vs.misses > 0 ? ForgeUi.COL_WARN : ForgeUi.COL_MUTED));
+        } else {
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable(ore.isSingleNode()
+                ? "hud.mod_template.inspect.ore.how_boulder" : "hud.mod_template.inspect.ore.how_vein"), ForgeUi.COL_GREEN));
+        }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- wild gatherable plant
+
+    @Nullable
+    private static Card inspectGatherNode(Minecraft mc, Level level, BlockPos pos, BlockState state, ItemStack held) {
+        Block block = state.getBlock();
+        GatherKind kind = null;
+        int tier = 0;
+        boolean regrowing = false;
+        if (block instanceof RpgHerbBlock hb) {
+            kind = GatherKind.HERB;
+            tier = hb.getTier().ordinal();
+            regrowing = state.getValue(RpgHerbBlock.STAGE) < 2
+                || (level.getBlockEntity(pos) instanceof RpgHerbBlockEntity hbe && hbe.isRegrowing());
+        } else if (block instanceof RpgMossBlock mb) {
+            kind = GatherKind.MOSS;
+            tier = mb.getTier().ordinal();
+        } else if (block instanceof RpgLilyBlock lb) {
+            kind = GatherKind.LILY;
+            tier = lb.getTier().ordinal();
+            regrowing = level.getBlockEntity(pos) instanceof RpgLilyBlockEntity lbe && lbe.isOnCooldown();
+        } else if (block instanceof RpgReedBlock rb) {
+            kind = GatherKind.REED;
+            tier = rb.getTier().ordinal();
+            regrowing = state.getValue(RpgReedBlock.DEPLETED)
+                || (level.getBlockEntity(pos) instanceof RpgReedBlockEntity rbe && rbe.isOnCooldown());
+        } else if (block instanceof RpgResinBlock sb) {
+            kind = GatherKind.RESIN;
+            tier = sb.getTier().ordinal();
+            regrowing = state.getValue(RpgResinBlock.DEPLETED)
+                || (level.getBlockEntity(pos) instanceof RpgResinBlockEntity sbe && sbe.isOnCooldown());
+        } else if (block instanceof RpgBambooBlock bb) {
+            kind = GatherKind.BAMBOO;
+            tier = bb.getTier().ordinal();
+            regrowing = level.getBlockEntity(pos) instanceof RpgBambooBlockEntity bbe && bbe.isOnCooldown();
+        } else if (block instanceof RpgVitalityBushBlock && level.getBlockEntity(pos) instanceof RpgVitalityBushBlockEntity vbe) {
+            kind = GatherKind.VITALITY;
+            tier = vbe.getTier().ordinal();
+            regrowing = vbe.isRegrowing();
+        }
+        if (kind == null) {
+            return null;
+        }
+        Item drop = kind.drop(tier);
+        ItemStack icon = drop != null ? new ItemStack(drop) : new ItemStack(block);
+        int reqLvl = kind.level(tier);
+        int myLvl = Math.max(0, ProfessionProgress.levelIn(Profession.GATHERER));
+        boolean creative = mc.player != null && mc.player.getAbilities().instabuild;
+        boolean unlocked = creative || myLvl >= reqLvl;
+        boolean rightTool = kind.tool().matches(held);
+        Component toolName = Component.translatable("gather.mod_template.tool." + kind.tool().id());
+
+        Component badge = reqLvl <= 0
+            ? Component.translatable("hud.mod_template.inspect.node.any_lvl")
+            : Component.translatable("hud.mod_template.inspect.node.gather_lvl", reqLvl);
+        Card card = new Card(icon, trimName(block.getName(), 24), badge,
+            0xFF9EE888, unlocked ? ForgeUi.COL_GREEN : ForgeUi.COL_RED);
+        card.theme = ForgeUi.PlaqueTheme.IRON_BRASS;
+
+        if (regrowing) {
+            card.accent = ForgeUi.COL_MUTED;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.node.regrowing"), ForgeUi.COL_MUTED));
+        } else if (!unlocked) {
+            card.accent = ForgeUi.COL_RED;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.node.locked_gather", reqLvl), ForgeUi.COL_RED));
+        } else if (!rightTool) {
+            card.accent = ForgeUi.COL_WARN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.gather.need_tool", toolName), ForgeUi.COL_WARN));
+        } else {
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.gather.how"), ForgeUi.COL_GREEN));
+        }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    private static void drawCard(GuiGraphics g, Font font, Card card, @Nullable Component emiHint) {
+        int sw = g.guiWidth();
+        int padX = 7;
+        int iconArea = 22;
+        int headerW = iconArea + font.width(card.title)
+            + (card.badge.getString().isEmpty() ? 0 : font.width(card.badge) + 14) + padX * 2;
+        int w = Math.max(210, headerW);
+        for (Row r : card.rows) {
+            int lw = font.width(r.left());
+            int rw = r.right().getString().isEmpty() ? 0 : font.width(r.right()) + 12;
+            int pipW = r.pips() != null ? (r.pips().total() * 14 + 14) : 0;
+            w = Math.max(w, lw + Math.max(rw, pipW) + padX * 2);
+        }
+        if (emiHint != null) {
+            w = Math.max(w, font.width(emiHint) + padX * 2);
+        }
+        w = Math.min(w, Math.max(210, sw - 20));
+
+        int totalH = 27;
+        for (Row r : card.rows) {
+            totalH += r.bar() != null ? 19 : 12;
+        }
+        if (emiHint != null) {
+            totalH += 14;
+        }
+        totalH += 3;
+
+        int x0 = sw / 2 - w / 2;
+        int y0 = 7;
+        ForgeUi.drawPlaque(g, x0, y0, w, totalH, card.theme, card.accent);
+        ForgeUi.drawItemSocket(g, x0 + 6, y0 + 5, card.icon, card.theme);
+
+        int tx = x0 + 28;
+        g.drawString(font, card.title, tx, y0 + 9, card.titleCol, true);
+        if (!card.badge.getString().isEmpty()) {
+            int bw = font.width(card.badge);
+            g.drawString(font, card.badge, x0 + w - padX - bw, y0 + 9, card.badgeCol, true);
+        }
+
+        int y = y0 + 25;
+        ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
+        y += 3;
+
+        for (Row r : card.rows) {
+            g.drawString(font, r.left(), x0 + padX, y, r.leftCol(), true);
+            if (!r.right().getString().isEmpty()) {
+                int rw = font.width(r.right());
+                g.drawString(font, r.right(), x0 + w - padX - rw, y, r.rightCol(), true);
+            } else if (r.pips() != null) {
+                Pips p = r.pips();
+                int pipW = 10;
+                int gap = 4;
+                int totalPipW = p.total() * pipW + (p.total() - 1) * gap;
+                ForgeUi.drawPips(g, x0 + w - padX - totalPipW, y + 2, p.total(), p.filled(),
+                    p.filledCol(), p.activeCol(), 0xFF3A2E24, pipW, 5, gap);
+            }
+            if (r.bar() != null) {
+                Progress p = r.bar();
+                int bx = x0 + padX;
+                int bw = w - padX * 2;
+                int by = y + 11;
+                g.fill(bx - 1, by - 1, bx + bw + 1, by + 5, 0xCC120B08);
+                g.fill(bx, by, bx + bw, by + 4, 0xFF221A14);
+                int fw = Math.round(bw * Mth.clamp(p.frac(), 0f, 1f));
+                if (fw > 0) {
+                    g.fill(bx, by, bx + fw, by + 4, p.col());
+                    g.fill(bx, by, bx + fw, by + 1, 0x48FFFFFF);
+                }
+                y += 19;
+            } else {
+                y += 12;
+            }
+        }
+        if (emiHint != null) {
+            ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
+            g.drawString(font, emiHint, x0 + padX, y + 3, 0xFFDAB464, false);
+        }
+    }
+
+    private static Component trimName(Component name, int maxChars) {
+        String s = name.getString();
+        if (s.length() <= maxChars) {
+            return name;
+        }
+        return Component.literal(s.substring(0, Math.max(4, maxChars - 1)) + "…");
+    }
+}

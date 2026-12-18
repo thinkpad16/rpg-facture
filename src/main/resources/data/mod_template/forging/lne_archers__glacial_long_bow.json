@@ -1,0 +1,29 @@
+{
+  "result": "lne_archers:glacial_long_bow",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 75,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 3
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

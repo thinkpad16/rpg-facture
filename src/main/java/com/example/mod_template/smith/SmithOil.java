@@ -27,7 +27,8 @@ import net.minecraft.world.item.component.CustomData;
  */
 public final class SmithOil {
 
-    public static final String KEY = "mod_template_oil";
+    public static final String KEY = "mod_template_forge_oil";
+    private static final String LEGACY_KEY = "mod_template_oil";
     /** By grade 1..3: the chance a loss of durability is spared, and for how many losses the coat lasts. */
     private static final float[] SPARE = {0f, 0.2f, 0.35f, 0.5f};
     private static final int[] LASTS = {0, 150, 220, 300};
@@ -68,11 +69,14 @@ public final class SmithOil {
         ForgingRecipe rec = ForgingRecipes.SERVER.forResult(targetItem);
         int tier = rec != null ? rec.tier() : 2;
         int comp = rec != null ? ForgeWork.complexityOf(rec).level() : 2;
-        int zones = Math.max(4, Math.min(6, comp + Math.max(2, tier - 1)));
+        float matDiff = ForgeWork.materialDifficulty(target);
+        int zones = Math.max(3, Math.min(6, 2 + Math.max(1, tier - 2)
+            + (comp >= 3 && tier >= 4 ? 1 : 0) + (matDiff >= 0.70f ? 1 : 0)));
         float baseEase = CraftGame.ease(Unlocks.effectiveLevel(p, Profession.BLACKSMITH));
-        float tierPenalty = (tier >= 5 ? 0.24f : tier == 4 ? 0.14f : tier == 3 ? 0.06f : 0f) + (comp >= 3 ? 0.08f : 0f);
+        float tierPenalty = tier >= 5 ? 0.14f : tier == 4 ? 0.09f : tier == 3 ? 0.04f : 0f;
+        float matPenalty = 0.14f * matDiff;
         int[] token = new int[1];
-        token[0] = CraftGame.start(p, pos, CraftGame.OIL, zones, Math.max(0f, baseEase - tierPenalty),
+        token[0] = CraftGame.start(p, pos, CraftGame.OIL, zones, Math.max(-0.20f, baseEase - tierPenalty - matPenalty),
             BuiltInRegistries.ITEM.getId(targetItem), new CraftGame.Host() {
                 @Override
                 public void played(ServerPlayer sp, int grade) {
@@ -81,6 +85,9 @@ public final class SmithOil {
 
                 @Override
                 public boolean waiting(int t) {
+                    if (p.isRemoved()) {
+                        return false;
+                    }
                     ItemStack now = piece.get();
                     return t == token[0] && oilable(now) && ForgeWork.targetItem(now) == targetItem
                         && p.getItemInHand(oilHand).getItem() instanceof ForgeOilItem;
@@ -106,10 +113,11 @@ public final class SmithOil {
             return;
         }
         if (ForgeWork.needsOil(piece)) {
+            int t = Math.max(2, ForgeWork.tier(piece));
             ItemStack finished = ForgeWork.finalizePiece(piece, grade, p.level().registryAccess());
             setter.accept(finished);
             if (SmithWorld.practises(p)) {
-                ProfessionXp.award(p, Profession.BLACKSMITH, 5 + 3 * grade);
+                ProfessionXp.award(p, Profession.BLACKSMITH, (120 + 70 * grade) * t / 2);
             }
             p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.45f, 1.2f);
             p.level().playSound(null, p.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.72f, 1.12f);
@@ -121,10 +129,11 @@ public final class SmithOil {
             p.displayClientMessage(Component.translatable(
                 stars > 0 ? "message.mod_template.oil.finalized" : "message.mod_template.oil.finalized_rough",
                 finished.getHoverName(), stars).withStyle(ChatFormatting.GOLD), true);
+            ForgeWork.broadcastLegendary(p, finished);
             return;
         }
         applyOilCoat(piece, grade);
-        ProfessionXp.award(p, Profession.BLACKSMITH, 2 + 2 * grade);
+        ProfessionXp.award(p, Profession.BLACKSMITH, 120 + 60 * grade);
         p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.45f, 1.15f + 0.08f * grade);
         p.level().playSound(null, p.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 0.28f, 1.08f + 0.06f * grade);
         p.serverLevel().sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getY() + 1.1, p.getZ(), 6 + 4 * grade, 0.3, 0.2, 0.3, 0.4);
@@ -137,15 +146,34 @@ public final class SmithOil {
         }
     }
 
+    @org.jetbrains.annotations.Nullable
+    private static CompoundTag readTag(ItemStack stack) {
+        CustomData d = stack.get(DataComponents.CUSTOM_DATA);
+        if (d == null || d.isEmpty()) {
+            return null;
+        }
+        CompoundTag root = d.copyTag();
+        if (root.contains(KEY)) {
+            return root.getCompound(KEY);
+        }
+        if (root.contains(LEGACY_KEY)) {
+            CompoundTag leg = root.getCompound(LEGACY_KEY);
+            if (leg.contains("left") && !leg.contains("hits")) {
+                return leg;
+            }
+        }
+        return null;
+    }
+
     /** The coat on a piece: its grade (0 none) and how many losses it still spares. */
     public static int grade(ItemStack stack) {
-        CustomData d = stack.get(DataComponents.CUSTOM_DATA);
-        return d == null ? 0 : d.copyTag().getCompound(KEY).getInt("grade");
+        CompoundTag c = readTag(stack);
+        return c == null ? 0 : c.getInt("grade");
     }
 
     public static int left(ItemStack stack) {
-        CustomData d = stack.get(DataComponents.CUSTOM_DATA);
-        return d == null ? 0 : d.copyTag().getCompound(KEY).getInt("left");
+        CompoundTag c = readTag(stack);
+        return c == null ? 0 : c.getInt("left");
     }
 
     public static float spare(int grade) {
@@ -162,13 +190,17 @@ public final class SmithOil {
             return amount;
         }
         CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> {
-            CompoundTag c = t.getCompound(KEY);
+            String activeKey = t.contains(KEY) ? KEY : LEGACY_KEY;
+            CompoundTag c = t.getCompound(activeKey);
             int left = c.getInt("left") - 1;
             if (left <= 0) {
-                t.remove(KEY);
+                t.remove(activeKey);
             } else {
                 c.putInt("left", left);
                 t.put(KEY, c);
+                if (!KEY.equals(activeKey)) {
+                    t.remove(LEGACY_KEY);
+                }
             }
         });
         return java.util.concurrent.ThreadLocalRandom.current().nextFloat() < SPARE[Math.min(3, g)] ? 0 : amount;

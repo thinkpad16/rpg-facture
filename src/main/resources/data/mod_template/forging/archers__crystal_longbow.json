@@ -1,0 +1,29 @@
+{
+  "result": "archers:crystal_longbow",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 65,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 3
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ]
+}

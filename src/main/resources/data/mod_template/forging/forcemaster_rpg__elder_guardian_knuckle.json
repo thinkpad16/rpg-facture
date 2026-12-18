@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 80,
-  "strikes": 10,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:verdantite_ingot",
+    "item": "mod_template:draconite_ingot",
     "count": 2
   },
-  "base": "forcemaster_rpg:netherite_knuckle",
   "parts": [
     {
-      "item": "loot_n_explore:guardian_upgrade_smithing_template",
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
       "count": 1
     },
     {
       "item": "loot_n_explore:elder_guardian_eye",
       "count": 1
+    },
+    {
+      "item": "minecraft:prismarine_crystals",
+      "count": 2
     }
   ]
 }

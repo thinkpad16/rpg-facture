@@ -3,16 +3,27 @@
   "kind": "weapon",
   "tier": 3,
   "level": 25,
-  "strikes": 7,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 5
   },
-  "base": "berserker_rpg:iron_berserker_axe",
   "parts": [
     {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
       "item": "minecraft:diamond",
-      "count": 4
+      "count": 3
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

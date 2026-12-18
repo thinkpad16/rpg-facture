@@ -3,16 +3,23 @@
   "kind": "armor",
   "tier": 3,
   "level": 25,
-  "strikes": 6,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 3
   },
-  "base": "paladins:paladin_armor_feet",
   "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
     {
       "item": "minecraft:gold_ingot",
       "count": 1
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 2
     }
   ]
 }

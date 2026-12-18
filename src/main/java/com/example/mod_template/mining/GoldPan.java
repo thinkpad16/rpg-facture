@@ -31,8 +31,8 @@ import net.minecraft.world.level.Level;
  */
 public final class GoldPan extends Item {
 
-    public static final int GRAINS = 6;
-    public static final int SCOOPS = 8;
+    public static final int GRAINS = 12;
+    public static final int SCOOPS = 6;
 
     public GoldPan(Properties properties) {
         super(properties);
@@ -73,15 +73,21 @@ public final class GoldPan extends Item {
 
                 @Override
                 public boolean waiting(int t) {
-                    return t == token[0] && sp.getItemInHand(hand).getItem() instanceof GoldPan && washable(sp.getItemInHand(other));
+                    return !sp.isRemoved() && t == token[0]
+                        && sp.getItemInHand(hand).getItem() instanceof GoldPan && washable(sp.getItemInHand(other));
                 }
             });
         level.playSound(null, player.blockPosition(), SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 0.6f, 1.3f);
         return InteractionResultHolder.consume(pan);
     }
 
-    /** What a washed pan gives, for each scoop and the grade. */
+    /** What a washed pan gives, for each scoop and the grade (grade 0 = cancelled -> safe abort, zero exploit!). */
     static void wash(ServerPlayer player, InteractionHand other, int grade) {
+        if (grade <= 0) {
+            player.level().playSound(null, player.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.45f, 0.9f);
+            player.displayClientMessage(Component.translatable("message.mod_template.pan.cancelled").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
         ItemStack gravel = player.getItemInHand(other);
         int scoops = Math.min(SCOOPS, gravel.getCount());
         if (scoops <= 0) {
@@ -91,16 +97,18 @@ public final class GoldPan extends Item {
             gravel.shrink(scoops);
         }
         int level = Unlocks.effectiveLevel(player, Profession.MINER);
-        float k = grade >= 3 ? 1.25f : grade == 2 ? 1f : grade == 1 ? 0.75f : 0.5f;
+        float k = grade >= 3 ? 1.25f : grade == 2 ? 1f : 0.65f;
         List<ItemStack> found = new ArrayList<>();
         var r = player.getRandom();
         for (int i = 0; i < scoops; i++) {
-            if (r.nextFloat() < 0.30f * k) add(found, new ItemStack(Items.FLINT));
-            if (r.nextFloat() < 0.25f * k) add(found, new ItemStack(Items.IRON_NUGGET));
-            if (r.nextFloat() < 0.14f * k) add(found, new ItemStack(Items.GOLD_NUGGET));
-            if (r.nextFloat() < 0.08f * k) add(found, graded(ModItems.rawFor(RpgOreTier.SUNBRASS), grade));
-            if (level >= 10 && r.nextFloat() < 0.04f * k) add(found, graded(ModItems.rawFor(RpgOreTier.GLACITE), grade));
-            if (level >= 30 && r.nextFloat() < 0.012f * k) add(found, graded(ModItems.coreFor(RpgOreTier.SUNBRASS), grade));
+            if (r.nextFloat() < 0.16f * k) add(found, new ItemStack(Items.FLINT));
+            if (r.nextFloat() < 0.08f * k) add(found, new ItemStack(Items.IRON_NUGGET));
+            if (r.nextFloat() < 0.04f * k) add(found, new ItemStack(Items.GOLD_NUGGET));
+            if (r.nextFloat() < 0.018f * k) add(found, graded(ModItems.rawFor(RpgOreTier.SUNBRASS), grade, r));
+            if (level >= 10 && r.nextFloat() < 0.0085f * k) add(found, graded(ModItems.rawFor(RpgOreTier.GLACITE), grade, r));
+            if (level >= 30 && r.nextFloat() < 0.0028f * k) add(found, graded(ModItems.coreFor(RpgOreTier.SUNBRASS), grade, r));
+            if (level >= 30 && r.nextFloat() < 0.0022f * k) add(found, new ItemStack(Items.EMERALD));
+            if (level >= 30 && r.nextFloat() < 0.0012f * k) add(found, new ItemStack(Items.DIAMOND));
         }
         ItemStack pan = player.getItemInHand(other == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         if (!player.getAbilities().instabuild && !Mining.spareTool(player)) {
@@ -119,9 +127,12 @@ public final class GoldPan extends Item {
             .withStyle(grade >= 2 ? ChatFormatting.GOLD : ChatFormatting.GRAY), true);
     }
 
-    private static ItemStack graded(Item item, int grade) {
+    private static ItemStack graded(Item item, int grade, net.minecraft.util.RandomSource rnd) {
         ItemStack s = new ItemStack(item);
-        OreQuality.write(s, grade >= 3 ? OreQuality.SELECT : OreQuality.STANDARD);
+        OreQuality q = grade >= 3
+            ? (rnd.nextFloat() < 0.12f ? OreQuality.SELECT : OreQuality.STANDARD)
+            : grade == 2 ? OreQuality.STANDARD : OreQuality.FRACTURED;
+        OreQuality.write(s, q);
         return s;
     }
 

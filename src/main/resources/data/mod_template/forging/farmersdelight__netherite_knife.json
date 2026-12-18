@@ -1,0 +1,21 @@
+{
+  "result": "farmersdelight:netherite_knife",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 3
+    }
+  ]
+}

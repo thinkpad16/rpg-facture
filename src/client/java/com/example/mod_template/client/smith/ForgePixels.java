@@ -363,27 +363,12 @@ public final class ForgePixels {
     private static Forming buildForming(Picture pic, int strikes, long seed) {
         int w = pic.w();
         int h = pic.h();
-        // the blade: the picture's metal pixels (all of it when the picture has too little grey to tell)
+        // Standalone forging forms the full silhouette of the weapon, shield, or armor (never stripping grips/shafts/gems!).
         boolean[] keep = new boolean[w * h];
-        int solid = 0;
-        int metalN = 0;
-        for (int i = 0; i < w * h; i++) {
-            if (pic.solid(i % w, i / w)) {
-                solid++;
-                if (metalLike(pic.argb()[i])) {
-                    keep[i] = true;
-                    metalN++;
-                }
-            }
-        }
-        if (metalN < solid * 0.45f) {
-            for (int i = 0; i < w * h; i++) {
-                keep[i] = pic.solid(i % w, i / w);
-            }
-        }
         List<Integer> shape = new ArrayList<>();
         for (int i = 0; i < w * h; i++) {
-            if (keep[i]) {
+            if (pic.solid(i % w, i / w)) {
+                keep[i] = true;
                 shape.add(i);
             }
         }
@@ -403,7 +388,7 @@ public final class ForgePixels {
             band[i] = r * bands / shape.size();
             rim[i] = 0;
         }
-        // rough metal: up to two pixels around the shape, belonging to the band of the nearest pixel
+        // Subtle 1-pixel hammered burr around unworked edges on the anvil (never bloated 2-pixel blobs)
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int i = y * w + x;
@@ -412,22 +397,22 @@ public final class ForgePixels {
                 }
                 int best = -1;
                 int bestD = 99;
-                for (int dy = -2; dy <= 2; dy++) {
-                    for (int dx = -2; dx <= 2; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
                         int nx = x + dx;
                         int ny = y + dy;
                         if (nx >= 0 && ny >= 0 && nx < w && ny < h && keep[ny * w + nx]) {
-                            int d = Math.max(Math.abs(dx), Math.abs(dy));
+                            int d = Math.abs(dx) + Math.abs(dy);
                             if (d < bestD) {
                                 bestD = d;
-                                best = (y + dy) * w + x + dx;
+                                best = ny * w + nx;
                             }
                         }
                     }
                 }
-                if (best >= 0) {
+                if (best >= 0 && bestD == 1) {
                     band[i] = band[best];
-                    rim[i] = (byte) bestD;
+                    rim[i] = 1;
                 }
             }
         }
@@ -717,9 +702,16 @@ public final class ForgePixels {
         int metal = -1;
         /** Overheat scorch on a blank (0..1): mottles the metal with dark charred scale and ember cracks. */
         float scorch;
+        /** True when rendered inside a compact 2D inventory slot (keeps crisp 16×16 silhouette without outer burr bloat). */
+        boolean gui;
 
         public Look scorch(float scorch) {
             this.scorch = Mth.clamp(scorch, 0f, 1f);
+            return this;
+        }
+
+        public Look gui(boolean gui) {
+            this.gui = gui;
             return this;
         }
 
@@ -847,20 +839,31 @@ public final class ForgePixels {
                 int rim = forming.rim[i];
                 int noise = hash(i * 31 + 7);
                 if (rim == 0) {
-                    // beaten metal keeps the picture's detail in its light and shade, but all of it is metal: the grip,
-                    // the guard's cloth and the rest are fitted only after the quench
+                    int x = i % w;
+                    int y = i / w;
                     int own = pic.argb()[i];
                     float lum = (0.3f * ((own >> 16) & 0xFF) + 0.59f * ((own >> 8) & 0xFF) + 0.11f * (own & 0xFF)) / 255f;
                     int metal = look.metal < 0 ? forming.metal : look.metal;
-                    int raw = look.metal < 0 ? forming.raw : shade(look.metal, 0.66f);
-                    c = worked ? shade(metal, 0.62f + 0.6f * lum) : mix(raw, metal, 0.18f);
-                    if (!worked) {
-                        c = shade(c, 0.9f + (noise & 15) / 75f);
+                    int raw = look.metal < 0 ? forming.raw : shade(look.metal, 0.74f);
+                    boolean edge = x == 0 || y == 0 || x == w - 1 || y == h - 1
+                        || forming.rim[i - 1] != 0 || forming.rim[i + 1] != 0
+                        || forming.rim[i - w] != 0 || forming.rim[i + w] != 0;
+                    if (worked) {
+                        // Beaten metal gleams cleanly with full light/shade detail from the forged silhouette
+                        c = shade(metal, 0.68f + 0.62f * lum);
+                    } else {
+                        // Unworked billet still preserves clear internal shading & silhouette instead of a flat smudge
+                        int base = mix(raw, metal, 0.28f);
+                        c = shade(base, (0.74f + 0.50f * lum) * (0.94f + (noise & 7) / 80f));
                     }
-                } else if (worked) {
+                    if (edge) {
+                        // Crisp dark forged-iron outline around silhouette perimeter (authentic Minecraft item readability)
+                        c = shade(c, worked ? 0.70f : 0.64f);
+                    }
+                } else if (worked || look.gui) {
                     continue;
-                } else if (rim == 1 || (noise & 3) == 0) {
-                    c = shade(look.metal < 0 ? forming.raw : shade(look.metal, 0.66f), (rim == 1 ? 0.86f : 0.76f) + (noise & 15) / 90f);
+                } else if (rim == 1 && (noise & 3) == 0) {
+                    c = shade(look.metal < 0 ? forming.raw : shade(look.metal, 0.68f), 0.78f + (noise & 15) / 100f);
                 } else {
                     continue;
                 }
@@ -938,7 +941,7 @@ public final class ForgePixels {
                 if (c == 0) {
                     continue;
                 }
-                int light = lit[y * w + x] ? LightTexture.FULL_BRIGHT
+                int light = (lit[y * w + x] || look.gui) ? LightTexture.FULL_BRIGHT
                     : (look.alpha < 1f ? LightTexture.FULL_BRIGHT : heatLight(look.light, look.temp));
                 float x0 = ox + x;
                 float x1 = x0 + 1;
@@ -1124,31 +1127,51 @@ public final class ForgePixels {
                     lit[y * w + x] = true;
                 }
             }
-            int frameCol = inCore ? 0xFFF8C8 : inZone ? 0xD8B848 : 0x8A7438;
-            int fillCol = inCore ? 0x56E878 : inZone ? 0x38A054 : 0x28683C;
-            int heartCol = inCore ? 0xFFFFFF : 0xF4FFF0;
+            int frameCol = inCore ? 0xFFF8C8 : inZone ? 0xE8C44C : 0xA88A3C;
+            int fillCol = inCore ? 0x52EE78 : inZone ? 0x2FA050 : 0x1E6838;
+            int heartCol = inCore ? 0xFFFFFF : 0xE8FFE8;
+            // Crisp dark-iron contrast bezel around target frame so marks stay razor-sharp even on 1700°C white-hot steel
+            int bezel = target + 1;
+            for (int dy = -bezel; dy <= bezel; dy++) {
+                for (int dx = -bezel; dx <= bezel; dx++) {
+                    int ring = Math.max(Math.abs(dx), Math.abs(dy));
+                    if (ring == bezel) {
+                        int x = hx + dx;
+                        int y = hy + dy;
+                        if (x >= 0 && y >= 0 && x < w && y < h && col[y * w + x] != 0) {
+                            col[y * w + x] = 0xFF000000 | mix(col[y * w + x] & 0xFFFFFF, 0x18100C, 0.58f);
+                        }
+                        raised.add(new int[] {x, y, 0x1E1410, 4});
+                    }
+                }
+            }
             for (int dy = -target; dy <= target; dy++) {
                 for (int dx = -target; dx <= target; dx++) {
                     int ring = Math.max(Math.abs(dx), Math.abs(dy));
                     raised.add(new int[] {hx + dx, hy + dy, ring == 0 ? heartCol : ring == target ? frameCol : fillCol,
-                        ring == 0 ? 22 : 6});
+                        ring == 0 ? 22 : 8});
                 }
             }
             if (inCore) {
                 int t = target + 1;
-                raised.add(new int[] {hx, hy - t, 0xFFFCE0, 10});
-                raised.add(new int[] {hx, hy + t, 0xFFFCE0, 10});
-                raised.add(new int[] {hx - t, hy, 0xFFFCE0, 10});
-                raised.add(new int[] {hx + t, hy, 0xFFFCE0, 10});
+                raised.add(new int[] {hx, hy - t, 0xFFFCE0, 12});
+                raised.add(new int[] {hx, hy + t, 0xFFFCE0, 12});
+                raised.add(new int[] {hx - t, hy, 0xFFFCE0, 12});
+                raised.add(new int[] {hx + t, hy, 0xFFFCE0, 12});
             }
             for (int dy = -r; dy <= r; dy++) {
                 for (int dx = -r; dx <= r; dx++) {
                     int ring = Math.max(Math.abs(dx), Math.abs(dy));
                     if (ring == r && r > 0) {
+                        int x = hx + dx;
+                        int y = hy + dy;
+                        if (x >= 0 && y >= 0 && x < w && y < h && col[y * w + x] != 0) {
+                            col[y * w + x] = 0xFF000000 | mix(col[y * w + x] & 0xFFFFFF, 0x1A100C, 0.45f);
+                        }
                         int outer = late ? (dx + dy < 0 ? 0xE85A34 : 0xC03824)
                             : inCore ? (dx + dy < 0 ? 0xFFFFFF : 0xFFF098)
                             : (dx + dy < 0 ? 0xFFE070 : 0xE8B030);
-                        raised.add(new int[] {hx + dx, hy + dy, outer, 16});
+                        raised.add(new int[] {x, y, outer, 16});
                     } else if (ring == r - 1 && ring > 0 && !late && ring != target) {
                         raised.add(new int[] {hx + dx, hy + dy, inCore ? 0x60FF88 : (dx + dy < 0 ? 0x3FB960 : 0x2E8A48), 12});
                     }

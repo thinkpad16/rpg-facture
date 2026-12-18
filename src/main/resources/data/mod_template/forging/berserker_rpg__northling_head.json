@@ -3,20 +3,23 @@
   "kind": "armor",
   "tier": 3,
   "level": 25,
-  "strikes": 6,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 4
   },
-  "base": "berserker_rpg:wildling_head",
   "parts": [
-    {
-      "item": "#mrpg_lib:polar_bear_fur",
-      "count": 2
-    },
     {
       "item": "minecraft:leather",
       "count": 1
+    },
+    {
+      "item": "mrpg_lib:polar_bear_fur",
+      "count": 2
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

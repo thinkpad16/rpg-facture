@@ -43,9 +43,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class SmithWorldSession {
 
-    private static final double MAX_DIST_SQR = 3.25 * 3.25;
-    private static final double MAX_HAND_DIST_SQR = 4.2 * 4.2;
-    private static final int SHARPEN_ZONE_GOAL = 26;
+    private static final double MAX_DIST_SQR = 3.8 * 3.8;
+    private static final double MAX_HAND_DIST_SQR = 4.6 * 4.6;
+    /** 2× longer tactile sharpening per blade segment (40 ticks of sweet-spot honing per zone). */
+    public static final int SHARPEN_ZONE_GOAL = 40;
     private static final int INLAY_LEAD_IN = 10;
     private static final int INLAY_GAP = 10;
 
@@ -129,8 +130,8 @@ public final class SmithWorldSession {
         this.kind = start.kind();
         this.atAnvil = mc.level != null && mc.level.getBlockState(pos).getBlock() instanceof ForgeAnvilBlock;
         this.totalZones = switch (kind) {
-            case CraftGame.SHARPEN -> Mth.clamp(start.size(), 3, 6);
-            case CraftGame.OIL -> Mth.clamp(start.size(), 4, 6);
+            case CraftGame.SHARPEN -> Mth.clamp(start.size(), 3, 5);
+            case CraftGame.OIL -> Mth.clamp(start.size(), 3, 6);
             default -> Mth.clamp(start.size(), 2, 4);
         };
         this.zoneGrades = new int[totalZones];
@@ -168,12 +169,12 @@ public final class SmithWorldSession {
             this.theme = ForgeUi.PlaqueTheme.forTier(rec != null ? rec.tier() : 2);
         }
 
-        float ease = Mth.clamp(start.ease(), 0f, 0.72f);
-        this.halfBand = Mth.clamp(0.090f + ease * 0.10f, 0.075f, 0.155f);
-        this.cursorSpeed = Mth.clamp(0.030f - ease * 0.006f, 0.020f, 0.032f);
-        this.prongTicks = Math.max(15, Math.round(24f * (1f + ease * 0.40f)));
-        this.inlayZone = Mth.clamp(0.24f + ease * 0.09f, 0.20f, 0.33f);
-        this.inlayCore = Mth.clamp(0.082f + ease * 0.045f, 0.068f, 0.125f);
+        float ease = Mth.clamp(start.ease(), -0.25f, 0.72f);
+        this.halfBand = Mth.clamp(0.145f + ease * 0.095f, 0.115f, 0.23f);
+        this.cursorSpeed = Mth.clamp(0.022f - ease * 0.0055f, 0.016f, 0.026f);
+        this.prongTicks = Math.max(20, Math.round(30f * (1f + ease * 0.35f)));
+        this.inlayZone = Mth.clamp(0.30f + ease * 0.09f, 0.24f, 0.38f);
+        this.inlayCore = Mth.clamp(0.115f + ease * 0.045f, 0.085f, 0.16f);
         this.bandCenter = bandTarget(0);
 
         this.wasAttackDown = mc.options.keyAttack.isDown();
@@ -510,12 +511,15 @@ public final class SmithWorldSession {
     private float bandTarget(int zone) {
         long h = start.seed() ^ (zone * 0x9E3779B97F4A7C15L);
         float base = 0.40f + ((Math.abs((int) h) % 100) / 100f) * 0.22f;
-        float driftFreq = 0.082f - Mth.clamp(start.ease(), 0f, 0.72f) * 0.024f;
-        float drift = (Mth.sin(ticks * driftFreq + zone * 1.7f) + 0.45f * Mth.sin(ticks * driftFreq * 1.93f + zone * 3.1f)) * 0.095f;
+        float driftFreq = Mth.clamp(0.052f - Mth.clamp(start.ease(), -0.25f, 0.72f) * 0.018f, 0.038f, 0.064f);
+        float drift = (Mth.sin(ticks * driftFreq + zone * 1.7f) + 0.40f * Mth.sin(ticks * driftFreq * 1.93f + zone * 3.1f)) * 0.070f;
         return Mth.clamp(base + drift, 0.26f, 0.78f);
     }
 
     private void tickSharpen(Minecraft mc, boolean holding) {
+        if (smudgeFlash > 0) {
+            smudgeFlash--;
+        }
         pressurePrev = pressure;
         zoneProgressPrev = zoneProgress;
         overheatPrev = overheat;
@@ -523,7 +527,7 @@ public final class SmithWorldSession {
         sharpenGlintPrev = sharpenGlint;
         sharpenGlint = Math.max(0f, sharpenGlint - 0.11f);
 
-        pressure = Mth.clamp(pressure + (holding ? 0.050f : -0.036f), 0.02f, 1.0f);
+        pressure = Mth.clamp(pressure + (holding ? 0.040f : -0.030f), 0.02f, 1.0f);
         wheelAngle += 14.0f + pressure * 24.0f;
         bandCenter = Mth.lerp(0.22f, bandCenter, bandTarget(zoneIndex));
 
@@ -569,7 +573,7 @@ public final class SmithWorldSession {
                     toPlayer.x * 0.08, 0.10, toPlayer.z * 0.08);
             }
         } else if (overPress) {
-            overheat = Math.min(1.0f, overheat + 0.028f);
+            overheat = Math.min(1.0f, overheat + 0.015f);
             zoneOver++;
             if (ticks % 4 == 0) {
                 mc.level.playLocalSound(pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.36f, 0.64f, false);
@@ -580,13 +584,14 @@ public final class SmithWorldSession {
                 0, 0.04, 0);
             if (overheat >= 0.99f) {
                 overheat = 0.62f;
-                zoneOver += 12;
-                zoneProgress = Math.max(0f, zoneProgress - 6.0f);
+                zoneOver += 18;
+                zoneProgress = Math.max(0f, zoneProgress - 10.0f);
+                smudgeFlash = 10;
                 say("hud.mod_template.sharpen.word.burn", ForgeUi.COL_RED);
                 mc.level.playLocalSound(pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.35f, 1.45f, false);
             }
         } else {
-            overheat = Math.max(0f, overheat - 0.015f);
+            overheat = Math.max(0f, overheat - 0.020f);
             if (holding && ticks % 7 == 0) {
                 mc.level.playLocalSound(pos, SoundEvents.STONE_STEP, SoundSource.BLOCKS, 0.22f, 0.95f, false);
             }
@@ -594,7 +599,7 @@ public final class SmithWorldSession {
 
         if (zoneProgress >= SHARPEN_ZONE_GOAL) {
             float coreShare = zoneCore / (float) Math.max(1, zoneSweet);
-            int g = (coreShare >= 0.38f && zoneOver <= 4) ? 3 : (zoneOver <= 15 ? 2 : 1);
+            int g = (coreShare >= 0.38f && zoneOver <= 8) ? 3 : (zoneOver <= 30 ? 2 : 1);
             zoneGrades[zoneIndex] = g;
             gradeSum += g;
             zoneIndex++;
@@ -667,8 +672,7 @@ public final class SmithWorldSession {
         if (useEdge && ticks >= 4) {
             redipRag(mc);
         }
-        float dirMult = cursorDir < 0 ? 1.12f : 1.0f;
-        cursor += cursorDir * cursorSpeed * dirMult;
+        cursor += cursorDir * cursorSpeed;
         if (cursor >= 1.0f) {
             cursor = 1.0f;
             cursorDir = -1;
@@ -691,9 +695,9 @@ public final class SmithWorldSession {
         if (!rubbing) {
             return;
         }
-        ragOil = Math.max(0f, ragOil - 0.010f);
+        ragOil = Math.max(0f, ragOil - 0.007f);
         if (zoneFill[z] < 1.0f) {
-            zoneFill[z] = Math.min(1.0f, zoneFill[z] + 0.084f);
+            zoneFill[z] = Math.min(1.0f, zoneFill[z] + 0.095f);
             cleanRubs++;
             if (ticks % 2 == 0) {
                 mc.level.addParticle(ParticleTypes.WAX_ON,
@@ -719,8 +723,8 @@ public final class SmithWorldSession {
                 }
                 say("hud.mod_template.oil.word.glossy", ForgeUi.COL_GOLD);
                 if (doneZones >= totalZones) {
-                    float ratio = cleanRubs / Math.max(1f, cleanRubs + smudgeTicks * 1.15f);
-                    int grade = ratio >= 0.86f ? 3 : ratio >= 0.64f ? 2 : 1;
+                    float ratio = cleanRubs / Math.max(1f, cleanRubs + smudgeTicks * 0.90f);
+                    int grade = ratio >= 0.74f ? 3 : ratio >= 0.48f ? 2 : 1;
                     say(grade >= 3 ? "hud.mod_template.oil.word.mirror" : "hud.mod_template.oil.word.glossy",
                         grade >= 3 ? ForgeUi.COL_GOLD : ForgeUi.COL_GREEN);
                     finish(mc, grade);
@@ -937,6 +941,12 @@ public final class SmithWorldSession {
             int ow = Math.round(bw * overheat);
             g.fill(bx, by - 4, bx + ow, by - 2, ticks / 3 % 2 == 0 ? ForgeUi.COL_RED : 0xFFFF9868);
         }
+        if (overheat > 0.35f) {
+            Component warnPill = Component.translatable("hud.mod_template.sharpen.overheat_pill");
+            int wp = ForgeUi.pillWidth(font, warnPill);
+            int pCol = ticks / 4 % 2 == 0 ? 0xFFFF5840 : 0xFFFFC878;
+            ForgeUi.drawPill(g, font, sw / 2 - wp / 2, by - 18, warnPill, 0xCC2A0B08, pCol, pCol);
+        }
 
         String cueKey = over ? "hud.mod_template.sharpen.cue.release"
             : inBand ? "hud.mod_template.sharpen.cue.hold"
@@ -1018,6 +1028,12 @@ public final class SmithWorldSession {
         g.fill(bx, ry, bx + bw, ry + 3, 0xFF201812);
         int rw = Math.round(bw * ragOil);
         g.fill(bx, ry, bx + rw, ry + 3, ragOil <= 0.20f ? ForgeUi.COL_WARN : 0xFFDCA63C);
+        if (ragOil <= 0.25f) {
+            Component redipPill = Component.translatable("hud.mod_template.oil.redip_pill");
+            int rp = ForgeUi.pillWidth(font, redipPill);
+            int rCol = ticks / 5 % 2 == 0 ? 0xFFFFD868 : ForgeUi.COL_WARN;
+            ForgeUi.drawPill(g, font, sw / 2 - rp / 2, by - 18, redipPill, 0xCC24170A, rCol, rCol);
+        }
 
         int z = Mth.clamp((int) (cDraw * totalZones), 0, totalZones - 1);
         String cueKey = ragOil <= 0.02f ? "hud.mod_template.oil.cue.redip"

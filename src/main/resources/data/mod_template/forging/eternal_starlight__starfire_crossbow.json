@@ -1,0 +1,25 @@
+{
+  "result": "eternal_starlight:starfire_crossbow",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 10,
+  "metal": {
+    "item": "eternal_starlight:thermal_springstone_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:tripwire_hook",
+      "count": 1
+    },
+    {
+      "item": "minecraft:blaze_powder",
+      "count": 1
+    }
+  ]
+}

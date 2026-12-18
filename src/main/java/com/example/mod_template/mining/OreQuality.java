@@ -12,7 +12,7 @@ import net.minecraft.world.item.component.CustomData;
 public enum OreQuality {
     FRACTURED(0, "fractured", ChatFormatting.GRAY),
     STANDARD(1, "standard", ChatFormatting.WHITE),
-    SELECT(2, "select", ChatFormatting.GREEN),
+    SELECT(2, "select", ChatFormatting.AQUA),
     PURE(3, "pure", ChatFormatting.GOLD);
 
     public static final String KEY = "OreQuality";
@@ -61,11 +61,10 @@ public enum OreQuality {
     }
 
     public static void write(ItemStack stack, OreQuality q) {
-        if (q == STANDARD) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(KEY));
-        } else {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(KEY, q.level));
+        if (stack.isEmpty() || q == null) {
+            return;
         }
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(KEY, q.level));
     }
 
     /**
@@ -82,13 +81,29 @@ public enum OreQuality {
         return misses <= 3 ? STANDARD : FRACTURED;
     }
 
-    /** What the furnace makes keeps the grade of the ore that went in. */
+    /** Preserves full ore quality (★..★★★★) across Crucible Smelting and Alchemical transmutation. */
     public static ItemStack carry(ItemStack from, ItemStack result) {
         if (from.isEmpty() || result.isEmpty() || !has(from) || has(result)) {
             return result;
         }
         ItemStack out = result.copy();
         write(out, read(from));
+        return out;
+    }
+
+    /**
+     * Vanilla Furnace / Blast Furnace fallback: preserves {@code FRACTURED (★)} and {@code STANDARD (★★)},
+     * capping higher {@code SELECT (★★★)} / {@code PURE (★★★★)} ores at {@code STANDARD (★★)} so true high-grade
+     * ingots require the Miner's Crucible Smelter.
+     */
+    public static ItemStack carryVanillaFurnace(ItemStack from, ItemStack result) {
+        if (from.isEmpty() || result.isEmpty() || !has(from) || has(result)) {
+            return result;
+        }
+        OreQuality q = read(from);
+        OreQuality capped = q.level() > STANDARD.level() ? STANDARD : q;
+        ItemStack out = result.copy();
+        write(out, capped);
         return out;
     }
 }

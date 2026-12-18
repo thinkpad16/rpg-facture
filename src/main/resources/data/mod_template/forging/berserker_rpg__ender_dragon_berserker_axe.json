@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 90,
-  "strikes": 10,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
-    "count": 2
+    "count": 5
   },
-  "base": "berserker_rpg:netherite_berserker_axe",
   "parts": [
     {
-      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
       "count": 1
     },
     {
       "item": "loot_n_explore:ender_dragon_scales",
       "count": 1
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

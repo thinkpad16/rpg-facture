@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:malarite_axe",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 20,
+  "strikes": 8,
+  "metal": {
+    "item": "eternal_starlight:malarite",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:slime_ball",
+      "count": 1
+    }
+  ]
+}

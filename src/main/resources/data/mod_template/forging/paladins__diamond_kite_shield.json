@@ -3,16 +3,27 @@
   "kind": "shield",
   "tier": 3,
   "level": 25,
-  "strikes": 7,
+  "strikes": 9,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 1
+    "count": 4
   },
-  "base": "paladins:iron_kite_shield",
   "parts": [
     {
+      "item": "minecraft:oak_planks",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
       "item": "minecraft:diamond",
-      "count": 6
+      "count": 3
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
     }
   ]
 }

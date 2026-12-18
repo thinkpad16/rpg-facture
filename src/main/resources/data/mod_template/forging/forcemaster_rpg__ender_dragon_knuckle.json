@@ -3,19 +3,26 @@
   "kind": "weapon",
   "tier": 5,
   "level": 90,
-  "strikes": 10,
+  "strikes": 12,
   "metal": {
     "item": "mod_template:draconite_ingot",
     "count": 2
   },
-  "base": "forcemaster_rpg:netherite_knuckle",
   "parts": [
     {
-      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
       "count": 1
     },
     {
       "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    },
+    {
+      "item": "minecraft:crying_obsidian",
       "count": 1
     }
   ]

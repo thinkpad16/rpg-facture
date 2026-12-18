@@ -91,16 +91,37 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
                 VertexConsumer ringVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
                 float cyc = (timeSec * 1.9f) % 1.0f;
                 float rad = Mth.lerp(cyc, 0.06f, 0.27f);
-                float th = 0.024f;
-                float ry0 = surfaceY + 0.003f;
-                float ry1 = ry0 + 0.008f;
-                float ra = (1.0f - cyc) * Math.min(0.68f, steam * 0.72f);
-                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f - rad, ry0, 0.5f - rad, 0.5f + rad, ry1, 0.5f - rad + th, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
-                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f - rad, ry0, 0.5f + rad - th, 0.5f + rad, ry1, 0.5f + rad, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
-                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f - rad, ry0, 0.5f - rad + th, 0.5f - rad + th, ry1, 0.5f + rad - th, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
-                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f + rad - th, ry0, 0.5f - rad + th, 0.5f + rad, ry1, 0.5f + rad - th, 0.88f, 0.98f, 1.0f, ra, LightTexture.FULL_BRIGHT);
+                drawWaterRing(poseStack, ringVc, surfaceY + 0.003f, rad, 0.024f, 0.008f,
+                    0.88f, 0.98f, 1.0f, (1.0f - cyc) * Math.min(0.68f, steam * 0.72f));
+            }
+
+            // Dramatic plunge burst glow + rising steam halo right when hot steel hits the water!
+            float flash = be.dipFlashProgress();
+            if (flash > 0.02f) {
+                VertexConsumer ringVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+                boolean perf = be.lastDipPerfect();
+                float fr = perf ? 1.0f : 0.65f;
+                float fg = perf ? 0.90f : 0.94f;
+                float fb = perf ? 0.36f : 1.0f;
+                float prog = 1.0f - flash;
+                float liftY = surfaceY + 0.02f + prog * 0.32f;
+                float haloRad = Mth.lerp(prog, 0.10f, 0.28f);
+                drawWaterRing(poseStack, ringVc, liftY, haloRad, 0.022f, 0.012f, fr, fg, fb, flash * 0.85f);
+                // Luminous core reflection directly on the water surface
+                float coreRad = Mth.lerp(prog, 0.21f, 0.05f);
+                SmithWorldRenderer.drawBox(poseStack, ringVc, 0.5f - coreRad, surfaceY + 0.002f, 0.5f - coreRad,
+                    0.5f + coreRad, surfaceY + 0.010f, 0.5f + coreRad, fr, fg, fb, flash * 0.55f, LightTexture.FULL_BRIGHT);
             }
         }
+    }
+
+    private static void drawWaterRing(PoseStack poseStack, VertexConsumer vc, float y0, float rad, float th, float h,
+                                      float r, float g, float b, float a) {
+        float y1 = y0 + h;
+        SmithWorldRenderer.drawBox(poseStack, vc, 0.5f - rad, y0, 0.5f - rad, 0.5f + rad, y1, 0.5f - rad + th, r, g, b, a, LightTexture.FULL_BRIGHT);
+        SmithWorldRenderer.drawBox(poseStack, vc, 0.5f - rad, y0, 0.5f + rad - th, 0.5f + rad, y1, 0.5f + rad, r, g, b, a, LightTexture.FULL_BRIGHT);
+        SmithWorldRenderer.drawBox(poseStack, vc, 0.5f - rad, y0, 0.5f - rad + th, 0.5f - rad + th, y1, 0.5f + rad - th, r, g, b, a, LightTexture.FULL_BRIGHT);
+        SmithWorldRenderer.drawBox(poseStack, vc, 0.5f + rad - th, y0, 0.5f - rad + th, 0.5f + rad, y1, 0.5f + rad - th, r, g, b, a, LightTexture.FULL_BRIGHT);
     }
 
     private static void renderSubmergedBar(

@@ -3,19 +3,19 @@
   "kind": "armor",
   "tier": 2,
   "level": 5,
-  "strikes": 6,
+  "strikes": 8,
   "metal": {
     "item": "minecraft:netherite_scrap",
-    "count": 2
+    "count": 5
   },
   "parts": [
     {
       "item": "minecraft:leather",
-      "count": 3
+      "count": 2
     },
     {
-      "item": "minecraft:chain",
-      "count": 2
+      "item": "minecraft:feather",
+      "count": 1
     }
   ]
 }

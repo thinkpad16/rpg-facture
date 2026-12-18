@@ -57,8 +57,9 @@ public final class Polishing {
         }
         int[] token = new int[1];
         ItemStack target = held;
+        int itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(held.getItem());
         token[0] = CraftGame.start(player, pos, CraftGame.POLISH, 6, CraftGame.ease(Unlocks.effectiveLevel(player, Profession.MINER)),
-            0x8FE0FF, new CraftGame.Host() {
+            itemId, new CraftGame.Host() {
                 @Override
                 public void played(ServerPlayer p, int grade) {
                     finish(p, target, grade);
@@ -66,28 +67,40 @@ public final class Polishing {
 
                 @Override
                 public boolean waiting(int t) {
-                    return t == token[0] && !target.isEmpty() && player.getInventory().contains(target);
+                    return !player.isRemoved() && t == token[0] && !target.isEmpty() && player.getInventory().contains(target);
                 }
             });
+        player.level().playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.55f, 1.25f);
         return true;
     }
 
-    /** One gem of the stack is polished: a step better for a good grade (a great one always, a good one half the time). */
+    /** One gem of the stack is polished: upgrades +1 quality on grade 3 (or 50% on grade 2) without bricking failed tries! */
     static void finish(ServerPlayer player, ItemStack stack, int grade) {
+        if (grade <= 0 || stack.isEmpty()) {
+            player.level().playSound(null, player.blockPosition(), SoundEvents.STONE_STEP, SoundSource.BLOCKS, 0.5f, 0.85f);
+            return;
+        }
+        int cur = OreQuality.read(stack).level();
+        boolean upgraded = cur < OreQuality.PURE.level() && (grade >= 3 || (grade == 2 && player.getRandom().nextBoolean()));
+        if (!upgraded) {
+            ProfessionXp.award(player, Profession.MINER, 25);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.65f, 0.78f);
+            player.displayClientMessage(Component.translatable("message.mod_template.polish.failed")
+                .withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
         ItemStack one = stack.copyWithCount(1);
         stack.shrink(1);
-        int q = OreQuality.read(one).level();
-        if (grade >= 3 || grade == 2 && player.getRandom().nextBoolean()) {
-            q++;
-        }
-        OreQuality.write(one, OreQuality.of(q));
+        int nextQ = Math.min(OreQuality.PURE.level(), cur + 1);
+        OreQuality.write(one, OreQuality.of(nextQ));
         CustomData.update(DataComponents.CUSTOM_DATA, one, t -> t.putBoolean(POLISHED, true));
         if (!player.getInventory().add(one)) {
             player.drop(one, false);
         }
-        ProfessionXp.award(player, Profession.MINER, 3 + 2 * grade);
+        ProfessionXp.award(player, Profession.MINER, 120 + 60 * grade);
         player.level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.4f);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.85f, 1.45f);
         player.displayClientMessage(Component.translatable("message.mod_template.polish.done",
-            Component.translatable(OreQuality.of(q).translationKey())).withStyle(ChatFormatting.AQUA), true);
+            Component.translatable(OreQuality.of(nextQ).translationKey())).withStyle(ChatFormatting.AQUA), true);
     }
 }

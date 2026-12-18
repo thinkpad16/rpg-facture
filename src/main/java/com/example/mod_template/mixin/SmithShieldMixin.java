@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** «Щитоносець»: a blocking shield is not worn with 10/20%. */
+/** «Щитоносець»: a blocking shield is not worn with 15/30%. */
 @Mixin(Player.class)
 public abstract class SmithShieldMixin {
 
@@ -15,7 +15,7 @@ public abstract class SmithShieldMixin {
     private void modTemplate$shieldbearer(float damage, CallbackInfo ci) {
         Player self = (Player) (Object) this;
         int r = SmithPerks.rank(self, "shieldbearer");
-        if (r > 0 && self.getRandom().nextInt(100) < 10 * r) {
+        if (r > 0 && self.getRandom().nextInt(100) < 15 * r) {
             ci.cancel();
         }
     }

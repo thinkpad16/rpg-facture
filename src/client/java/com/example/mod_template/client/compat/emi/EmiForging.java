@@ -122,6 +122,7 @@ final class EmiForging {
         registry.addWorkstation(CATEGORY, EmiStack.of(ModBlocks.FORGE_HEARTH));
         registry.addWorkstation(CATEGORY, EmiStack.of(ModBlocks.QUENCH_BARREL));
         registry.addWorkstation(CATEGORY, EmiStack.of(ModItems.FORGE_HAMMER));
+        registry.addWorkstation(CATEGORY, EmiStack.of(ModItems.HEAVY_FORGE_HAMMER));
         registry.addWorkstation(CATEGORY, EmiStack.of(ModItems.FORGE_TONGS));
 
         // 2. Finishing: Sharpening, Oiling, Repair Kits, Resmelting
@@ -139,9 +140,11 @@ final class EmiForging {
             FORGING_BY_RESULT.put(r.result(), page);
             registry.addRecipe(page);
 
-            FinishingPage finPage = new FinishingPage(r);
-            FINISHING_BY_RESULT.put(r.result(), finPage);
-            registry.addRecipe(finPage);
+            if (ForgeWork.requiresSharpen(r) || ForgeWork.requiresOil(r)) {
+                FinishingPage finPage = new FinishingPage(r);
+                FINISHING_BY_RESULT.put(r.result(), finPage);
+                registry.addRecipe(finPage);
+            }
         }
 
         // Field Repair Kits I / II / III & Resmelting
@@ -175,40 +178,30 @@ final class EmiForging {
     // ------------------------------------------------------------------ Category 1: Main Forging Page
 
     private static final class ForgingPage implements EmiRecipe {
+        private static final int CARD_W = 284;
+        private static final int CARD_H = 134;
         private final ForgingRecipe recipe;
         private final List<EmiIngredient> inputs = new ArrayList<>();
-        private final int forgedCount;
-        private final Set<Integer> againIdx = new HashSet<>();
+        private final List<EmiIngredient> hotInputs = new ArrayList<>();
+        private final List<EmiIngredient> coldInputs = new ArrayList<>();
 
         ForgingPage(ForgingRecipe recipe) {
             this.recipe = recipe;
-            List<ForgingRecipe.Part> forgedParts = recipe.forgedNeeds();
-            for (ForgingRecipe.Part p : forgedParts) {
-                inputs.add(EmiIngredient.of(p.ingredient(), p.count()));
-            }
-            this.forgedCount = forgedParts.size();
-            for (ForgingRecipe.Part p : ForgingRecipes.CLIENT.fittings(recipe)) {
-                inputs.add(EmiIngredient.of(p.ingredient(), p.count()));
-                if (recipe.ownFittings().stream().noneMatch(o -> o.key().equals(p.key()))) {
-                    againIdx.add(inputs.size() - 1);
+            for (ForgingRecipe.Part p : recipe.forgedNeeds()) {
+                EmiIngredient ing = EmiIngredient.of(p.ingredient(), p.count());
+                inputs.add(ing);
+                if (ForgeWork.requiresWeldHeat(p.picture())) {
+                    hotInputs.add(ing);
+                } else {
+                    coldInputs.add(ing);
                 }
             }
         }
 
-        @Override
-        public EmiRecipeCategory getCategory() {
-            return CATEGORY;
-        }
-
-        @Override
-        public ResourceLocation getId() {
-            return ModTemplate.id("/forging/" + recipe.id().getNamespace() + "/" + recipe.id().getPath());
-        }
-
-        @Override
-        public List<EmiIngredient> getInputs() {
-            return inputs;
-        }
+        @Override public EmiRecipeCategory getCategory() { return CATEGORY; }
+        @Override public ResourceLocation getId() { return ModTemplate.id("/forging/" + recipe.id().getNamespace() + "/" + recipe.id().getPath()); }
+        @Override public List<EmiIngredient> getInputs() { return inputs; }
+        @Override public List<EmiStack> getOutputs() { return List.of(EmiStack.of(recipe.result())); }
 
         @Override
         public List<EmiIngredient> getCatalysts() {
@@ -216,67 +209,26 @@ final class EmiForging {
                 EmiStack.of(ModBlocks.FORGE_ANVIL),
                 EmiStack.of(ModBlocks.FORGE_HEARTH),
                 EmiStack.of(ModBlocks.QUENCH_BARREL),
-                EmiStack.of(ModItems.FORGE_HAMMER),
+                EmiStack.of(ForgeWork.requiredHammerItem(recipe)),
                 EmiStack.of(ModItems.FORGE_TONGS)
             );
         }
 
-        @Override
-        public List<EmiStack> getOutputs() {
-            return List.of(EmiStack.of(recipe.result()));
-        }
-
-        private int rows() {
-            return Math.max(1, (inputs.size() + 3) / 4);
-        }
-
-        private boolean hasFittings() {
-            return inputs.size() > forgedCount;
-        }
-
-        @Override
-        public int getDisplayWidth() {
-            return 252;
-        }
-
-        @Override
-        public int getDisplayHeight() {
-            ForgeMetalLogic.MetalProfile prof = ForgeMetalLogic.profileFor(new ItemStack(recipe.metal()));
-            int minT = prof == null ? 850 : prof.minForgeTempC();
-            int maxT = prof == null ? 1130 : prof.maxForgeTempC();
-            int overT = prof == null ? 1210 : prof.overheatTempC();
-            int flips = ForgeWork.flipPoints(recipe.strikes(), recipe.tier()).length;
-            var comp = ForgeWork.complexityOf(recipe);
-            int temperStages = ForgeWork.temperingStagesFor(recipe.tier(), comp.level());
-            int quenchDips = ForgeWork.quenchDipsFor(recipe.tier(), comp.level());
-            int maxW = getDisplayWidth() - 10;
-            int topY = 26;
-            int ruleY = topY + rows() * 19 + 2;
-            int specY = ruleY + 3;
-            int flameY = specY + 25;
-            int pipeY = flameY + 23;
-            int chipY = pipeY + 9;
-            int infoY = chipY + 29;
-            int h = infoY;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.forging.summary_temp", minT, maxT, overT), maxW, 9) + 1;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.forging.summary_flips_v2",
-                flips, temperStages, quenchDips), maxW, 9) + 4;
-            return h;
-        }
+        @Override public int getDisplayWidth() { return CARD_W; }
+        @Override public int getDisplayHeight() { return CARD_H; }
 
         @Override
         public void addWidgets(WidgetHolder w) {
-            int width = getDisplayWidth();
-            int height = getDisplayHeight();
-            int innerW = width - 10;
-            EmiForgeWidgets.addCardBackdrop(w, width, height);
+            EmiForgeWidgets.addCardBackdrop(w, CARD_W, CARD_H);
+
+            // Top dark bronze banner
             Component lvlBadge = recipe.level() > 0
                 ? Component.translatable("emi.mod_template.forging.lvl_badge", recipe.level())
                 : Component.translatable("emi.mod_template.forging.lvl_any");
             var comp = ForgeWork.complexityOf(recipe);
             ChatFormatting compFmt = comp == ForgeWork.ItemComplexity.HEAVY ? ChatFormatting.RED
                 : comp == ForgeWork.ItemComplexity.LIGHT ? ChatFormatting.AQUA : ChatFormatting.GOLD;
-            EmiForgeWidgets.addBanner(w, width,
+            EmiForgeWidgets.addBanner(w, CARD_W,
                 tierComponent(recipe.tier()).copy()
                     .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
                     .append(Component.translatable("hud.mod_template.complexity." + comp.key()).withStyle(compFmt))
@@ -285,217 +237,202 @@ final class EmiForging {
                 Component.translatable("emi.mod_template.forging.strikes_badge", recipe.strikes()),
                 tierColor(recipe.tier()));
 
-            // Crisp micro-legend for hot-weld vs cold material slots
-            w.addDrawable(5, 16, innerW, 9, (g, mx, my, d) -> {
+            // ROW 1 (y = 17..53): Two clear visual ingredient boxes (Heat vs Cold) -> Big Result item
+            int matY = 17;
+            int matH = 36;
+            int hotW = Math.max(66, Math.min(104, hotInputs.size() * 19 + 10));
+            int coldX = 5 + hotW + 4;
+            int coldW = Math.max(70, 214 - coldX);
+
+            w.addDrawable(5, matY, hotW, matH, (g, mx, my, d) -> {
                 Font font = Minecraft.getInstance().font;
-                g.fill(0, 2, 4, 6, 0xFFFF8828);
-                g.fill(0, 2, 4, 3, 0xFFFFD088);
-                Component legend = Component.translatable("emi.mod_template.forging.mats_legend");
+                g.fillGradient(0, 0, hotW, matH, 0xFFF7E5C8, 0xFFEBD2AB);
+                g.fill(0, 0, hotW, 2, 0xFFE86A18);
+                g.fill(0, matH - 1, hotW, matH, 0xFF9C5420);
+                g.fill(0, 2, 1, matH - 1, 0xFF9C5420);
+                g.fill(hotW - 1, 2, hotW, matH - 1, 0xFF9C5420);
+                Component lbl = Component.translatable("emi.mod_template.forging.box_hot");
+                float sc = Math.min(0.76f, (hotW - 8f) / Math.max(1, font.width(lbl)));
                 g.pose().pushPose();
-                g.pose().translate(6f, 1f, 0f);
-                g.pose().scale(0.86f, 0.86f, 1f);
-                g.drawString(font, legend, 0, 0, EmiForgeWidgets.COL_MUTED, false);
+                g.pose().translate(4f, 3.5f, 0f);
+                g.pose().scale(sc, sc, 1f);
+                g.drawString(font, lbl, 0, 0, 0xFF9C3408, false);
                 g.pose().popPose();
             });
-
-            // Input slots (hot metal vs cold parts marked with crisp corner indicator dots)
-            int topY = 26;
-            for (int i = 0; i < inputs.size(); i++) {
-                int sx = 5 + (i % 4) * 19;
-                int sy = topY + (i / 4) * 19;
-                boolean isFit = i >= forgedCount;
-                if (isFit) {
-                    w.addDrawable(sx - 1, sy - 1, 20, 20, (g, mx, my, d) -> {
-                        g.fill(0, 0, 20, 20, 0x35F2B838);
-                        g.fill(0, 0, 20, 1, 0xFFF2C85B);
-                        g.fill(0, 19, 20, 20, 0xFFB88424);
-                        g.fill(0, 1, 1, 19, 0xFFE5B442);
-                        g.fill(19, 1, 20, 19, 0xFFB88424);
-                    });
-                }
-                var slot = w.addSlot(inputs.get(i), sx, sy);
-                if (isFit) {
-                    slot.appendTooltip(Component.translatable(againIdx.contains(i)
-                        ? "emi.mod_template.forging.fitting_again" : "emi.mod_template.forging.fitting")
-                        .withStyle(ChatFormatting.GOLD));
-                } else {
-                    final boolean hot = i < recipe.forgedNeeds().size()
-                        && ForgeWork.requiresWeldHeat(recipe.forgedNeeds().get(i).picture());
-                    slot.appendTooltip(Component.translatable(hot ? "emi.mod_template.forging.hot_part" : "emi.mod_template.forging.cold_part")
-                        .withStyle(hot ? ChatFormatting.RED : ChatFormatting.GRAY));
-                    w.addDrawable(sx + 1, sy + 1, 5, 5, (g, mx, my, d) -> {
-                        g.pose().pushPose();
-                        g.pose().translate(0f, 0f, 260f);
-                        g.fill(0, 0, 5, 5, 0xDD140E0A);
-                        g.fill(1, 1, 4, 4, hot ? 0xFFFF8828 : 0xFF7C8894);
-                        if (hot) {
-                            g.fill(1, 1, 2, 2, 0xFFFFE498);
-                        }
-                        g.pose().popPose();
-                    });
-                }
+            for (int i = 0; i < hotInputs.size(); i++) {
+                w.addSlot(hotInputs.get(i), 9 + i * 19, matY + 14)
+                    .appendTooltip(Component.translatable("emi.mod_template.forging.hot_part").withStyle(ChatFormatting.GOLD));
             }
 
-            int midY = topY + Math.max(0, (rows() * 19 - 18) / 2);
-            w.addFillingArrow(108, midY + 1, 2800);
-            w.addSlot(EmiStack.of(ModItems.FORGE_BLANK), 150, midY)
-                .appendTooltip(Component.translatable("emi.mod_template.forging.blank_slot_tip").withStyle(ChatFormatting.GOLD));
-            w.addText(Component.literal("›"), 179, midY + 5, EmiForgeWidgets.COL_MUTED, false);
-            w.addSlot(EmiStack.of(recipe.result()), 198, midY - 4).large(true).recipeContext(this)
+            w.addDrawable(coldX, matY, coldW, matH, (g, mx, my, d) -> {
+                Font font = Minecraft.getInstance().font;
+                g.fillGradient(0, 0, coldW, matH, 0xFFEDE6D8, 0xFFDFD5C4);
+                g.fill(0, 0, coldW, 2, 0xFF5A7898);
+                g.fill(0, matH - 1, coldW, matH, 0xFF6A6E78);
+                g.fill(0, 2, 1, matH - 1, 0xFF6A6E78);
+                g.fill(coldW - 1, 2, coldW, matH - 1, 0xFF6A6E78);
+                Component lbl = Component.translatable("emi.mod_template.forging.box_cold");
+                float sc = Math.min(0.76f, (coldW - 8f) / Math.max(1, font.width(lbl)));
+                g.pose().pushPose();
+                g.pose().translate(4f, 3.5f, 0f);
+                g.pose().scale(sc, sc, 1f);
+                g.drawString(font, lbl, 0, 0, 0xFF3A526A, false);
+                g.pose().popPose();
+                if (coldInputs.isEmpty()) {
+                    g.drawCenteredString(font, "—", coldW / 2, 18, EmiForgeWidgets.COL_MUTED);
+                }
+            });
+            for (int i = 0; i < coldInputs.size(); i++) {
+                w.addSlot(coldInputs.get(i), coldX + 4 + i * 19, matY + 14)
+                    .appendTooltip(Component.translatable("emi.mod_template.forging.cold_part").withStyle(ChatFormatting.GRAY));
+            }
+
+            w.addFillingArrow(219, matY + 10, 2600);
+            w.addSlot(EmiStack.of(recipe.result()), 251, matY + 5).large(true).recipeContext(this)
                 .appendTooltip(Component.translatable("emi.mod_template.forging.step.stages").withStyle(ChatFormatting.GOLD))
                 .appendTooltip(Component.translatable("emi.mod_template.forging.step.level").withStyle(ChatFormatting.GRAY))
-                .appendTooltip(Component.translatable("emi.mod_template.forging.step.stars").withStyle(ChatFormatting.YELLOW))
-                .appendTooltip(Component.translatable("emi.mod_template.forging.step.legend").withStyle(ChatFormatting.LIGHT_PURPLE));
+                .appendTooltip(Component.translatable("emi.mod_template.forging.step.stars").withStyle(ChatFormatting.YELLOW));
 
+            // ROW 2 (y = 57..109): 4 Visual Station Tiles (NO paragraphs — pure icons + tiny scannable stats!)
             ForgeMetalLogic.MetalProfile prof = ForgeMetalLogic.profileFor(new ItemStack(recipe.metal()));
             int minT = prof == null ? 850 : prof.minForgeTempC();
             int maxT = prof == null ? 1130 : prof.maxForgeTempC();
             int overT = prof == null ? 1210 : prof.overheatTempC();
             int flips = ForgeWork.flipPoints(recipe.strikes(), recipe.tier()).length;
-            int temperStages = ForgeWork.temperingStagesFor(recipe.tier(), comp.level());
-            int quenchDips = ForgeWork.quenchDipsFor(recipe.tier(), comp.level());
-            boolean weapon = "weapon".equals(recipe.kind());
-            int cycles = ForgeWork.heatCyclesFor(recipe.tier(), comp.level());
+            int temperStages = ForgeWork.temperingStagesFor(recipe, 2.0f);
+            boolean doMidQuench = ForgeWork.requiresMidQuench(recipe);
+            boolean doFinalQuench = ForgeWork.requiresFinalQuench(recipe);
+            boolean doSharpen = ForgeWork.requiresSharpen(recipe);
+            boolean doOil = ForgeWork.requiresOil(recipe);
+            boolean heavy = ForgeWork.requiresHeavyHammer(recipe);
+            Item reqHammer = ForgeWork.requiredHammerItem(recipe);
             ForgeFlame[] flameSeq = ForgeWork.flameSequence(recipe);
 
-            int ruleY = topY + rows() * 19 + 2;
-            EmiForgeWidgets.addSectionRule(w, ruleY, width);
+            int tileY = 57;
+            int tileH = 52;
+            int tileGap = 7;
+            // 4 tiles spanning x = 5 .. 279 (total 274px): 78 + 7 + 68 + 7 + 52 + 7 + 55 = 274px!
+            int w1 = 78, w2 = 68, w3 = 52, w4 = 55;
+            int x1 = 5;
+            int x2 = x1 + w1 + tileGap;
+            int x3 = x2 + w2 + tileGap;
+            int x4 = x3 + w3 + tileGap;
 
-            // 3 side-by-side anvil specification mini-cards (Force / Style / Heat Cycles)
-            int specY = ruleY + 3;
-            int cardGap = 3;
-            int cardW = (innerW - cardGap * 2) / 3;
-            w.add(new SpecMiniCardWidget(5, specY, cardW, 22, 0xFFFFB038,
-                Component.translatable("emi.mod_template.forging.spec_force_lbl"),
-                Component.translatable(ForgeWork.forceKey(ForgeWork.requiredForce(recipe))),
-                Component.translatable("emi.mod_template.forging.spec_force_tip")));
-            w.add(new SpecMiniCardWidget(5 + cardW + cardGap, specY, cardW, 22, 0xFF4EC8EC,
-                Component.translatable("emi.mod_template.forging.spec_bal_lbl"),
-                Component.translatable(ForgeWork.balanceKey(ForgeWork.requiredBalance(recipe))),
-                Component.translatable("emi.mod_template.forging.spec_bal_tip")));
-            w.add(new SpecMiniCardWidget(5 + (cardW + cardGap) * 2, specY, cardW, 22, 0xFFD078FF,
-                Component.translatable("emi.mod_template.forging.spec_cycles_lbl"),
-                Component.literal(cycles + " ×"),
-                Component.translatable("emi.mod_template.forging.spec_cycles_tip")));
-
-            // Visual clickable elemental flame chain strip -> jumps straight to FlamesCard
-            int flameY = specY + 25;
-            w.add(new FlameChainWidget(5, flameY, innerW, 20, flameSeq));
-
-            // Clickable Stage Pipeline Row with tiny crisp captions underneath each chip
-            int pipeY = flameY + 23;
-            w.addText(Component.translatable("emi.mod_template.forging.pipeline_label"), 5, pipeY, EmiForgeWidgets.COL_MUTED, false);
-            int chipY = pipeY + 9;
-
-            record ChipSpec(EmiStack icon, String labelKey, List<Component> tip, java.util.function.Supplier<EmiRecipe> target) { }
-            List<ChipSpec> chips = new ArrayList<>();
-            chips.add(new ChipSpec(
-                EmiStack.of(ModItems.FORGE_HAMMER), "blank",
-                List.of(
-                    Component.translatable("emi.mod_template.chip.blank.title").withStyle(ChatFormatting.GOLD),
-                    Component.translatable("emi.mod_template.chip.blank.desc", AnvilWork.WELD_HITS).withStyle(ChatFormatting.GRAY)
-                ),
-                () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.BLANK)
-            ));
-            chips.add(new ChipSpec(
-                EmiStack.of(ModBlocks.FORGE_HEARTH), "heat",
-                List.of(
-                    Component.translatable("emi.mod_template.chip.heat.title").withStyle(ChatFormatting.GOLD),
-                    Component.translatable("emi.mod_template.chip.heat.desc", minT, maxT, overT).withStyle(ChatFormatting.GRAY)
-                ),
-                () -> {
-                    EmiRecipe h = EmiForgeStages.heatingRecipe(recipe.metal());
-                    return h != null ? h : EmiForgeStages.stageRecipe(EmiForgeStages.Stage.HEAT);
-                }
-            ));
-            chips.add(new ChipSpec(
-                EmiStack.of(ModItems.FORGE_BLANK), "forge",
-                List.of(
-                    Component.translatable("emi.mod_template.chip.forge.title").withStyle(ChatFormatting.GOLD),
-                    Component.translatable("emi.mod_template.chip.forge.desc", recipe.strikes(), flips, temperStages).withStyle(ChatFormatting.GRAY)
-                ),
-                () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.FORGE)
-            ));
-            chips.add(new ChipSpec(
-                EmiStack.of(ModBlocks.QUENCH_BARREL), "quench",
-                List.of(
-                    Component.translatable("emi.mod_template.chip.quench.title").withStyle(ChatFormatting.AQUA),
-                    Component.translatable("emi.mod_template.chip.quench.desc", (int) ForgeWork.QUENCH_MIN_C, quenchDips).withStyle(ChatFormatting.GRAY)
-                ),
-                () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.QUENCH)
-            ));
-            chips.add(new ChipSpec(
-                EmiStack.of(weapon ? Items.GRINDSTONE : ModItems.FORGE_OIL), weapon ? "sharpen" : "oil",
-                List.of(
-                    Component.translatable(weapon ? "emi.mod_template.chip.sharpen.title" : "emi.mod_template.chip.oil.title")
-                        .withStyle(ChatFormatting.GREEN),
-                    Component.translatable(weapon ? "emi.mod_template.chip.sharpen.desc" : "emi.mod_template.chip.oil.desc")
-                        .withStyle(ChatFormatting.GRAY)
-                ),
-                () -> {
-                    EmiRecipe f = finishingRecipe(recipe.result());
-                    return f != null ? f : EmiForgeStages.stageRecipe(weapon ? EmiForgeStages.Stage.SHARPEN : EmiForgeStages.Stage.OIL);
-                }
-            ));
-            if (weapon) {
-                chips.add(new ChipSpec(
-                    EmiStack.of(ModItems.FORGE_OIL), "oil",
-                    List.of(
-                        Component.translatable("emi.mod_template.chip.oil.title").withStyle(ChatFormatting.AQUA),
-                        Component.translatable("emi.mod_template.chip.oil.desc").withStyle(ChatFormatting.GRAY)
-                    ),
-                    () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.OIL)
-                ));
+            // Tile 1: Hearth & Exact Flame blocks + Temperature window
+            List<Component> tip1 = new ArrayList<>();
+            tip1.add(Component.translatable("emi.mod_template.vis.t1_tip_title").withStyle(ChatFormatting.GOLD));
+            for (int i = 0; i < flameSeq.length; i++) {
+                ForgeFlame fl = flameSeq[i];
+                tip1.add(Component.literal((i + 1) + ". ").withStyle(ChatFormatting.GRAY)
+                    .append(Component.translatable(fl.nameKey()).withStyle(fl.chatColor()))
+                    .append(Component.literal(" (" ).withStyle(ChatFormatting.DARK_GRAY))
+                    .append(Component.translatable(fl.sourceKey()).withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
             }
+            tip1.add(Component.translatable("emi.mod_template.forging.summary_temp", minT, maxT, overT).withStyle(ChatFormatting.YELLOW));
+            tip1.add(Component.translatable("emi.mod_template.click_stage").withStyle(ChatFormatting.DARK_GRAY));
+            w.add(new VisualFlameTile(x1, tileY, w1, tileH, flameSeq, minT + "–" + maxT + "°C", tip1));
 
-            int stepSpacing = chips.size() >= 6 ? 38 : 45;
-            int totalSpan = (chips.size() - 1) * stepSpacing + 18;
-            int cx = (width - totalSpan) / 2;
-            for (int i = 0; i < chips.size(); i++) {
-                ChipSpec c = chips.get(i);
-                w.add(new EmiForgeWidgets.StageChipWidget(cx, chipY, c.icon(), i + 1, c.tip(), c.target(), null, false));
-                final Component shortLbl = Component.translatable("emi.mod_template.chip_lbl." + c.labelKey());
-                w.addDrawable(cx - 8, chipY + 19, 34, 8, (g, mx, my, d) -> {
-                    Font font = Minecraft.getInstance().font;
-                    int lw = font.width(shortLbl);
-                    g.pose().pushPose();
-                    g.pose().translate(17f, 1f, 0f);
-                    g.pose().scale(0.76f, 0.76f, 1f);
-                    g.drawString(font, shortLbl, -lw / 2, 0, EmiForgeWidgets.COL_TEXT, false);
-                    g.pose().popPose();
-                });
-                if (i < chips.size() - 1) {
-                    int ax = cx + 18 + (stepSpacing - 18) / 2 - 2;
-                    w.addText(Component.literal("›"), ax, chipY + 5, EmiForgeWidgets.COL_MUTED, false);
-                }
-                cx += stepSpacing;
+            // Tile 2: Anvil & Clickable Required Hammer + strikes/cycles
+            int cycles = flameSeq.length;
+            int midQuenches = doMidQuench ? Math.max(0, cycles - 1) : 0;
+            int totalQuenches = midQuenches + (doFinalQuench ? 1 : 0);
+            List<Component> tip2 = new ArrayList<>();
+            tip2.add(Component.translatable("emi.mod_template.vis.t2_tip_title").withStyle(ChatFormatting.GOLD));
+            tip2.add(reqHammer.getDescription().copy().withStyle(heavy ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+            if (midQuenches > 0) {
+                tip2.add(Component.translatable("emi.mod_template.vis.cycles_tip", cycles, midQuenches).withStyle(ChatFormatting.AQUA));
             }
+            tip2.add(Component.translatable("emi.mod_template.forging.summary_flips_v2", flips, temperStages, totalQuenches).withStyle(ChatFormatting.GRAY));
+            tip2.add(Component.translatable("emi.mod_template.click_stage").withStyle(ChatFormatting.DARK_GRAY));
+            w.add(new VisualStationTile(x2, tileY, w2, tileH, 2, heavy ? 0xFFFFB038 : 0xFF4EC8EC,
+                Component.translatable("emi.mod_template.vis.t2_hdr"),
+                Component.translatable(heavy ? "emi.mod_template.vis.heavy" : "emi.mod_template.vis.light"),
+                cycles >= 2
+                    ? Component.translatable("emi.mod_template.vis.strikes_cycles", recipe.strikes(), cycles)
+                    : Component.translatable("emi.mod_template.vis.strikes_flips", recipe.strikes(), flips),
+                null, null, tip2, () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.FORGE)));
+            // Live clickable hammer slot centered inside Tile 2!
+            w.addSlot(EmiStack.of(reqHammer), x2 + (w2 - 18) / 2, tileY + 13).drawBack(false).catalyst(true);
 
-            // Bottom concise wrapped technical summary
-            int infoY = chipY + 29;
-            infoY = EmiForgeWidgets.addWrappedText(w,
-                Component.translatable("emi.mod_template.forging.summary_temp", minT, maxT, overT),
-                5, infoY, innerW, EmiForgeWidgets.COL_ACCENT, 9) + 1;
-            EmiForgeWidgets.addWrappedText(w,
-                Component.translatable("emi.mod_template.forging.summary_flips_v2", flips, temperStages, quenchDips),
-                5, infoY, innerW, EmiForgeWidgets.COL_MUTED, 9);
+            // Tile 3: Quench Barrel (respects datapack mid_quench & quench flags!)
+            List<Component> tip3 = new ArrayList<>();
+            tip3.add(Component.translatable("emi.mod_template.chip.quench.title").withStyle(ChatFormatting.AQUA));
+            if (totalQuenches <= 0) {
+                tip3.add(Component.translatable("emi.mod_template.vis.stage_optional").withStyle(ChatFormatting.GRAY));
+            } else {
+                if (midQuenches > 0) {
+                    tip3.add(Component.translatable("emi.mod_template.vis.mid_quench_tip", midQuenches).withStyle(ChatFormatting.YELLOW));
+                }
+                tip3.add(Component.translatable("emi.mod_template.chip.quench.desc", (int) ForgeWork.QUENCH_MIN_C, totalQuenches).withStyle(ChatFormatting.GRAY));
+            }
+            tip3.add(Component.translatable("emi.mod_template.click_stage").withStyle(ChatFormatting.DARK_GRAY));
+            w.add(new VisualStationTile(x3, tileY, w3, tileH, 3, totalQuenches > 0 ? 0xFF4EC8EC : 0xFF7A7A7A,
+                Component.translatable("emi.mod_template.vis.t3_hdr"),
+                totalQuenches > 0 ? Component.literal(totalQuenches + "×") : Component.literal("—"),
+                totalQuenches > 0 ? Component.literal("≥" + (int) ForgeWork.QUENCH_MIN_C + "°C")
+                    : Component.translatable("emi.mod_template.vis.skipped"),
+                new ItemStack(ModBlocks.QUENCH_BARREL), null, tip3,
+                () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.QUENCH)));
+
+            // Tile 4: Grindstone + Oil / Grindstone only / Oil only / Direct finish (100% datapack-aware!)
+            Component t4Line1 = (doSharpen && doOil) ? Component.translatable("emi.mod_template.vis.grind_oil")
+                : doSharpen ? Component.translatable("emi.mod_template.vis.grind_only")
+                : doOil ? Component.translatable("emi.mod_template.vis.oil_only")
+                : Component.translatable("emi.mod_template.vis.direct_done");
+            Component t4Line2 = (doSharpen || doOil)
+                ? Component.translatable("emi.mod_template.vis.rmb")
+                : Component.translatable("emi.mod_template.vis.skipped");
+            ItemStack t4Icon1 = doSharpen ? new ItemStack(Items.GRINDSTONE)
+                : doOil ? new ItemStack(ModItems.FORGE_OIL) : new ItemStack(recipe.result());
+            ItemStack t4Icon2 = (doSharpen && doOil) ? new ItemStack(ModItems.FORGE_OIL) : null;
+            List<Component> tip4 = new ArrayList<>();
+            if (doSharpen && doOil) {
+                tip4.add(Component.translatable("emi.mod_template.vis.t4_tip_weapon").withStyle(ChatFormatting.GREEN));
+                tip4.add(Component.translatable("emi.mod_template.chip.sharpen.desc").withStyle(ChatFormatting.GRAY));
+            } else if (doSharpen) {
+                tip4.add(Component.translatable("emi.mod_template.vis.t4_tip_sharpen_only").withStyle(ChatFormatting.GREEN));
+                tip4.add(Component.translatable("emi.mod_template.chip.sharpen.desc").withStyle(ChatFormatting.GRAY));
+            } else if (doOil) {
+                tip4.add(Component.translatable("emi.mod_template.vis.t4_tip_armor").withStyle(ChatFormatting.GREEN));
+                tip4.add(Component.translatable("emi.mod_template.chip.oil.desc").withStyle(ChatFormatting.GRAY));
+            } else {
+                tip4.add(Component.translatable("emi.mod_template.vis.stage_optional").withStyle(ChatFormatting.GREEN));
+            }
+            tip4.add(Component.translatable("emi.mod_template.click_stage").withStyle(ChatFormatting.DARK_GRAY));
+            w.add(new VisualStationTile(x4, tileY, w4, tileH, 4, (doSharpen || doOil) ? 0xFF62C86A : 0xFF9A9A9A,
+                Component.translatable("emi.mod_template.vis.t4_hdr"),
+                t4Line1, t4Line2, t4Icon1, t4Icon2, tip4,
+                () -> EmiForgeStages.stageRecipe(doSharpen ? EmiForgeStages.Stage.SHARPEN : EmiForgeStages.Stage.OIL)));
+
+            // Crisp chevron connectors between the 4 visual station tiles
+            w.addDrawable(0, tileY, CARD_W, tileH, (g, mx, my, d) -> {
+                Font font = Minecraft.getInstance().font;
+                int cy = tileH / 2 - 4;
+                g.drawCenteredString(font, "›", x1 + w1 + 4, cy, EmiForgeWidgets.COL_ACCENT);
+                g.drawCenteredString(font, "›", x2 + w2 + 4, cy, EmiForgeWidgets.COL_ACCENT);
+                g.drawCenteredString(font, "›", x3 + w3 + 4, cy, EmiForgeWidgets.COL_ACCENT);
+            });
+
+            // ROW 3 (y = 114..129): Ultra-clean compact footer: Quality Badge (left) + Animated Guide Button (right)
+            w.add(new CompactQualityBadge(5, 115, 152, 14));
+            w.add(EmiForgeWidgets.NavButtonWidget.rightAligned(CARD_W - 5, 115, 96, 14,
+                Component.translatable("emi.mod_template.forging.open_guide"),
+                () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.BLANK), null));
         }
     }
 
-    /** Dark-rimmed mini spec card on {@link ForgingPage} (Force / Style / Heat Cycles) with hover tooltip. */
-    private static final class SpecMiniCardWidget extends Widget {
+    /** Visual Tile 1: Hearth flames + working temperature range (zero prose!). */
+    private static final class VisualFlameTile extends Widget {
         private final Bounds bounds;
-        private final int accent;
-        private final Component label;
-        private final Component value;
-        private final Component tooltip;
+        private final ForgeFlame[] seq;
+        private final String tempText;
+        private final List<Component> tooltip;
 
-        SpecMiniCardWidget(int x, int y, int width, int height, int accent,
-                           Component label, Component value, Component tooltip) {
+        VisualFlameTile(int x, int y, int width, int height, ForgeFlame[] seq, String tempText, List<Component> tooltip) {
             this.bounds = new Bounds(x, y, width, height);
-            this.accent = accent | 0xFF000000;
-            this.label = label;
-            this.value = value;
+            this.seq = seq;
+            this.tempText = tempText;
             this.tooltip = tooltip;
         }
 
@@ -505,118 +442,64 @@ final class EmiForging {
         public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
             Font font = Minecraft.getInstance().font;
             boolean hov = bounds.contains(mouseX, mouseY);
-            int x = bounds.x();
-            int y = bounds.y();
-            int w = bounds.width();
-            int h = bounds.height();
-            g.fillGradient(x, y, x + w, y + h, hov ? 0xFFFBF3E0 : 0xFFEFE2C6, hov ? 0xFFF0E2C0 : 0xFFE3D2AF);
-            g.fill(x, y, x + w, y + 2, accent);
-            g.fill(x, y + h - 1, x + w, y + h, hov ? EmiForgeWidgets.BORDER_BRASS : EmiForgeWidgets.BORDER_DARK);
+            int x = bounds.x(), y = bounds.y(), w = bounds.width(), h = bounds.height();
+            g.fillGradient(x, y, x + w, y + h, hov ? 0xFF342419 : 0xFF261B14, hov ? 0xFF21160F : 0xFF17100C);
+            int rim = hov ? EmiForgeWidgets.BORDER_BRIGHT : 0xFFE67E22;
+            g.fill(x, y, x + w, y + 2, rim);
+            g.fill(x, y + h - 1, x + w, y + h, EmiForgeWidgets.BORDER_DARK);
             g.fill(x, y + 2, x + 1, y + h - 1, EmiForgeWidgets.BORDER_DARK);
             g.fill(x + w - 1, y + 2, x + w, y + h - 1, EmiForgeWidgets.BORDER_DARK);
 
+            // Step number + short header
+            String hdrStr = "1. " + Component.translatable("emi.mod_template.vis.t1_hdr").getString();
+            float hsc = Math.min(0.76f, (w - 6f) / Math.max(1, font.width(hdrStr)));
             g.pose().pushPose();
             g.pose().translate(x + w / 2f, y + 4f, 0f);
-            g.pose().scale(0.78f, 0.78f, 1f);
-            g.drawString(font, label, -font.width(label) / 2, 0, EmiForgeWidgets.COL_MUTED, false);
+            g.pose().scale(hsc, hsc, 1f);
+            g.drawString(font, hdrStr, -font.width(hdrStr) / 2, 0, 0xFFFFD888, false);
             g.pose().popPose();
 
-            int vw = font.width(value);
-            float sc = vw > w - 6 ? (w - 6f) / vw : 1f;
+            // Flame icons row (1..5 exact icons with soft elemental glow!)
+            int cy = y + 23;
+            int step = seq.length <= 1 ? 0 : Math.min(18, (w - 16) / (seq.length - 1));
+            int sx = x + w / 2 - (seq.length - 1) * step / 2;
+            float itemScale = seq.length >= 5 ? 0.66f : seq.length == 4 ? 0.72f : seq.length == 3 ? 0.80f : 0.90f;
+            for (int i = 0; i < seq.length; i++) {
+                ForgeFlame fl = seq[i];
+                int ix = sx + i * step;
+                EmiForgeWidgets.drawGlowDisc(g, ix, cy, 7, fl.primaryRgb(), hov ? 0.85f : 0.55f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(fl.iconItem()), ix, cy, itemScale);
+            }
+
+            // Crisp temperature window + flame count underneath
+            float tsc = Math.min(0.76f, (w - 6f) / Math.max(1, font.width(tempText)));
             g.pose().pushPose();
-            g.pose().translate(x + w / 2f, y + 12f, 0f);
-            g.pose().scale(sc, sc, 1f);
-            g.drawString(font, value, -vw / 2, 0, EmiForgeWidgets.COL_TEXT, false);
+            g.pose().translate(x + w / 2f, y + 34f, 0f);
+            g.pose().scale(tsc, tsc, 1f);
+            g.drawString(font, tempText, -font.width(tempText) / 2, 0, 0xFFFFEECC, false);
+            g.pose().popPose();
+
+            Component sub = seq.length == 1
+                ? Component.translatable(seq[0].nameKey())
+                : Component.translatable("emi.mod_template.vis.flames_n", seq.length);
+            int sw = Math.max(1, font.width(sub));
+            float ssc = Math.min(0.72f, (w - 6f) / sw);
+            g.pose().pushPose();
+            g.pose().translate(x + w / 2f, y + 42.5f, 0f);
+            g.pose().scale(ssc, ssc, 1f);
+            g.drawString(font, sub, -sw / 2, 0, seq[seq.length - 1].primaryRgb() | 0xFF000000, false);
             g.pose().popPose();
         }
 
         @Override
         public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
-            Font font = Minecraft.getInstance().font;
-            List<ClientTooltipComponent> out = new ArrayList<>();
-            for (FormattedCharSequence line : font.split(tooltip.copy().withStyle(ChatFormatting.GOLD), 210)) {
-                out.add(ClientTooltipComponent.create(line));
-            }
-            return out;
-        }
-    }
-
-    /** Clickable visual elemental flame-block chain on {@link ForgingPage} opening {@link EmiForgeStages#flamesRecipe()}. */
-    private static final class FlameChainWidget extends Widget {
-        private final Bounds bounds;
-        private final ForgeFlame[] seq;
-
-        FlameChainWidget(int x, int y, int width, int height, ForgeFlame[] seq) {
-            this.bounds = new Bounds(x, y, width, height);
-            this.seq = seq;
-        }
-
-        @Override public Bounds getBounds() { return bounds; }
-
-        @Override
-        public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-            Font font = Minecraft.getInstance().font;
-            boolean hov = bounds.contains(mouseX, mouseY);
-            int x = bounds.x();
-            int y = bounds.y();
-            int w = bounds.width();
-            int h = bounds.height();
-            g.fillGradient(x, y, x + w, y + h, hov ? 0xFF33251B : 0xFF261C15, hov ? 0xFF221811 : 0xFF18110D);
-            int rim = hov ? EmiForgeWidgets.BORDER_BRIGHT : EmiForgeWidgets.BORDER_BRASS;
-            g.fill(x, y, x + w, y + 1, rim);
-            g.fill(x, y + h - 1, x + w, y + h, EmiForgeWidgets.BORDER_DARK);
-            g.fill(x, y + 1, x + 1, y + h - 1, rim);
-            g.fill(x + w - 1, y + 1, x + w, y + h - 1, EmiForgeWidgets.BORDER_DARK);
-
-            Component lbl = Component.translatable("emi.mod_template.forging.flames_lbl");
-            g.drawString(font, lbl, x + 5, y + (h - 7) / 2, 0xFFFFE29A, true);
-
-            int startX = x + font.width(lbl) + 15;
-            int avail = Math.max(40, (x + w - 10) - startX);
-            int step = seq.length <= 1 ? 28 : Math.min(30, avail / seq.length);
-            int cy = y + h / 2;
-            for (int i = 0; i < seq.length; i++) {
-                ForgeFlame fl = seq[i];
-                int ix = startX + i * step + 4;
-                EmiForgeWidgets.drawGlowDisc(g, ix, cy, 8, fl.primaryRgb(), hov ? 0.85f : 0.6f);
-                EmiForgeWidgets.drawMiniItem(g, new ItemStack(fl.iconItem()), ix, cy, 0.82f);
-                g.pose().pushPose();
-                g.pose().translate(ix - 7.5f, cy - 7.0f, 220f);
-                g.fill(-1, -1, 5, 6, 0xCC120B08);
-                g.pose().scale(0.62f, 0.62f, 1f);
-                g.drawString(font, String.valueOf(i + 1), 0, 0, fl.primaryRgb() | 0xFF000000, true);
-                g.pose().popPose();
-                if (i < seq.length - 1) {
-                    g.drawCenteredString(font, "›", ix + step / 2, cy - 4, 0xFFC8B494);
-                }
-            }
-            if (hov) {
-                g.drawString(font, "?", x + w - 9, y + (h - 7) / 2, EmiForgeWidgets.COL_TITLE, true);
-            }
-        }
-
-        @Override
-        public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
-            List<ClientTooltipComponent> out = new ArrayList<>();
-            out.add(ClientTooltipComponent.create(Component.translatable("emi.mod_template.flames.title")
-                .withStyle(ChatFormatting.GOLD).getVisualOrderText()));
-            for (int i = 0; i < seq.length; i++) {
-                ForgeFlame fl = seq[i];
-                Component row = Component.literal((i + 1) + ". ").withStyle(ChatFormatting.GRAY)
-                    .append(Component.translatable(fl.nameKey()).withStyle(fl.chatColor()))
-                    .append(Component.literal(" — ").withStyle(ChatFormatting.DARK_GRAY))
-                    .append(Component.translatable(fl.sourceKey()).withStyle(ChatFormatting.WHITE));
-                out.add(ClientTooltipComponent.create(row.getVisualOrderText()));
-            }
-            out.add(ClientTooltipComponent.create(Component.translatable("emi.mod_template.forging.flames_click")
-                .withStyle(ChatFormatting.YELLOW).getVisualOrderText()));
-            return out;
+            return tooltip.stream().map(c -> ClientTooltipComponent.create(c.getVisualOrderText())).toList();
         }
 
         @Override
         public boolean mouseClicked(int mouseX, int mouseY, int button) {
             if (button == 0 && bounds.contains(mouseX, mouseY)) {
-                EmiRecipe target = EmiForgeStages.flamesRecipe();
+                EmiRecipe target = seq.length > 1 ? EmiForgeStages.flamesRecipe() : EmiForgeStages.stageRecipe(EmiForgeStages.Stage.HEAT);
                 if (target != null) {
                     EmiForgeWidgets.clickSound();
                     EmiApi.displayRecipe(target);
@@ -627,24 +510,175 @@ final class EmiForging {
         }
     }
 
+    /** Visual Station Tile (2=Anvil/Hammer, 3=Quench, 4=Grind/Oil) — pure icon + 2 ultra-short labels. */
+    private static final class VisualStationTile extends Widget {
+        private final Bounds bounds;
+        private final int num;
+        private final int accent;
+        private final Component header;
+        private final Component line1;
+        private final Component line2;
+        @Nullable private final ItemStack icon1;
+        @Nullable private final ItemStack icon2;
+        private final List<Component> tooltip;
+        private final java.util.function.Supplier<EmiRecipe> target;
+
+        VisualStationTile(int x, int y, int width, int height, int num, int accent,
+                          Component header, Component line1, Component line2,
+                          @Nullable ItemStack icon1, @Nullable ItemStack icon2,
+                          List<Component> tooltip, java.util.function.Supplier<EmiRecipe> target) {
+            this.bounds = new Bounds(x, y, width, height);
+            this.num = num;
+            this.accent = accent | 0xFF000000;
+            this.header = header;
+            this.line1 = line1;
+            this.line2 = line2;
+            this.icon1 = icon1;
+            this.icon2 = icon2;
+            this.tooltip = tooltip;
+            this.target = target;
+        }
+
+        @Override public Bounds getBounds() { return bounds; }
+
+        @Override
+        public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            Font font = Minecraft.getInstance().font;
+            boolean hov = bounds.contains(mouseX, mouseY);
+            int x = bounds.x(), y = bounds.y(), w = bounds.width(), h = bounds.height();
+            g.fillGradient(x, y, x + w, y + h, hov ? 0xFFFCF4E2 : 0xFFF0E4CA, hov ? 0xFFF0E2C0 : 0xFFE3D3B0);
+            g.fill(x, y, x + w, y + 2, hov ? EmiForgeWidgets.BORDER_BRIGHT : accent);
+            g.fill(x, y + h - 1, x + w, y + h, EmiForgeWidgets.BORDER_DARK);
+            g.fill(x, y + 2, x + 1, y + h - 1, EmiForgeWidgets.BORDER_DARK);
+            g.fill(x + w - 1, y + 2, x + w, y + h - 1, EmiForgeWidgets.BORDER_DARK);
+
+            String topStr = num + ". " + header.getString();
+            float hsc = Math.min(0.76f, (w - 6f) / Math.max(1, font.width(topStr)));
+            g.pose().pushPose();
+            g.pose().translate(x + w / 2f, y + 4f, 0f);
+            g.pose().scale(hsc, hsc, 1f);
+            g.drawString(font, topStr, -font.width(topStr) / 2, 0, EmiForgeWidgets.COL_MUTED, false);
+            g.pose().popPose();
+
+            // Dark recessed socket behind the icon(s)
+            int cy = y + 22;
+            if (icon1 != null && icon2 != null) {
+                g.fill(x + w / 2 - 19, cy - 9, x + w / 2 + 19, cy + 9, 0xFF281D15);
+                EmiForgeWidgets.drawMiniItem(g, icon1, x + w / 2 - 10, cy, 0.88f);
+                g.drawCenteredString(font, "›", x + w / 2, cy - 4, 0xFFD0B888);
+                EmiForgeWidgets.drawMiniItem(g, icon2, x + w / 2 + 10, cy, 0.88f);
+            } else {
+                g.fill(x + w / 2 - 10, cy - 9, x + w / 2 + 10, cy + 9, 0xFF281D15);
+                if (icon1 != null) {
+                    EmiForgeWidgets.drawMiniItem(g, icon1, x + w / 2, cy, 0.94f);
+                }
+            }
+
+            int l1w = Math.max(1, font.width(line1));
+            float s1 = Math.min(0.78f, (w - 6f) / l1w);
+            g.pose().pushPose();
+            g.pose().translate(x + w / 2f, y + 34f, 0f);
+            g.pose().scale(s1, s1, 1f);
+            g.drawString(font, line1, -l1w / 2, 0, EmiForgeWidgets.COL_TEXT, false);
+            g.pose().popPose();
+
+            int l2w = Math.max(1, font.width(line2));
+            float s2 = Math.min(0.72f, (w - 6f) / l2w);
+            g.pose().pushPose();
+            g.pose().translate(x + w / 2f, y + 42.5f, 0f);
+            g.pose().scale(s2, s2, 1f);
+            g.drawString(font, line2, -l2w / 2, 0, EmiForgeWidgets.COL_ACCENT, false);
+            g.pose().popPose();
+        }
+
+        @Override
+        public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
+            return tooltip.stream().map(c -> ClientTooltipComponent.create(c.getVisualOrderText())).toList();
+        }
+
+        @Override
+        public boolean mouseClicked(int mouseX, int mouseY, int button) {
+            if (button == 0 && bounds.contains(mouseX, mouseY)) {
+                EmiRecipe t = target.get();
+                if (t != null) {
+                    EmiForgeWidgets.clickSound();
+                    EmiApi.displayRecipe(t);
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** Sleek 1-line quality pill at bottom-left of {@link ForgingPage} with rich hover explanation. */
+    private static final class CompactQualityBadge extends Widget {
+        private final Bounds bounds;
+
+        CompactQualityBadge(int x, int y, int width, int height) {
+            this.bounds = new Bounds(x, y, width, height);
+        }
+
+        @Override public Bounds getBounds() { return bounds; }
+
+        @Override
+        public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            Font font = Minecraft.getInstance().font;
+            boolean hov = bounds.contains(mouseX, mouseY);
+            int x = bounds.x(), y = bounds.y(), w = bounds.width(), h = bounds.height();
+            g.fillGradient(x, y, x + w, y + h, hov ? 0xFF35281E : 0xFF281E17, 0xFF1A130F);
+            g.fill(x, y, x + w, y + 1, hov ? 0xFFFFE070 : 0xFF8A6830);
+            g.fill(x, y + h - 1, x + w, y + h, 0xFF100A06);
+            g.fill(x, y, x + 2, y + h, 0xFFFFD04E);
+            Component txt = Component.translatable("emi.mod_template.vis.quality_pill");
+            float sc = Math.min(0.80f, (w - 8f) / Math.max(1, font.width(txt)));
+            g.pose().pushPose();
+            g.pose().translate(x + 5f, y + (h - 7f * sc) * 0.5f, 0f);
+            g.pose().scale(sc, sc, 1f);
+            g.drawString(font, txt, 0, 0, 0xFFFFEAA8, false);
+            g.pose().popPose();
+        }
+
+        @Override
+        public List<ClientTooltipComponent> getTooltip(int mouseX, int mouseY) {
+            Font font = Minecraft.getInstance().font;
+            List<ClientTooltipComponent> out = new ArrayList<>();
+            for (FormattedCharSequence line : font.split(
+                Component.translatable("emi.mod_template.forging.quality_rule").withStyle(ChatFormatting.GOLD), 210)) {
+                out.add(ClientTooltipComponent.create(line));
+            }
+            for (FormattedCharSequence line : font.split(
+                Component.translatable("emi.mod_template.forging.variety_rule").withStyle(ChatFormatting.AQUA), 210)) {
+                out.add(ClientTooltipComponent.create(line));
+            }
+            return out;
+        }
+    }
+
     // ------------------------------------------------------------------ Category 3: Sharpening / Oiling / Repair / Resmelt
 
     private static final class FinishingPage implements EmiRecipe {
         private final ForgingRecipe recipe;
-        private final boolean weapon;
+        private final boolean sharpen;
+        private final boolean oil;
         private final List<EmiIngredient> inputs;
         private final List<EmiIngredient> catalysts;
 
         FinishingPage(ForgingRecipe recipe) {
             this.recipe = recipe;
-            this.weapon = "weapon".equals(recipe.kind());
-            if (weapon) {
-                this.inputs = List.of(EmiStack.of(recipe.result()));
-                this.catalysts = List.of(EmiStack.of(Items.GRINDSTONE));
-            } else {
-                this.inputs = List.of(EmiStack.of(recipe.result()), EmiStack.of(ModItems.FORGE_OIL));
-                this.catalysts = List.of(EmiStack.of(ModBlocks.FORGE_ANVIL));
+            this.sharpen = ForgeWork.requiresSharpen(recipe);
+            this.oil = ForgeWork.requiresOil(recipe);
+            this.inputs = oil ? List.of(EmiStack.of(recipe.result()), EmiStack.of(ModItems.FORGE_OIL))
+                : List.of(EmiStack.of(recipe.result()));
+            this.catalysts = sharpen && oil ? List.of(EmiStack.of(Items.GRINDSTONE), EmiStack.of(ModBlocks.FORGE_ANVIL))
+                : List.of(EmiStack.of(sharpen ? Items.GRINDSTONE : ModBlocks.FORGE_ANVIL.asItem()));
+        }
+
+        private Component instruction() {
+            if (!sharpen) {
+                return Component.translatable("emi.mod_template.finish.oil.desc1");
             }
+            return Component.translatable(oil ? "emi.mod_template.finish.sharpen.desc1"
+                : "emi.mod_template.finish.sharpen_only.desc1");
         }
 
         @Override
@@ -679,15 +713,15 @@ final class EmiForging {
 
         @Override
         public int getDisplayWidth() {
-            return 212;
+            return 244;
         }
 
         @Override
         public int getDisplayHeight() {
             int maxW = getDisplayWidth() - 10;
             int h = 46;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable(weapon ? "emi.mod_template.finish.sharpen.desc1" : "emi.mod_template.finish.oil.desc1"), maxW, 10) + 2;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable(weapon ? "emi.mod_template.finish.sharpen.desc2" : "emi.mod_template.finish.oil.desc2"), maxW, 10) + 7;
+            h += EmiForgeWidgets.wrappedHeight(instruction(), maxW, 10) + 2;
+            h += EmiForgeWidgets.wrappedHeight(Component.translatable(sharpen ? "emi.mod_template.finish.sharpen.desc2" : "emi.mod_template.finish.oil.desc2"), maxW, 10) + 7;
             return Math.max(110, h + 17);
         }
 
@@ -697,43 +731,52 @@ final class EmiForging {
             int height = getDisplayHeight();
             EmiForgeWidgets.addCardBackdrop(w, width, height);
             EmiForgeWidgets.addBanner(w, width,
-                Component.translatable(weapon ? "emi.mod_template.finish.sharpen.banner" : "emi.mod_template.finish.oil.banner"),
+                Component.translatable(sharpen ? "emi.mod_template.finish.sharpen.banner" : "emi.mod_template.finish.oil.banner"),
                 tierComponent(recipe.tier()), tierColor(recipe.tier()));
 
             int rowY = 18;
             w.addSlot(EmiStack.of(recipe.result()), 5, rowY);
-            if (weapon) {
-                w.addText(Component.literal("+"), 26, rowY + 5, EmiForgeWidgets.COL_MUTED, false);
+            w.addText(Component.literal("+"), 26, rowY + 5, EmiForgeWidgets.COL_MUTED, false);
+            if (sharpen) {
                 w.addSlot(EmiStack.of(Items.GRINDSTONE), 37, rowY).catalyst(true);
-            } else {
-                w.addText(Component.literal("+"), 26, rowY + 5, EmiForgeWidgets.COL_MUTED, false);
-                w.addSlot(EmiStack.of(ModItems.FORGE_OIL), 37, rowY);
-                w.addSlot(EmiStack.of(ModBlocks.FORGE_ANVIL), 57, rowY).catalyst(true);
+            }
+            if (oil) {
+                int oilX = sharpen ? 57 : 37;
+                w.addSlot(EmiStack.of(ModItems.FORGE_OIL), oilX, rowY);
+                w.addSlot(EmiStack.of(ModBlocks.FORGE_ANVIL), oilX + 20, rowY).catalyst(true);
             }
             w.addFillingArrow(103, rowY + 1, 2400);
             w.addSlot(EmiStack.of(recipe.result()), width - 31, rowY - 3).large(true).recipeContext(this)
-                .appendTooltip(Component.translatable(weapon ? "emi.mod_template.finish.sharpen.tip" : "emi.mod_template.finish.oil.tip")
+                .appendTooltip(Component.translatable(sharpen ? "emi.mod_template.finish.sharpen.tip" : "emi.mod_template.finish.oil.tip")
                     .withStyle(ChatFormatting.GOLD));
 
             EmiForgeWidgets.addSectionRule(w, 42, width);
 
             int ty = 46;
             ty = EmiForgeWidgets.addWrappedText(w,
-                Component.translatable(weapon ? "emi.mod_template.finish.sharpen.desc1" : "emi.mod_template.finish.oil.desc1"),
+                instruction(),
                 5, ty, width - 10, EmiForgeWidgets.COL_TEXT, 10) + 2;
             EmiForgeWidgets.addWrappedText(w,
-                Component.translatable(weapon ? "emi.mod_template.finish.sharpen.desc2" : "emi.mod_template.finish.oil.desc2"),
+                Component.translatable(sharpen ? "emi.mod_template.finish.sharpen.desc2" : "emi.mod_template.finish.oil.desc2"),
                 5, ty, width - 10, EmiForgeWidgets.COL_ACCENT, 10);
 
             int navY = height - 16;
-            w.add(new EmiForgeWidgets.NavButtonWidget(
-                4, navY, 64, 13,
+            var leftBtn = new EmiForgeWidgets.NavButtonWidget(
+                4, navY, 58, 13,
                 Component.translatable("emi.mod_template.nav.to_forging"),
-                () -> forgingRecipe(recipe.result()), null));
-            w.add(EmiForgeWidgets.NavButtonWidget.rightAligned(
-                width - 4, navY, 74, 13,
+                () -> forgingRecipe(recipe.result()), null);
+            var rightBtn = EmiForgeWidgets.NavButtonWidget.rightAligned(
+                width - 4, navY, 68, 13,
                 Component.translatable("emi.mod_template.nav.to_inlay"),
-                null, INLAY_CATEGORY));
+                null, INLAY_CATEGORY);
+            w.add(leftBtn);
+            w.add(rightBtn);
+            Component guideLbl = Component.translatable("emi.mod_template.nav.stage_guide");
+            int gw = Math.max(66, Minecraft.getInstance().font.width(guideLbl) + 10);
+            int midX = (4 + leftBtn.width()) + Math.max(2, ((width - 4 - rightBtn.width()) - (4 + leftBtn.width()) - gw) / 2);
+            w.add(new EmiForgeWidgets.NavButtonWidget(
+                midX, navY, gw, 13, guideLbl,
+                () -> EmiForgeStages.stageRecipe(sharpen ? EmiForgeStages.Stage.SHARPEN : EmiForgeStages.Stage.OIL), null));
         }
     }
 
@@ -778,7 +821,7 @@ final class EmiForging {
 
         @Override
         public int getDisplayWidth() {
-            return 212;
+            return 244;
         }
 
         @Override
@@ -845,7 +888,7 @@ final class EmiForging {
 
         @Override
         public int getDisplayWidth() {
-            return 212;
+            return 244;
         }
 
         @Override
@@ -923,7 +966,7 @@ final class EmiForging {
 
         @Override
         public int getDisplayWidth() {
-            return 212;
+            return 244;
         }
 
         @Override

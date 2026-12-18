@@ -19,6 +19,7 @@ public final class ModNetworking {
 
     public static void init() {
         PayloadTypeRegistry.playC2S().register(OreStrikePayload.TYPE, OreStrikePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(CrystalStrikePayload.TYPE, CrystalStrikePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(HerbHarvestPayload.TYPE, HerbHarvestPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(MossHarvestPayload.TYPE, MossHarvestPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(BambooHarvestPayload.TYPE, BambooHarvestPayload.CODEC);
@@ -40,6 +41,22 @@ public final class ModNetworking {
                     float u = sanitizeLocal(payload.u());
                     float v = sanitizeLocal(payload.v());
                     oreBe.handleSurfaceStrike(player, payload.facing(), u, v);
+                }
+            });
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(CrystalStrikePayload.TYPE, (payload, context) -> {
+            ServerPlayer player = context.player();
+            context.server().execute(() -> {
+                ServerLevel level = player.serverLevel();
+                if (!level.isLoaded(payload.pos())) {
+                    return;
+                }
+                if (level.getBlockEntity(payload.pos()) instanceof com.example.mod_template.mining.crystal.RpgCrystalBlockEntity crysBe) {
+                    float x = sanitizeUnit(payload.localX());
+                    float y = sanitizeUnit(payload.localY());
+                    float z = sanitizeUnit(payload.localZ());
+                    crysBe.handleCrystalStrike(player, x, y, z);
                 }
             });
         });

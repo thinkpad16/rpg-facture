@@ -24,8 +24,14 @@ public final class ProfessionXp {
 
     /** Gatherer: one finished gathering minigame, by tier (common … legendary). */
     private static final int[] GATHER_BY_TIER = {12, 30, 70, 150};
-    /** Miner: one node of a split vein, by ore tier. */
-    private static final int[] ORE_NODE_BY_TIER = {15, 35, 80, 160, 300};
+    /** Miner: one node of a split vein, by ore tier (tuned to match Blacksmith: ~1 week Lv 40, ~1 month Lv 100). */
+    private static final int[] ORE_NODE_BY_TIER = {60, 135, 250, 440, 740};
+    /** Miner: single-block protruding ore boulder, by ore tier (~2.2x single node). */
+    private static final int[] SINGLE_NODE_BY_TIER = {130, 295, 550, 970, 1625};
+    /** Miner: wild cave crystal cluster harvested via resonance chisel, by ore tier. */
+    private static final int[] CRYSTAL_BY_TIER = {160, 350, 650, 1150, 1920};
+    /** Miner: crystal spider ambush defeated in caves, by ore tier. */
+    private static final int[] CRYSTAL_SPIDER_BY_TIER = {220, 480, 880, 1550, 2600};
     /** A cluster (vein, moss patch, bamboo stalk) pays for at most this many nodes. */
     private static final int MAX_NODES_PAID = 8;
     /** A gathering or mining minigame finished without a single miss pays this much more (percent). */
@@ -71,6 +77,50 @@ public final class ProfessionXp {
     /** Experience for a split ore vein. */
     public static int mining(int tier, int nodes, int misses) {
         return clean(ORE_NODE_BY_TIER[clampTier(tier, ORE_NODE_BY_TIER)] * clampNodes(nodes), misses);
+    }
+
+    /** Experience for a single-block protruding ore boulder. */
+    public static int singleNodeMining(int tier) {
+        return SINGLE_NODE_BY_TIER[clampTier(tier, SINGLE_NODE_BY_TIER)];
+    }
+
+    /** Experience for chiseling a wild cave crystal cluster, scaled by star grade (0=★ .. 3=★★★★). */
+    public static int crystalMining(int tier, int qualityLevel) {
+        int base = CRYSTAL_BY_TIER[clampTier(tier, CRYSTAL_BY_TIER)];
+        float mult = qualityLevel >= 3 ? 1.45f : qualityLevel == 2 ? 1.20f : qualityLevel == 1 ? 1.0f : 0.70f;
+        return Math.max(25, Math.round(base * mult));
+    }
+
+    /** Experience for defeating a disguised Crystal Spider (boosted on clean pickaxe shatter kills). */
+    public static int crystalSpiderXp(int tier, boolean cleanPickaxeKill) {
+        int base = CRYSTAL_SPIDER_BY_TIER[clampTier(tier, CRYSTAL_SPIDER_BY_TIER)];
+        return cleanPickaxeKill ? Math.round(base * 1.35f) : base;
+    }
+
+    /**
+     * Gentle over-level XP taper matching Blacksmith: farming ore tiers far below your current Miner level
+     * smoothly tapers down to 0.35× so players progress deeper into caves instead of grinding Sunbrass to Lv 100.
+     */
+    public static float miningTaper(ServerPlayer player, int tierIndex) {
+        int minerLvl = com.example.mod_template.unlock.Unlocks.level(player, Profession.MINER);
+        int tierUnlock = switch (Math.max(0, Math.min(4, tierIndex))) {
+            case 0 -> 1;
+            case 1 -> 10;
+            case 2 -> 25;
+            case 3 -> 45;
+            default -> 65;
+        };
+        int over = Math.max(0, minerLvl - (tierUnlock + 30));
+        return Math.max(0.35f, 1.0f - over * 0.02f);
+    }
+
+    /** Awards tapered Miner XP for any tier-indexed ore, crystal, or crystal spider reward. */
+    public static void awardMining(ServerPlayer player, int tierIndex, int rawXp) {
+        if (rawXp <= 0) {
+            return;
+        }
+        int scaled = Math.max(15, Math.round(rawXp * miningTaper(player, tierIndex)));
+        award(player, Profession.MINER, scaled);
     }
 
     /**

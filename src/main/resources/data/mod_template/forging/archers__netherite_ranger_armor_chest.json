@@ -1,0 +1,29 @@
+{
+  "result": "archers:netherite_ranger_armor_chest",
+  "kind": "armor",
+  "tier": 4,
+  "level": 45,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:turtle_scute",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 2
+    }
+  ]
+}

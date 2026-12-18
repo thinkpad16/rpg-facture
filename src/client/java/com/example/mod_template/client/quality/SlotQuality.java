@@ -68,6 +68,9 @@ public final class SlotQuality {
         if (data.contains(HerbQuality.NBT_KEY)) {
             return HerbQuality.readFromStack(stack).level() + 1;
         }
+        if (data.contains(com.example.mod_template.mining.OreQuality.KEY)) {
+            return com.example.mod_template.mining.OreQuality.read(stack).level() + 1;
+        }
         return 0;
     }
 }

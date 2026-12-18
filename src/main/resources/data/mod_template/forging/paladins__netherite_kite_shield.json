@@ -3,15 +3,22 @@
   "kind": "shield",
   "tier": 4,
   "level": 45,
-  "strikes": 8,
+  "strikes": 10,
   "metal": {
     "item": "minecraft:netherite_ingot",
-    "count": 1
+    "count": 3
   },
-  "base": "paladins:diamond_kite_shield",
   "parts": [
     {
-      "item": "minecraft:netherite_upgrade_smithing_template",
+      "item": "minecraft:oak_planks",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_ingot",
       "count": 1
     }
   ]

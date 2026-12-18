@@ -3,20 +3,27 @@
   "kind": "weapon",
   "tier": 5,
   "level": 75,
-  "strikes": 10,
+  "strikes": 12,
   "metal": {
-    "item": "mod_template:glacite_ingot",
-    "count": 2
+    "item": "mod_template:astralite_ingot",
+    "count": 5
   },
-  "base": "rogues:netherite_double_axe",
   "parts": [
     {
-      "item": "loot_n_explore:frostmonarch_upgrade_smithing_template",
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
       "count": 1
     },
     {
       "item": "loot_n_explore:frozen_soul",
       "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
     }
   ]
 }

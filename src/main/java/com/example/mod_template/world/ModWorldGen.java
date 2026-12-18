@@ -19,6 +19,8 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 public final class ModWorldGen {
 
     public static Feature<RpgOreClusterConfig> RPG_ORE_CLUSTER;
+    public static Feature<RpgOreClusterConfig> RPG_ORE_NODE;
+    public static Feature<RpgOreClusterConfig> RPG_CRYSTAL_CLUSTER;
     public static Feature<RpgHerbConfig> RPG_HERB_PATCH;
     public static Feature<RpgMossConfig> RPG_MOSS_CARPET;
     public static Feature<RpgBambooConfig> RPG_BAMBOO_GROVE;
@@ -31,6 +33,18 @@ public final class ModWorldGen {
     private static final ResourceKey<PlacedFeature> VERDANTITE_OVERWORLD = placedKey("verdantite_overworld");
     private static final ResourceKey<PlacedFeature> ASTRALITE_OVERWORLD = placedKey("astralite_overworld");
     private static final ResourceKey<PlacedFeature> DRACONITE_OVERWORLD = placedKey("draconite_overworld");
+
+    private static final ResourceKey<PlacedFeature> SUNBRASS_NODE_OVERWORLD = placedKey("sunbrass_node_overworld");
+    private static final ResourceKey<PlacedFeature> GLACITE_NODE_OVERWORLD = placedKey("glacite_node_overworld");
+    private static final ResourceKey<PlacedFeature> VERDANTITE_NODE_OVERWORLD = placedKey("verdantite_node_overworld");
+    private static final ResourceKey<PlacedFeature> ASTRALITE_NODE_OVERWORLD = placedKey("astralite_node_overworld");
+    private static final ResourceKey<PlacedFeature> DRACONITE_NODE_OVERWORLD = placedKey("draconite_node_overworld");
+
+    private static final ResourceKey<PlacedFeature> SUNBRASS_CRYSTAL_OVERWORLD = placedKey("sunbrass_crystal_overworld");
+    private static final ResourceKey<PlacedFeature> GLACITE_CRYSTAL_OVERWORLD = placedKey("glacite_crystal_overworld");
+    private static final ResourceKey<PlacedFeature> VERDANTITE_CRYSTAL_OVERWORLD = placedKey("verdantite_crystal_overworld");
+    private static final ResourceKey<PlacedFeature> ASTRALITE_CRYSTAL_OVERWORLD = placedKey("astralite_crystal_overworld");
+    private static final ResourceKey<PlacedFeature> DRACONITE_CRYSTAL_OVERWORLD = placedKey("draconite_crystal_overworld");
 
     private static final ResourceKey<PlacedFeature> BROWNCAP_HERB = placedKey("browncap_herb");
     private static final ResourceKey<PlacedFeature> SCARLETCAP_HERB = placedKey("scarletcap_herb");
@@ -70,6 +84,16 @@ public final class ModWorldGen {
             ModTemplate.id("rpg_ore_cluster"),
             new RpgOreClusterFeature()
         );
+        RPG_ORE_NODE = Registry.register(
+            BuiltInRegistries.FEATURE,
+            ModTemplate.id("rpg_ore_node"),
+            new RpgOreNodeFeature()
+        );
+        RPG_CRYSTAL_CLUSTER = Registry.register(
+            BuiltInRegistries.FEATURE,
+            ModTemplate.id("rpg_crystal_cluster"),
+            new RpgCrystalClusterFeature()
+        );
         RPG_HERB_PATCH = Registry.register(
             BuiltInRegistries.FEATURE,
             ModTemplate.id("rpg_herb_patch"),
@@ -101,12 +125,33 @@ public final class ModWorldGen {
             new RpgLilyFeature()
         );
 
-        // 5 RPG Ore Veins (run in TOP_LAYER_MODIFICATION after structures & fluid springs)
+        // 5 RPG Ore Veins + 5 Single-Block Protruding Ore Boulders (run in TOP_LAYER_MODIFICATION after structures & fluids)
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, SUNBRASS_OVERWORLD);
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, GLACITE_OVERWORLD);
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, VERDANTITE_OVERWORLD);
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, ASTRALITE_OVERWORLD);
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, DRACONITE_OVERWORLD);
+
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, SUNBRASS_NODE_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, GLACITE_NODE_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, VERDANTITE_NODE_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, ASTRALITE_NODE_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, DRACONITE_NODE_OVERWORLD);
+
+        // 5 Wild Cave Crystal Clusters + Disguised Crystal Spiders (solo or grouped 1-4)
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, SUNBRASS_CRYSTAL_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, GLACITE_CRYSTAL_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, VERDANTITE_CRYSTAL_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, ASTRALITE_CRYSTAL_OVERWORLD);
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, DRACONITE_CRYSTAL_OVERWORLD);
+
+        // Natural cave spawns for all 3 crystalline monsters across all 5 ore-depth strata (Y <= 56..-60)
+        BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), net.minecraft.world.entity.MobCategory.MONSTER,
+            com.example.mod_template.registry.ModEntities.CRYSTAL_SPIDER, 14, 1, 2);
+        BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), net.minecraft.world.entity.MobCategory.MONSTER,
+            com.example.mod_template.registry.ModEntities.CRYSTAL_ZOMBIE, 26, 1, 2);
+        BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), net.minecraft.world.entity.MobCategory.MONSTER,
+            com.example.mod_template.registry.ModEntities.CRYSTAL_SKELETON, 22, 1, 2);
 
         // 4 3D Voxel Mushroom Clusters stratified by forest/swamp/mycelium/cave biomes & rarity
         BiomeModifications.addFeature(

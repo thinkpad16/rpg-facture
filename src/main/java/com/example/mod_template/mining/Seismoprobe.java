@@ -43,6 +43,7 @@ public final class Seismoprobe extends Item {
         level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 0.9f, 0.6f);
         RpgOreBlockEntity vein = MiningContent.nearestVein(level, player.blockPosition(), radius(player));
         ServerPlayer sp = (ServerPlayer) player;
+        VeinGlow.scanSpiders(sp, radius(player));
         if (vein == null) {
             sp.displayClientMessage(Component.translatable("message.mod_template.probe.none", radius(player)), true);
             return InteractionResultHolder.consume(probe);

@@ -29,6 +29,8 @@ public final class ModBlockEntities {
     public static BlockEntityType<ForgeToolRackBlockEntity> FORGE_TOOL_RACK;
     public static BlockEntityType<com.example.mod_template.forge.ForgeAnvilBlockEntity> FORGE_ANVIL;
     public static BlockEntityType<com.example.mod_template.forge.IngotPileBlockEntity> INGOT_PILE;
+    public static BlockEntityType<com.example.mod_template.mining.crucible.CrucibleSmelterBlockEntity> CRUCIBLE_SMELTER;
+    public static BlockEntityType<com.example.mod_template.mining.crystal.RpgCrystalBlockEntity> RPG_CRYSTAL;
 
     private ModBlockEntities() { }
 
@@ -92,6 +94,16 @@ public final class ModBlockEntities {
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             ModTemplate.id("ingot_pile"),
             BlockEntityType.Builder.of(com.example.mod_template.forge.IngotPileBlockEntity::new, ModBlocks.INGOT_PILE).build(null)
+        );
+        CRUCIBLE_SMELTER = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            ModTemplate.id("crucible_smelter"),
+            BlockEntityType.Builder.of(com.example.mod_template.mining.crucible.CrucibleSmelterBlockEntity::new, ModBlocks.CRUCIBLE_SMELTER).build(null)
+        );
+        RPG_CRYSTAL = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            ModTemplate.id("rpg_crystal"),
+            BlockEntityType.Builder.of(com.example.mod_template.mining.crystal.RpgCrystalBlockEntity::new, ModBlocks.allCrystalBlockArray()).build(null)
         );
     }
 }

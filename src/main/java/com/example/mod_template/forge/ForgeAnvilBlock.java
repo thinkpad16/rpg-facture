@@ -223,6 +223,31 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
         return state.getValue(PART) == AnvilPart.BACK ? new ForgeAnvilBlockEntity(pos, state) : null;
     }
 
+    /**
+     * Intercepts {@code Shift+RMB} on {@link ForgeAnvilBlock} via {@code UseBlockCallback} before vanilla's
+     * {@code isSecondaryUseActive()} check skips {@link #useItemOn} — so Hammer Force/Balance calibration, design
+     * cycling, and Shift+RMB full-stack laying work reliably in real gameplay!
+     */
+    public static net.minecraft.world.InteractionResult handleSneakUse(Player player, Level level,
+                                                                       net.minecraft.world.InteractionHand hand,
+                                                                       net.minecraft.world.phys.BlockHitResult hit) {
+        if (!player.isSecondaryUseActive() || player.isSpectator()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        BlockPos pos = hit.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof ForgeAnvilBlock anvilBlock)) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.isEmpty()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        net.minecraft.world.ItemInteractionResult res = anvilBlock.useItemOn(stack, state, level, pos, player, hand, hit);
+        return res.consumesAction() ? net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide)
+            : net.minecraft.world.InteractionResult.PASS;
+    }
+
     @Override
     protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                                   Player player, net.minecraft.world.InteractionHand hand,
@@ -231,7 +256,7 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
         if (!(level.getBlockEntity(work) instanceof ForgeAnvilBlockEntity anvil)) {
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!ForgeMetalLogic.isWithinReach(player, pos, 0.20)) {
+        if (!ForgeMetalLogic.isWithinReach(player, hit, 0.45)) {
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
             }
@@ -251,7 +276,7 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
                                                                    net.minecraft.world.phys.BlockHitResult hit) {
         BlockPos work = workPos(pos, state);
         if (level.getBlockEntity(work) instanceof ForgeAnvilBlockEntity anvil) {
-            if (!ForgeMetalLogic.isWithinReach(player, pos, 0.20)) {
+            if (!ForgeMetalLogic.isWithinReach(player, hit, 0.45)) {
                 if (!level.isClientSide) {
                     player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
                 }

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,lit=false,molten=false": { "model": "mod_template:block/crucible_smelter" },
+    "facing=east,lit=false,molten=false":  { "model": "mod_template:block/crucible_smelter", "y": 90 },
+    "facing=south,lit=false,molten=false": { "model": "mod_template:block/crucible_smelter", "y": 180 },
+    "facing=west,lit=false,molten=false":  { "model": "mod_template:block/crucible_smelter", "y": 270 },
+    "facing=north,lit=true,molten=false":  { "model": "mod_template:block/crucible_smelter_lit" },
+    "facing=east,lit=true,molten=false":   { "model": "mod_template:block/crucible_smelter_lit", "y": 90 },
+    "facing=south,lit=true,molten=false":  { "model": "mod_template:block/crucible_smelter_lit", "y": 180 },
+    "facing=west,lit=true,molten=false":   { "model": "mod_template:block/crucible_smelter_lit", "y": 270 },
+    "facing=north,lit=false,molten=true":  { "model": "mod_template:block/crucible_smelter_lit" },
+    "facing=east,lit=false,molten=true":   { "model": "mod_template:block/crucible_smelter_lit", "y": 90 },
+    "facing=south,lit=false,molten=true":  { "model": "mod_template:block/crucible_smelter_lit", "y": 180 },
+    "facing=west,lit=false,molten=true":   { "model": "mod_template:block/crucible_smelter_lit", "y": 270 },
+    "facing=north,lit=true,molten=true":   { "model": "mod_template:block/crucible_smelter_lit" },
+    "facing=east,lit=true,molten=true":    { "model": "mod_template:block/crucible_smelter_lit", "y": 90 },
+    "facing=south,lit=true,molten=true":   { "model": "mod_template:block/crucible_smelter_lit", "y": 180 },
+    "facing=west,lit=true,molten=true":    { "model": "mod_template:block/crucible_smelter_lit", "y": 270 }
+  }
+}

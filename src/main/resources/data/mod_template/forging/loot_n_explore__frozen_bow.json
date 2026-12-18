@@ -1,0 +1,25 @@
+{
+  "result": "loot_n_explore:frozen_bow",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 55,
+  "strikes": 9,
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    }
+  ]
+}

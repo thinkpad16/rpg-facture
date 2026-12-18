@@ -3,12 +3,20 @@
   "kind": "weapon",
   "tier": 2,
   "level": 10,
-  "strikes": 6,
+  "strikes": 8,
   "metal": {
     "item": "minecraft:gold_ingot",
-    "count": 4
+    "count": 5
   },
   "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
     {
       "item": "minecraft:bone",
       "count": 2

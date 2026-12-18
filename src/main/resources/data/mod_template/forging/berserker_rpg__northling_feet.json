@@ -3,16 +3,23 @@
   "kind": "armor",
   "tier": 3,
   "level": 25,
-  "strikes": 6,
+  "strikes": 8,
   "metal": {
     "item": "minecraft:chain",
-    "count": 1
+    "count": 3
   },
-  "base": "berserker_rpg:wildling_feet",
   "parts": [
     {
-      "item": "#mrpg_lib:polar_bear_fur",
+      "item": "minecraft:leather",
       "count": 1
+    },
+    {
+      "item": "mrpg_lib:polar_bear_fur",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
     }
   ]
 }

@@ -118,13 +118,15 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
                 if (be.lit && profile != null && nextItemTemp >= Math.min(profile.minForgeTempC() - 120.0f, 480.0f)) {
                     ForgeMetalLogic.writeStackFlame(stack, be.flame);
                     if (com.example.mod_template.smith.ForgeWork.isBlank(stack)) {
-                        if (com.example.mod_template.smith.ForgeWork.heatedFlame(stack) != be.flame) {
+                        boolean midQuench = com.example.mod_template.smith.ForgeWork.needsMidQuench(stack);
+                        if (!midQuench && com.example.mod_template.smith.ForgeWork.heatedFlame(stack) != be.flame) {
                             com.example.mod_template.smith.ForgeWork.setHeatedFlame(stack, be.flame);
                             dirty = true;
                             forceSync = true;
                         }
                         int effMin = com.example.mod_template.smith.ForgeWork.effectiveMinForgeTemp(stack, profile);
-                        if (be.flame == com.example.mod_template.smith.ForgeWork.requiredFlame(stack)
+                        if (!midQuench
+                            && be.flame == com.example.mod_template.smith.ForgeWork.requiredFlame(stack)
                             && nextItemTemp >= effMin
                             && com.example.mod_template.smith.ForgeWork.needsReheat(stack)) {
                             com.example.mod_template.smith.ForgeWork.setNeedsReheat(stack, false);
@@ -141,28 +143,34 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
                     int effMin = com.example.mod_template.smith.ForgeWork.effectiveMinForgeTemp(stack, profile);
                     int effMax = com.example.mod_template.smith.ForgeWork.effectiveMaxForgeTemp(stack, profile);
                     float effOverheat = com.example.mod_template.smith.ForgeWork.effectiveOverheatTemp(stack, profile);
+                    boolean midQuenchReady = com.example.mod_template.smith.ForgeWork.needsMidQuench(stack);
                     // Give blanks a comfortable +65°C buffer above minForge before chiming ready so they don't dip cold while carried
-                    float readyTarget = rawWeld
-                        ? com.example.mod_template.smith.ForgeWork.minWeldTempC(profile) + 25.0f
-                        : Math.min(effMax - 25.0f, effMin + 65.0f);
+                    float readyTarget = midQuenchReady
+                        ? com.example.mod_template.smith.ForgeWork.QUENCH_MIN_C + 135.0f
+                        : rawWeld
+                            ? com.example.mod_template.smith.ForgeWork.minWeldTempC(profile) + 25.0f
+                            : Math.min(effMax - 25.0f, effMin + 65.0f);
                     if (!be.readyCued[i] && nextItemTemp >= readyTarget && nextItemTemp < effOverheat) {
                         boolean isBlankStack = com.example.mod_template.smith.ForgeWork.isBlank(stack);
                         ForgeFlame reqFlame = isBlankStack ? com.example.mod_template.smith.ForgeWork.requiredFlame(stack) : ForgeFlame.COAL;
-                        boolean flameMatches = !isBlankStack || be.flame == reqFlame;
+                        boolean flameMatches = midQuenchReady || !isBlankStack || be.flame == reqFlame;
                         if (flameMatches) {
                             be.readyCued[i] = true;
                             double[] spPos = localGlobalToWorld(pos, facing, gx, 21.5, 15.4);
                             sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.ANVIL_STEP,
                                 net.minecraft.sounds.SoundSource.BLOCKS, 0.42f, rawWeld ? 1.42f : 1.58f);
                             sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.BELL_RESONATE,
-                                net.minecraft.sounds.SoundSource.BLOCKS, 0.22f, rawWeld ? 1.35f : 1.55f);
-                            sl.sendParticles(be.flame.primaryParticle(), spPos[0], spPos[1], spPos[2], 6, 0.10, 0.05, 0.10, 0.02);
+                                net.minecraft.sounds.SoundSource.BLOCKS, 0.22f, midQuenchReady ? 1.62f : rawWeld ? 1.35f : 1.55f);
+                            sl.sendParticles(midQuenchReady ? ParticleTypes.SOUL_FIRE_FLAME : be.flame.primaryParticle(),
+                                spPos[0], spPos[1], spPos[2], 6, 0.10, 0.05, 0.10, 0.02);
                             sl.sendParticles(ParticleTypes.CRIT, spPos[0], spPos[1] + 0.04, spPos[2], 5, 0.10, 0.05, 0.10, 0.08);
                             if (isBlankStack || rawWeld) {
                                 var readyMsg = net.minecraft.network.chat.Component.translatable(
-                                    rawWeld ? "message.mod_template.forge.hearth_weld_ready" : "message.mod_template.forge.hearth_ready",
+                                    midQuenchReady ? "message.mod_template.forge.hearth_quench_ready"
+                                        : rawWeld ? "message.mod_template.forge.hearth_weld_ready"
+                                            : "message.mod_template.forge.hearth_ready",
                                     Math.round(nextItemTemp))
-                                    .withStyle(net.minecraft.ChatFormatting.GREEN);
+                                    .withStyle(midQuenchReady ? net.minecraft.ChatFormatting.AQUA : net.minecraft.ChatFormatting.GREEN);
                                 for (var sp : sl.players()) {
                                     if (sp.distanceToSqr(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5) <= 49.0) {
                                         sp.displayClientMessage(readyMsg, true);
@@ -374,13 +382,18 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
         bellowsAnimTicks = BELLOWS_ANIM_DURATION;
         if (lit) {
             airflow = ForgeMetalLogic.pumpAirflow(airflow);
-            hearthTempC = Math.min(flame.maxBlastTempC(), hearthTempC + (42.0f + flame.id() * 8.0f) * boost);
+            hearthTempC = Math.min(flame.maxBlastTempC(), hearthTempC + (48.0f + flame.id() * 16.0f) * boost);
             if (level instanceof ServerLevel sl) {
                 Direction facing = getBlockState().getValue(ForgeHearthBlock.FACING);
-                // Grand firepot heart in world coords: GX=16.0, GY=21.0, GZ=14.0
-                double[] firePos = localGlobalToWorld(worldPosition, facing, 16.0, 21.0, 14.0);
-                sl.sendParticles(flame.primaryParticle(), firePos[0], firePos[1], firePos[2], 12, 0.36, 0.12, 0.30, 0.035);
-                sl.sendParticles(flame.emberParticle(), firePos[0], firePos[1] + 0.08, firePos[2], 6, 0.28, 0.06, 0.24, 0.025);
+                // Grand firepot heart in world coords: GX=16.0, GY=21.2, GZ=14.0 (gentle speed so flames stay inside the mouth)
+                double[] firePos = localGlobalToWorld(worldPosition, facing, 16.0, 21.2, 14.0);
+                sl.sendParticles(flame.primaryParticle(), firePos[0], firePos[1], firePos[2], 12, 0.34, 0.08, 0.28, 0.016);
+                sl.sendParticles(flame.emberParticle(), firePos[0], firePos[1] + 0.08, firePos[2], 5, 0.26, 0.05, 0.22, 0.014);
+                // Lower coal firebox flare: always classic warm orange flames off the coal pile
+                if (heapTicks > 0) {
+                    double[] coalPos = localGlobalToWorld(worldPosition, facing, 16.0, 7.0, 13.0);
+                    sl.sendParticles(ParticleTypes.FLAME, coalPos[0], coalPos[1], coalPos[2], 5, 0.28, 0.06, 0.20, 0.012);
+                }
                 // Tall centered chimney flue plume (GX=16.0, GY=48.6, GZ=8.5)
                 double[] fluePos = localGlobalToWorld(worldPosition, facing, 16.0, 48.6, 8.5);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, fluePos[0], fluePos[1], fluePos[2], 4, 0.16, 0.06, 0.16, 0.05);
@@ -447,7 +460,8 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
         ItemStack extracted = workpieces[bestIdx];
         float temp = workpieceTempsC[bestIdx];
         // Final boundary-tick sync so a blank pulled right as it crosses minForge always carries its flame & clears needsReheat
-        if (lit && !extracted.isEmpty() && com.example.mod_template.smith.ForgeWork.isBlank(extracted)) {
+        if (lit && !extracted.isEmpty() && com.example.mod_template.smith.ForgeWork.isBlank(extracted)
+            && !com.example.mod_template.smith.ForgeWork.needsMidQuench(extracted)) {
             ForgeMetalLogic.MetalProfile prof = ForgeMetalLogic.profileFor(extracted);
             if (prof != null && temp >= Math.min(prof.minForgeTempC() - 120.0f, 480.0f)) {
                 com.example.mod_template.smith.ForgeWork.setHeatedFlame(extracted, flame);
@@ -528,8 +542,8 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
     }
 
     /**
-     * Infuses the firepot with an elemental flame bed (Soul Sand, Amethyst Block, Magma Block, Crying Obsidian).
-     * Grants starter fuel if empty so the smith can ignite it directly with Flint &amp; Steel!
+     * Infuses the upper firepot with an elemental flame bed (Soul Sand, Amethyst Block, Magma Block, Crying Obsidian /
+     * Dragon's Breath). Lower coal firebox fuel stays separate and must still be loaded at the bottom alcove.
      */
     public boolean infuseFlame(ForgeFlame next) {
         if (next == null) {
@@ -553,10 +567,6 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
         flameTicks = next.infusionTicks();
         for (int i = 0; i < SLOT_COUNT; i++) {
             readyCued[i] = false;
-        }
-        if (fuelTicks < ForgeCoalPile.TICKS_PER_LUMP * 2) {
-            fuelTicks = ForgeCoalPile.TICKS_PER_LUMP * 2;
-            heapTicks = Math.max(heapTicks, fuelTicks);
         }
         setChanged();
         syncToClients();
@@ -598,9 +608,15 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
     }
 
     private void syncToClients() {
-        if (level != null && !level.isClientSide) {
+        if (level instanceof ServerLevel sl) {
             BlockState state = getBlockState();
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+            sl.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+            Packet<ClientGamePacketListener> pkt = getUpdatePacket();
+            if (pkt != null) {
+                for (var sp : sl.getChunkSource().chunkMap.getPlayers(new net.minecraft.world.level.ChunkPos(worldPosition), false)) {
+                    sp.connection.send(pkt);
+                }
+            }
         }
     }
 

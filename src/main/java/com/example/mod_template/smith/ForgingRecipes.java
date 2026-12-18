@@ -133,7 +133,7 @@ public final class ForgingRecipes {
                     }
                     ForgingRecipe temp = r.withStandalone(newMetal, merged, r.strikes());
                     int comp = ForgeWork.complexityOf(temp).level();
-                    int strikes = ForgeWork.strikesFor(temp.tier(), comp);
+                    int strikes = r.stages().customStrikes() > 0 ? r.stages().customStrikes() : ForgeWork.strikesFor(temp.tier(), comp);
                     flat.put(r.result(), temp.withStandalone(newMetal, merged, strikes));
                 }
                 map = flat;
@@ -189,16 +189,39 @@ public final class ForgingRecipes {
         }
 
         /**
-         * Recipes whose blank can be made of these materials (base, metal, metal parts; the fittings come after the
-         * quench). Those that use more of what lies here come first: an iron sword before an iron dagger when the
-         * smith laid a stick and leather beside the iron.
+         * Recipes whose blank can be made of these materials. Whenever the laid materials are an <b>exact match</b>
+         * (zero unused item types AND zero leftover item counts) for a recipe, only exact matches are returned so
+         * crafting a specific recipe from EMI can never silently pick a different item!
          */
         public List<ForgingRecipe> readyToForge(List<ItemStack> materials) {
+            int laidTotal = 0;
+            for (ItemStack m : materials) {
+                laidTotal += m.getCount();
+            }
+            List<ForgingRecipe> exact = new ArrayList<>();
             List<ForgingRecipe> out = new ArrayList<>();
             for (ForgingRecipe r : all) {
-                if (missingFrom(r.forgedNeeds(), materials).isEmpty()) {
+                // Skip building ingredient lists for unrelated metals on every HUD frame.
+                int metalLeft = r.metalCount();
+                for (ItemStack stack : materials) {
+                    if (stack.is(r.metal())) {
+                        metalLeft -= stack.getCount();
+                    }
+                }
+                if (metalLeft > 0) {
+                    continue;
+                }
+                List<ForgingRecipe.Part> needs = r.forgedNeeds();
+                if (missingFrom(needs, materials).isEmpty()) {
+                    int needTotal = needs.stream().mapToInt(ForgingRecipe.Part::count).sum();
+                    if (unused(everything(r), materials) == 0 && laidTotal == needTotal) {
+                        exact.add(r);
+                    }
                     out.add(r);
                 }
+            }
+            if (!exact.isEmpty()) {
+                return exact;
             }
             out.sort(Comparator.comparingInt((ForgingRecipe r) -> unused(everything(r), materials))
                 .thenComparingInt(r -> -r.forgedNeeds().stream().mapToInt(ForgingRecipe.Part::count).sum()));
@@ -316,22 +339,60 @@ public final class ForgingRecipes {
 
     /** Takes what the blank is made of off the anvil; the fittings laid beside it stay for after the quench. */
     public static List<ItemStack> takeToForge(ForgingRecipe recipe, List<ItemStack> materials) {
-        return takeFrom(recipe.forgedNeeds(), materials);
+        return takeToForge(recipe, materials, -1L);
+    }
+
+    /**
+     * Takes what the blank is made of off the anvil, selecting the hottest (and highest-star on tie) matching stacks
+     * first so weld-heat validation and mixed-star ingot stacks are always consumed consistently.
+     */
+    public static List<ItemStack> takeToForge(ForgingRecipe recipe, List<ItemStack> materials, long now) {
+        return takeFrom(recipe.forgedNeeds(), materials, now);
     }
 
     private static List<ItemStack> takeFrom(List<ForgingRecipe.Part> needs, List<ItemStack> materials) {
+        return takeFrom(needs, materials, -1L);
+    }
+
+    private static List<ItemStack> takeFrom(List<ForgingRecipe.Part> needs, List<ItemStack> materials, long now) {
         List<ItemStack> taken = new ArrayList<>();
         for (ForgingRecipe.Part p : needs) {
             int need = p.count();
-            for (ItemStack m : materials) {
-                if (need <= 0) {
+            while (need > 0) {
+                int bestIdx = -1;
+                boolean bestHotEnough = false;
+                float bestTemp = -Float.MAX_VALUE;
+                float bestStars = -Float.MAX_VALUE;
+                for (int i = 0; i < materials.size(); i++) {
+                    ItemStack m = materials.get(i);
+                    if (m.isEmpty() || !p.test(m)) {
+                        continue;
+                    }
+                    float temp = 0f;
+                    boolean hotEnough = true;
+                    if (now >= 0L && ForgeWork.requiresWeldHeat(m)) {
+                        temp = ForgeWork.weldTempOf(m, now);
+                        hotEnough = temp >= ForgeWork.minWeldTempC(com.example.mod_template.forge.ForgeMetalLogic.profileFor(m));
+                    }
+                    float stars = Alloys.starsOf(m);
+                    boolean better = bestIdx < 0
+                        || (hotEnough && !bestHotEnough)
+                        || (hotEnough == bestHotEnough && now >= 0L && Math.abs(temp - bestTemp) > 15f && temp > bestTemp)
+                        || (hotEnough == bestHotEnough && (now < 0L || Math.abs(temp - bestTemp) <= 15f) && stars > bestStars);
+                    if (better) {
+                        bestIdx = i;
+                        bestHotEnough = hotEnough;
+                        bestTemp = temp;
+                        bestStars = stars;
+                    }
+                }
+                if (bestIdx < 0) {
                     break;
                 }
-                if (!m.isEmpty() && p.test(m)) {
-                    int n = Math.min(need, m.getCount());
-                    taken.add(m.split(n));
-                    need -= n;
-                }
+                ItemStack m = materials.get(bestIdx);
+                int n = Math.min(need, m.getCount());
+                taken.add(m.split(n));
+                need -= n;
             }
         }
         materials.removeIf(ItemStack::isEmpty);

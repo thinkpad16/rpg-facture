@@ -1,0 +1,21 @@
+{
+  "result": "minecraft:mace",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 55,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:breeze_rod",
+      "count": 1
+    },
+    {
+      "item": "minecraft:heavy_core",
+      "count": 1
+    }
+  ]
+}

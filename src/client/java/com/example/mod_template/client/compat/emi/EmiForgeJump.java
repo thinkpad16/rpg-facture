@@ -18,6 +18,7 @@ import com.example.mod_template.smith.ForgeOilItem;
 import com.example.mod_template.smith.ForgeWork;
 import com.example.mod_template.smith.ForgingRecipe;
 import com.example.mod_template.smith.ForgingRecipes;
+import com.example.mod_template.client.smith.AnvilPlan;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.stack.EmiStack;
@@ -25,7 +26,6 @@ import dev.emi.emi.api.stack.EmiStackInteraction;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -70,20 +70,58 @@ public final class EmiForgeJump {
                     return true;
                 }
             } else if (state.getBlock() instanceof QuenchBarrelBlock) {
-                EmiRecipe target = resolveBarrel(level, pos, now);
+                ItemStack held = mc.player.getMainHandItem();
+                if (!(held.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(held))) {
+                    held = mc.player.getOffhandItem();
+                }
+                EmiRecipe target = held.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(held)
+                    ? resolveStack(held, level, now) : resolveBarrel(level, pos, now);
                 if (display(target)) {
                     return true;
                 }
             } else if (state.is(Blocks.GRINDSTONE)) {
-                EmiRecipe target = resolveStack(mc.player.getMainHandItem(), level, now);
+                ItemStack main = mc.player.getMainHandItem();
+                if (com.example.mod_template.mining.Polishing.gem(main)) {
+                    EmiRecipe polish = EmiMining.polishRecipe();
+                    if (display(polish)) {
+                        return true;
+                    }
+                }
+                EmiRecipe target = resolveStack(main, level, now);
                 if (target == null) {
                     target = EmiForgeStages.stageRecipe(EmiForgeStages.Stage.SHARPEN);
                 }
                 if (display(target)) {
                     return true;
                 }
+            } else if (state.getBlock() instanceof com.example.mod_template.mining.crucible.CrucibleSmelterBlock) {
+                Item loaded = (level.getBlockEntity(pos) instanceof com.example.mod_template.mining.crucible.CrucibleSmelterBlockEntity cbe
+                    && !cbe.oreStack().isEmpty()) ? cbe.oreStack().getItem() : null;
+                return display(EmiMining.crucibleRecipe(loaded));
             } else if (state.getBlock() instanceof ForgeToolRackBlock || state.getBlock() instanceof IngotPileBlock) {
                 return display(EmiForgeStages.stageRecipe(EmiForgeStages.Stage.UTILITY));
+            } else if (state.getBlock() instanceof com.example.mod_template.jeweler.JewelerTableBlock) {
+                return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.JEWELER));
+            } else if (state.getBlock() == com.example.mod_template.alchemy.AlchemyContent.MORTAR
+                || state.getBlock() == com.example.mod_template.alchemy.AlchemyContent.ALEMBIC
+                || state.getBlock() == com.example.mod_template.alchemy.AlchemyContent.CIRCLE) {
+                return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.ALCHEMY));
+            } else if (state.getBlock() instanceof com.example.mod_template.gather.DryingRackBlock
+                || state.getBlock() instanceof com.example.mod_template.herb.RpgHerbBlock
+                || state.getBlock() instanceof com.example.mod_template.moss.RpgMossBlock
+                || state.getBlock() instanceof com.example.mod_template.bamboo.RpgBambooBlock
+                || state.getBlock() instanceof com.example.mod_template.resin.RpgResinBlock
+                || state.getBlock() instanceof com.example.mod_template.reed.RpgReedBlock
+                || state.getBlock() instanceof com.example.mod_template.lily.RpgLilyBlock
+                || state.getBlock() instanceof net.ledok.potions_ld.vitality.RpgVitalityBushBlock) {
+                return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.GATHER));
+            } else if (state.getBlock() instanceof com.example.mod_template.mining.crystal.RpgCrystalBlock) {
+                return display(EmiMining.crystalAmbushRecipe());
+            } else if (state.getBlock() instanceof com.example.mod_template.ore.RpgOreBlock ore) {
+                EmiRecipe vein = EmiMining.veinRecipe(ore.getTier());
+                return display(vein != null ? vein : EmiProfessions.guideRecipe(EmiProfessions.Guide.MINING));
+            } else if (state.getBlock() instanceof com.example.mod_template.farmer.TendedFarmlandBlock) {
+                return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.FARM_COOK));
             }
         }
 
@@ -135,7 +173,8 @@ public final class EmiForgeJump {
         }
         List<ItemStack> mats = anvil.materials();
         if (!mats.isEmpty()) {
-            List<ForgingRecipe> ready = ForgingRecipes.CLIENT.readyToForge(mats);
+            AnvilPlan plan = AnvilPlan.of(anvil);
+            List<ForgingRecipe> ready = plan.ready();
             if (!ready.isEmpty()) {
                 ForgingRecipe r = ready.get(Math.floorMod(anvil.choice(), ready.size()));
                 ForgeWork.ColdMetal cold = ForgeWork.coldestUnheatedMetal(r, mats, now);
@@ -148,9 +187,9 @@ public final class EmiForgeJump {
                     return page;
                 }
             }
-            List<ForgingRecipe> started = ForgingRecipes.CLIENT.startedToForge(mats);
-            if (!started.isEmpty()) {
-                EmiRecipe page = EmiForging.forgingRecipe(started.get(0).result());
+            ForgingRecipe suggestion = plan.suggestion();
+            if (suggestion != null) {
+                EmiRecipe page = EmiForging.forgingRecipe(suggestion.result());
                 if (page != null) {
                     return page;
                 }
@@ -163,16 +202,31 @@ public final class EmiForgeJump {
     private static EmiRecipe resolveHearth(Level level, BlockPos pos, BlockState state) {
         ForgeHearthBlockEntity hearth = ForgeHearthBlock.findController(level, pos, state);
         if (hearth != null) {
+            // Match extractHottestMetal(), including its first-slot tie break.
+            int slot = -1;
+            float hottest = -1f;
             for (int i = 0; i < ForgeHearthBlockEntity.SLOT_COUNT; i++) {
-                ItemStack st = hearth.workpiece(i);
-                if (!st.isEmpty()) {
-                    Item metal = metalOf(st);
-                    if (metal != null) {
-                        EmiRecipe h = EmiForgeStages.heatingRecipe(metal);
-                        if (h != null) {
-                            return h;
-                        }
+                if (!hearth.workpiece(i).isEmpty() && hearth.workpieceTempC(i) > hottest) {
+                    slot = i;
+                    hottest = hearth.workpieceTempC(i);
+                }
+            }
+            if (slot >= 0) {
+                ItemStack selected = hearth.workpiece(slot);
+                if (ForgeWork.isBlank(selected)) {
+                    EmiRecipe next = pendingStage(selected, hottest);
+                    if (next != null) {
+                        return next;
                     }
+                    if (hearth.isLit() && hearth.flame() == ForgeWork.requiredFlame(selected)
+                        && hottest >= ForgeWork.effectiveMinForgeTemp(selected, ForgeMetalLogic.profileFor(selected))) {
+                        return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.FORGE);
+                    }
+                }
+                Item metal = metalOf(selected);
+                EmiRecipe chart = metal == null ? null : EmiForgeStages.heatingRecipe(metal);
+                if (chart != null) {
+                    return chart;
                 }
             }
         }
@@ -183,8 +237,9 @@ public final class EmiForgeJump {
     private static EmiRecipe resolveBarrel(Level level, BlockPos pos, long now) {
         if (level.getBlockEntity(pos) instanceof QuenchBarrelBlockEntity barrel && barrel.hasItem()) {
             ItemStack st = barrel.storedItem();
-            if (ForgeWork.isBare(st) || ForgeWork.isFinishing(st)) {
-                return resolveStack(st, level, now);
+            if (ForgeWork.isBlank(st)) {
+                EmiRecipe next = pendingStage(st, barrel.itemTempC());
+                return next != null ? next : resolveStack(st, level, now);
             }
         }
         return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.QUENCH);
@@ -212,31 +267,15 @@ public final class EmiForgeJump {
         // 1. Live Forge Blank: detect exact current forging stage!
         if (ForgeWork.isBlank(stack)) {
             ForgeWork.Work w = ForgeWork.read(stack);
-            Item resultItem = w == null ? null : BuiltInRegistries.ITEM.get(w.recipe());
-            if (ForgeWork.isRuined(stack)) {
-                return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.HEAT);
-            }
-            if (ForgeWork.needsSharpen(stack)) {
-                return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.SHARPEN);
-            }
-            if (ForgeWork.needsOil(stack)) {
-                return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.OIL);
-            }
-            if (ForgeWork.isBare(stack)) {
-                return EmiForgeStages.stageRecipe(resultItem != null && ForgeWork.finishedBySharpening(new ItemStack(resultItem))
-                    ? EmiForgeStages.Stage.SHARPEN : EmiForgeStages.Stage.OIL);
-            }
-            if (ForgeWork.legendPending(stack)) {
-                return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.FORGE);
-            }
-            if (ForgeWork.isForged(stack)) {
-                return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.QUENCH);
+            EmiRecipe next = pendingStage(stack, temp);
+            if (next != null) {
+                return next;
             }
             // Still needs forging: if cold or wrong flame -> Heat stage (or exact metal temp chart); if hot -> Forge stage!
             ForgeMetalLogic.MetalProfile prof = ForgeMetalLogic.profileFor(stack);
             float minForge = ForgeWork.effectiveMinForgeTemp(stack, prof);
             boolean wrongFlame = ForgeWork.heatedFlame(stack) != ForgeWork.requiredFlame(stack);
-            if (wrongFlame || temp < minForge) {
+            if (ForgeWork.needsReheat(stack) || wrongFlame || temp < minForge) {
                 if (ForgeWork.requiredFlame(stack) != ForgeFlame.COAL) {
                     return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.HEAT);
                 }
@@ -247,17 +286,8 @@ public final class EmiForgeJump {
             return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.FORGE);
         }
 
-        // 2. Finished forged piece: check if it still needs Sharpening / Oiling (final third of stars!), else show Forging/Finishing!
+        // A datapack can disable both finishing steps.
         if (ForgingRecipes.CLIENT.isForged(stack.getItem())) {
-            var stage = ForgeWork.stage(stack);
-            if (stage != null && stage.getFloat("finish") < 0.99f) {
-                EmiRecipe fin = EmiForging.finishingRecipe(stack.getItem());
-                if (fin != null) {
-                    return fin;
-                }
-                return EmiForgeStages.stageRecipe(ForgeWork.finishedBySharpening(stack)
-                    ? EmiForgeStages.Stage.SHARPEN : EmiForgeStages.Stage.OIL);
-            }
             EmiRecipe fin = EmiForging.finishingRecipe(stack.getItem());
             return fin != null ? fin : EmiForging.forgingRecipe(stack.getItem());
         }
@@ -283,6 +313,74 @@ public final class EmiForgeJump {
         EmiRecipe heat = EmiForgeStages.heatingRecipe(stack.getItem());
         if (heat != null) {
             return heat;
+        }
+        // 4. Other profession stations, upgrades, and tools -> jump straight to their EMI Profession Guide!
+        if (stack.is(com.example.mod_template.registry.ModBlocks.JEWELER_TABLE.asItem())
+            || stack.getItem() instanceof com.example.mod_template.jeweler.JewelerUpgradeItem
+            || stack.getItem() instanceof com.example.mod_template.jeweler.GemSocketItem
+            || stack.getItem() instanceof com.example.mod_template.jeweler.RoyalCrownItem
+            || com.example.mod_template.jeweler.Gems.rawKind(stack) != null) {
+            return EmiProfessions.guideRecipe(EmiProfessions.Guide.JEWELER);
+        }
+        if (stack.is(com.example.mod_template.alchemy.AlchemyContent.MORTAR.asItem())
+            || stack.is(com.example.mod_template.alchemy.AlchemyContent.ALEMBIC.asItem())
+            || stack.is(com.example.mod_template.alchemy.AlchemyContent.CIRCLE.asItem())
+            || stack.is(com.example.mod_template.alchemy.AlchemyContent.PHILOSOPHERS_STONE)
+            || stack.getItem() instanceof com.example.mod_template.alchemy.WeaponOil
+            || com.example.mod_template.alchemy.AlchemyContent.isPowder(stack.getItem())) {
+            return EmiProfessions.guideRecipe(EmiProfessions.Guide.ALCHEMY);
+        }
+        if (stack.is(com.example.mod_template.gather.GatherContent.DRYING_RACK_ITEM)
+            || stack.is(com.example.mod_template.gather.GatherContent.HERBARIUM)
+            || stack.is(com.example.mod_template.gather.GatherContent.SATCHEL)) {
+            return EmiProfessions.guideRecipe(EmiProfessions.Guide.GATHER);
+        }
+        if (stack.is(com.example.mod_template.registry.ModItems.CRUCIBLE_SMELTER)) {
+            return EmiMining.crucibleRecipe(null);
+        }
+        if (com.example.mod_template.mining.crucible.CrucibleRecipes.forRaw(stack) != null) {
+            return EmiMining.crucibleRecipe(stack.getItem());
+        }
+        if (stack.is(com.example.mod_template.mining.MiningContent.GOLD_PAN)) {
+            return EmiMining.panRecipe();
+        }
+        if (stack.is(com.example.mod_template.mining.MiningContent.SEISMOPROBE)) {
+            return EmiMining.veinRecipe(com.example.mod_template.ore.RpgOreTier.SUNBRASS);
+        }
+        if (stack.is(com.example.mod_template.registry.ModItems.CRYSTAL_SPIDER_SPAWN_EGG)
+            || stack.is(com.example.mod_template.registry.ModItems.CRYSTAL_ZOMBIE_SPAWN_EGG)
+            || stack.is(com.example.mod_template.registry.ModItems.CRYSTAL_SKELETON_SPAWN_EGG)
+            || (stack.getItem() instanceof net.minecraft.world.item.BlockItem bi
+                && bi.getBlock() instanceof com.example.mod_template.mining.crystal.RpgCrystalBlock)) {
+            return EmiMining.crystalAmbushRecipe();
+        }
+        if (com.example.mod_template.mining.Polishing.gem(stack)) {
+            return EmiMining.polishRecipe();
+        }
+        if (stack.is(com.example.mod_template.farmer.FarmerContent.HUMUS)
+            || stack.is(com.example.mod_template.farmer.FarmerContent.TENDED_FARMLAND.asItem())) {
+            return EmiProfessions.guideRecipe(EmiProfessions.Guide.FARM_COOK);
+        }
+        return null;
+    }
+
+    @Nullable
+    private static EmiRecipe pendingStage(ItemStack stack, float temp) {
+        if (ForgeWork.isRuined(stack)) {
+            return EmiForgeStages.salvageRecipe();
+        }
+        if (ForgeWork.needsSharpen(stack) || (ForgeWork.isBare(stack) && ForgeWork.requiresSharpen(stack))) {
+            return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.SHARPEN);
+        }
+        if (ForgeWork.needsOil(stack) || (ForgeWork.isBare(stack) && ForgeWork.requiresOil(stack))) {
+            return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.OIL);
+        }
+        if (ForgeWork.legendPending(stack)) {
+            return EmiForgeStages.stageRecipe(EmiForgeStages.Stage.FORGE);
+        }
+        if (ForgeWork.needsMidQuench(stack) || ForgeWork.isForged(stack)) {
+            return EmiForgeStages.stageRecipe(temp >= ForgeWork.QUENCH_MIN_C
+                ? EmiForgeStages.Stage.QUENCH : EmiForgeStages.Stage.HEAT);
         }
         return null;
     }

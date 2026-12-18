@@ -45,6 +45,18 @@ public final class SmithWorld {
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) ->
             !(player instanceof ServerPlayer sp && CraftGame.playingAny(sp)));
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            InteractionResult hearthSneak = com.example.mod_template.forge.ForgeHearthBlock.handleSneakUse(player, level, hand, hit);
+            if (hearthSneak != InteractionResult.PASS) {
+                return hearthSneak;
+            }
+            InteractionResult barrelSneak = com.example.mod_template.forge.QuenchBarrelBlock.handleSneakUse(player, level, hand, hit);
+            if (barrelSneak != InteractionResult.PASS) {
+                return barrelSneak;
+            }
+            InteractionResult anvilSneak = com.example.mod_template.forge.ForgeAnvilBlock.handleSneakUse(player, level, hand, hit);
+            if (anvilSneak != InteractionResult.PASS) {
+                return anvilSneak;
+            }
             InteractionResult placed = com.example.mod_template.forge.IngotPileBlock.tryPlaceOnFloor(player, level, hand, hit);
             if (placed != InteractionResult.PASS) {
                 return placed;
@@ -108,7 +120,7 @@ public final class SmithWorld {
         }
     }
 
-    static boolean practises(ServerPlayer p) {
+    public static boolean practises(ServerPlayer p) {
         return p.getAbilities().instabuild || ProfessionXp.practises(p, Profession.BLACKSMITH);
     }
 
@@ -156,13 +168,16 @@ public final class SmithWorld {
         ForgingRecipe rec = ForgingRecipes.SERVER.forResult(target);
         int tier = rec != null ? rec.tier() : 2;
         int comp = rec != null ? ForgeWork.complexityOf(rec).level() : 2;
-        // Pack complexity + tier into pass count (3..6 sharpening zones along the blade edge)
-        int passes = Math.max(3, Math.min(6, comp + Math.max(1, tier - 2)));
+        float matDiff = ForgeWork.materialDifficulty(held);
+        // Scale sharpening zones by tier, complexity, and Legendary metal quality (3..5 zones, 2x duration each!)
+        int passes = Math.max(3, Math.min(5, 2 + Math.max(1, tier - 2)
+            + (comp >= 3 && tier >= 4 ? 1 : 0) + (matDiff >= 0.70f ? 1 : 0)));
         float baseEase = CraftGame.ease(Unlocks.effectiveLevel(p, Profession.BLACKSMITH));
-        float tierPenalty = (tier >= 5 ? 0.24f : tier == 4 ? 0.14f : tier == 3 ? 0.06f : 0f) + (comp >= 3 ? 0.08f : 0f);
+        float tierPenalty = tier >= 5 ? 0.14f : tier == 4 ? 0.09f : tier == 3 ? 0.04f : 0f;
+        float matPenalty = 0.15f * matDiff;
         int itemId = BuiltInRegistries.ITEM.getId(target);
         int[] token = new int[1];
-        token[0] = CraftGame.start(p, pos, CraftGame.SHARPEN, passes, Math.max(0f, baseEase - tierPenalty),
+        token[0] = CraftGame.start(p, pos, CraftGame.SHARPEN, passes, Math.max(-0.22f, baseEase - tierPenalty - matPenalty),
             itemId, new CraftGame.Host() {
                 @Override
                 public void played(ServerPlayer sp, int grade) {
@@ -171,7 +186,11 @@ public final class SmithWorld {
 
                 @Override
                 public boolean waiting(int t) {
-                    return t == token[0] && sharpenable(p.getItemInHand(hand));
+                    if (p.isRemoved()) {
+                        return false;
+                    }
+                    ItemStack cur = p.getItemInHand(hand);
+                    return t == token[0] && sharpenable(cur) && ForgeWork.targetItem(cur) == target;
                 }
             });
         p.level().playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.7f, 1.0f);
@@ -190,23 +209,40 @@ public final class SmithWorld {
             return;
         }
         if (ForgeWork.needsSharpen(w)) {
+            int t = Math.max(2, ForgeWork.tier(w));
+            boolean oilNext = ForgeWork.requiresOil(w);
             ForgeWork.completeSharpen(w, grade);
             if (practises(p)) {
-                ProfessionXp.award(p, Profession.BLACKSMITH, 4 + 2 * grade);
+                ProfessionXp.award(p, Profession.BLACKSMITH, (100 + 60 * grade) * t / 2);
             }
             p.level().playSound(null, p.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.85f, 1.35f + 0.1f * grade);
             p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.34f, 1.52f);
             p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.16f, 1.95f);
-            p.displayClientMessage(Component.translatable("message.mod_template.sharpen.next_oil", grade)
-                .withStyle(ChatFormatting.GOLD), true);
+            if (oilNext) {
+                p.displayClientMessage(Component.translatable("message.mod_template.sharpen.next_oil", grade)
+                    .withStyle(ChatFormatting.GOLD), true);
+            } else {
+                ItemStack finished = ForgeWork.finalizePiece(w, 0, p.level().registryAccess());
+                p.setItemInHand(hand, finished);
+                int stars = com.example.mod_template.farmer.CropQuality.readFromStack(finished).level();
+                p.displayClientMessage(Component.translatable(
+                    stars > 0 ? "message.mod_template.oil.finalized" : "message.mod_template.oil.finalized_rough",
+                    finished.getHoverName(), stars).withStyle(ChatFormatting.GOLD), true);
+                ForgeWork.broadcastLegendary(p, finished);
+            }
             return;
         }
+        int prevHits = SmithCombat.sharpHits(w);
+        int prevDmg = w.getDamageValue();
         applySharpBuff(w, grade);
         float bonus = grade >= 3 ? 0.08f : grade == 2 ? 0.05f : 0.03f;
         int hits = 60 + 40 * grade;
-        int mend = Math.round(w.getMaxDamage() * 0.10f * (1 + 0.2f * SmithPerks.rank(p, "field_repair")));
+        int mend = Math.round(w.getMaxDamage() * 0.10f * (1 + 0.25f * SmithPerks.rank(p, "field_repair")));
         w.setDamageValue(Math.max(0, w.getDamageValue() - mend));
-        ProfessionXp.award(p, Profession.BLACKSMITH, 3 + 2 * grade);
+        // Anti-macro server XP guard: repeat grindstone sharpening awards XP only when restoring real wear or an expired edge!
+        if (prevDmg > 0 || prevHits < 30) {
+            ProfessionXp.award(p, Profession.BLACKSMITH, 120 + 60 * grade);
+        }
         p.level().playSound(null, p.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.85f, 1.25f + 0.1f * grade);
         if (ForgeWork.finishStage(w, grade) > 0f) {
             // legacy finished weapon: unlocks the last third of its stars
@@ -250,19 +286,32 @@ public final class SmithWorld {
                 break;
             }
         }
-        int back = Math.max(count > 0 ? 1 : 0, count / 2);
-        if (metal == null || back <= 0) {
-            p.displayClientMessage(Component.translatable("message.mod_template.resmelt.none"), true);
-            return true;
+        // Server anti-loop: 1-ingot items return 4 nuggets instead of a full 100% ingot refund + XP loop!
+        ItemStack out;
+        if (count == 1) {
+            if (metal == Items.IRON_INGOT) {
+                out = new ItemStack(Items.IRON_NUGGET, 4);
+            } else if (metal == Items.GOLD_INGOT) {
+                out = new ItemStack(Items.GOLD_NUGGET, 4);
+            } else {
+                p.displayClientMessage(Component.translatable("message.mod_template.resmelt.none"), true);
+                return true;
+            }
+        } else {
+            int back = count / 2;
+            if (metal == null || back <= 0) {
+                p.displayClientMessage(Component.translatable("message.mod_template.resmelt.none"), true);
+                return true;
+            }
+            out = new ItemStack(metal, back);
         }
         p.setItemInHand(hand, ItemStack.EMPTY);
-        ItemStack out = new ItemStack(metal, back);
         if (!p.getInventory().add(out)) {
             p.drop(out, false);
         }
-        ProfessionXp.award(p, Profession.BLACKSMITH, 2 + back);
+        ProfessionXp.award(p, Profession.BLACKSMITH, 120 + 70 * Math.max(1, count / 2));
         p.level().playSound(null, p.blockPosition(), SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.7f, 1.2f);
-        p.displayClientMessage(Component.translatable("message.mod_template.resmelt.done", back, metal.getDescription()), true);
+        p.displayClientMessage(Component.translatable("message.mod_template.resmelt.done", out.getCount(), out.getHoverName()), true);
         return true;
     }
 
@@ -271,20 +320,20 @@ public final class SmithWorld {
     /** «Ремонт у поході»: an iron ingot mends a quarter of each piece an ally wears, 1/2 times an hour. */
     static void fieldRepair(ServerPlayer smith, ServerPlayer ally) {
         int r = SmithPerks.rank(smith, "armor_field_repair");
-        if (!SmithData.of(smith).takeRepair(smith.level().getGameTime(), r)) {
+        if (!SmithData.of(smith).takeRepair(smith.level().getGameTime(), r * 2)) {
             smith.displayClientMessage(Component.translatable("message.mod_template.field_repair.wait"), true);
             return;
         }
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack a = ally.getItemBySlot(slot);
             if (a.isDamageableItem()) {
-                a.setDamageValue(Math.max(0, a.getDamageValue() - a.getMaxDamage() / 4));
+                a.setDamageValue(Math.max(0, a.getDamageValue() - Math.round(a.getMaxDamage() * 0.30f)));
             }
         }
         if (!smith.getAbilities().instabuild) {
             smith.getMainHandItem().shrink(1);
         }
-        ProfessionXp.award(smith, Profession.BLACKSMITH, 5);
+        ProfessionXp.award(smith, Profession.BLACKSMITH, 300);
         smith.level().playSound(null, ally.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6f, 1.5f);
         smith.displayClientMessage(Component.translatable("message.mod_template.field_repair.done", ally.getDisplayName()), true);
         ally.displayClientMessage(Component.translatable("message.mod_template.field_repair.got", smith.getDisplayName()), true);
@@ -365,7 +414,7 @@ public final class SmithWorld {
         if (!p.getAbilities().instabuild) {
             gem.shrink(1);
         }
-        ProfessionXp.award(p, Profession.BLACKSMITH, 5 + 3 * tier.weight() + 2 * grade);
+        ProfessionXp.award(p, Profession.BLACKSMITH, 250 + 180 * tier.weight() + 120 * grade);
         p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.6f, 1.6f);
         p.displayClientMessage(Component.translatable("message.mod_template.inlay.done").withStyle(ChatFormatting.AQUA), true);
     }

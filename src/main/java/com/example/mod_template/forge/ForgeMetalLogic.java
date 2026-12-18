@@ -249,6 +249,11 @@ public final class ForgeMetalLogic {
                     default -> null;
                 };
             }
+            if ("eternal_starlight".equals(key.getNamespace())) {
+                if (path.equals("starlit_diamond") || path.equals("malarite") || path.equals("glacite_shard")) {
+                    return path.equals("glacite_shard") ? GLACITE_PROFILE : ASTRALITE_PROFILE;
+                }
+            }
             if (stack.is(COMMON_INGOTS) || path.endsWith("_ingot") || path.startsWith("ingot_")) {
                 return GENERIC_INGOT_PROFILE;
             }
@@ -530,6 +535,19 @@ public final class ForgeMetalLogic {
     public static boolean isWithinReach(Player player, BlockPos pos, double extra) {
         double max = STATION_REACH + Math.max(0.0, extra);
         return player.getEyePosition().distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= max * max;
+    }
+
+    /**
+     * Returns true when {@code player}'s eyes are within {@code STATION_REACH + extra} blocks of the exact clicked
+     * surface point OR cell center (fair for deep multi-block stations like the 3×3×2 Forge Hearth &amp; 2-block Anvil).
+     */
+    public static boolean isWithinReach(Player player, net.minecraft.world.phys.BlockHitResult hit, double extra) {
+        double max = STATION_REACH + Math.max(0.0, extra);
+        double maxSqr = max * max;
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        BlockPos pos = hit.getBlockPos();
+        return eye.distanceToSqr(hit.getLocation()) <= maxSqr
+            || eye.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= maxSqr;
     }
 
     /** Pure 3x3x2 multi-block forge cell coordinate calculation matching blockstate Y rotations (SOUTH=0..EAST=270). */

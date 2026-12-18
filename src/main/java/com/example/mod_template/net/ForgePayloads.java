@@ -35,7 +35,8 @@ public final class ForgePayloads {
     public record Start(BlockPos pos, ResourceLocation result, int done, int strikes, int tier, int complexity, float temp,
                         int minTemp, int maxTemp, int overheatTemp, float scorch, int flipsDone, int potionLevel,
                         int extraSpots, float size, float time, float coolPerTick,
-                        int flameId, int cycle, int totalCycles, int targetForce, int targetBalance) implements CustomPacketPayload {
+                        int flameId, int cycle, int totalCycles, int targetForce, int targetBalance,
+                        float materialStars, int maxMatStar, int temperStages) implements CustomPacketPayload {
         public static final Type<Start> TYPE = new Type<>(ModTemplate.id("forge_strike_start"));
         public static final StreamCodec<ByteBuf, Start> CODEC = new StreamCodec<>() {
             @Override
@@ -47,7 +48,8 @@ public final class ForgePayloads {
                     ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                     ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.FLOAT.decode(buf),
                     ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
-                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
+                    ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.FLOAT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
             }
 
             @Override
@@ -74,6 +76,9 @@ public final class ForgePayloads {
                 ByteBufCodecs.VAR_INT.encode(buf, s.totalCycles());
                 ByteBufCodecs.VAR_INT.encode(buf, s.targetForce());
                 ByteBufCodecs.VAR_INT.encode(buf, s.targetBalance());
+                ByteBufCodecs.FLOAT.encode(buf, s.materialStars());
+                ByteBufCodecs.VAR_INT.encode(buf, s.maxMatStar());
+                ByteBufCodecs.VAR_INT.encode(buf, s.temperStages());
             }
         };
 

@@ -54,6 +54,24 @@ public final class ClientMining {
         });
         WorldRenderEvents.LAST.register(ClientMining::render);
         ItemTooltipCallback.EVENT.register(ClientMining::tooltip);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(MinerWorldSession::tick);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> MinerWorldSession.clear());
+        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, dir) -> {
+            if (world.isClientSide && MinerWorldSession.isActive()) {
+                if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                    MinerWorldSession.onAttackCallback(Minecraft.getInstance());
+                }
+                return net.minecraft.world.InteractionResult.SUCCESS;
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) ->
+            (world.isClientSide && MinerWorldSession.isActive())
+                ? net.minecraft.world.InteractionResult.CONSUME : net.minecraft.world.InteractionResult.PASS);
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) ->
+            (world.isClientSide && MinerWorldSession.isActive())
+                ? net.minecraft.world.InteractionResultHolder.consume(player.getItemInHand(hand))
+                : net.minecraft.world.InteractionResultHolder.pass(player.getItemInHand(hand)));
     }
 
     private static boolean ore(ItemStack stack) {
@@ -72,8 +90,10 @@ public final class ClientMining {
         }
         OreQuality q = OreQuality.read(stack);
         int at = Math.min(1, lines.size());
+        int stars = q.level() + 1; // 1..4 matching ★..★★★★ Blacksmith material ceiling!
+        String starStr = "★".repeat(Math.max(1, Math.min(4, stars))) + " ";
         lines.add(at, Component.translatable("tooltip.mod_template.ore.quality",
-            Component.translatable(q.translationKey()).withStyle(q.color())).withStyle(ChatFormatting.GRAY));
+            Component.literal(starStr).append(Component.translatable(q.translationKey())).withStyle(q.color())).withStyle(ChatFormatting.GRAY));
         if (Polishing.polished(stack)) {
             lines.add(at + 1, Component.translatable("tooltip.mod_template.ore.polished").withStyle(ChatFormatting.AQUA));
         } else if (Polishing.gem(stack) && q != OreQuality.PURE) {

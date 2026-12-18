@@ -57,8 +57,8 @@ public final class ClientSmithPerks {
                 .withStyle(full >= 100 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
             lines.add(at++, Component.literal("  ")
                 .append(step("forge", 1f)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(step("seat", seat)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(step(byStone ? "sharpen" : "oil", fin)));
+                .append(step(byStone ? "sharpen" : "quench", byStone ? fin : seat)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(step("oil", oil > 0 ? 1f : fin)));
             if (fin < 0.99f) {
                 lines.add(at++, Component.translatable(byStone ? "tooltip.mod_template.smith.next_sharpen"
                     : "tooltip.mod_template.smith.next_oil").withStyle(ChatFormatting.GOLD));

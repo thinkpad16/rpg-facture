@@ -62,6 +62,7 @@ public final class ClientSmith {
             ForgeSession s = ForgeSession.current();
             SeatSession seat = SeatSession.current();
             SmithWorldSession world = SmithWorldSession.current();
+            com.example.mod_template.client.mining.MinerWorldSession minerWorld = com.example.mod_template.client.mining.MinerWorldSession.current();
             if (Minecraft.getInstance().screen != null) {
                 return;
             }
@@ -69,8 +70,10 @@ public final class ClientSmith {
                 s.renderHud(g, partial);
             } else if (world != null) {
                 world.renderHud(g, partial);
-            } else {
-                ForgeInspectHud.render(g, partial);
+            } else if (minerWorld != null) {
+                minerWorld.renderHud(g, partial);
+            } else if (!ForgeInspectHud.render(g, partial)) {
+                com.example.mod_template.client.profession.ProfessionInspectHud.render(g, partial);
             }
         });
         // left click on the anvil with the hammer: a blow in the strike game, or else the hammer's work (forge, begin)
@@ -93,6 +96,10 @@ public final class ClientSmith {
             ForgeSession session = ForgeSession.at(work);
             Minecraft mc = Minecraft.getInstance();
             if (session != null) {
+                if (!session.matchesHeldHammer(mc)) {
+                    ClientPlayNetworking.send(new ForgePayloads.Hammer(work));
+                    return net.minecraft.world.InteractionResult.SUCCESS;
+                }
                 if (session.usesCharge()) {
                     session.beginCharge(mc);
                 } else {
@@ -131,15 +138,12 @@ public final class ClientSmith {
             }
             net.minecraft.core.BlockPos work = com.example.mod_template.forge.ForgeAnvilBlock.workPos(hit.getBlockPos(), state);
             ForgeSession session = ForgeSession.at(work);
-            if (session != null && session.needsFlip()) {
-                session.flip(Minecraft.getInstance());
-                return net.minecraft.world.InteractionResult.SUCCESS;
-            }
-            if (session == null && player.isShiftKeyDown()
-                && world.getBlockEntity(work) instanceof com.example.mod_template.forge.ForgeAnvilBlockEntity anvil
-                && ForgeWork.isBlank(anvil.work()) && !ForgeWork.isForged(anvil.work()) && !ForgeWork.isFinishing(anvil.work())) {
-                ForgeSession.pulseTap(0.55f);
-                player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (session != null) {
+                if (session.needsFlip()) {
+                    session.flip(Minecraft.getInstance());
+                }
+                // Consume accidental RMB during an active forging/tempering/Seal of Legend session (CONSUME sends no packet!).
+                return net.minecraft.world.InteractionResult.CONSUME;
             }
             return net.minecraft.world.InteractionResult.PASS;
         });

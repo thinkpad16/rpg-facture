@@ -1,0 +1,29 @@
+{
+  "result": "bards_rpg:unique_rapier_1",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 90,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:ender_pearl",
+      "count": 2
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 1
+    }
+  ]
+}

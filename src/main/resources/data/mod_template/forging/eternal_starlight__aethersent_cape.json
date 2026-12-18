@@ -1,0 +1,29 @@
+{
+  "result": "eternal_starlight:aethersent_cape",
+  "kind": "armor",
+  "tier": 3,
+  "level": 35,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:aethersent_ingot",
+    "count": 6
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:creteor_hide",
+      "count": 3
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 2
+    }
+  ]
+}

@@ -3,14 +3,18 @@
   "kind": "armor",
   "tier": 2,
   "level": 5,
-  "strikes": 5,
+  "strikes": 7,
   "metal": {
     "item": "minecraft:iron_ingot",
-    "count": 2
+    "count": 3
   },
   "parts": [
     {
       "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
       "count": 2
     }
   ]

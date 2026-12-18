@@ -14,17 +14,24 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The miner's ore in the smith's metal: a piece of plain metal (iron, gold, copper, netherite) takes, with its metal, an
  * ingot of the miner's ore smelted in the furnace, one to every {@link #BASE_PER_ORE} of metal, and they are beaten
- * together in the fire. A better piece wants a better ore, by its blacksmith level: sunbrass, glacite, verdantite,
- * astralite, draconite (a better ore than wanted does too). A piece beaten from a miner's metal itself needs none.
+ * together in the fire. Each blacksmith tier strictly requires its own ore tier:
+ * <ul>
+ *   <li>0–19 (T2): {@code sunbrass_ingot}</li>
+ *   <li>20–39 (T3): {@code glacite_ingot}</li>
+ *   <li>40–59 (T4): {@code verdantite_ingot}</li>
+ *   <li>60–79 (T5 mid): {@code astralite_ingot}</li>
+ *   <li>80–100 (T5 top): {@code draconite_ingot}</li>
+ * </ul>
+ * A piece beaten directly from a miner's metal itself needs no separate alloy ingot.
  */
 public final class Alloys {
 
     /** How much plain metal one ore ingot goes with. */
     public static final int BASE_PER_ORE = 4;
-    /** The ladder of ores, by the blacksmith level from which a piece takes each. */
+    /** The ladder of ores, strictly 1-to-1 with each 20-level blacksmith tier band. */
     private static final RpgOreTier[] LADDER = {RpgOreTier.SUNBRASS, RpgOreTier.GLACITE, RpgOreTier.VERDANTITE,
         RpgOreTier.ASTRALITE, RpgOreTier.DRACONITE};
-    private static final int[] FROM_LEVEL = {0, 15, 40, 60, 75};
+    private static final int[] FROM_LEVEL = {0, 20, 40, 60, 80};
 
     private Alloys() {
     }
@@ -69,19 +76,31 @@ public final class Alloys {
         return Math.max(1, (metalCount + BASE_PER_ORE - 1) / BASE_PER_ORE);
     }
 
-    /** This ore or any better one, for the recipe's part. */
-    public static Ingredient atLeast(Item ore) {
-        List<Item> ok = new ArrayList<>();
-        for (int i = Math.max(0, rank(ore)); i < LADDER.length; i++) {
-            ok.add(ore(i));
-        }
-        return Ingredient.of(ok.toArray(new Item[0]));
+    /** Strictly this tier's ore ingot (never "1 of 3" higher metals) for the recipe's alloy part. */
+    public static Ingredient exact(Item ore) {
+        return Ingredient.of(ore);
     }
 
-    /** An ingot's stars as the forge counts them: plain is ★★. */
+    /**
+     * An ingot's or ore's stars as the forge counts them (1..4):
+     * reads {@link CropQuality} (★..★★★★) first, then the miner's {@link com.example.mod_template.mining.OreQuality}
+     * ({@code FRACTURED}=1★, {@code STANDARD}=2★, {@code SELECT}=3★, {@code PURE}=4★); unstarred/plain metal is ★ (1.0)
+     * so plain unstarred materials never jump straight to ★★ without Master Blacksmith skill.
+     */
     public static float starsOf(ItemStack stack) {
         int l = CropQuality.readFromStack(stack).level();
-        return l == 0 ? 2f : l;
+        if (l > 0) {
+            return l;
+        }
+        if (com.example.mod_template.mining.OreQuality.has(stack)) {
+            return com.example.mod_template.mining.OreQuality.read(stack).level() + 1;
+        }
+        return 1f;
+    }
+
+    /** True if the stack carries explicit quality metadata from farming/crafting or mining. */
+    public static boolean isExplicitlyGraded(ItemStack stack) {
+        return CropQuality.isGraded(stack) || com.example.mod_template.mining.OreQuality.has(stack);
     }
 
     /** The stars of the metal of a blank: the ore weighs more than the plain metal it goes with. */

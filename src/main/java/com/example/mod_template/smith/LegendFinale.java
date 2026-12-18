@@ -45,9 +45,9 @@ public final class LegendFinale {
         return tier >= 5 || bestStar >= 4 || (recipePath != null && recipePath.contains("legendary"));
     }
 
-    /** Number of golden Integrity Seals before grade drops to Rough (1): 3 for Tier-5 Legendaries, 4 for non-tier-5 ★★★★. */
+    /** Number of golden Integrity Seals before grade drops to Rough (1): 4 for Tier-5 Legendaries, 5 for non-tier-5 ★★★★. */
     public static int sealsFor(int tier, String recipePath) {
-        return (tier >= 5 || (recipePath != null && recipePath.contains("legendary"))) ? 3 : 4;
+        return (tier >= 5 || (recipePath != null && recipePath.contains("legendary"))) ? 4 : 5;
     }
 
     /**
@@ -108,22 +108,22 @@ public final class LegendFinale {
             int comp = Math.max(1, Math.min(3, complexity));
             double e = Math.max(0.0, Math.min(0.5, ease));
 
-            int memCount = Math.max(4, Math.min(8, (fullLegend ? 7 : topLegend ? 6 : 5) + (comp == 3 ? 1 : comp == 1 ? -1 : 0)));
-            int showTicks = (int) Math.round((comp == 3 ? 13 : comp == 1 ? 16 : 14) * (1.0 + e * 0.25));
-            int showGap = 4;
-            int inputTicks = (int) Math.round((140 + memCount * 24) * (1.0 + e * 0.25));
+            int memCount = Math.max(4, Math.min(5, (fullLegend ? 5 : 4)));
+            int showTicks = (int) Math.round((comp == 3 ? 17 : 19) * (1.0 + e * 0.20));
+            int showGap = 5;
+            int inputTicks = (int) Math.round((180 + memCount * 32) * (1.0 + e * 0.25));
 
-            // Fast, high-energy osu! spark chain scaled by BOTH tier and item complexity!
-            int osuCount = Math.max(10, Math.min(20, (fullLegend ? 16 : topLegend ? 14 : 12) + (comp == 3 ? 2 : comp == 1 ? -2 : 0)));
-            int baseInterval = (fullLegend ? 8 : topLegend ? 9 : 10) + (comp == 1 ? 1 : 0);
-            int osuInterval = (int) Math.round(baseInterval * (1.0 + e * 0.16));
-            int approachTicks = (int) Math.round((comp == 3 ? 18 : comp == 1 ? 21 : 19) * (1.0 + e * 0.16));
-            float compWin = comp == 3 ? 0.90F : comp == 1 ? 1.12F : 1.0F;
-            float perf = Math.round(3.6F * compWin * (1.0F + (float) e * 0.22F) * 10.0F) / 10.0F;
-            float good = Math.round(6.8F * compWin * (1.0F + (float) e * 0.22F) * 10.0F) / 10.0F;
-            float ok = Math.round(10.5F * compWin * (1.0F + (float) e * 0.22F) * 10.0F) / 10.0F;
+            // Engaging, clearly readable osu! spark chain scaled by tier & complexity (fair in 3D first-person!)
+            int osuCount = Math.max(8, Math.min(11, (fullLegend ? 10 : topLegend ? 9 : 8) + (comp == 3 ? 1 : 0)));
+            int baseInterval = (fullLegend ? 13 : topLegend ? 14 : 15);
+            int osuInterval = (int) Math.round(baseInterval * (1.0 + e * 0.15));
+            int approachTicks = (int) Math.round((comp == 3 ? 24 : 26) * (1.0 + e * 0.15));
+            float compWin = comp == 3 ? 0.94F : comp == 1 ? 1.10F : 1.0F;
+            float perf = Math.round(4.8F * compWin * (1.0F + (float) e * 0.22F) * 10.0F) / 10.0F;
+            float good = Math.round(8.5F * compWin * (1.0F + (float) e * 0.22F) * 10.0F) / 10.0F;
+            float ok = Math.round(12.5F * compWin * (1.0F + (float) e * 0.22F) * 10.0F) / 10.0F;
             int seals = sealsFor(tier, recipePath);
-            return new Spec(memCount, showTicks, showGap, inputTicks, osuCount, osuInterval, approachTicks, perf, good, ok, seals, 6);
+            return new Spec(memCount, showTicks, showGap, inputTicks, osuCount, osuInterval, approachTicks, perf, good, ok, seals, 8);
         }
     }
 

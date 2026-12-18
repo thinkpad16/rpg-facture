@@ -1,0 +1,29 @@
+{
+  "result": "arsenal:unique_claymore_sw",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 95,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:crying_obsidian",
+      "count": 2
+    },
+    {
+      "item": "minecraft:ghast_tear",
+      "count": 2
+    }
+  ]
+}

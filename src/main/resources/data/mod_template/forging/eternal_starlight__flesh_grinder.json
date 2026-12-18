@@ -1,0 +1,21 @@
+{
+  "result": "eternal_starlight:flesh_grinder",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 75,
+  "strikes": 12,
+  "metal": {
+    "item": "eternal_starlight:unrealium_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:tooth_of_hunger",
+      "count": 2
+    }
+  ]
+}
