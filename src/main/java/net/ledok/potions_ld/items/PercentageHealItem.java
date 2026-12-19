@@ -20,6 +20,11 @@ import java.util.Locale;
 
 public class PercentageHealItem extends Item {
 
+    /** Every healing potion; they share one cooldown. */
+    private static final List<PercentageHealItem> ALL = new java.util.ArrayList<>();
+    /** The cooldown (ticks) all healing potions go on after any one is drunk. */
+    public static final int SHARED_COOLDOWN = 600;
+
     private final float healPercentage;
     private final int useTimeTicks;
     private final int sicknessTicks;
@@ -33,6 +38,7 @@ public class PercentageHealItem extends Item {
         this.sicknessTicks = sicknessTicks;
         this.additionalTicks = additionalTicks;
         this.givesSickness = givesSickness;
+        ALL.add(this);
     }
 
     @Override
@@ -70,14 +76,13 @@ public class PercentageHealItem extends Item {
                             MobEffectInstance currentEffect = player.getEffect(EffectRegistry.POTION_SICKNESS);
                             if (currentEffect != null) {
                                 int currentDuration = currentEffect.getDuration();
-                                int currentAmplifier = currentEffect.getAmplifier();
                                 
                                 // Increase duration by additionalTicks
                                 int newDuration = currentDuration + this.additionalTicks;
                                 
-                                // Increase amplifier by 1
-                                int newAmplifier = currentAmplifier + 1;
-                                
+                                // Each drink while sick: one level more (stars and concentrates never add to it,
+                                // see BrewedDrinks.scale)
+                                int newAmplifier = currentEffect.getAmplifier() + 1;
                                 player.addEffect(new MobEffectInstance(EffectRegistry.POTION_SICKNESS, newDuration, newAmplifier));
                             }
                         } else {
@@ -85,6 +90,9 @@ public class PercentageHealItem extends Item {
                         }
                     }
 
+                    for (PercentageHealItem other : ALL) {
+                        player.getCooldowns().addCooldown(other, SHARED_COOLDOWN);
+                    }
                     player.displayClientMessage(Component.translatable("message.potions_ld.healing_potion_used").withStyle(ChatFormatting.GREEN), true);
                     player.playSound(SoundEvents.GENERIC_DRINK, 1.0f, 1.0f);
                 }
@@ -95,6 +103,14 @@ public class PercentageHealItem extends Item {
             }
         }
         return stack;
+    }
+
+    public float healPercentage() {
+        return healPercentage;
+    }
+
+    public boolean givesSickness() {
+        return givesSickness;
     }
 
     @Override
@@ -140,6 +156,9 @@ public class PercentageHealItem extends Item {
              tooltip.add(Component.translatable("item.potions_ld.healing_potion.tooltip.sickness", sicknessTime)
                 .withStyle(ChatFormatting.GRAY));
         }
+
+        tooltip.add(Component.translatable("item.potions_ld.healing_potion.tooltip.cooldown",
+                String.format(Locale.ROOT, "%.0f", SHARED_COOLDOWN / 20.0f)).withStyle(ChatFormatting.GRAY));
 
         super.appendHoverText(stack, context, tooltip, type);
     }

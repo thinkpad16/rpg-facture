@@ -45,6 +45,11 @@ public final class CookRules {
     /** Never counted, even when edible (e.g. a bucket of water from some mod that marks it edible). */
     public static final TagKey<Item> NEUTRAL = TagKey.create(Registries.ITEM, ModTemplate.id("cook/neutral"));
 
+    /** Drinks, desserts and meat for the perks, besides what the item's name tells (a pack can add to these). */
+    public static final TagKey<Item> DRINKS = TagKey.create(Registries.ITEM, ModTemplate.id("cook/drinks"));
+    public static final TagKey<Item> DESSERTS = TagKey.create(Registries.ITEM, ModTemplate.id("cook/desserts"));
+    public static final TagKey<Item> MEATS = TagKey.create(Registries.ITEM, ModTemplate.id("cook/meats"));
+
     public static final int[] STAR_CAP_LEVEL = {0, 1, 1, 15, 35};
 
     static final int[] FINE_TASTE = {0, 4, 8, 12, 16, 20};
@@ -58,7 +63,11 @@ public final class CookRules {
     static final int[] ROYAL_TABLE = {0, 15, 30};
     static final int[] HEROS_MEAL = {0, 15, 30};
     static final int[] TASTER = {0, 50, 100};
-    static final int[] FIELD_KITCHEN = {0, 5, 10};
+    static final int[] OLD_MEAD = {0, 25, 50};
+    static final int EASTERN_SPICES = 10;
+    static final int[] ENCHANTED_SAUCE = {0, 10, 20};
+    static final int GRAND_COOK = 25;
+    static final int HOSPITALITY = 15;
     static final int TAVERN_LEGEND = 25;
     static final int[] SHARP_BLADE = {0, 10, 20, 30};
     static final int[] TRAVELERS_FIRE = {0, 10, 20, 30};
@@ -67,9 +76,9 @@ public final class CookRules {
     static final int[] CLEAN_CAULDRON = {0, 10, 20};
 
     private static final Pattern DRINK = Pattern.compile(
-        "(tea|juice|wine|ale|beer|mead|cider|coffee|milk|smoothie|cocoa|lemonade|brew|punch|latte|tonic|nectar|kombucha|sake|vodka|whiskey|rum)");
+        "(tea|juice|wine|ale|beer|mead|cider|coffee|espresso|cappuccino|soda|cocktail|liqueur|milk|smoothie|cocoa|lemonade|brew|punch|latte|tonic|nectar|kombucha|sake|vodka|whiskey|rum)");
     private static final Pattern DESSERT = Pattern.compile(
-        "(cake|pie|cookie|tart|pudding|parfait|trifle|souffle|muffin|donut|doughnut|brownie|cupcake|pastry|candy|jelly|ice_cream|"
+        "(cake|pie|cookie|lollipop|candies|marshmallow|caramel|tart|pudding|parfait|trifle|souffle|muffin|donut|doughnut|brownie|cupcake|pastry|candy|jelly|ice_cream|"
             + "chocolate|sweet|crumble|cobbler|strudel|macaron|waffle|pancake|crepe|fudge|meringue|eclair|cannoli|scone|churro)");
     private static final Pattern MEAT = Pattern.compile(
         "(beef|pork|chicken|mutton|rabbit|cod|salmon|fish|meat|steak|bacon|ham|sausage|mince|cutlet|fillet|shrimp|crab|squid|tentacle|duck|venison)");
@@ -77,8 +86,12 @@ public final class CookRules {
     public enum Station { GRID, POT, OVEN, CAMPFIRE, BOARD, SKILLET }
 
     /** Stars and bonus of a dish, and how many products went into it. */
-    public record Outcome(CropQuality stars, CookBonus bonus, int complexity) {
+    public record Outcome(CropQuality stars, CookBonus bonus, int complexity, String cook) {
         public static final Outcome PLAIN = new Outcome(CropQuality.NONE, CookBonus.NONE, 0);
+
+        public Outcome(CropQuality stars, CookBonus bonus, int complexity) {
+            this(stars, bonus, complexity, "");
+        }
 
         public ItemStack applyTo(ItemStack result) {
             if (result.isEmpty() || (stars == CropQuality.NONE && bonus.isEmpty()) || !isRatedResult(result)) {
@@ -87,7 +100,12 @@ public final class CookRules {
             ItemStack copy = result.copy();
             CropQuality.writeToStack(copy, stars);
             CookBonus.write(copy, bonus);
-            if (stars == CropQuality.FOUR_STARS && complexity >= 2) {
+            if (!cook.isEmpty()) {
+                // who cooked it, for the meal synergies of «Лицарський бенкет» and «Застільна пісня» (MealSynergy)
+                net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, copy,
+                    t -> t.putString(MealSynergy.KEY, cook));
+            }
+            if (stars == CropQuality.FOUR_STARS && complexity >= 2 && !bonus.masterpiece()) {
                 // a legendary dish is won in the Seal of Legend; until then it is ★★★ awaiting it
                 CookSeal.mark(copy);
             }
@@ -139,15 +157,15 @@ public final class CookRules {
     }
 
     public static boolean isDrink(ItemStack stack) {
-        return stack.getUseAnimation() == UseAnim.DRINK || DRINK.matcher(path(stack)).find();
+        return stack.is(DRINKS) || stack.getUseAnimation() == UseAnim.DRINK || DRINK.matcher(path(stack)).find();
     }
 
     public static boolean isDessert(ItemStack stack) {
-        return DESSERT.matcher(path(stack)).find();
+        return stack.is(DESSERTS) || DESSERT.matcher(path(stack)).find();
     }
 
     public static boolean isMeat(ItemStack stack) {
-        return MEAT.matcher(path(stack)).find();
+        return stack.is(MEATS) || MEAT.matcher(path(stack)).find();
     }
 
     private static String path(ItemStack stack) {
@@ -253,39 +271,50 @@ public final class CookRules {
         if (drink && e.rank("tavern_keys") > 0 && r.nextInt(100) < TAVERN_KEYS) {
             s++;
         }
-        if (mix.min() >= 2 && r.nextInt(100) < at(GRANDMAS_RECIPE, e.rank("grandmas_recipe"))) {
-            s = CropQuality.MAX_STARS;
+        // «Бабусин рецепт»: a chance to lift the dish to its best ingredient
+        if (r.nextInt(100) < at(GRANDMAS_RECIPE, e.rank("grandmas_recipe"))) {
+            s = Math.max(s, mix.max());
         }
-        // Material ceiling: perks can lift a mixed dish up toward the best ingredient's stars,
-        // but non-blue / non-gold ingredients can never invent a higher-color dish!
-        s = Math.min(s, Math.min(mix.max(), Math.min(CropQuality.MAX_STARS, maxStars(e.level()))));
+        // Material ceiling, with no exception: perks lift a mixed dish toward its best ingredient's stars, never above,
+        // and never above what the cook's level allows
+        int ceiling = Math.min(mix.max(), Math.min(CropQuality.MAX_STARS, maxStars(e.level())));
+        s = Math.min(s, ceiling);
         boolean master = false;
-        if (e.rank("chefs_masterpiece") > 0 && s >= 3
+        // «Шедевр шефа»: once a day a dish with a ★★★★ ingredient is ★★★★ at once, without the Seal
+        if (e.rank("chefs_masterpiece") > 0 && ceiling >= CropQuality.MAX_STARS
             && HarvestDiary.of(sp).harvestsToday(HarvestDiary.gameDay(sp.server), MASTERPIECE_KEY) == 0) {
             s = CropQuality.MAX_STARS;
             master = true;
         }
         CookBonus bonus = bonus(e, s, station, drink, r);
-        return new Outcome(CropQuality.byLevel(s), master ? bonus.withMasterpiece() : bonus, mix.rated());
+        boolean signs = e.rank(MealSynergy.KNIGHTS_BANQUET) > 0 || e.rank(MealSynergy.TABLE_SONG) > 0;
+        return new Outcome(CropQuality.byLevel(s), master ? bonus.withMasterpiece() : bonus, mix.rated(),
+            signs ? sp.getGameProfile().getName() : "");
     }
 
     public static final String MASTERPIECE_KEY = "cook:masterpiece";
 
+    /**
+     * What the cook's perks add to a dish: only a stronger, longer or cleaner FloraFare buff — the cook gives no effects
+     * of his own (docs/cook-plan.md).
+     */
     private static CookBonus bonus(PlayerProfessions.Entry e, int s, Station station, boolean drink, RandomSource r) {
-        int dur = at(PANTRY, e.rank("pantry")) + (s >= 3 && e.rank("white_toque") > 0 ? WHITE_TOQUE : 0)
-            + (station == Station.POT && e.rank("slow_simmer") > 0 ? SLOW_SIMMER : 0);
         boolean legend = e.rank("tavern_legend") > 0;
+        boolean grand = s == 4 && e.rank("grand_cook") > 0;
+        int dur = at(PANTRY, e.rank("pantry")) + (s >= 3 && e.rank("white_toque") > 0 ? WHITE_TOQUE : 0)
+            + (station == Station.POT && e.rank("slow_simmer") > 0 ? SLOW_SIMMER : 0)
+            + (drink ? at(OLD_MEAD, e.rank("old_mead")) : 0)
+            + (s >= 2 && e.rank("hospitality") > 0 ? HOSPITALITY : 0)
+            + (grand ? GRAND_COOK : 0);
         if (drink && legend && r.nextInt(100) < TAVERN_LEGEND) {
             dur += 100;
         }
-        int pow = (drink ? at(FROTHY_ALE, e.rank("frothy_ale")) : 0) + (s == 4 ? at(ROYAL_TABLE, e.rank("royal_table")) : 0);
+        int pow = (drink ? at(FROTHY_ALE, e.rank("frothy_ale")) : 0) + (s == 4 ? at(ROYAL_TABLE, e.rank("royal_table")) : 0)
+            + (s >= 3 && e.rank("eastern_spices") > 0 ? EASTERN_SPICES : 0)
+            + (s >= 3 ? at(ENCHANTED_SAUCE, e.rank("enchanted_sauce")) : 0);
         int amp = r.nextInt(100) < at(HEROS_MEAL, e.rank("heros_meal")) ? 1 : 0;
-        int spices = s >= 3 ? (e.rank("eastern_spices") > 0 ? 1 : 0) + Math.min(2, e.rank("enchanted_sauce")) : 0;
-        boolean clean = r.nextInt(100) < at(TASTER, e.rank("taster")) || (drink && legend && s == 4);
-        return new CookBonus(dur, pow, amp, spices, clean, s == 4 && e.rank("grand_cook") > 0,
-            e.rank("knights_banquet") > 0 ? 2 : 0, at(FIELD_KITCHEN, e.rank("field_kitchen")),
-            drink ? Math.min(2, e.rank("old_mead")) : 0, Math.min(2, e.rank("feast_master")),
-            s >= 3 && e.rank("table_song") > 0, s >= 2 && e.rank("hospitality") > 0, false);
+        boolean clean = grand || r.nextInt(100) < at(TASTER, e.rank("taster")) || (drink && legend && s == 4);
+        return new CookBonus(dur, pow, amp, 0, clean, false, 0, 0, 0, 0, false, false, false);
     }
 
     /** Perk chance in % (or bonus) for this rank, clamped to the table. */

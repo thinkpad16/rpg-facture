@@ -55,13 +55,15 @@ public final class PotCooking {
         return outcome.applyTo(meal);
     }
 
-    /** «Чистий казан»: extra cooking ticks this tick (0 or 1). */
+    /** «Чистий казан» and «Похідна кухня»: extra cooking ticks this tick (0 or 1). */
     public static int extraCookTicks(BlockEntity be) {
         ServerPlayer cook = be.getLevel() == null || be.getLevel().isClientSide() ? null : StationHand.cookAt(be);
         if (cook == null) {
             return 0;
         }
-        return cook.getRandom().nextInt(100) < CookRules.at(CookRules.CLEAN_CAULDRON, CookRules.rank(cook, "clean_cauldron")) ? 1 : 0;
+        int pct = CookRules.at(CookRules.CLEAN_CAULDRON, CookRules.rank(cook, "clean_cauldron"))
+            + CookRules.at(StationCooking.FIELD_KITCHEN_SPEED, CookRules.rank(cook, "field_kitchen"));
+        return cook.getRandom().nextInt(100) < pct ? 1 : 0;
     }
 
     /** A meal is done: the cook is paid, «Великий казан» may add a portion. */

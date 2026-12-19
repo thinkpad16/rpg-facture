@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["spell_engine"] }],
+  "gem": "mod_template:cut_verdantite",
+  "bonus": { "attribute": "spell_engine:healing_taken", "operation": "add_multiplied_base", "value": 0.015 },
+  "color": "#6AB04A"
+}

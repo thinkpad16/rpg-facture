@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** A starred cake, pie or feast put on the table keeps its stars ({@link DishMarks}). */
+/** A starred cake, pie or feast put on the table keeps its stars ({@link DishMarks}); a wild plant placed by hand is marked. */
 @Mixin(BlockItem.class)
 abstract class DishPlaceMixin {
 
@@ -23,6 +23,10 @@ abstract class DishPlaceMixin {
         InteractionResult result = original.call(context);
         if (result.consumesAction() && context.getLevel() instanceof ServerLevel level && CookRules.isDishBlock(dish)) {
             DishMarks.placed(level, pos, dish, context.getPlayer());
+        }
+        if (result.consumesAction() && context.getLevel() instanceof ServerLevel level && context.getPlayer() != null) {
+            // a wild plant put down by hand is no longer wild (gather/WildForage)
+            com.example.mod_template.gather.WildForage.placed(level, pos);
         }
         return result;
     }

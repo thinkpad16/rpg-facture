@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:tanzanite",
+  "bonus": { "attribute": "spell_power:critical_damage", "operation": "add_multiplied_base", "value": 0.0125 },
+  "color": "#8A5BE0"
+}

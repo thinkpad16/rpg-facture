@@ -21,7 +21,8 @@ public final class BonemealMarks {
     private static final Codec<Set<Long>> CODEC = Codec.LONG.listOf().xmap(HashSet::new, List::copyOf);
 
     public static final AttachmentType<Set<Long>> ATTACHMENT = AttachmentRegistry.create(
-        ModTemplate.id("bonemeal_marks"), builder -> builder.persistent(CODEC));
+        ModTemplate.id("bonemeal_marks"), builder -> builder.persistent(CODEC)
+            .syncWith(net.minecraft.network.codec.ByteBufCodecs.fromCodec(CODEC), net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
 
     private BonemealMarks() {
     }
@@ -39,7 +40,7 @@ public final class BonemealMarks {
         }
     }
 
-    public static boolean isMarked(ServerLevel level, BlockPos pos) {
+    public static boolean isMarked(net.minecraft.world.level.Level level, BlockPos pos) {
         Set<Long> marks = level.getChunk(pos).getAttached(ATTACHMENT);
         return marks != null && marks.contains(pos.asLong());
     }

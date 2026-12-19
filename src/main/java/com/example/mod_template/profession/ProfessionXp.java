@@ -23,7 +23,7 @@ public final class ProfessionXp {
     // ------------------------------------------------------------------ reward table
 
     /** Gatherer: one finished gathering minigame, by tier (common … legendary). */
-    private static final int[] GATHER_BY_TIER = {12, 30, 70, 150};
+    private static final int[] GATHER_BY_TIER = {70, 170, 390, 840};
     /** Miner: one node of a split vein, by ore tier (tuned to match Blacksmith: ~1 week Lv 40, ~1 month Lv 100). */
     private static final int[] ORE_NODE_BY_TIER = {60, 135, 250, 440, 740};
     /** Miner: single-block protruding ore boulder, by ore tier (~2.2x single node). */
@@ -37,7 +37,7 @@ public final class ProfessionXp {
     /** A gathering or mining minigame finished without a single miss pays this much more (percent). */
     private static final int CLEAN_BONUS_PERCENT = 25;
     /** Farmer: one ripe crop harvested by hand, by the crop's rank I..IV (index 1..4). */
-    private static final int[] CROP_BY_TIER = {0, 2, 4, 7, 12};
+    private static final int[] CROP_BY_TIER = {0, 12, 24, 42, 72};
     /** Farmer: multiplier in percent by the stars of the harvest (plain, ★, ★★, ★★★, ★★★★). */
     private static final int[] CROP_GRADE_PERCENT = {100, 150, 200, 300, 400};
     /** Farmer: feeding farmland with humus. */
@@ -45,13 +45,13 @@ public final class ProfessionXp {
     /** Farmer: a calf bred by a farmer. */
     public static final int BREED = 4;
     /** Farmer: shearing, milking and the like — base before the stars multiplier. */
-    private static final int TEND_BASE = 3;
+    private static final int TEND_BASE = 18;
     /** Farmer: meat and hides from an animal a farmer slaughtered — base before the stars multiplier. */
-    private static final int SLAUGHTER_BASE = 2;
+    private static final int SLAUGHTER_BASE = 12;
 
     /** Cook: experience for a dish of this many products (0 = one product turned into another) by its stars. */
     public static int dish(int complexity, int stars) {
-        return Math.max(1, Math.round((1 + Math.max(0, Math.min(complexity, 9))) * CROP_GRADE_PERCENT[clampTier(stars, CROP_GRADE_PERCENT)] / 100f));
+        return 6 * Math.max(1, Math.round((1 + Math.max(0, Math.min(complexity, 9))) * CROP_GRADE_PERCENT[clampTier(stars, CROP_GRADE_PERCENT)] / 100f));
     }
 
     /** Experience for tending an animal (shearing, milking…) by the best stars it gave (0 plain … 4). */

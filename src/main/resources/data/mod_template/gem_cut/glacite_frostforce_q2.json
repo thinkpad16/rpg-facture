@@ -1,0 +1,5 @@
+{
+  "gem": "mod_template:cut_glacite",
+  "bonus": { "attribute": "spell_power:frost", "operation": "add_multiplied_base", "value": 0.015 },
+  "color": "#7AD0F0"
+}

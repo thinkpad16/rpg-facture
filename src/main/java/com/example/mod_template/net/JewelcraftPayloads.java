@@ -37,6 +37,33 @@ public final class JewelcraftPayloads {
         }
     }
 
+    public record CutOpen(BlockPos pos, int hand, List<String> cuts, int cap, boolean recut) implements CustomPacketPayload {
+        /** Server to client: choose a cut (GemCatalog ids) for the stone in this hand; cap = best grade 0..3; recut = «Переогранка». */
+        public static final Type<CutOpen> TYPE = new Type<>(ModTemplate.id("jeweler_cut_open"));
+        public static final StreamCodec<ByteBuf, CutOpen> CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, CutOpen::pos, ByteBufCodecs.VAR_INT, CutOpen::hand,
+            ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(16)), CutOpen::cuts, ByteBufCodecs.VAR_INT, CutOpen::cap,
+            ByteBufCodecs.BOOL, CutOpen::recut, CutOpen::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client to server: cut the stone in this hand (0 main, 1 off) into this cut (a GemCatalog id). */
+    public record CutPick(BlockPos pos, int hand, String cut) implements CustomPacketPayload {
+        public static final Type<CutPick> TYPE = new Type<>(ModTemplate.id("jeweler_cut_pick"));
+        public static final StreamCodec<ByteBuf, CutPick> CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, CutPick::pos, ByteBufCodecs.VAR_INT, CutPick::hand, ByteBufCodecs.stringUtf8(128), CutPick::cut,
+            CutPick::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Client → server: make this piece (its recipe id). */
     public record Pick(BlockPos pos, String recipe) implements CustomPacketPayload {
         public static final Type<Pick> TYPE = new Type<>(ModTemplate.id("jewelcraft_pick"));

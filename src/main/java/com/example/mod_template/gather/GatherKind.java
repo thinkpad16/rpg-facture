@@ -101,6 +101,24 @@ public enum GatherKind {
         };
     }
 
+    /** The best quality level a plant of this tier (0-based) can give: I -> 1 (Standard), II -> 2 (Choice), III+ -> 3 (Pristine). */
+    public static int ceiling(int tier) {
+        return Math.max(1, Math.min(3, tier + 1));
+    }
+
+    /** The quality ceiling of a gathered item, derived from the item itself; -1 when it is not a gatherer's main drop. */
+    public static int ceilingOf(ItemStack stack) {
+        for (GatherKind kind : values()) {
+            for (int t = 0; t < kind.tiers(); t++) {
+                Item drop = kind.drop(t);
+                if (drop != null && stack.is(drop)) {
+                    return ceiling(t);
+                }
+            }
+        }
+        return -1;
+    }
+
     /** The side harvest of a tier (essence, seed). */
     @Nullable
     public Item extra(int tier) {

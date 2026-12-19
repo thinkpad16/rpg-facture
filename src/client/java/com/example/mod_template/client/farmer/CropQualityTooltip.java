@@ -3,6 +3,7 @@ package com.example.mod_template.client.farmer;
 import com.example.mod_template.client.profession.ProfessionProgress;
 import com.example.mod_template.farmer.CropCatalog;
 import com.example.mod_template.farmer.CropQuality;
+import com.example.mod_template.farmer.SeedSelection;
 import com.example.mod_template.net.CropTiersPayload;
 import com.example.mod_template.profession.Profession;
 import java.util.List;
@@ -30,11 +31,17 @@ public final class CropQualityTooltip {
     }
 
     public static void register() {
+        FarmerOverlay.register();
         ClientPlayNetworking.registerGlobalReceiver(CropTiersPayload.TYPE, (payload, context) -> tiers = payload.tiers());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> tiers = Map.of());
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             if (lines.isEmpty()) {
                 return;
+            }
+            SeedSelection.Variety variety = SeedSelection.variety(stack);
+            if (variety != SeedSelection.Variety.PLAIN) {
+                lines.add(variety.title().copy().append(" " + "★".repeat(SeedSelection.quality(stack))).withStyle(ChatFormatting.GREEN));
+                lines.add(variety.description().copy().withStyle(ChatFormatting.GRAY));
             }
             addCookBonus(stack, lines);
             // a forged weapon or armour piece has its own line (stars and strength) from ClientSmith
@@ -54,20 +61,16 @@ public final class CropQualityTooltip {
         if (b.isEmpty()) {
             return;
         }
+        // only what still works: the cook gives no effects of his own any more (older dishes' extras are not shown)
         List<Component> parts = new java.util.ArrayList<>();
         if (b.masterpiece()) parts.add(Component.translatable("tooltip.mod_template.cook.masterpiece"));
-        if (b.legendary()) parts.add(Component.translatable("tooltip.mod_template.cook.legendary"));
         if (b.durationPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.duration", b.durationPercent()));
         if (b.powerPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.power", b.powerPercent()));
         if (b.amplifier() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.amplifier"));
-        if (b.spices() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.spices", b.spices()));
         if (b.clean()) parts.add(Component.translatable("tooltip.mod_template.cook.clean"));
-        if (b.health() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.health", b.health() / 2));
-        if (b.speedPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.speed", b.speedPercent()));
-        if (b.heal() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.heal", b.heal() * 2));
-        if (b.regen() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.regen", b.regen()));
-        if (b.luck()) parts.add(Component.translatable("tooltip.mod_template.cook.luck"));
-        if (b.inspired()) parts.add(Component.translatable("tooltip.mod_template.cook.inspired"));
+        if (parts.isEmpty()) {
+            return;
+        }
         net.minecraft.network.chat.MutableComponent line = Component.empty();
         for (int i = 0; i < parts.size(); i++) {
             if (i > 0) line.append(Component.literal(" · "));

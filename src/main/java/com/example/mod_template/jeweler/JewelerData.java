@@ -7,27 +7,36 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.server.level.ServerPlayer;
 
-/** What the jeweler keeps: the day of the last «Серце Каменю» and the week of the last Artifact. */
+/**
+ * What the jeweler keeps: the week of the last «Серце каменю» legendary, the week of the last «Шедевр», and the day and
+ * uses of «Жива оправа».
+ */
 public final class JewelerData {
 
     public static final Codec<JewelerData> CODEC = RecordCodecBuilder.create(i -> i.group(
-        Codec.LONG.fieldOf("heart_day").forGetter(d -> d.heartDay),
-        Codec.LONG.fieldOf("artifact_week").forGetter(d -> d.artifactWeek)
+        Codec.LONG.optionalFieldOf("heart_week", -1L).forGetter(d -> d.heartWeek),
+        Codec.LONG.optionalFieldOf("artifact_week", -1L).forGetter(d -> d.artifactWeek),
+        Codec.LONG.optionalFieldOf("living_day", -1L).forGetter(d -> d.livingDay),
+        Codec.INT.optionalFieldOf("living_uses", 0).forGetter(d -> d.livingUses)
     ).apply(i, JewelerData::new));
 
     public static final AttachmentType<JewelerData> ATTACHMENT = AttachmentRegistry.create(
         ModTemplate.id("jeweler_data"), builder -> builder.persistent(CODEC).copyOnDeath().initializer(JewelerData::new));
 
-    long heartDay;
+    long heartWeek;
     long artifactWeek;
+    long livingDay;
+    int livingUses;
 
     public JewelerData() {
-        this(-1, -1);
+        this(-1, -1, -1, 0);
     }
 
-    private JewelerData(long heartDay, long artifactWeek) {
-        this.heartDay = heartDay;
+    private JewelerData(long heartWeek, long artifactWeek, long livingDay, int livingUses) {
+        this.heartWeek = heartWeek;
         this.artifactWeek = artifactWeek;
+        this.livingDay = livingDay;
+        this.livingUses = livingUses;
     }
 
     public static JewelerData of(ServerPlayer player) {

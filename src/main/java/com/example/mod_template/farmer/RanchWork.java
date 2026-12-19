@@ -60,6 +60,7 @@ public final class RanchWork {
         final Kind kind;
         final int pedigree;
         CropQuality best = CropQuality.NONE;
+        final java.util.Set<ItemStack> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         int products;
 
         Work(ServerPlayer farmer, @Nullable Animal animal, Kind kind, int pedigree) {
@@ -87,7 +88,7 @@ public final class RanchWork {
     /** Starts a piece of work if a farmer's own hand does it; returns whether it started (then call {@link #end}). */
     public static boolean begin(Player player, Animal animal, Kind kind) {
         if (current != null || !(player instanceof ServerPlayer farmer) || FarmerRules.isFakePlayer(farmer)
-            || !FarmerRules.isFarmer(farmer) || (kind == Kind.TEND && animal.isBaby())) {
+            || !FarmerRules.isFarmer(farmer) || (kind == Kind.TEND && (animal.isBaby() || !HerdCare.ready(animal)))) {
             return false;
         }
         current = new Work(farmer, animal, kind, Pedigree.of(animal));
@@ -108,17 +109,19 @@ public final class RanchWork {
     /** An item the animal just gave: stars by its pedigree and the farmer's perks. */
     public static void produced(ItemStack stack) {
         Work w = current;
-        if (w == null || stack.isEmpty() || !isProduct(stack) || CropQuality.isGraded(stack)) {
+        if (w == null || stack.isEmpty() || !isProduct(stack) || CropQuality.isGraded(stack) || !w.seen.add(stack)) {
             return;
         }
         PlayerProfessions.Entry e = ProfessionService.get(w.farmer).get(Profession.FARMER);
         if (w.kind == Kind.SLAUGHTER) {
-            stack.grow(BUTCHER_EXTRA[clamp(e.rank("butcher"), BUTCHER_EXTRA)]);
-        } else if (stack.getMaxStackSize() > 1
+            stack.grow(Math.max(0, Math.min(stack.getMaxStackSize() - stack.getCount(),
+                BUTCHER_EXTRA[clamp(e.rank("butcher"), BUTCHER_EXTRA)])));
+        } else if (w.products == 0 && w.kind == Kind.TEND && stack.getMaxStackSize() > 1
             && w.farmer.getRandom().nextInt(100) < GENTLE_HAND_PERCENT[clamp(e.rank("gentle_hand"), GENTLE_HAND_PERCENT)]) {
-            stack.grow(stack.getCount());
+            stack.grow(Math.max(0, Math.min(stack.getCount(), stack.getMaxStackSize() - stack.getCount())));
         }
-        CropQuality stars = Pedigree.roll(w.farmer.getRandom(), w.pedigree);
+        CropQuality stars = w.products > 0 ? w.best : Pedigree.roll(w.farmer.getRandom(), w.pedigree,
+            w.animal == null ? 0 : HerdCare.care(w.animal));
         if (stars == CropQuality.NONE && e.rank("herd_master") > 0) {
             stars = CropQuality.ONE_STAR;
         }
@@ -135,6 +138,9 @@ public final class RanchWork {
         current = null;
         if (w == null || w.products == 0) {
             return;
+        }
+        if (w.kind == Kind.TEND && w.animal != null) {
+            HerdCare.collected(w.animal);
         }
         String key = w.animal == null ? "hive" : (w.kind == Kind.SLAUGHTER ? "slaughter:" : "tend:")
             + BuiltInRegistries.ENTITY_TYPE.getKey(w.animal.getType());
@@ -157,6 +163,10 @@ public final class RanchWork {
             return;
         }
         int pureChance = PURE_BLOOD_PERCENT[clamp(e.rank("pure_blood"), PURE_BLOOD_PERCENT)] * (e.rank("herd_master") > 0 ? 2 : 1);
+        if (pureChance > 0) {
+            pureChance += Math.min(HerdCare.care(parent), HerdCare.care(mate)) * 2;
+            pureChance += Math.min(Pedigree.of(parent), Pedigree.of(mate)) * 3;
+        }
         boolean pure = farmer.getRandom().nextInt(100) < pureChance;
         if (baby instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse && e.rank("horse_whisperer") > 0) {
             double factor = 1 + 0.1 * Math.min(2, e.rank("horse_whisperer"));
@@ -183,12 +193,14 @@ public final class RanchWork {
     public static void laid(Animal animal, ItemStack stack) {
         int pedigree = Pedigree.of(animal);
         if (pedigree > Pedigree.NONE && !stack.isEmpty() && isProduct(stack) && !CropQuality.isGraded(stack)) {
-            CropQuality.writeToStack(stack, Pedigree.roll(animal.getRandom(), pedigree));
+            CropQuality.writeToStack(stack, Pedigree.roll(animal.getRandom(), pedigree, HerdCare.care(animal)));
         }
     }
 
     public static boolean isProduct(ItemStack stack) {
-        return !(stack.getItem() instanceof MobBucketItem) && !(stack.getItem() instanceof SpawnEggItem)
+        return !stack.isDamageableItem() && !stack.is(net.minecraft.world.item.Items.BUCKET)
+            && !stack.is(net.minecraft.world.item.Items.GLASS_BOTTLE) && !stack.is(net.minecraft.world.item.Items.BOWL)
+            && !(stack.getItem() instanceof MobBucketItem) && !(stack.getItem() instanceof SpawnEggItem)
             && !stack.is(NOT_PRODUCTS);
     }
 

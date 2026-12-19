@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["spell_engine"] }],
+  "gem": "jewelry:tanzanite",
+  "bonus": { "attribute": "spell_engine:evasion_chance", "operation": "add_multiplied_base", "value": 0.0125 },
+  "color": "#8A5BE0"
+}

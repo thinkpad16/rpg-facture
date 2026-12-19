@@ -379,8 +379,8 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
 
             if (strikesDone >= required) {
                 float perfRatio = perfectHits / (float) Math.max(1, required);
-                if (misses == 0 && perfRatio >= 0.50f) {
-                    float chance = Mining.legendTriggerChance(perfRatio, player);
+                if (misses == 0 && perfRatio >= 0.60f) {
+                    float chance = Mining.crystalLegendChance(perfRatio, player);
                     if (chance > 0f && sl.random.nextFloat() < chance) {
                         legendPending = true;
                         legendStrikesDone = 0;
@@ -466,11 +466,11 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
         }
 
         boolean blessed = MinerData.of(player).hasBlessing(sl.getGameTime());
-        int coreCount = 1 + ((sz >= 3 && misses == 0 && rnd.nextFloat() < 0.45f) ? 1 : 0);
-        if (blessed && rnd.nextFloat() < 0.15f) {
+        int coreCount = 1 + ((sz >= 3 && misses == 0 && rnd.nextFloat() < 0.25f) ? 1 : 0);
+        if (blessed && rnd.nextFloat() < 0.10f) {
             coreCount++;
         }
-        int rawCount = Math.max(1, sz - (misses >= 2 ? 1 : 0));
+        int rawCount = Math.max(1, (sz + 1) / 2 - (misses >= 2 ? 1 : 0));
         if (Mining.rank(player, "pure_ore") > 0 && rnd.nextInt(100) < 15 * Mining.rank(player, "pure_ore")) {
             rawCount++;
         }

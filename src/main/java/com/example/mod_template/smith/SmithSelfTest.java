@@ -109,6 +109,9 @@ public final class SmithSelfTest {
             stage.setBaseValue(0);
         }
         BlockPos back = pos;
+        // stand right beside the anvil: the anvil only answers within the station reach, and the caller's offset may fall outside it
+        net.minecraft.world.phys.Vec3 stood = player.position();
+        player.setPos(back.getX() - 0.5, back.getY(), back.getZ() + 0.5);
         try {
             int recipes = ForgingRecipes.SERVER.all().size();
             out.add(recipes + " forging recipes");
@@ -881,6 +884,7 @@ public final class SmithSelfTest {
                 data.setLevel(p, l);
             });
             player.setGameMode(mode);
+            player.setPos(stood.x, stood.y, stood.z);
             if (stage != null) {
                 stage.setBaseValue(stageWas);
             }

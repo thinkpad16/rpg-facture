@@ -1,0 +1,5 @@
+{
+  "gem": "mod_template:cut_verdantite",
+  "bonus": { "attribute": "spell_power:nature", "operation": "add_multiplied_base", "value": 0.025 },
+  "color": "#6AB04A"
+}

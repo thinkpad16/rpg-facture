@@ -14,13 +14,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * A starred dish put on the table (cake, pie, feast) keeps its stars as a block: they are kept on the chunk, and every
  * slice, bowl or serving taken from it — and the dish itself when picked up again — gets them back. With the cook's
- * perk «Бенкет» a serving may come one star better.
+ * perk «Бенкет» a serving may come one star better; with «Майстер бенкету» the dish a cook put down gives one or two
+ * servings more (when its last serving is taken, it comes back with one left).
  */
 public final class DishMarks {
 
@@ -51,6 +53,7 @@ public final class DishMarks {
         t.putString("block", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString());
         if (placer instanceof net.minecraft.server.level.ServerPlayer sp && CookRules.isCook(sp)) {
             t.putInt("feast", CookRules.at(FEAST_PERCENT, CookRules.rank(sp, "feast")));
+            t.putInt("extra", Math.min(2, CookRules.rank(sp, "feast_master")));
         }
         ChunkAccess chunk = level.getChunk(pos);
         Map<String, CompoundTag> marks = new HashMap<>(chunk.getAttachedOrElse(ATTACHMENT, Map.of()));
@@ -99,6 +102,10 @@ public final class DishMarks {
         chunk.setUnsaved(true);
     }
 
+    /** The dish being served right now: where it stands and how it looked before the serving. */
+    @Nullable
+    private static BlockState servingBefore;
+
     /** A player uses the block: if it is a starred dish, servings that come out get its stars. */
     public static boolean beginServing(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) {
@@ -108,14 +115,60 @@ public final class DishMarks {
         if (t == null) {
             return false;
         }
-        return CarryWork.begin(CropQuality.byLevel(t.getInt("stars")), CookBonus.fromTag(t.getCompound("bonus")), player, 0,
-            t.getInt("feast"));
+        boolean began = CarryWork.begin(CropQuality.byLevel(t.getInt("stars")), CookBonus.fromTag(t.getCompound("bonus")), player,
+            0, t.getInt("feast"));
+        if (began) {
+            servingBefore = level.getBlockState(pos);
+        }
+        return began;
     }
 
     /** After a use: the dish was eaten up or taken away — its mark goes too. */
     public static void endServing(Level level, BlockPos pos) {
         CarryWork.end();
+        BlockState before = servingBefore;
+        servingBefore = null;
+        if (before != null && level instanceof ServerLevel sl) {
+            moreServings(sl, pos, before);
+        }
         cleanUp(level, pos);
+    }
+
+    /** «Майстер бенкету»: the last serving was just taken — put the dish back with one serving left. */
+    private static void moreServings(ServerLevel level, BlockPos pos, BlockState before) {
+        CompoundTag t = get(level, pos, before.getBlock());
+        if (t == null || t.getInt("extra") <= 0) {
+            return;
+        }
+        BlockState now = level.getBlockState(pos);
+        boolean gone = now.getBlock() != before.getBlock();
+        for (net.minecraft.world.level.block.state.properties.Property<?> p : before.getProperties()) {
+            if (!(p instanceof net.minecraft.world.level.block.state.properties.IntegerProperty ip)) {
+                continue;
+            }
+            int was = before.getValue(ip);
+            BlockState restored = null;
+            if (ip.getName().equals("servings") && was > 0 && (gone || now.getValue(ip) == 0)) {
+                restored = before.setValue(ip, 1);
+            } else if (ip.getName().equals("bites") && gone && was == java.util.Collections.max(ip.getPossibleValues())) {
+                restored = before;
+            }
+            if (restored != null) {
+                t.putInt("extra", t.getInt("extra") - 1);
+                level.setBlock(pos, restored, 3);
+                ChunkAccess chunk = level.getChunk(pos);
+                chunk.setUnsaved(true);
+                return;
+            }
+        }
+    }
+
+    @Nullable
+    private static CompoundTag get(Level level, BlockPos pos, net.minecraft.world.level.block.Block block) {
+        Map<String, CompoundTag> marks = level.getChunk(pos).getAttached(ATTACHMENT);
+        CompoundTag t = marks == null ? null : marks.get(Long.toString(pos.asLong()));
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString();
+        return t != null && id.equals(t.getString("block").replace("unripe_", "")) || t != null && id.equals(t.getString("block")) ? t : null;
     }
 
     private static void cleanUp(Level level, BlockPos pos) {

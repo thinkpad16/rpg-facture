@@ -36,18 +36,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class FarmerRules {
 
-    /**
-     * Chance (in %) of one, two, three and four stars on each item of a farmer's harvest, by the soil: row 0 is
-     * anything but tended farmland (ordinary farmland, a bush on grass, leaves), rows 1..4 tended farmland of fertility
-     * 0..3. Whatever is left is a plain harvest.
-     */
-    static final int[][] STAR_CHANCES = {
-        //★   ★★  ★★★ ★★★★
-        {20,  6,  1,  0},   // ordinary soil
-        {15,  3,  0,  0},   // tended, exhausted
-        {25, 12,  4,  1},   // tended, good
-        {25, 18,  8,  2},   // tended, rich
-        {22, 22, 13,  5},   // tended, bountiful
+    // Exclusive probabilities out of 10,000, from wild soil to fully tended beds.
+    private static final int[][] STAR_CHANCES = {
+        {1800, 400,  65,  2},
+        {1400, 250,   0,  0},
+        {2200, 650,  80,  0},
+        {2600, 950, 150,  0},
+        {3000, 1300, 250, 10}
     };
 
     /** Perk «Зоряний урожай»: chance (in %) per rank to add one more star. */
@@ -80,13 +75,24 @@ public final class FarmerRules {
     public static List<ItemStack> onBlockDrops(List<ItemStack> drops, BlockState state, ServerLevel level, BlockPos pos,
                                                @Nullable Entity breaker) {
         CropCatalog.CropInfo crop = CropCatalog.identify(state);
-        if (crop == null && isStem(state)) {
+        if (PickHarvest.active()) return drops;
+        if (crop == null && (isStem(state) || CropCatalog.isNursery(state))) {
+            SeedSelection.clear(level, pos);
             BonemealMarks.take(level, pos); // a stem fed with bone meal: the mark goes with the stem
         }
-        if (crop == null || PickHarvest.active()) {
-            return drops; // during a right-click pick the dropped items are graded as they appear
+        if (crop == null) return drops;
+        try {
+            return harvest(drops, state, level, pos, breaker, crop);
+        } finally {
+            if (!level.getBlockState(pos).is(state.getBlock())) SeedSelection.clear(level, pos);
         }
-        boolean bonemealed = BonemealMarks.take(level, pos); // the plant is gone: its mark goes with it
+    }
+
+    private static List<ItemStack> harvest(List<ItemStack> drops, BlockState state, ServerLevel level, BlockPos pos,
+                                           @Nullable Entity breaker, CropCatalog.CropInfo crop) {
+        BlockPos root = CropCatalog.plantRoot(level, pos, state);
+        boolean bonemealed = BonemealMarks.take(level, pos);
+        if (!pos.equals(root)) bonemealed |= BonemealMarks.take(level, root); // the plant is gone: its mark goes with it
         // a bush broken while it already shows produce (sweet berries one stage before full) is an early harvest
         boolean early = !CropCatalog.isRipe(state);
         if (early && !(crop.kind() == CropCatalog.Kind.BUSH && bearsProduce(drops, state))) {
@@ -97,9 +103,10 @@ public final class FarmerRules {
             if (stem == null) {
                 return drops; // a pumpkin carried in and placed by hand is not a harvest
             }
+            root = stem;
             bonemealed |= BonemealMarks.isMarked(level, stem); // fruit of a stem fed with bone meal
         }
-        BlockPos soilPos = pos.below();
+        BlockPos soilPos = root.below();
         BlockState soil = level.getBlockState(soilPos);
         boolean tended = soil.getBlock() instanceof TendedFarmlandBlock;
         int fertility = tended ? soil.getValue(TendedFarmlandBlock.FERTILITY) : -1;
@@ -111,11 +118,14 @@ public final class FarmerRules {
             StarOdds odds = oddsOf(farmer);
             // the produce is graded; when a crop gives nothing but its seed (coffee beans, grape vines), the seed is the harvest
             boolean onlySeeds = drops.stream().allMatch(st -> st.isEmpty() || isSeed(st));
+            int seedQuality = SeedSelection.quality(level, root);
+            CropQuality harvestGrade = known ? roll(level.random, fertility, bonemealed || early, odds, seedQuality) : CropQuality.NONE;
             CropQuality best = null;
             for (ItemStack stack : drops) {
                 if (!stack.isEmpty() && (onlySeeds || !isSeed(stack))) {
                     // a crop the farmer does not know yet always comes in plain
-                    CropQuality grade = known ? roll(level.random, fertility, bonemealed, odds) : CropQuality.NONE;
+                    CropQuality grade = harvestGrade;
+                    if (known) grade = SeedSelection.harvest(level, root, stack, grade, bonemealed, early);
                     CropQuality.writeToStack(stack, grade);
                     if (best == null || grade.ordinal() > best.ordinal()) {
                         best = grade;
@@ -125,11 +135,14 @@ public final class FarmerRules {
             if (best != null) {
                 payForHarvest(farmer, crop, best, known, bonemealed, early);
                 drops = FarmerPerks.moreHarvest(farmer, level, pos, crop, drops);
+                if (known && seedQuality > 0) {
+                    for (ItemStack drop : drops) SeedSelection.inherit(level, root, drop);
+                }
             }
-            drainAfterHarvest(level, pos, FarmerPerks.handDrain(farmer));
+            drainAfterHarvest(level, root, FarmerPerks.handDrain(farmer));
             return drops;
         }
-        drainAfterHarvest(level, pos, byHand ? 1 : 2);
+        drainAfterHarvest(level, root, byHand ? 1 : 2);
         return drops;
     }
 
@@ -193,7 +206,7 @@ public final class FarmerRules {
 
     /** The ripe stem next to this fruit block that points at it (the fruit really grew here), or null. */
     @Nullable
-    private static BlockPos stemOf(ServerLevel level, BlockPos pos) {
+    public static BlockPos stemOf(net.minecraft.world.level.Level level, BlockPos pos) {
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockState next = level.getBlockState(pos.relative(dir));
             if (next.getBlock() instanceof AttachedStemBlock && next.hasProperty(HorizontalDirectionalBlock.FACING)
@@ -231,34 +244,29 @@ public final class FarmerRules {
         return Math.max(0, Math.min(table.length - 1, rank));
     }
 
-    /**
-     * Rolls the stars of one harvested item: by the soil ({@link #STAR_CHANCES}), then the perks (a chance of one star
-     * more; a bigger four-star chance on tended farmland). A plant ripened with bone meal gets three stars at most.
-     */
+    /** Non-field crops can grow on natural substrates without requiring farmland. */
+    public static int materialCap(int fertility, boolean bonemealed, int seedQuality) {
+        int soilCap = fertility < 0 || fertility >= 3 ? 4 : fertility == 0 ? 2 : 3;
+        return Math.min(Math.max(2, seedQuality), Math.min(soilCap, bonemealed ? 3 : 4));
+    }
+
     public static CropQuality roll(RandomSource random, int fertility, boolean bonemealed, StarOdds odds) {
-        int row = Math.max(-1, Math.min(fertility, TendedFarmlandBlock.MAX_FERTILITY)) + 1;
-        int[] chances = STAR_CHANCES[row];
-        int four = row == 0 ? chances[3] : chances[3] * odds.fourStarFactor();
-        int r = random.nextInt(100);
-        CropQuality grade;
-        if (r < four) {
-            grade = CropQuality.FOUR_STARS;
-        } else if ((r -= four) < chances[2]) {
-            grade = CropQuality.THREE_STARS;
-        } else if ((r -= chances[2]) < chances[1]) {
-            grade = CropQuality.TWO_STARS;
-        } else if ((r -= chances[1]) < chances[0]) {
-            grade = CropQuality.ONE_STAR;
-        } else {
-            grade = CropQuality.NONE;
-        }
-        if (odds.atLeastOne() && grade == CropQuality.NONE) {
-            grade = CropQuality.ONE_STAR;
-        }
-        if (odds.upgradePercent() > 0 && random.nextInt(100) < odds.upgradePercent()) {
-            grade = grade.plusOne();
-        }
-        return bonemealed && grade == CropQuality.FOUR_STARS ? CropQuality.THREE_STARS : grade;
+        return roll(random, fertility, bonemealed, odds, 0);
+    }
+
+    public static CropQuality roll(RandomSource random, int fertility, boolean bonemealed, StarOdds odds, int seedQuality) {
+        int[] chances = STAR_CHANCES[Math.max(-1, Math.min(3, fertility)) + 1];
+        int cap = materialCap(fertility, bonemealed, seedQuality);
+        int four = cap >= 4 ? chances[3] * Math.clamp(odds.fourStarFactor(), 1, 4) : 0;
+        int three = cap >= 3 ? chances[2] * (100 + Math.clamp(odds.upgradePercent(), 0, 40)) / 100 : 0;
+        int r = random.nextInt(10_000);
+        if (r < four) return CropQuality.FOUR_STARS;
+        if ((r -= four) < three) return CropQuality.THREE_STARS;
+        int grade = (r -= three) < chances[1] ? 2 : r < chances[1] + chances[0] ? 1 : 0;
+        if (odds.atLeastOne()) grade = Math.max(1, grade);
+        // Upgrades improve staple produce without bypassing the rare yield budget.
+        if (grade < 2 && odds.upgradePercent() > 0 && random.nextInt(100) < odds.upgradePercent()) grade++;
+        return CropQuality.byLevel(grade);
     }
 
     /** Seeds by tag or by name ({@code wheat_seeds}, {@code taiga_grape_seeds_red}, {@code seed_bag}…). */

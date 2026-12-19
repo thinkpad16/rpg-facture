@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "CHC",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bone_meal"
+    },
+    "C": {
+      "item": "minecraft:calcite"
+    },
+    "H": {
+      "item": "mod_template:humus"
+    }
+  },
+  "result": {
+    "id": "mod_template:mineral_fertilizer",
+    "count": 6
+  }
+}

@@ -13,13 +13,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.ledok.potions_ld.vitality.RpgVitalityBushBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.Mob;
@@ -31,7 +30,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
@@ -69,6 +67,11 @@ final class GatherWorld {
                 calmBeasts(p);
             }
         }
+        if (t % 10 == 0 && !Gathering.INSTINCT.isEmpty()) {
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                wildInstinct(p, p.level().getGameTime());
+            }
+        }
         if (t % 40 == 0) {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 landLore(p);
@@ -76,7 +79,7 @@ final class GatherWorld {
         }
     }
 
-    /** «Стежкою звіра»: faster in forests, jungles and swamps. */
+    /** «Стежкою звіра»: faster only with a gatherer's tool in hand and out of a fight (5 s since any blow given or taken). */
     private static void beastTrail(ServerPlayer p) {
         AttributeInstance speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) {
@@ -84,12 +87,8 @@ final class GatherWorld {
         }
         int rank = Math.min(2, Gathering.rank(p, "beast_trail"));
         double bonus = 0;
-        if (rank > 0) {
-            Holder<Biome> biome = p.level().getBiome(p.blockPosition());
-            if (biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_JUNGLE) || biome.is(SWAMPS)
-                || biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP)) {
-                bonus = BEAST_TRAIL_SPEED[rank];
-            }
+        if (rank > 0 && holdsGatheringTool(p) && !inCombat(p)) {
+            bonus = BEAST_TRAIL_SPEED[rank];
         }
         AttributeModifier have = speed.getModifier(BEAST_TRAIL);
         if (bonus <= 0) {
@@ -100,6 +99,80 @@ final class GatherWorld {
             speed.removeModifier(BEAST_TRAIL);
             speed.addTransientModifier(new AttributeModifier(BEAST_TRAIL, bonus, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         }
+    }
+
+    static boolean holdsGatheringTool(ServerPlayer p) {
+        for (GatherKind.Tool tool : GatherKind.Tool.values()) {
+            if (tool.matches(p.getMainHandItem())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Hurt or hurting something in the last 5 seconds. */
+    static boolean inCombat(ServerPlayer p) {
+        return p.tickCount - p.getLastHurtByMobTimestamp() < 100 && p.getLastHurtByMobTimestamp() != 0
+            || p.tickCount - p.getLastHurtMobTimestamp() < 100 && p.getLastHurtMobTimestamp() != 0
+            || p.hurtTime > 0;
+    }
+
+    /** «Дикий інстинкт»: for 5 s after a harvest rare plants (tier III+) within 24 blocks give a particle ping. */
+    private static void wildInstinct(ServerPlayer p, long now) {
+        Long until = Gathering.INSTINCT.get(p.getUUID());
+        if (until == null) {
+            return;
+        }
+        if (until < now || Gathering.rank(p, "wild_instinct") <= 0) {
+            Gathering.INSTINCT.remove(p.getUUID());
+            return;
+        }
+        ServerLevel level = p.serverLevel();
+        BlockPos at = p.blockPosition();
+        int radius = 24;
+        int cr = (radius >> 4) + 1;
+        for (int dx = -cr; dx <= cr; dx++) {
+            for (int dz = -cr; dz <= cr; dz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    BlockPos b = be.getBlockPos();
+                    if (b.distSqr(at) > (double) radius * radius || readyTier(be) < 2) {
+                        continue;
+                    }
+                    level.sendParticles(p, ParticleTypes.END_ROD, false, b.getX() + 0.5, b.getY() + 1.1, b.getZ() + 0.5,
+                        4, 0.25, 0.4, 0.25, 0.02);
+                }
+            }
+        }
+    }
+
+    /** The tier (0-based) of a plant ready to gather, or -1 when it is not one or is regrowing. */
+    static int readyTier(@Nullable BlockEntity be) {
+        if (be instanceof RpgHerbBlockEntity h) {
+            return h.isRegrowing() ? -1 : h.getTier().ordinal();
+        }
+        if (be instanceof RpgVitalityBushBlockEntity v) {
+            return v.isRegrowing() ? -1 : v.getTier().ordinal();
+        }
+        if (be instanceof RpgMossBlockEntity m) {
+            return m.getTier().ordinal();
+        }
+        if (be instanceof RpgLilyBlockEntity l) {
+            return l.isOnCooldown() ? -1 : l.getTier().ordinal();
+        }
+        if (be instanceof RpgReedBlockEntity r) {
+            return r.isOnCooldown() ? -1 : r.getTier().ordinal();
+        }
+        if (be instanceof RpgResinBlockEntity s) {
+            return s.isOnCooldown() ? -1 : s.getTier().ordinal();
+        }
+        if (be instanceof RpgBambooBlockEntity b) {
+            return b.isBaseController() && !b.isOnCooldown() ? b.getTier().ordinal() : -1;
+        }
+        return -1;
     }
 
     /** «Дитя Лісу»: wild animals do not go for the gatherer unless the gatherer struck first. */

@@ -128,18 +128,19 @@ public final class SmithPerksSelfTest {
             player.setItemSlot(slot, ItemStack.EMPTY);
         }
 
-        // inlay: a pure cut sunbrass gem in a sword → +4.4 health in the main hand
+        // inlay: a cut gem set into a sword's socket (Jewelry's sockets; the bonus itself is Jewelry's and the ledger's)
         player.getInventory().clearContent();
-        ItemStack gem = Gems.cutGem(RpgOreTier.SUNBRASS);
-        OreQuality.write(gem, OreQuality.PURE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, gem);
-        ItemStack socketed = new ItemStack(Items.IRON_SWORD);
-        Jewel.addSocket(socketed, OreQuality.STANDARD); // a plain sword has no socket of its own: the jeweler fits one
-        player.setItemInHand(InteractionHand.OFF_HAND, socketed);
-        SmithWorld.inlaid(player, InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND, RpgOreTier.SUNBRASS, 3);
-        ItemStack inlaid = player.getOffhandItem();
-        boolean inlay = Jewel.gems(inlaid).size() == 1 && Math.abs(sum(inlaid, Attributes.MAX_HEALTH) - 4.4) < 1e-6 && gem.isEmpty()
-            && Math.abs(sum(inlaid, Attributes.ATTACK_DAMAGE) - base) < 1e-6;
+        boolean inlay = true;
+        if (com.example.mod_template.jeweler.GemLink.on()) {
+            ItemStack socketed = new ItemStack(Items.IRON_SWORD);
+            Jewel.setSockets(socketed, 1);
+            var cuts = com.example.mod_template.jeweler.GemLink.available(level, "sunbrass");
+            ItemStack gem = cuts.isEmpty() ? ItemStack.EMPTY
+                : com.example.mod_template.jeweler.GemLink.cutGem(level, cuts.get(0), 3, false);
+            inlay = !gem.isEmpty() && com.example.mod_template.jeweler.GemLink.insert(socketed, gem)
+                && com.example.mod_template.jeweler.GemLink.gems(socketed).size() == 1
+                && Math.abs(sum(socketed, Attributes.ATTACK_DAMAGE) - base) < 1e-6;
+        }
         ok &= inlay;
         out.add("inlay " + inlay);
 

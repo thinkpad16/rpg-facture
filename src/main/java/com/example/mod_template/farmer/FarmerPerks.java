@@ -196,49 +196,68 @@ public final class FarmerPerks {
     // ---------------------------------------------------------------- reaper's sickle
 
     /** «Жниварський серп»: a ripe crop cut with a hoe takes the ripe ones around it too, and replants them all. */
-    private static void reap(ServerPlayer farmer, ServerLevel level, BlockPos pos, BlockState state) {
-        int radius = at(REAPERS_SICKLE_RADIUS, rank(farmer, "reapers_sickle"));
-        CropCatalog.CropInfo crop = CropCatalog.identify(state);
-        if (radius == 0 || crop == null || crop.kind() != CropCatalog.Kind.BED || !CropCatalog.isRipe(state)
-            || !(farmer.getMainHandItem().getItem() instanceof HoeItem) || !FarmerRules.isFarmer(farmer)) {
-            return;
-        }
+    static InteractionResult harvestClick(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state) {
+        if (reaping || !player.canInteractWithBlock(pos, 0.0)) return InteractionResult.PASS;
         reaping = true;
         try {
-            List<BlockPos> cut = new ArrayList<>();
-            cut.add(pos.immutable());
-            for (BlockPos p : BlockPos.betweenClosed(pos.offset(-radius, 0, -radius), pos.offset(radius, 0, radius))) {
-                BlockState s = level.getBlockState(p);
-                CropCatalog.CropInfo c = CropCatalog.identify(s);
-                if (!p.equals(pos) && c != null && c.kind() == CropCatalog.Kind.BED && CropCatalog.isRipe(s)) {
-                    level.destroyBlock(p, true, farmer);
-                    cut.add(p.immutable());
+            if (!player.gameMode.destroyBlock(pos)) return InteractionResult.FAIL;
+        } finally {
+            reaping = false;
+        }
+        reap(player, level, pos, state);
+        return InteractionResult.SUCCESS;
+    }
+
+    private static void reap(ServerPlayer farmer, ServerLevel level, BlockPos pos, BlockState state) {
+        if (farmer.isCreative() || !FarmerRules.isFarmer(farmer) || FarmerRules.isFakePlayer(farmer)) return;
+        CropCatalog.CropInfo crop = CropCatalog.identify(state);
+        if (crop == null || crop.kind() != CropCatalog.Kind.BED || !CropCatalog.isRipe(state)
+            || !FarmerRules.knows(farmer, crop) || farmer.isShiftKeyDown()) return;
+        ItemStack tool = farmer.getMainHandItem();
+        int radius = tool.getItem() instanceof HoeItem ? at(REAPERS_SICKLE_RADIUS, rank(farmer, "reapers_sickle")) : 0;
+        if (tool.is(FarmerSupplies.SICKLE)) radius = Math.max(1, radius);
+        reaping = true;
+        try {
+            replant(level, farmer, pos, state);
+            if (radius == 0) return;
+            for (BlockPos cursor : BlockPos.betweenClosed(pos.offset(-radius, 0, -radius), pos.offset(radius, 0, radius))) {
+                if (tool.isEmpty()) break;
+                BlockPos p = cursor.immutable();
+                if (p.equals(pos) || !level.hasChunkAt(p) || !level.mayInteract(farmer, p)) continue;
+                BlockState adjacent = level.getBlockState(p);
+                CropCatalog.CropInfo c = CropCatalog.identify(adjacent);
+                if (c != null && c.kind() == CropCatalog.Kind.BED && CropCatalog.isRipe(adjacent)
+                    && !adjacent.hasBlockEntity() && FarmerRules.knows(farmer, c) && farmer.gameMode.destroyBlock(p)) {
+                    replant(level, farmer, p, adjacent);
                 }
-            }
-            for (BlockPos p : cut) {
-                replant(level, p, state.getBlock());
             }
         } finally {
             reaping = false;
         }
     }
 
-    private static void replant(ServerLevel level, BlockPos pos, Block cropBlock) {
-        if (!level.getBlockState(pos).isAir()) {
-            return;
+    private static void replant(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState harvested) {
+        if (!level.isEmptyBlock(pos) || !level.mayInteract(player, pos)) return;
+        BlockState young = harvested.getBlock().defaultBlockState();
+        if (CropCatalog.isRipe(young) || !young.canSurvive(level, pos)) return;
+        ItemStack seed = harvested.getBlock().getCloneItemStack(level, pos, harvested);
+        if (seed.isEmpty() || !com.example.mod_template.unlock.Unlocks.canPlant(player, seed.getItem())) return;
+        // Only use fresh drops inside this cell. Never consume a neighbour's selected seed.
+        for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos))) {
+            ItemStack stack = entity.getItem();
+            if (entity.tickCount == 0 && entity.blockPosition().equals(pos) && stack.is(seed.getItem())
+                && level.setBlock(pos, young, Block.UPDATE_ALL)) {
+                SeedSelection.planted(level, pos, stack);
+                if (stack.getCount() == 1) entity.discard();
+                else entity.setItem(stack.copyWithCount(stack.getCount() - 1));
+                return;
+            }
         }
-        BlockState young = cropBlock.defaultBlockState();
-        if (!young.canSurvive(level, pos)) {
-            return;
-        }
-        ItemStack seedItem = cropBlock.getCloneItemStack(level, pos, young);
-        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.5))) {
-            if (!seedItem.isEmpty() && item.getItem().is(seedItem.getItem())) {
-                item.getItem().shrink(1);
-                if (item.getItem().isEmpty()) {
-                    item.discard();
-                }
-                level.setBlock(pos, young, Block.UPDATE_ALL);
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(seed.getItem()) && SeedSelection.quality(stack) == 0 && !CropQuality.isGraded(stack)
+                && level.setBlock(pos, young, Block.UPDATE_ALL)) {
+                SeedSelection.planted(level, pos, stack);
+                stack.shrink(1);
                 return;
             }
         }
@@ -430,7 +449,7 @@ public final class FarmerPerks {
         return touched;
     }
 
-    private static void growOneStage(ServerLevel level, BlockPos pos, BlockState state) {
+    static void growOneStage(ServerLevel level, BlockPos pos, BlockState state) {
         for (Property<?> prop : state.getProperties()) {
             if (prop instanceof IntegerProperty age && prop.getName().equals("age")) {
                 int now = state.getValue(age);

@@ -26,6 +26,8 @@ public final class PlayerProfessions {
         private final Map<String, Integer> ranks = new HashMap<>();
         private int spentLeft;
         private int spentRight;
+        /** Level kept after the player forgot this profession (75 % of what it was); restored when taken up again. */
+        private int kept;
 
         public boolean chosen() {
             return chosen;
@@ -37,6 +39,11 @@ public final class PlayerProfessions {
 
         public long xp() {
             return xp;
+        }
+
+        /** Level waiting for the player if they take this forgotten profession up again (0 = none). */
+        public int kept() {
+            return kept;
         }
 
         public long xpNeeded() {
@@ -78,13 +85,14 @@ public final class PlayerProfessions {
             e.ranks.putAll(ranks);
             e.spentLeft = spentLeft;
             e.spentRight = spentRight;
+            e.kept = kept;
             return e;
         }
     }
 
     /** Saved form of one entry. */
     private record EntryData(String profession, boolean chosen, int level, long xp, Map<String, Integer> ranks,
-                             int spentLeft, int spentRight) {
+                             int spentLeft, int spentRight, int kept) {
         static final Codec<EntryData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("profession").forGetter(EntryData::profession),
             Codec.BOOL.optionalFieldOf("chosen", false).forGetter(EntryData::chosen),
@@ -92,7 +100,8 @@ public final class PlayerProfessions {
             Codec.LONG.optionalFieldOf("xp", 0L).forGetter(EntryData::xp),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("ranks", Map.of()).forGetter(EntryData::ranks),
             Codec.INT.optionalFieldOf("spent_left", 0).forGetter(EntryData::spentLeft),
-            Codec.INT.optionalFieldOf("spent_right", 0).forGetter(EntryData::spentRight)
+            Codec.INT.optionalFieldOf("spent_right", 0).forGetter(EntryData::spentRight),
+            Codec.INT.optionalFieldOf("kept", 0).forGetter(EntryData::kept)
         ).apply(i, EntryData::new));
     }
 
@@ -121,6 +130,7 @@ public final class PlayerProfessions {
             e.ranks.putAll(d.ranks());
             e.spentLeft = Math.max(0, d.spentLeft());
             e.spentRight = Math.max(0, d.spentRight());
+            e.kept = clampLevel(d.kept());
         }
         return out;
     }
@@ -129,10 +139,11 @@ public final class PlayerProfessions {
         List<EntryData> list = new ArrayList<>();
         for (Map.Entry<Profession, Entry> me : entries.entrySet()) {
             Entry e = me.getValue();
-            if (!e.chosen && e.level == 0 && e.ranks.isEmpty()) {
+            if (!e.chosen && e.level == 0 && e.ranks.isEmpty() && e.kept == 0) {
                 continue;
             }
-            list.add(new EntryData(me.getKey().id(), e.chosen, e.level, e.xp, Map.copyOf(e.ranks), e.spentLeft, e.spentRight));
+            list.add(new EntryData(me.getKey().id(), e.chosen, e.level, e.xp, Map.copyOf(e.ranks), e.spentLeft, e.spentRight,
+                e.kept));
         }
         return list;
     }
@@ -185,8 +196,35 @@ public final class PlayerProfessions {
             return false;
         }
         e.chosen = true;
-        e.level = Math.max(1, e.level);
+        e.level = Math.max(1, Math.max(e.level, e.kept));
+        e.kept = 0;
         e.xp = 0;
+        return true;
+    }
+
+    /** Share of the level a forgotten profession keeps (the rest, 25 %, is lost). */
+    public static final float FORGET_KEEPS = 0.75f;
+
+    /** The level a profession at this level keeps when forgotten. */
+    public static int keptAfterForget(int level) {
+        return (int) Math.floor(level * FORGET_KEEPS);
+    }
+
+    /**
+     * The player forgets a profession to free its slot: 25 % of the level is lost, class and talents are reset (their
+     * points return to the pools). The rest is kept and comes back if the profession is ever taken up again.
+     * False when it was not taken.
+     */
+    public boolean forget(Profession profession) {
+        Entry e = entries.get(profession);
+        if (!e.chosen) {
+            return false;
+        }
+        e.kept = keptAfterForget(e.level);
+        e.chosen = false;
+        e.level = 0;
+        e.xp = 0;
+        e.clearTalents();
         return true;
     }
 
@@ -198,6 +236,7 @@ public final class PlayerProfessions {
         }
         e.chosen = false;
         e.level = 0;
+        e.kept = 0;
         e.xp = 0;
         e.clearTalents();
         return true;
@@ -238,6 +277,7 @@ public final class PlayerProfessions {
     public void resetAll() {
         for (Entry e : entries.values()) {
             e.chosen = false;
+            e.kept = 0;
             e.level = 0;
             e.xp = 0;
             e.clearTalents();

@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["mrpg_lib"] }],
+  "gem": "mod_template:cut_sunbrass",
+  "bonus": { "attribute": "mrpg_lib:burning_chance", "operation": "add_multiplied_base", "value": 0.02125 },
+  "color": "#F0A030"
+}

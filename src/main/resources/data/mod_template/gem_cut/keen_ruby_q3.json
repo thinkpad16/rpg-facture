@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["critical_strike"] }],
+  "gem": "jewelry:ruby",
+  "bonus": { "attribute": "critical_strike:chance", "operation": "add_multiplied_base", "value": 0.012 },
+  "color": "#E5404F"
+}

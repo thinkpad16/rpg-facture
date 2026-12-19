@@ -142,6 +142,25 @@ public final class Mining {
         return Mth.clamp(chance, 0f, 0.75f);
     }
 
+    /**
+     * Seal of Legend chance for cave CRYSTALS only (veins keep {@link #legendTriggerChance}): 0% below 60% perfect hits,
+     * 4% at 60% rising linearly to 12% at 100%, +3% «Серце Гори», +1% per «Око ювеліра» rank, hard cap 18%.
+     */
+    public static float crystalLegendChance(float perfectRatio, @Nullable ServerPlayer player) {
+        if (perfectRatio < 0.60f) {
+            return 0f;
+        }
+        float t = Mth.clamp((perfectRatio - 0.60f) / 0.40f, 0f, 1f);
+        float chance = 0.04f + 0.08f * t;
+        if (player != null) {
+            if (rank(player, "heart_of_mountain") > 0) {
+                chance += 0.03f;
+            }
+            chance += 0.01f * rank(player, "jewelers_eye");
+        }
+        return Mth.clamp(chance, 0f, 0.18f);
+    }
+
     /** Convenience overload preserving exact existing test signature ({@code allowPure = true}). */
     public static Drops drops(int raw, int cores, int misses, int perfect, int strikes, RandomSource random) {
         return drops(raw, cores, misses, perfect, strikes, random, true);

@@ -21,7 +21,10 @@ public enum PotionGrade {
     public static final String CLEANSE = "mod_template_cleanse";
     /** A brewed drink that is not a potion (the RPG Series' drinks): how much longer its effects last, and how much stronger. */
     public static final String DRINK_TIME = "mod_template_drink_time";
+    public static final String ESSENCE = "mod_template_essence";
     public static final String DRINK_AMP = "mod_template_drink_amp";
+    /** Set once a potion's effects were raised a level (strong brew or concentrate): never more than one level over the recipe. */
+    public static final String AMP_BOOST = "mod_template_amp_boost";
 
     private final int level;
     private final String id;
@@ -105,6 +108,16 @@ public enum PotionGrade {
     public static float drinkTime(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null || !data.copyTag().contains(DRINK_TIME) ? 1f : data.copyTag().getFloat(DRINK_TIME);
+    }
+
+    /** The duration bonus (percent) of the essence a potion was brewed with; 0 when none. */
+    public static int essence(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? 0 : data.copyTag().getInt(ESSENCE);
+    }
+
+    public static boolean ampBoosted(ItemStack stack) {
+        return has(stack, AMP_BOOST);
     }
 
     public static int drinkAmp(ItemStack stack) {

@@ -137,7 +137,9 @@ public final class MiningContent {
             tool.setDamageValue(Math.max(prevDmg, tool.getDamageValue() - 1));
         }
         // Modest server-safe Miner XP for breaking natural vanilla/modded block ores WITHOUT Silk Touch (prevents place-break loops)
-        if (state.is(ConventionalBlockTags.ORES) && !(state.getBlock() instanceof RpgOreBlock)
+        // an ore a player put down (silk-touched and placed again) pays nothing: no place-and-break loops
+        boolean placedOre = state.is(ConventionalBlockTags.ORES) && com.example.mod_template.gather.WildForage.takePlaced(level, pos);
+        if (state.is(ConventionalBlockTags.ORES) && !(state.getBlock() instanceof RpgOreBlock) && !placedOre
             && !hasSilkTouch(level, tool) && ProfessionXp.practises(player, Profession.MINER)) {
             int oreXp = vanillaOreXp(state);
             if (oreXp > 0) {

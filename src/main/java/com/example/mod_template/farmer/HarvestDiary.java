@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
  * The farmer's harvest diary for one game day: how many times each crop was harvested today. It keeps one huge field of
  * wheat from paying like a varied garden:
  * <ul>
- *   <li>the first {@value #FULL_HARVESTS} harvests of each crop a day pay in full, the rest {@value #TIRED_PERCENT}%;</li>
+ *   <li>the first {@value #FULL_HARVESTS} harvests of each crop a day pay in full, then 10 points less per batch down to {@value #TIRED_PERCENT}%;</li>
  *   <li>every other crop harvested today adds {@value #DIVERSITY_STEP_PERCENT}% (up to +{@value #DIVERSITY_MAX_PERCENT}%);</li>
  *   <li>a plant ripened with bone meal pays {@value #BONEMEAL_PERCENT}%.</li>
  * </ul>
@@ -22,7 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class HarvestDiary {
 
     public static final int FULL_HARVESTS = 32;
-    public static final int TIRED_PERCENT = 20;
+    public static final int TIRED_PERCENT = 50;
     public static final int DIVERSITY_STEP_PERCENT = 10;
     public static final int DIVERSITY_MAX_PERCENT = 100;
     public static final int BONEMEAL_PERCENT = 25;
@@ -84,7 +84,7 @@ public final class HarvestDiary {
 
     /** Pay in percent for a harvest after {@code before} earlier ones of the same crop today. */
     public static int tiredPercent(int before) {
-        return before < FULL_HARVESTS ? 100 : TIRED_PERCENT;
+        return Math.max(TIRED_PERCENT, 100 - 10 * (Math.max(0, before) / FULL_HARVESTS));
     }
 
     /** The diversity bonus in percent for this many different crops today (the first one adds nothing). */

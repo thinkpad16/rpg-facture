@@ -189,8 +189,12 @@ final class EmiForgeStages {
             EmiStack.of(ModItems.FIELD_REPAIR_KIT_3)
         ));
         List<EmiStack> cutGems = new ArrayList<>();
-        for (var g : com.example.mod_template.jeweler.JewelerContent.CUT_GEMS.values()) {
-            cutGems.add(EmiStack.of(g));
+        for (var c : com.example.mod_template.jeweler.GemCatalog.ALL) {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getOptional(net.minecraft.resources.ResourceLocation.parse(c.gem())).orElse(null);
+            if (item != null && item != Items.AIR && cutGems.stream().noneMatch(e -> e.getItemStack().is(item))) {
+                cutGems.add(EmiStack.of(item));
+            }
         }
         EmiIngredient gemPool = cutGems.isEmpty() ? EmiStack.of(Items.AMETHYST_SHARD) : EmiIngredient.of(cutGems);
 

@@ -13,11 +13,13 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -43,6 +45,7 @@ public final class CrystalSpiderRenderer extends MobRenderer<CrystalSpiderEntity
 
     public CrystalSpiderRenderer(EntityRendererProvider.Context context) {
         super(context, new CrystalSpiderModel(context.bakeLayer(CrystalSpiderModel.LAYER)), 0.48f);
+        addLayer(new BackCrystalLayer(this));
         addLayer(new CrystalGlowLayer(this));
     }
 
@@ -70,6 +73,38 @@ public final class CrystalSpiderRenderer extends MobRenderer<CrystalSpiderEntity
     @Override
     public ResourceLocation getTextureLocation(CrystalSpiderEntity entity) {
         return BASE_TEX.get(entity.getOreTier());
+    }
+
+    /** The real crystal block (same tier/size as the disguise) riding on the abdomen once the spider has unfurled. */
+    private static final class BackCrystalLayer extends RenderLayer<CrystalSpiderEntity, CrystalSpiderModel> {
+        BackCrystalLayer(CrystalSpiderRenderer parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffers, int packedLight,
+                           CrystalSpiderEntity entity, float limbSwing, float limbSwingAmount,
+                           float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            if (entity.isInvisible()) {
+                return;
+            }
+            float unfurl = Mth.clamp(entity.unfurlProgress(partialTick), 0.0f, 1.0f);
+            float smooth = unfurl * unfurl * (3.0f - 2.0f * unfurl);
+            float scale = Mth.lerp(smooth, 1.0f, 0.72f);
+            BlockState state = ModBlocks.crystalFor(entity.getOreTier()).defaultBlockState()
+                .setValue(RpgCrystalBlock.FACING, Direction.UP)
+                .setValue(RpgCrystalBlock.SIZE, entity.getDisguiseSize());
+            poseStack.pushPose();
+            getParentModel().translateToAbdomen(poseStack);
+            // carapace top is 3px above the abdomen centre (model Y is down); sink slightly so it is seated in the shell
+            poseStack.translate(0.0, -3.0 / 16.0 + 0.04, 0.0);
+            // undo the entity-renderer (-1,-1,1) flip so the block stands upright
+            poseStack.scale(-scale, -scale, scale);
+            poseStack.translate(-0.5, 0.0, -0.5);
+            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
+                state, poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0.0f));
+            poseStack.popPose();
+        }
     }
 
     private static final class CrystalGlowLayer extends RenderLayer<CrystalSpiderEntity, CrystalSpiderModel> {

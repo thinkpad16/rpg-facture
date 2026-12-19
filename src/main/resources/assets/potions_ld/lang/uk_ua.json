@@ -30,10 +30,11 @@
   "item.potions_ld.healing_potion.tooltip.heal": "Лікує на: %1$s",
   "item.potions_ld.healing_potion.tooltip.use_time": "Час використання: %1$s секунд",
   "item.potions_ld.healing_potion.tooltip.sickness": "Нудота: %1$s секунд",
+  "item.potions_ld.healing_potion.tooltip.cooldown": "Загальний відкат лікувальних зілль: %1$s секунд",
 
   "itemGroup.potions_ld.potions_ld_group": "Зілля ЛД",
   "effect.potions_ld.potion_sickness": "Нудота від Зілля",
-  "effect.potions_ld.potion_sickness.description": "Зменшує лікування від зілля на 5% за рівень.",
+  "effect.potions_ld.potion_sickness.description": "Зменшує лікування від зілля на 5% за рівень. Кожне лікувальне зілля, випите під нудотою, додає рівень; зірки зілля її не посилюють.",
 
   "block.potions_ld.alchemy_table": "Алхімічний Стіл",
   "block.potions_ld.speed_upgrade": "Покращення Швидкості",

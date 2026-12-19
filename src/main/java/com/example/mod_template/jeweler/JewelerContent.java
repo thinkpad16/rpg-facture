@@ -28,6 +28,7 @@ public final class JewelerContent {
     public static final Map<String, CutGemItem> CUT_GEMS = new java.util.LinkedHashMap<>();
     public static RoyalCrownItem ROYAL_CROWN;
     public static GemSocketItem GEM_SOCKET;
+    static final net.minecraft.resources.ResourceLocation KIT = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("jewelry", "jewelers_kit");
 
     private JewelerContent() {
     }
@@ -43,12 +44,40 @@ public final class JewelerContent {
             new RoyalCrownItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
         ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ModTemplate.id("rpg_jeweler")))
             .register(entries -> {
-                CUT_GEMS.values().forEach(entries::accept);
+                // the ores' cut gems (their cuts live in the stack); the old Jewelry-stone items and the crown are kept
+                // only so old ones do not vanish
+                for (GemKind k : GemKind.ALL) {
+                    if (!k.jewelry()) {
+                        entries.accept(CUT_GEMS.get(k.id()));
+                    }
+                }
                 entries.accept(GEM_SOCKET);
-                entries.accept(ROYAL_CROWN);
             });
         JewelerData.ATTACHMENT.identifier();
         Jewel.init();
+        JewelerWork.init();
+        GemLedger.init();
+        // the Jewelry mod's own kit no longer cuts: cutting is the jeweler's, at the jeweler's table
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            var state = world.getBlockState(hit.getBlockPos());
+            if (BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(KIT)) {
+                if (!world.isClientSide) {
+                    player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.jeweler.kit"), true);
+                }
+                return net.minecraft.world.InteractionResult.sidedSuccess(world.isClientSide);
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
+        // pieces with the old gems are moved into Jewelry sockets when their owner comes in
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer p = handler.getPlayer();
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                Jewel.convertLegacy(p.level(), p.getInventory().getItem(i));
+            }
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("trinkets")) {
+                TrinketBridge.worn(p).forEach(s -> Jewel.convertLegacy(p.level(), s));
+            }
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 40 != 0) {
                 return;
@@ -61,20 +90,12 @@ public final class JewelerContent {
 
     /** What the table claims on the client (so the hand is not used as well). */
     public static boolean claims(Player player, ItemStack held) {
-        return Gems.rawKind(held) != null || Gems.cutKind(held) != null || held.is(Items.GOLDEN_HELMET)
+        return GemKind.raw(held) != null || GemLink.isCut(held)
             || held.getItem() instanceof GemSocketItem || held.is(Items.GOLD_INGOT) && player.isShiftKeyDown()
-            || (Jewel.jewelry(held) || Jewel.gear(held)) && player.isShiftKeyDown();
+            || Jewel.socketable(held) && player.isShiftKeyDown();
     }
 
     private static void tick(ServerPlayer p) {
-        ItemStack head = p.getItemBySlot(EquipmentSlot.HEAD);
-        if (head.getItem() instanceof RoyalCrownItem && Jewel.flag(head, Jewel.REGALIA) > 0) {
-            for (ServerPlayer o : p.serverLevel().players()) {
-                if (o.distanceToSqr(p) <= 8 * 8) {
-                    o.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false, true));
-                }
-            }
-        }
         if (!ProfessionService.get(p).isChosen(Profession.JEWELER)) {
             return;
         }

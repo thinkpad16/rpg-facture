@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:topaz",
+  "bonus": { "attribute": "spell_power:arcane", "operation": "add_multiplied_base", "value": 0.02 },
+  "color": "#F2A33A"
+}

@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["mrpg_lib"] }],
+  "gem": "mod_template:cut_astralite",
+  "bonus": { "attribute": "mrpg_lib:spell_vampire", "operation": "add_multiplied_base", "value": 0.00375 },
+  "color": "#B06AE8"
+}

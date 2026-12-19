@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "mode=1": {
+      "model": "mod_template:block/selection_table"
+    },
+    "mode=2": {
+      "model": "mod_template:block/selection_table_bountiful"
+    },
+    "mode=3": {
+      "model": "mod_template:block/selection_table_hardy"
+    }
+  }
+}

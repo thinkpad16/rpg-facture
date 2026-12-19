@@ -3,8 +3,7 @@ package com.example.mod_template.client.compat.emi;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.forge.ForgeFlame;
 import com.example.mod_template.forge.ForgeMetalLogic;
-import com.example.mod_template.jeweler.GemKind;
-import com.example.mod_template.jeweler.JewelerContent;
+import com.example.mod_template.jeweler.GemCatalog;
 import com.example.mod_template.registry.ModBlocks;
 import com.example.mod_template.registry.ModItems;
 import com.example.mod_template.smith.AnvilWork;
@@ -37,7 +36,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -153,11 +151,18 @@ final class EmiForging {
         registry.addRecipe(new RepairKitPage("kit_3", ModItems.FIELD_REPAIR_KIT_3, 70, 3));
         registry.addRecipe(new ResmeltPage());
 
-        // Cut Gem Inlay cards (all 11 GemKinds)
-        for (GemKind kind : GemKind.ALL) {
-            Item gemItem = JewelerContent.CUT_GEMS.get(kind.id());
-            if (gemItem != null) {
-                InlayPage inlay = new InlayPage(kind, gemItem);
+        // Cutting cards: one per stone, its cuts as text (the cut gems themselves need a world's registry)
+        List<String> stones = new ArrayList<>();
+        for (GemCatalog.Cut c : GemCatalog.ALL) {
+            if (!stones.contains(c.stone())) {
+                stones.add(c.stone());
+            }
+        }
+        for (String stone : stones) {
+            List<GemCatalog.Cut> cuts = GemCatalog.of(stone);
+            Item gemItem = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(cuts.get(0).gem())).orElse(null);
+            if (gemItem != null && gemItem != Items.AIR) {
+                InlayPage inlay = new InlayPage(stone, cuts, gemItem);
                 INLAY_BY_GEM.put(gemItem, inlay);
                 registry.addRecipe(inlay);
             }
@@ -922,16 +927,16 @@ final class EmiForging {
     // ------------------------------------------------------------------ Category 6: Cut Gem Inlay
 
     private static final class InlayPage implements EmiRecipe {
-        private final GemKind kind;
+        private final String stone;
+        private final List<GemCatalog.Cut> cuts;
         private final Item gemItem;
         private final List<EmiIngredient> inputs;
 
-        InlayPage(GemKind kind, Item gemItem) {
-            this.kind = kind;
+        InlayPage(String stone, List<GemCatalog.Cut> cuts, Item gemItem) {
+            this.stone = stone;
+            this.cuts = cuts;
             this.gemItem = gemItem;
-            EmiIngredient gear = EmiIngredient.of(List.of(
-                EmiStack.of(Items.IRON_SWORD), EmiStack.of(Items.DIAMOND_SWORD), EmiStack.of(Items.IRON_CHESTPLATE)));
-            this.inputs = List.of(gear, EmiStack.of(gemItem));
+            this.inputs = List.of(EmiStack.of(gemItem));
         }
 
         @Override
@@ -941,7 +946,7 @@ final class EmiForging {
 
         @Override
         public ResourceLocation getId() {
-            return ModTemplate.id("/forge_inlay/" + kind.id());
+            return ModTemplate.id("/forge_inlay/" + stone);
         }
 
         @Override
@@ -951,7 +956,7 @@ final class EmiForging {
 
         @Override
         public List<EmiIngredient> getCatalysts() {
-            return List.of(EmiStack.of(ModBlocks.FORGE_ANVIL));
+            return List.of(EmiStack.of(ModBlocks.JEWELER_TABLE));
         }
 
         @Override
@@ -972,11 +977,12 @@ final class EmiForging {
         @Override
         public int getDisplayHeight() {
             int maxW = getDisplayWidth() - 10;
-            String bonusSummary = formatBonusSummary(kind);
             int h = 44;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.inlay.bonus_line", bonusSummary), maxW, 10) + 2;
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.inlay.desc"), maxW, 10) + 7;
-            return Math.max(104, h + 17);
+            for (GemCatalog.Cut c : cuts) {
+                h += EmiForgeWidgets.wrappedHeight(cutLine(c), maxW, 10);
+            }
+            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.cutting.desc"), maxW, 10) + 9;
+            return Math.min(158, Math.max(104, h + 17));
         }
 
         @Override
@@ -984,29 +990,23 @@ final class EmiForging {
             int width = getDisplayWidth();
             int height = getDisplayHeight();
             EmiForgeWidgets.addCardBackdrop(w, width, height);
-            Component lvl = kind.level() > 0
-                ? Component.translatable("emi.mod_template.forging.lvl_badge", kind.level())
-                : Component.translatable("emi.mod_template.forging.lvl_any");
-            EmiForgeWidgets.addBanner(w, width,
-                gemItem.getDescription().copy(), lvl, 0xFF7AD8F0);
+            EmiForgeWidgets.addBanner(w, width, gemItem.getDescription().copy(),
+                Component.translatable("emi.mod_template.forging.lvl_any"), 0xFF7AD8F0);
 
             w.addSlot(inputs.get(0), 5, 18);
-            w.addText(Component.literal("+"), 26, 23, EmiForgeWidgets.COL_MUTED, false);
-            w.addSlot(EmiStack.of(gemItem), 37, 18);
-            w.addSlot(EmiStack.of(ModBlocks.FORGE_ANVIL), 57, 18).catalyst(true);
-            w.addFillingArrow(91, 19, 2200);
-            w.addSlot(EmiStack.of(Items.DIAMOND_SWORD), 127, 18);
+            w.addSlot(EmiStack.of(ModBlocks.JEWELER_TABLE), 37, 18).catalyst(true);
+            w.addFillingArrow(71, 19, 2200);
+            w.addText(Component.translatable("emi.mod_template.cutting.cuts", cuts.size()), 103, 23,
+                EmiForgeWidgets.COL_ACCENT, false);
 
             EmiForgeWidgets.addSectionRule(w, 40, width);
 
-            String bonusSummary = formatBonusSummary(kind);
             int ty = 44;
-            ty = EmiForgeWidgets.addWrappedText(w,
-                Component.translatable("emi.mod_template.inlay.bonus_line", bonusSummary),
-                5, ty, width - 10, EmiForgeWidgets.COL_ACCENT, 10) + 2;
-            EmiForgeWidgets.addWrappedText(w,
-                Component.translatable("emi.mod_template.inlay.desc"),
-                5, ty, width - 10, EmiForgeWidgets.COL_TEXT, 10);
+            for (GemCatalog.Cut c : cuts) {
+                ty = EmiForgeWidgets.addWrappedText(w, cutLine(c), 5, ty, width - 10, EmiForgeWidgets.COL_ACCENT, 10);
+            }
+            EmiForgeWidgets.addWrappedText(w, Component.translatable("emi.mod_template.cutting.desc"),
+                5, ty + 2, width - 10, EmiForgeWidgets.COL_TEXT, 10);
 
             w.add(EmiForgeWidgets.NavButtonWidget.rightAligned(
                 width - 4, height - 16, 76, 13,
@@ -1014,29 +1014,16 @@ final class EmiForging {
                 () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.INLAY), null));
         }
 
-        private static String formatBonusSummary(GemKind kind) {
-            if (kind.bonuses().isEmpty()) {
-                return "";
-            }
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < kind.bonuses().size(); i++) {
-                GemKind.Bonus b = kind.bonuses().get(i);
-                if (i > 0) {
-                    sb.append(", ");
-                }
-                double lo = b.byGrade()[0];
-                double hi = b.byGrade()[b.byGrade().length - 1];
-                boolean pct = b.operation() != AttributeModifier.Operation.ADD_VALUE;
-                String attrName = BuiltInRegistries.ATTRIBUTE.getOptional(b.attribute())
-                    .map(a -> Component.translatable(a.getDescriptionId()).getString())
-                    .orElse(b.attribute().getPath());
-                if (pct) {
-                    sb.append("+").append(Math.round(lo * 100)).append("–").append(Math.round(hi * 100)).append("% ").append(attrName);
-                } else {
-                    sb.append("+").append(trimNum(lo)).append("–").append(trimNum(hi)).append(" ").append(attrName);
-                }
-            }
-            return sb.toString();
+        /** «+1–2.5% Attack Damage» for one cut, from its ★ to its ★★★★ value. */
+        private static Component cutLine(GemCatalog.Cut c) {
+            double lo = c.value(0);
+            double hi = c.value(3);
+            boolean pct = !c.operation().equals("add_value");
+            String sign = lo < 0 ? "\u2212" : "+";
+            String range = pct
+                ? sign + trimNum(Math.abs(lo) * 100) + "\u2013" + trimNum(Math.abs(hi) * 100) + "%"
+                : sign + trimNum(Math.abs(lo)) + "\u2013" + trimNum(Math.abs(hi));
+            return Component.literal(range + " ").append(BuiltInRegistries.ATTRIBUTE.getOptional(ResourceLocation.parse(c.attribute())).<Component>map(a -> Component.translatable(a.getDescriptionId())).orElse(Component.literal(c.attribute())));
         }
 
         private static String trimNum(double v) {

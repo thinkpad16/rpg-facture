@@ -245,13 +245,20 @@ public final class DryingRackBlockEntity extends BlockEntity {
             if (sl.random.nextInt(100) < Gathering.at(DEW_STEP, Gathering.rank(p, "dew_freshness"))) {
                 steps++;
             }
-            int q = Math.min(HerbQuality.PRISTINE.level(), HerbQuality.readFromStack(s).level() + steps);
-            HerbQuality.writeToStack(s, HerbQuality.byLevel(q));
+            // the rack lifts only up to the plant's ceiling (derived from the item's tier); an unknown item is not lifted
+            HerbQuality.writeToStack(s, HerbQuality.byLevel(lifted(s, steps)));
             ProfessionXp.award(p, Profession.GATHERER, 2 + caught[h] * 2);
         }
         Vec3 at = hookPos(h);
         sl.sendParticles(ParticleTypes.COMPOSTER, at.x, at.y, at.z, 10, 0.12, 0.15, 0.12, 0.02);
         sl.playSound(null, worldPosition, SoundEvents.COMPOSTER_READY, SoundSource.BLOCKS, 0.6f, 1.3f);
+    }
+
+    /** The quality level of a bunch lifted by {@code steps}, never above its plant's ceiling (and never lowered). */
+    static int lifted(ItemStack s, int steps) {
+        int have = HerbQuality.readFromStack(s).level();
+        int ceiling = GatherKind.ceilingOf(s);
+        return ceiling < 0 ? have : Math.max(have, Math.min(ceiling, have + steps));
     }
 
     /** For tests: the hooks' state. */

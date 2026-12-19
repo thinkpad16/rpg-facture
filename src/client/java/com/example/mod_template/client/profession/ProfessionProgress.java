@@ -48,6 +48,8 @@ public final class ProfessionProgress {
     private final List<Pending> pending = new ArrayList<>();
     private int spentLeft;
     private int spentRight;
+    /** Level kept from an earlier time this profession was forgotten (comes back when taken up again). */
+    private int kept;
 
     public ProfessionProgress(Profession profession, boolean chosen, int level, long xp, long xpNeeded) {
         this.profession = profession;
@@ -120,15 +122,17 @@ public final class ProfessionProgress {
             return false;
         }
         chosen = true;
-        level = Math.max(1, level);
+        level = Math.max(1, Math.max(level, kept));
+        kept = 0;
         xp = 0;
         xpNeeded = xpNeededFor(level);
         send(ProfessionActionPayload.CHOOSE, List.of());
         return true;
     }
 
-    /** Drops this profession: level, class and every talent are lost, the spent points return to the pools. */
+    /** Forgets this profession: 25 % of the level is lost (the rest is kept for later), class and talents are reset and the spent points return to the pools. */
     public void abandon() {
+        kept = PlayerProfessions.keptAfterForget(level);
         chosen = false;
         level = 0;
         xp = 0;
@@ -146,6 +150,11 @@ public final class ProfessionProgress {
 
     public int level() {
         return level;
+    }
+
+    /** Level this forgotten profession keeps for the player (0 = none). */
+    public int kept() {
+        return kept;
     }
 
     public long xp() {
@@ -445,6 +454,7 @@ public final class ProfessionProgress {
             ProfessionProgress p = SESSION.computeIfAbsent(profession, k -> new ProfessionProgress(k, false, 0, 0, 0));
             p.chosen = e.chosen();
             p.level = e.level();
+            p.kept = e.kept();
             p.xp = e.xp();
             p.xpNeeded = e.xpNeeded();
             p.ranks.clear();

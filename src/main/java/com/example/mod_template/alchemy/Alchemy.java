@@ -119,7 +119,39 @@ public final class Alchemy {
 
     /** The alchemist level a table recipe needs; recipes not listed (other mods') are open to all. */
     public static int recipeLevel(ResourceLocation id) {
-        return LEVELS.getOrDefault(id.toString(), 0);
+        Integer own = LEVELS.get(id.toString());
+        if (own != null) {
+            return own;
+        }
+        if (id.getNamespace().equals("mod_template") && id.getPath().startsWith("brewing/")) {
+            return brewLevel(id.getPath());
+        }
+        return 0;
+    }
+
+    /**
+     * The level of a brewing stand mix at the table ({@code brewing/<container>/<potion>/<ingredient>}): plain mixes
+     * are open to all; splash opens at 10, lingering at 20; a long potion with the level of the table's own long recipe
+     * (else 10), a strong one at 20.
+     */
+    static int brewLevel(String path) {
+        String[] part = path.split("/");
+        if (part.length < 4) {
+            return 0;
+        }
+        int level = 0;
+        if (part[1].equals("lingering_potion") || part[3].equals("dragon_breath")) {
+            level = 20;
+        } else if (part[1].equals("splash_potion") || part[3].equals("gunpowder")) {
+            level = 10;
+        }
+        if (part[3].equals("redstone") || part[3].equals("redstone_dust")) {
+            Integer own = LEVELS.get("mod_template:alchemy/long_" + part[2]);
+            level = Math.max(level, own != null ? own : 10);
+        } else if (part[3].equals("glowstone_dust")) {
+            level = Math.max(level, 20);
+        }
+        return level;
     }
 
     public static int openingAt(int level) {
@@ -200,6 +232,54 @@ public final class Alchemy {
         return quality;
     }
 
+    // ---------------------------------------------------------------- essences
+
+    /** Duration bonus (percent) of a gathered essence by plant tier I..IV (V counts as IV). */
+    public static final int[] ESSENCE_PERCENT = {10, 13, 16, 20};
+
+    /** The tier (0..3) of a gatherer's essence, or -1 when the stack is none. Vitality seeds are not essences. */
+    public static int essenceTier(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return -1;
+        }
+        for (GatherKind kind : GatherKind.values()) {
+            if (kind == GatherKind.VITALITY) {
+                continue;
+            }
+            for (int t = 0; t < kind.tiers(); t++) {
+                if (kind.extra(t) == stack.getItem()) {
+                    return Math.min(3, t);
+                }
+            }
+        }
+        return -1;
+    }
+
+    public static int essencePercent(int tier) {
+        return tier < 0 ? 0 : ESSENCE_PERCENT[Math.min(3, tier)];
+    }
+
+    /**
+     * An essence from the brew: the potion lasts longer (a healing potion heals more, another mod's drink gives its
+     * effect longer) by {@link #essencePercent}. It never touches the grade, which the powders cap.
+     */
+    public static void applyEssence(ItemStack stack, int tier) {
+        int pct = essencePercent(tier);
+        if (pct <= 0) {
+            return;
+        }
+        float k = 1f + pct / 100f;
+        if (stack.getItem() instanceof PercentageHealItem) {
+            PotionGrade.setPotency(stack, PotionGrade.potency(stack) * k);
+        } else if (!stack.has(DataComponents.POTION_CONTENTS)) {
+            float time = PotionGrade.drinkTime(stack) * k;
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putFloat(PotionGrade.DRINK_TIME, time));
+        } else {
+            rewrite(stack, k, 0);
+        }
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.putInt(PotionGrade.ESSENCE, pct));
+    }
+
     // ---------------------------------------------------------------- brewing
 
     /** The brewer's perks as they were when they stirred, kept with the batch. */
@@ -252,7 +332,8 @@ public final class Alchemy {
      */
     public static void bake(ItemStack stack, PotionGrade grade, Brewer brewer, RandomSource random) {
         float duration = grade.duration() * (1f + 0.15f * brewer.seal());
-        int amp = brewer.strong() > 0 && random.nextInt(100) < 10 * brewer.strong() ? 1 : 0;
+        // «Міцне варіння» works only with a clear or perfect batch, and never more than one level over the recipe
+        int amp = brewer.strong() > 0 && grade.level() >= PotionGrade.CLEAR.level() && random.nextInt(100) < 10 * brewer.strong() ? 1 : 0;
         if (stack.getItem() instanceof PercentageHealItem) {
             PotionGrade.setPotency(stack, grade.heal() * (1f + 0.2f * brewer.spring() + 0.1f * brewer.medic()));
             if (brewer.medic() > 0) {
@@ -274,11 +355,21 @@ public final class Alchemy {
         PotionGrade.write(stack, grade);
     }
 
-    /** Writes a potion's effects out as its own: durations × {@code duration}, levels + {@code amp}. */
+    /**
+     * Writes a potion's effects out as its own: durations × {@code duration}, levels + {@code amp}. A potion is raised
+     * at most one level over its recipe in all: once it carries {@link PotionGrade#AMP_BOOST} a further {@code amp} is dropped.
+     */
     public static void rewrite(ItemStack stack, float duration, int amp) {
         PotionContents pc = stack.get(DataComponents.POTION_CONTENTS);
         if (pc == null || !pc.hasEffects()) {
             return;
+        }
+        if (amp > 0) {
+            if (PotionGrade.ampBoosted(stack)) {
+                amp = 0;
+            } else {
+                PotionGrade.flag(stack, PotionGrade.AMP_BOOST);
+            }
         }
         List<MobEffectInstance> out = new ArrayList<>();
         for (MobEffectInstance e : pc.getAllEffects()) {

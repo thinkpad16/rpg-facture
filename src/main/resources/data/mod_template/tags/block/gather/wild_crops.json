@@ -1,0 +1,32 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "farmersdelight:wild_beetroots", "required": false},
+    {"id": "farmersdelight:wild_cabbages", "required": false},
+    {"id": "farmersdelight:wild_carrots", "required": false},
+    {"id": "farmersdelight:wild_onions", "required": false},
+    {"id": "farmersdelight:wild_potatoes", "required": false},
+    {"id": "farmersdelight:wild_rice", "required": false},
+    {"id": "farmersdelight:wild_tomatoes", "required": false},
+    {"id": "ubesdelight:wild_garlic", "required": false},
+    {"id": "ubesdelight:wild_ginger", "required": false},
+    {"id": "ubesdelight:wild_lemongrass", "required": false},
+    {"id": "ubesdelight:wild_ube", "required": false},
+    {"id": "rusticdelight:wild_bell_peppers", "required": false},
+    {"id": "rusticdelight:wild_coffee", "required": false},
+    {"id": "rusticdelight:wild_cotton", "required": false},
+    {"id": "rusticdelight:wild_dark_bell_peppers", "required": false},
+    {"id": "rusticdelight:wild_pale_bell_peppers", "required": false},
+    {"id": "herbalbrews:wild_coffee_plant", "required": false},
+    {"id": "herbalbrews:wild_rooibos_plant", "required": false},
+    {"id": "herbalbrews:wild_yerba_mate_plant", "required": false},
+    {"id": "vinery:jungle_grape_bush_red", "required": false},
+    {"id": "vinery:jungle_grape_bush_white", "required": false},
+    {"id": "vinery:savanna_grape_bush_red", "required": false},
+    {"id": "vinery:savanna_grape_bush_white", "required": false},
+    {"id": "vinery:taiga_grape_bush_red", "required": false},
+    {"id": "vinery:taiga_grape_bush_white", "required": false},
+    {"id": "vinery:red_grape_bush", "required": false},
+    {"id": "vinery:white_grape_bush", "required": false}
+  ]
+}

@@ -55,6 +55,12 @@ abstract class TeaKettleMixin {
         return StationCooking.joins(waiting, next);
     }
 
+    @Inject(method = "tick", at = @At("HEAD"), remap = false)
+    private void mod_template$fieldKitchen(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+                                           net.minecraft.world.level.block.state.BlockState state, CallbackInfo ci) {
+        StationCooking.speedUp((BlockEntity) (Object) this, "cookingTime");
+    }
+
     @Inject(method = "craft", at = @At("HEAD"), remap = false)
     private void mod_template$rememberInputs(CallbackInfo ci) {
         mod_template$inputs = mod_template$snapshot();

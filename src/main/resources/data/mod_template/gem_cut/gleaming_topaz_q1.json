@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:topaz",
+  "bonus": { "attribute": "spell_power:critical_chance", "operation": "add_multiplied_base", "value": 0.006 },
+  "color": "#F2A33A"
+}

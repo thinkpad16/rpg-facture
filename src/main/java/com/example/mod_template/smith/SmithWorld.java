@@ -341,15 +341,18 @@ public final class SmithWorld {
 
     // ------------------------------------------------------------------ inlay
 
-    /** A piece a gem can be inlaid in at the forge anvil: a weapon or armour (not the jeweler's jewelry). */
+    /** A piece a gem can be inlaid in at the forge anvil: a weapon or armour with an empty Jewelry socket. */
     static boolean inlayable(ItemStack stack) {
-        return Jewel.gear(stack) && Jewel.sockets(stack) > 0;
+        return com.example.mod_template.jeweler.Jewel.gear(stack)
+            && com.example.mod_template.jeweler.GemLink.sockets(stack) > com.example.mod_template.jeweler.GemLink.filled(stack);
     }
 
-    /** Right click on the forge anvil with a cut gem; true when the inlay took it. */
+    /**
+     * Right click on the forge anvil with a cut gem, the piece in the other hand: the smith seats it (as anyone can at
+     * an anvil, with the smith's experience for it); true when the inlay took it.
+     */
     public static boolean inlay(ServerPlayer p, InteractionHand hand, ItemStack gem, BlockPos pos) {
-        com.example.mod_template.jeweler.GemKind tier = Gems.cutKind(gem);
-        if (tier == null) {
+        if (!com.example.mod_template.jeweler.GemLink.isCut(gem)) {
             return false;
         }
         if (!com.example.mod_template.forge.ForgeMetalLogic.isWithinReach(p, pos, 0.45)) {
@@ -359,63 +362,21 @@ public final class SmithWorld {
         InteractionHand pieceHand = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         ItemStack piece = p.getItemInHand(pieceHand);
         if (!inlayable(piece)) {
-            p.displayClientMessage(Component.translatable(Jewel.gear(piece) ? "message.mod_template.jeweler.no_socket"
-                : "message.mod_template.inlay.hint"), true);
+            p.displayClientMessage(Component.translatable(com.example.mod_template.jeweler.Jewel.gear(piece)
+                ? "message.mod_template.jeweler.no_socket" : "message.mod_template.inlay.hint"), true);
             return true;
         }
-        if (!practises(p)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.inlay.not_smith"), true);
+        if (!com.example.mod_template.jeweler.GemLink.insert(piece, gem.copyWithCount(1))) {
             return true;
         }
-        int need = tier.level();
-        if (Unlocks.effectiveLevel(p, Profession.BLACKSMITH) < need) {
-            p.displayClientMessage(Component.translatable("message.mod_template.inlay.locked", need).withStyle(ChatFormatting.RED), true);
-            return true;
-        }
-        if (Jewel.full(piece)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.full"), true);
-            return true;
-        }
-        int[] token = new int[1];
-        int prongs = tier.weight() >= 3 ? 4 : 3;
-        token[0] = CraftGame.start(p, pos, CraftGame.SET, prongs, CraftGame.ease(Unlocks.effectiveLevel(p, Profession.BLACKSMITH)) * 0.85f,
-            tier.color(), new CraftGame.Host() {
-                @Override
-                public void played(ServerPlayer sp, int grade) {
-                    inlaid(sp, hand, pieceHand, tier, grade);
-                }
-
-                @Override
-                public boolean waiting(int t) {
-                    return t == token[0] && Gems.cutKind(p.getItemInHand(hand)) == tier && inlayable(p.getItemInHand(pieceHand));
-                }
-            });
-        return true;
-    }
-
-    static void inlaid(ServerPlayer p, InteractionHand hand, InteractionHand pieceHand, RpgOreTier tier, int grade) {
-        inlaid(p, hand, pieceHand, com.example.mod_template.jeweler.GemKind.of(tier), grade);
-    }
-
-    static void inlaid(ServerPlayer p, InteractionHand hand, InteractionHand pieceHand, com.example.mod_template.jeweler.GemKind tier,
-                       int grade) {
-        ItemStack gem = p.getItemInHand(hand);
-        ItemStack piece = p.getItemInHand(pieceHand);
-        if (Gems.cutKind(gem) != tier || !inlayable(piece) || Jewel.full(piece)) {
-            return;
-        }
-        if (grade <= 0) {
-            p.level().playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1f, 1.4f);
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.slipped").withStyle(ChatFormatting.RED), true);
-            return;
-        }
-        double v = Gems.strength(gem) * (grade == 3 ? 1.1 : grade == 2 ? 1.0 : 0.9) * Jewel.nextSocketWeight(piece);
-        Jewel.add(piece, new Jewel.Setting(tier, OreQuality.read(gem), Math.round(v * 10000) / 10000.0));
         if (!p.getAbilities().instabuild) {
             gem.shrink(1);
         }
-        ProfessionXp.award(p, Profession.BLACKSMITH, 250 + 180 * tier.weight() + 120 * grade);
+        if (practises(p)) {
+            ProfessionXp.award(p, Profession.BLACKSMITH, 250);
+        }
         p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.6f, 1.6f);
         p.displayClientMessage(Component.translatable("message.mod_template.inlay.done").withStyle(ChatFormatting.AQUA), true);
+        return true;
     }
 }

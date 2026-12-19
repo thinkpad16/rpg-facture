@@ -162,6 +162,10 @@ public final class Jewelcraft {
         if (!free && !ForgingRecipes.missing(recipe, have).isEmpty()) {
             return;
         }
+        if (grade == 0 && JewelerWork.rank(p, "crown_jeweler") > 0) {
+            // «Клеймо майстра»: a master's slip still makes the piece, at its lowest
+            grade = 1;
+        }
         if (grade == 0) {
             // a slip of the graver: the cheap materials are spent, the piece it was made up from and the gem are not
             if (!free) {
@@ -194,27 +198,60 @@ public final class Jewelcraft {
         for (ItemStack t : taken) {
             if (recipe.base() != null && t.is(recipe.base())) {
                 base = t;
-            } else if (t.getItem() instanceof CutGemItem) {
+            } else if (GemLink.isCut(t)) {
                 focus = t;
             }
         }
-        ItemStack piece = build(recipe, base, p.getRandom(), grade, ItemLevels.characterLevel(p), cap(taken));
-        com.example.mod_template.craft.Maker.sign(piece, p);
+        int cap = cap(taken);
+        boolean jewelry = Jewel.trinket(new ItemStack(recipe.result()));
+        // «Шедевр»: once a week the best stars the materials allow, and two sockets
+        boolean masterpiece = false;
+        if (JewelerWork.rank(p, "grand_artificer") > 0) {
+            JewelerData d = JewelerData.of(p);
+            long week = p.level().getDayTime() / (24000L * 7);
+            if (d.artifactWeek != week) {
+                d.artifactWeek = week;
+                masterpiece = true;
+            }
+        }
+        ItemStack piece = build(recipe, base, p.getRandom(), masterpiece ? 3 : grade, ItemLevels.characterLevel(p), cap,
+            masterpiece ? cap : -1);
         int stars = CropQuality.readFromStack(piece).level();
+        // «Обереги» (rings, necklaces) and «Нитки чарів» (staves, wands, lutes): a chance of one more star, within the cap
+        int bump = JewelerWork.rank(p, jewelry ? "ward_charms" : "spell_threads");
+        if (!masterpiece && bump > 0 && stars < cap && p.getRandom().nextInt(100) < 10 * bump) {
+            piece = build(recipe, base, p.getRandom(), grade, ItemLevels.characterLevel(p), cap, stars + 1);
+            stars = CropQuality.readFromStack(piece).level();
+        }
+        com.example.mod_template.craft.Maker.sign(piece, p);
+        // its sockets: one, two at ★★★★ (★★★ with «Друге гніздо», or a masterpiece)
+        Jewel.setSockets(piece, masterpiece ? 2 : Jewel.maxSockets(piece, JewelerWork.rank(p, "recharge")));
         if (!focus.isEmpty()) {
-            GemKind kind = Gems.cutKind(focus);
-            double v = Gems.strength(focus) * (grade == 3 ? 1.1 : grade == 2 ? 1.0 : 0.9) * Jewel.nextSocketWeight(piece)
-                * (1 + JewelerWork.affinity(p, kind));
-            Jewel.add(piece, new Jewel.Setting(kind, OreQuality.read(focus), Math.round(v * 10000) / 10000.0));
-            Jewel.refresh(piece);
+            GemLink.insert(piece, focus);
+        }
+        if (jewelry) {
+            if (JewelerWork.rank(p, "matched_set") > 0) {
+                String who = p.getGameProfile().getName();
+                boolean small = JewelerWork.rank(p, "royal_regalia") > 0;
+                CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> {
+                    t.putString(GemLedger.SET_KEY, who);
+                    if (small) {
+                        t.putBoolean(GemLedger.SET_SMALL_KEY, true);
+                    }
+                });
+            }
+            int soul = JewelerWork.rank(p, "soul_binding");
+            if (soul > 0) {
+                Jewel.flag(piece, Jewel.BOUND, soul);
+            }
         }
         JewelerWork.give(p, piece);
         int xp = switch (recipe.tier()) {
-            case 1 -> 6;
-            case 2 -> 12;
-            case 3 -> 20;
-            case 4 -> 30;
-            default -> 45;
+            case 1 -> 100;
+            case 2 -> 200;
+            case 3 -> 330;
+            case 4 -> 500;
+            default -> 750;
         };
         ProfessionXp.award(p, Profession.JEWELER, JewelerWork.xp(p, Math.round(xp * (0.6f + 0.2f * grade))));
         p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.1f + 0.1f * grade);
@@ -231,7 +268,7 @@ public final class Jewelcraft {
         float sum = 0f;
         int n = 0;
         for (ItemStack t : taken) {
-            if (t.getItem() instanceof CutGemItem
+            if (t.getItem() instanceof CutGemItem || GemLink.isCut(t)
                 || com.example.mod_template.smith.Alloys.isExplicitlyGraded(t)) {
                 sum += com.example.mod_template.smith.Alloys.starsOf(t) * t.getCount();
                 n += t.getCount();
@@ -249,6 +286,12 @@ public final class Jewelcraft {
      */
     public static ItemStack build(ForgingRecipe recipe, ItemStack base, net.minecraft.util.RandomSource random, int grade,
                                   int makerLevel, int cap) {
+        return build(recipe, base, random, grade, makerLevel, cap, -1);
+    }
+
+    /** As {@link #build(ForgingRecipe, ItemStack, net.minecraft.util.RandomSource, int, int, int)}; {@code stars} ≥ 1 sets them. */
+    public static ItemStack build(ForgingRecipe recipe, ItemStack base, net.minecraft.util.RandomSource random, int grade,
+                                  int makerLevel, int cap, int forcedStars) {
         ItemStack piece;
         int level = 0;
         if (!base.isEmpty()) {
@@ -265,12 +308,9 @@ public final class Jewelcraft {
             level = Math.max(level, Math.max(1, Math.min(ItemLevels.CAP, makerLevel + ForgeWork.rollOffset(accuracy, random.nextGaussian()))));
         }
         ItemLevels.apply(piece, level);
-        int stars = ForgeWork.rollStars(accuracy, cap, random.nextGaussian());
+        int stars = forcedStars >= 1 ? Math.min(4, forcedStars) : ForgeWork.rollStars(accuracy, cap, random.nextGaussian());
         ForgeWork.applyStars(piece, stars);
         CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.putInt(Jewel.JEWELCRAFT, stars));
-        if (!Jewel.gems(piece).isEmpty()) {
-            Jewel.refresh(piece);
-        }
         return piece;
     }
 

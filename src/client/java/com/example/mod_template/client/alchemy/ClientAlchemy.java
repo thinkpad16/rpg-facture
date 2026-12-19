@@ -73,6 +73,11 @@ public final class ClientAlchemy {
             lines.add(Math.min(2, lines.size()), Component.translatable(amp > 0 ? "tooltip.mod_template.drink.brewed_strong"
                 : "tooltip.mod_template.drink.brewed", Math.round(drink * 100)).withStyle(ChatFormatting.DARK_AQUA));
         }
+        int essence = PotionGrade.essence(stack);
+        if (essence > 0) {
+            lines.add(Math.min(2, lines.size()), Component.translatable("tooltip.mod_template.alchemy.essence", essence)
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         if (concentrate) {
             lines.add(1, Component.translatable("tooltip.mod_template.potion.concentrate").withStyle(ChatFormatting.AQUA));
         }

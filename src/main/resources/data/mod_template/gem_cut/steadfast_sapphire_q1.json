@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:sapphire",
+  "bonus": { "attribute": "minecraft:generic.knockback_resistance", "operation": "add_value", "value": 0.025 },
+  "color": "#3F79E8"
+}

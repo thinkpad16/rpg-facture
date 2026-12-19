@@ -90,6 +90,10 @@ public final class SmithPerks {
         CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.put(MARK, mark));
         String kind = mark.getString("kind");
         boolean weapon = kind.equals("weapon");
+        if (weapon || kind.equals("armor")) {
+            // a forged piece has one socket of its own (Jewelry's), as the jeweler would fit
+            Jewel.setSockets(piece, 1);
+        }
         boolean rareMetal = mark.getBoolean("rare_metal");
         boolean grand = mark.getInt("grand_forgemaster") > 0;
         double all = 1 + 0.04 * mark.getInt("masters_mark") + (rareMetal && grand ? 0.08 : 0);

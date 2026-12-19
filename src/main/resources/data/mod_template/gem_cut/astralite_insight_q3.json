@@ -1,0 +1,5 @@
+{
+  "gem": "mod_template:cut_astralite",
+  "bonus": { "attribute": "spell_power:critical_chance", "operation": "add_multiplied_base", "value": 0.012 },
+  "color": "#B06AE8"
+}

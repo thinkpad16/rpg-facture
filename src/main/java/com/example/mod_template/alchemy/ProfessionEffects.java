@@ -27,14 +27,18 @@ public final class ProfessionEffects {
     public static final int BASE_DURATION_TICKS = 20 * 60 * 5;
     /** Base duration of each high-tier multi-buff Grand Elixir (6 minutes; up to ~9.5 min at Perfect grade). */
     public static final int GRAND_DURATION_TICKS = 20 * 60 * 6;
-    /** Extra profession experience percentage granted per tier of {@link #CRAFTSMEN_INSIGHT}. */
-    public static final int XP_PERCENT_PER_TIER = 20;
+    /** Extra profession experience percent of {@link #CRAFTSMEN_INSIGHT}: flat, whatever the effect level. */
+    public static final int XP_PERCENT = 20;
+    /** The same in a Grand Elixir. */
+    public static final int XP_PERCENT_GRAND = 15;
 
     // 11 focused single-buff effects (each gives ONE clear mechanical bonus)
     public static Holder<MobEffect> SMITHS_PRECISION;
     public static Holder<MobEffect> THERMAL_HOLD;
     public static Holder<MobEffect> SCORCH_WARD;
     public static Holder<MobEffect> CRAFTSMEN_INSIGHT;
+    /** The same insight as given by a Grand Elixir (+15% instead of +20%); one effect never stacks with the other. */
+    public static Holder<MobEffect> CRAFTSMEN_INSIGHT_GRAND;
     public static Holder<MobEffect> MINERS_FOCUS;
     public static Holder<MobEffect> MINERS_GREED;
     public static Holder<MobEffect> HERBALISTS_SIGHT;
@@ -78,6 +82,7 @@ public final class ProfessionEffects {
         THERMAL_HOLD = effect("thermal_hold", 0xE84C1C);
         SCORCH_WARD = effect("scorch_ward", 0xD45E2A);
         CRAFTSMEN_INSIGHT = effect("craftsmen_insight", 0xF5C836);
+        CRAFTSMEN_INSIGHT_GRAND = effect("craftsmen_insight_grand", 0xF5C836);
         MINERS_FOCUS = effect("miners_focus", 0x4EAEE0);
         MINERS_GREED = effect("miners_greed", 0x2EC49A);
         HERBALISTS_SIGHT = effect("herbalists_sight", 0x4EC258);
@@ -99,9 +104,9 @@ public final class ProfessionEffects {
         ALCHEMISTS_CLARITY_POTION = potion("alchemists_clarity", ALCHEMISTS_CLARITY);
 
         GRAND_BLACKSMITH_ELIXIR = grandPotion("grand_blacksmith_elixir",
-            SMITHS_PRECISION, THERMAL_HOLD, SCORCH_WARD, CRAFTSMEN_INSIGHT);
+            SMITHS_PRECISION, THERMAL_HOLD, SCORCH_WARD, CRAFTSMEN_INSIGHT_GRAND);
         GRAND_GATHERER_ELIXIR = grandPotion("grand_gatherer_elixir",
-            MINERS_FOCUS, MINERS_GREED, HERBALISTS_SIGHT, CRAFTSMEN_INSIGHT);
+            MINERS_FOCUS, MINERS_GREED, HERBALISTS_SIGHT, CRAFTSMEN_INSIGHT_GRAND);
         GRAND_ARTISAN_ELIXIR = grandPotion("grand_artisan_elixir",
             JEWELERS_EYE, CHEFS_PALATE, ALCHEMISTS_CLARITY, HARVEST_BLESSING);
 
@@ -145,16 +150,27 @@ public final class ProfessionEffects {
         return inst == null ? 0 : Math.max(1, inst.getAmplifier() + 1);
     }
 
-    /** Scales {@code amount} by active {@link #CRAFTSMEN_INSIGHT} (+20% per tier for all practised professions). */
+    /** Scales {@code amount} by active {@link #CRAFTSMEN_INSIGHT}: a flat +20% (+15% from a Grand Elixir), not growing with the level. */
     public static int scaleXp(@Nullable LivingEntity entity, Profession profession, int amount) {
         if (amount <= 0) {
             return 0;
         }
-        int lvl = level(entity, CRAFTSMEN_INSIGHT);
-        if (lvl <= 0) {
+        int pct = xpPercent(entity);
+        if (pct <= 0) {
             return amount;
         }
-        return amount + Math.max(1, Math.round(amount * (XP_PERCENT_PER_TIER * lvl) / 100f));
+        return amount + Math.max(1, Math.round(amount * pct / 100f));
+    }
+
+    /** The flat experience bonus percent of an active Craftsmen's Insight: 20, or 15 when only a Grand Elixir gives it; 0 when none. */
+    public static int xpPercent(@Nullable LivingEntity entity) {
+        if (entity == null || CRAFTSMEN_INSIGHT == null) {
+            return 0;
+        }
+        if (entity.hasEffect(CRAFTSMEN_INSIGHT)) {
+            return XP_PERCENT;
+        }
+        return entity.hasEffect(CRAFTSMEN_INSIGHT_GRAND) ? XP_PERCENT_GRAND : 0;
     }
 
     /** Extra {@link CraftGame} ease bonus for the minigame's focused precision/ease potion. */
@@ -204,7 +220,7 @@ public final class ProfessionEffects {
         if (v == SMITHS_PRECISION.value()) return "tooltip.mod_template.effect.smiths_precision";
         if (v == THERMAL_HOLD.value()) return "tooltip.mod_template.effect.thermal_hold";
         if (v == SCORCH_WARD.value()) return "tooltip.mod_template.effect.scorch_ward";
-        if (v == CRAFTSMEN_INSIGHT.value()) return "tooltip.mod_template.effect.craftsmen_insight";
+        if (v == CRAFTSMEN_INSIGHT.value() || v == CRAFTSMEN_INSIGHT_GRAND.value()) return "tooltip.mod_template.effect.craftsmen_insight";
         if (v == MINERS_FOCUS.value()) return "tooltip.mod_template.effect.miners_focus";
         if (v == MINERS_GREED.value()) return "tooltip.mod_template.effect.miners_greed";
         if (v == HERBALISTS_SIGHT.value()) return "tooltip.mod_template.effect.herbalists_sight";
@@ -222,13 +238,14 @@ public final class ProfessionEffects {
         if (v == SMITHS_PRECISION.value()) return Math.min(48, 12 * tier);
         if (v == THERMAL_HOLD.value()) return Math.min(65, 18 * tier);
         if (v == SCORCH_WARD.value()) return Math.min(85, 40 * tier);
-        if (v == CRAFTSMEN_INSIGHT.value()) return XP_PERCENT_PER_TIER * tier;
+        if (v == CRAFTSMEN_INSIGHT.value()) return XP_PERCENT;
+        if (v == CRAFTSMEN_INSIGHT_GRAND.value()) return XP_PERCENT_GRAND;
         if (v == MINERS_FOCUS.value()) return 12 * tier;
         if (v == MINERS_GREED.value()) return 14 * tier;
         if (v == HERBALISTS_SIGHT.value()) return 16 * tier;
-        if (v == HARVEST_BLESSING.value()) return 15 * tier;
+        if (v == HARVEST_BLESSING.value()) return 12 * tier;
         if (v == JEWELERS_EYE.value()) return 14 * tier;
-        if (v == CHEFS_PALATE.value()) return 15 * tier;
+        if (v == CHEFS_PALATE.value()) return 12 * tier;
         if (v == ALCHEMISTS_CLARITY.value()) return 12 * tier;
         return 0;
     }

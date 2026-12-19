@@ -86,7 +86,7 @@ public final class ProfessionService {
         PlayerProfessions data = get(player);
         switch (payload.action()) {
             case ProfessionActionPayload.CHOOSE -> data.choose(profession);
-            case ProfessionActionPayload.ABANDON -> data.abandon(profession);
+            case ProfessionActionPayload.ABANDON -> data.forget(profession);
             case ProfessionActionPayload.LEARN -> {
                 String refused = data.learnAll(profession, payload.perks());
                 if (refused != null) {

@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:citrine",
+  "bonus": { "attribute": "minecraft:generic.movement_speed", "operation": "add_multiplied_base", "value": 0.0075 },
+  "color": "#F4D44B"
+}

@@ -4,7 +4,9 @@ import com.example.mod_template.client.profession.ProfessionProgress;
 import com.example.mod_template.net.UnlockTablePayload;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.unlock.Unlocks;
+import java.util.HashMap;
 import java.util.List;
+import net.minecraft.world.level.block.Block;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -42,6 +44,10 @@ public final class ClientUnlocks {
             Unlocks.CLIENT.plants = Map.copyOf(payload.plants());
             Unlocks.CLIENT.crops = Map.copyOf(payload.crops());
             Unlocks.CLIENT.forged = Map.copyOf(payload.forged());
+            Map<Block, Integer> levels = new HashMap<>();
+            payload.cropBlocks().forEach((id, level) -> BuiltInRegistries.BLOCK.getOptional(id)
+                .ifPresent(block -> levels.put(block, level)));
+            Unlocks.CLIENT.cropBlocks = Map.copyOf(levels);
             filteredFor = "";
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -49,6 +55,7 @@ public final class ClientUnlocks {
             Unlocks.CLIENT.plants = Map.of();
             Unlocks.CLIENT.crops = Map.of();
             Unlocks.CLIENT.forged = Map.of();
+            Unlocks.CLIENT.cropBlocks = Map.of();
             filteredFor = "";
         });
         ClientTickEvents.END_CLIENT_TICK.register(ClientUnlocks::tick);

@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:jade",
+  "bonus": { "attribute": "ranged_weapon:velocity", "operation": "add_value", "value": 0.15625 },
+  "color": "#4EC272"
+}

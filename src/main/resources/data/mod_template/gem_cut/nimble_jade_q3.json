@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["combat_roll"] }],
+  "gem": "jewelry:jade",
+  "bonus": { "attribute": "combat_roll:recharge", "operation": "add_multiplied_base", "value": 0.02 },
+  "color": "#4EC272"
+}

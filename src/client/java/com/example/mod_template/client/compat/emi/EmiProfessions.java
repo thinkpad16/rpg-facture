@@ -1,9 +1,11 @@
 package com.example.mod_template.client.compat.emi;
 
 import com.example.mod_template.ModTemplate;
+import com.example.mod_template.farmer.FarmerSupplies;
+import com.example.mod_template.farmer.SeedSelection;
 import com.example.mod_template.alchemy.AlchemyContent;
 import com.example.mod_template.gather.GatherContent;
-import com.example.mod_template.jeweler.JewelerContent;
+import com.example.mod_template.jeweler.GemCatalog;
 import com.example.mod_template.mining.MiningContent;
 import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.registry.ModBlocks;
@@ -43,6 +45,8 @@ public final class EmiProfessions {
         ALCHEMY("alchemy", 0x4EC8EC),
         GATHER("gather", 0x62C86A),
         MINING("mining", 0xF0A838),
+        FARM("farm", 0x8ACE53),
+        SELECTION("selection", 0x65DFAD),
         FARM_COOK("farm_cook", 0xE8B848);
 
         final String key;
@@ -74,6 +78,8 @@ public final class EmiProfessions {
     public static void register(EmiRegistry registry) {
         CARDS.clear();
         registry.addCategory(GUIDES_CATEGORY);
+        registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(SeedSelection.TABLE));
+        registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(com.example.mod_template.farmer.FarmerContent.TENDED_FARMLAND));
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(ModBlocks.JEWELER_TABLE));
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(AlchemyContent.MORTAR));
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(AlchemyContent.ALEMBIC));
@@ -88,25 +94,27 @@ public final class EmiProfessions {
             rawOres.add(EmiStack.of(ModItems.rawFor(t)));
         }
         List<EmiStack> cutGems = new ArrayList<>();
-        for (var g : JewelerContent.CUT_GEMS.values()) {
-            cutGems.add(EmiStack.of(g));
+        for (var c : GemCatalog.ALL) {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getOptional(net.minecraft.resources.ResourceLocation.parse(c.gem())).orElse(null);
+            if (item != null && item != Items.AIR && cutGems.stream().noneMatch(e -> e.getItemStack().is(item))) {
+                cutGems.add(EmiStack.of(item));
+            }
         }
 
         // 1. Jeweler
         add(registry, new GuideCard(
-            Guide.JEWELER, null, Guide.ALCHEMY, "1/5",
+            Guide.JEWELER, null, Guide.ALCHEMY, "1/7",
             List.of(
                 EmiIngredient.of(rawCores),
                 EmiStack.of(Items.GOLD_INGOT),
-                EmiStack.of(JewelerContent.GEM_SOCKET),
                 EmiStack.of(ModItems.JEWELER_MAGNIFIER_UPGRADE),
                 EmiStack.of(ModItems.JEWELER_SCALE_UPGRADE),
                 EmiStack.of(ModItems.JEWELER_VISE_UPGRADE)
             ),
             List.of(EmiStack.of(ModBlocks.JEWELER_TABLE)),
             List.of(
-                cutGems.isEmpty() ? EmiStack.of(Items.AMETHYST_SHARD) : cutGems.get(0),
-                EmiStack.of(JewelerContent.ROYAL_CROWN)
+                cutGems.isEmpty() ? EmiStack.of(Items.AMETHYST_SHARD) : cutGems.get(0)
             ),
             List.of(
                 new Step("rmb", EmiForgeWidgets.KEY_PURPLE, "jeweler", 0),
@@ -118,7 +126,7 @@ public final class EmiProfessions {
 
         // 2. Alchemist
         add(registry, new GuideCard(
-            Guide.ALCHEMY, Guide.JEWELER, Guide.GATHER, "2/5",
+            Guide.ALCHEMY, Guide.JEWELER, Guide.GATHER, "2/7",
             List.of(
                 EmiStack.of(AlchemyContent.MORTAR),
                 EmiStack.of(AlchemyContent.ALEMBIC),
@@ -139,7 +147,7 @@ public final class EmiProfessions {
 
         // 3. Gatherer
         add(registry, new GuideCard(
-            Guide.GATHER, Guide.ALCHEMY, Guide.MINING, "3/5",
+            Guide.GATHER, Guide.ALCHEMY, Guide.MINING, "3/7",
             List.of(
                 EmiStack.of(Items.SHEARS),
                 EmiStack.of(Items.IRON_HOE),
@@ -164,7 +172,7 @@ public final class EmiProfessions {
             rpgIngots.add(EmiStack.of(ModItems.ingotFor(t)));
         }
         add(registry, new GuideCard(
-            Guide.MINING, Guide.GATHER, Guide.FARM_COOK, "4/5",
+            Guide.MINING, Guide.GATHER, Guide.FARM, "4/7",
             List.of(
                 EmiIngredient.of(rawOres),
                 EmiStack.of(ModBlocks.CRUCIBLE_SMELTER),
@@ -183,9 +191,30 @@ public final class EmiProfessions {
             )
         ));
 
-        // 5. Farmer & Cook
+        // 5-7. Field work, seed selection and cooking.
         add(registry, new GuideCard(
-            Guide.FARM_COOK, Guide.MINING, null, "5/5",
+            Guide.FARM, Guide.MINING, Guide.SELECTION, "5/7",
+            List.of(EmiStack.of(com.example.mod_template.farmer.FarmerContent.HUMUS), EmiStack.of(Items.WHEAT_SEEDS),
+                EmiStack.of(FarmerSupplies.MINERAL), EmiStack.of(FarmerSupplies.ALCHEMICAL),
+                EmiStack.of(FarmerSupplies.SICKLE), EmiStack.of(FarmerSupplies.SATCHEL)),
+            List.of(EmiStack.of(com.example.mod_template.farmer.FarmerContent.TENDED_FARMLAND)),
+            List.of(EmiStack.of(Items.WHEAT)),
+            List.of(new Step("rmb", EmiForgeWidgets.KEY_GREEN, "farm", 0),
+                new Step("shift_rmb", EmiForgeWidgets.KEY_GOLD, "farm", 1),
+                new Step("rmb", EmiForgeWidgets.KEY_CYAN, "farm", 2),
+                new Step("rmb", EmiForgeWidgets.KEY_GREEN, "farm", 3))
+        ));
+        add(registry, new GuideCard(
+            Guide.SELECTION, Guide.FARM, Guide.FARM_COOK, "6/7",
+            List.of(EmiStack.of(SeedSelection.TABLE), EmiStack.of(Items.WHEAT_SEEDS, 3), EmiStack.of(Items.WHEAT)),
+            List.of(EmiStack.of(SeedSelection.TABLE)), List.of(EmiStack.of(Items.WHEAT_SEEDS)),
+            List.of(new Step("rmb", EmiForgeWidgets.KEY_GREEN, "selection", 0),
+                new Step("rmb", EmiForgeWidgets.KEY_GOLD, "selection", 1),
+                new Step("rmb", EmiForgeWidgets.KEY_CYAN, "selection", 2),
+                new Step("done", EmiForgeWidgets.KEY_PURPLE, "selection", 3))
+        ));
+        add(registry, new GuideCard(
+            Guide.FARM_COOK, Guide.SELECTION, null, "7/7",
             List.of(
                 EmiStack.of(com.example.mod_template.farmer.FarmerContent.HUMUS),
                 EmiStack.of(com.example.mod_template.farmer.FarmerContent.TENDED_FARMLAND),

@@ -30,10 +30,11 @@
   "item.potions_ld.healing_potion.tooltip.heal": "Heals for: %1$s",
   "item.potions_ld.healing_potion.tooltip.use_time": "Use Time: %1$s seconds",
   "item.potions_ld.healing_potion.tooltip.sickness": "Sickness: %1$s seconds",
+  "item.potions_ld.healing_potion.tooltip.cooldown": "Shared healing potion cooldown: %1$s seconds",
 
   "itemGroup.potions_ld.potions_ld_group": "Potions LD",
   "effect.potions_ld.potion_sickness": "Potion Sickness",
-  "effect.potions_ld.potion_sickness.description": "Reduces healing from potions by 5% per level.",
+  "effect.potions_ld.potion_sickness.description": "Reduces healing from potions by 5% per level. Each healing potion drunk while sick adds a level; the potion's stars do not make it worse.",
 
   "block.potions_ld.alchemy_table": "Alchemy Table",
   "block.potions_ld.speed_upgrade": "Speed Upgrade",

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "mod_template:quench_barrel",
+    "mod_template:selection_table",
     "potions_ld:alchemy_table",
     "mod_template:decor_forge_hearth_wood",
     "mod_template:jeweler_table",

@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["mrpg_lib"] }],
+  "gem": "mod_template:cut_glacite",
+  "bonus": { "attribute": "mrpg_lib:tenacity", "operation": "add_multiplied_base", "value": 0.02 },
+  "color": "#7AD0F0"
+}

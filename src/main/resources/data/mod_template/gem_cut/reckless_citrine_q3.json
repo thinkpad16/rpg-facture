@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:citrine",
+  "bonus": { "attribute": "spell_power:haste", "operation": "add_multiplied_base", "value": 0.015 },
+  "color": "#F4D44B"
+}

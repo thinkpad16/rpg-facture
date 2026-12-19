@@ -1,0 +1,5 @@
+{
+  "gem": "mod_template:cut_sunbrass",
+  "bonus": { "attribute": "minecraft:generic.burning_time", "operation": "add_multiplied_base", "value": -0.125 },
+  "color": "#F0A030"
+}

@@ -3,6 +3,7 @@ package com.example.mod_template.client.profession;
 import static com.example.mod_template.client.profession.ChartArt.*;
 
 import com.example.mod_template.profession.PerkBranch;
+import com.example.mod_template.profession.PlayerProfessions;
 import com.example.mod_template.profession.PerkSide;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionClass;
@@ -138,6 +139,8 @@ public class ProfessionScreen extends Screen {
     // clickable rectangles, refreshed every frame
     @Nullable
     private Rect applyButton;
+    /** "Forget profession" button beside the experience bar (null when the profession is not taken). */
+    private Rect forgetButton;
     /** Perk under the mouse this frame (null over panels/dialogs): drives the "what happens if" previews. */
     @Nullable
     private Node hoverNode;
@@ -647,6 +650,8 @@ public class ProfessionScreen extends Screen {
             tooltip(g, "Порівняти обидва класи", "V", mouseX, mouseY);
         } else if (toolHelp.contains(mouseX, mouseY)) {
             tooltip(g, "Довідка: позначки та клавіші", "F1 · M — менше анімацій", mouseX, mouseY);
+        } else if (forgetButton != null && forgetButton.contains(mouseX, mouseY)) {
+            tooltip(g, "Забути професію, щоб узяти іншу", "−25 % рівня · підтвердження", mouseX, mouseY);
         } else if (applyButton != null && applyButton.contains(mouseX, mouseY)) {
             tooltip(g, "Підтвердити розподілені очки", "Ctrl+Enter", mouseX, mouseY);
         } else if (cancelButton != null && cancelButton.contains(mouseX, mouseY)) {
@@ -830,6 +835,7 @@ public class ProfessionScreen extends Screen {
         int bx1 = tx - 10;
         applyButton = null;
         cancelButton = null;
+        forgetButton = null;
         xpBarRect = null;
         if (bx1 - bx0 < 40) {
             return;
@@ -861,9 +867,21 @@ public class ProfessionScreen extends Screen {
 
         if (!pr.isChosen()) {
             String txt = ProfessionProgress.freeSlots() > 0 ? "не обрано · ЛКМ на гербі — обрати" : "не обрано · місць немає";
+            if (pr.kept() > 0) {
+                txt += " · збережено рів. " + pr.kept();
+            }
             txt = font.plainSubstrByWidth(txt, bx1 - bx0);
             g.drawString(font, txt, (bx0 + bx1 - font.width(txt)) / 2, by0 + 1, TEXT_DIM, true);
             return;
+        }
+        String forget = "✖ Забути";
+        int fw = font.width(forget) + 12;
+        if (bx1 - bx0 > fw + 60) {
+            forgetButton = new Rect(bx1 - fw, by0 - 2, bx1, by1 + 2);
+            woodButton(g, forgetButton.x0, forgetButton.y0, forgetButton.x1, forgetButton.y1, 0xFF6A2A20,
+                forgetButton.contains(mouseX, mouseY));
+            g.drawString(font, forget, forgetButton.x0 + 6, by0 + 1, 0xFFFFE6DC, true);
+            bx1 -= fw + 6;
         }
         xpBarRect = new Rect(bx0, by0, bx1, by1);
         g.fill(bx0 - 1, by0 - 1, bx1 + 1, by1 + 1, OUTLINE);
@@ -3390,7 +3408,7 @@ public class ProfessionScreen extends Screen {
         g.fill(0, 0, width, height, argb(Math.round(150 * p), 0, 0, 0));
 
         int w = Math.min(360, width - 30);
-        int h = 32 + d.lines.size() * 11 + 28;
+        int h = 32 + d.lines.size() * 11 + 28 + (d.check != null ? 16 : 0);
         int x0 = (width - w) / 2;
         int y0 = (height - h) / 2 + Math.round((1f - p) * 14f);
         int x1 = x0 + w;
@@ -3406,6 +3424,18 @@ public class ProfessionScreen extends Screen {
             FormattedText line = font.substrByWidth(d.lines.get(i), w - 28);
             g.drawString(font, Language.getInstance().getVisualOrder(line), x0 + 14, y0 + 25 + i * 11, INK, false);
         }
+        if (d.check != null) {
+            int cy = y1 - 40;
+            int cx = x0 + 14;
+            d.checkRect = new Rect(cx, cy, cx + 12 + 6 + font.width(d.check), cy + 12);
+            boolean hov = d.checkRect.contains(mouseX, mouseY);
+            g.fill(cx, cy, cx + 12, cy + 12, hov ? 0xFF8A6A40 : 0xFF5A4630);
+            g.fill(cx + 1, cy + 1, cx + 11, cy + 11, 0xFFF3E6C4);
+            if (d.checked) {
+                g.drawString(font, "\u2714", cx + 2, cy + 2, INK_RED, false);
+            }
+            g.drawString(font, d.check, cx + 18, cy + 2, INK, false);
+        }
         int bw = 0;
         for (DialogButton b : d.buttons) {
             bw += font.width(b.label) + 18 + 8;
@@ -3418,8 +3448,9 @@ public class ProfessionScreen extends Screen {
             int bwi = font.width(b.label) + 18;
             Rect r = new Rect(bx, by, bx + bwi, by + 15);
             d.rects.add(r);
-            woodButton(g, r.x0, r.y0, r.x1, r.y1, b.color, r.contains(mouseX, mouseY));
-            g.drawString(font, b.label, bx + 9, by + 4, 0xFFFFF4DA, true);
+            boolean locked = i == d.gated && !d.checked;
+            woodButton(g, r.x0, r.y0, r.x1, r.y1, locked ? 0xFF7A7068 : b.color, !locked && r.contains(mouseX, mouseY));
+            g.drawString(font, b.label, bx + 9, by + 4, locked ? 0xFFB8B0A8 : 0xFFFFF4DA, true);
             if (i == d.enterIndex) {
                 g.drawString(font, "Enter", r.x0 + (bwi - font.width("Enter")) / 2, by + 17, INK_FADED, false);
             } else if (i == d.buttons.size() - 1) {
@@ -3909,22 +3940,29 @@ public class ProfessionScreen extends Screen {
         PerkBranch cls = pr.committedClass();
         lines.add(Component.literal("Рівень " + pr.level() + (cls == null ? "" : " · клас " + className(prof, tr.classFor(cls)).getString())
             + " · вивчено рангів: " + ranks));
-        lines.add(Component.literal("Відмова: рівень, клас і всі таланти буде втрачено назавжди.")
+        int keeps = PlayerProfessions.keptAfterForget(pr.level());
+        lines.add(Component.literal("⚠ Забуваючи професію, ти втратиш 25 % її рівня: " + pr.level() + " → " + keeps + ".")
             .withStyle(s -> s.withColor(INK_RED & 0xFFFFFF).withBold(true)));
+        lines.add(Component.literal("Клас і всі таланти буде скинуто, досвід до наступного рівня згорить.")
+            .withStyle(s -> s.withColor(INK_RED & 0xFFFFFF)));
         lines.add(Component.literal("Повернуться очки: ліві " + pr.committedSpent(PerkSide.LEFT) + ", праві "
             + pr.committedSpent(PerkSide.RIGHT) + " · звільниться місце для іншої професії"));
+        lines.add(Component.literal("Якщо колись повернешся до неї — почнеш з рівня " + Math.max(1, keeps) + "."));
         if (pr.pendingCount() > 0) {
             lines.add(Component.literal("Заплановані зміни теж буде скасовано.").withStyle(s -> s.withColor(INK_SOFT & 0xFFFFFF)));
         }
-        openDialog("Професія «" + professionName(prof).getString() + "»", lines, List.of(
-            new DialogButton("Відмовитися", 0xFF6A2A20, () -> {
+        openDialog("Забути професію «" + professionName(prof).getString() + "»?", lines, List.of(
+            new DialogButton("ОК", 0xFF6A2A20, () -> {
                 dialog = null;
                 pr.abandon();
                 playUi(SoundEvents.ANVIL_DESTROY, 0.8f, 0.4f);
-                toast("Ти відмовився від професії «" + professionName(prof).getString() + "» — місце вільне", INK_SOFT);
+                toast("Ти забув професію «" + professionName(prof).getString() + "» (рівень " + keeps
+                    + " збережено) — місце вільне", INK_SOFT);
             }),
-            new DialogButton("Назад", 0xFF5A4630, () -> dialog = null)
+            new DialogButton("Скасувати", 0xFF5A4630, () -> dialog = null)
         ));
+        dialog.check = "Я розумію, що втрачу 25 % рівня, клас і таланти";
+        dialog.gated = 0;
         dialog.enterIndex = -1; // a destructive choice never fires on Enter
     }
 
@@ -4439,8 +4477,17 @@ public class ProfessionScreen extends Screen {
             return true;
         }
         if (dialog != null) {
+            if (dialog.check != null && dialog.checkRect.contains(mouseX, mouseY)) {
+                dialog.checked = !dialog.checked;
+                playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1f, dialog.checked ? 1.2f : 0.8f);
+                return true;
+            }
             for (int i = 0; i < dialog.rects.size(); i++) {
                 if (dialog.rects.get(i).contains(mouseX, mouseY)) {
+                    if (i == dialog.gated && !dialog.checked) {
+                        playUi(SoundEvents.VILLAGER_NO, 0.6f, 1f);
+                        return true;
+                    }
                     playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 0.5f);
                     dialog.buttons.get(i).action.run();
                     return true;
@@ -4450,6 +4497,11 @@ public class ProfessionScreen extends Screen {
         }
         if (applyButton != null && applyButton.contains(mouseX, mouseY)) {
             askApply();
+            return true;
+        }
+        if (forgetButton != null && forgetButton.contains(mouseX, mouseY)) {
+            playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 0.5f);
+            askAbandon();
             return true;
         }
         if (moreAbove != null && moreAbove.contains(mouseX, mouseY)) {
@@ -5023,6 +5075,12 @@ public class ProfessionScreen extends Screen {
         final List<Rect> rects = new ArrayList<>();
         /** Button run by Enter; -1 = none (destructive dialogs). Esc always runs the last button. */
         int enterIndex = 0;
+        /** A checkbox the player must tick before {@link #gated} works (null = no checkbox). */
+        String check;
+        boolean checked;
+        Rect checkRect = Rect.EMPTY;
+        /** Index of the button that stays locked until the checkbox is ticked; -1 = none. */
+        int gated = -1;
 
         Dialog(String title, List<Component> lines, List<DialogButton> buttons, long openedAt) {
             this.title = title;

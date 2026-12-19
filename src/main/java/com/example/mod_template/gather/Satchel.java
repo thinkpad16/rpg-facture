@@ -37,8 +37,32 @@ public final class Satchel extends Item {
 
     private static Set<Item> gathered;
 
+    private final boolean harvest;
+
     public Satchel(Properties properties) {
+        this(properties, false);
+    }
+
+    public Satchel(Properties properties, boolean harvest) {
         super(properties);
+        this.harvest = harvest;
+    }
+
+    private boolean accepts(ItemStack stack) {
+        if (!harvest) return fits(stack);
+        if (stack.isEmpty() || stack.getItem() instanceof Satchel || stack.has(DataComponents.CONTAINER)
+            || !stack.getItem().canFitInsideContainerItems()) return false;
+        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        var table = com.example.mod_template.unlock.Unlocks.SERVER;
+        return table.plants.containsKey(id) || table.crops.containsKey(id)
+            || com.example.mod_template.farmer.FarmerRules.isSeed(stack)
+            || stack.is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags.CROPS)
+            || (com.example.mod_template.farmer.CropQuality.isGraded(stack) && stack.has(DataComponents.FOOD));
+    }
+
+    @Override
+    public boolean canFitInsideContainerItems() {
+        return false;
     }
 
     /** Whether an item is something plants give. */
@@ -79,16 +103,20 @@ public final class Satchel extends Item {
 
     /** Puts a harvested stack into the first satchel the player carries; returns what did not fit. */
     public static ItemStack collect(ServerPlayer player, ItemStack stack) {
-        if (!fits(stack) || player.containerMenu instanceof Menu) {
+        return collect(player, stack, false);
+    }
+
+    public static ItemStack collect(ServerPlayer player, ItemStack stack, boolean harvest) {
+        if (stack.isEmpty() || player.containerMenu instanceof Menu) {
             return stack;
         }
         Inventory inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack bag = inv.getItem(i);
-            if (bag.getItem() instanceof Satchel) {
+            if (bag.getItem() instanceof Satchel satchel && satchel.harvest == harvest && satchel.accepts(stack)) {
                 int before = stack.getCount();
                 NonNullList<ItemStack> items = read(bag);
-                int slots = rows(player) * 9;
+                int slots = harvest ? SIZE : rows(player) * 9;
                 for (int s = 0; s < slots && !stack.isEmpty(); s++) {
                     ItemStack in = items.get(s);
                     if (!in.isEmpty() && ItemStack.isSameItemSameComponents(in, stack) && in.getCount() < in.getMaxStackSize()) {
@@ -99,13 +127,13 @@ public final class Satchel extends Item {
                 }
                 for (int s = 0; s < slots && !stack.isEmpty(); s++) {
                     if (items.get(s).isEmpty()) {
-                        items.set(s, stack.copy());
-                        stack.setCount(0);
+                        items.set(s, stack.split(Math.min(stack.getCount(), stack.getMaxStackSize())));
                     }
                 }
                 if (stack.getCount() != before) {
                     write(bag, items);
-                    player.level().playSound(null, player.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 0.6f, 1.1f);
+                    inv.setChanged();
+                    if (!harvest) player.level().playSound(null, player.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 0.6f, 1.1f);
                 }
                 if (stack.isEmpty()) {
                     return ItemStack.EMPTY;
@@ -119,7 +147,7 @@ public final class Satchel extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack bag = player.getItemInHand(hand);
         if (player instanceof ServerPlayer sp) {
-            int rows = rows(sp);
+            int rows = harvest ? MAX_ROWS : rows(sp);
             int slot = hand == InteractionHand.MAIN_HAND ? sp.getInventory().selected : Inventory.SLOT_OFFHAND;
             sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new Menu(id, inv, bag, slot, rows), bag.getHoverName()));
             level.playSound(null, sp.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.5f, 1.2f);
@@ -132,6 +160,10 @@ public final class Satchel extends Item {
         int n = 0;
         for (ItemStack s : read(stack)) {
             n += s.isEmpty() ? 0 : 1;
+        }
+        if (harvest) {
+            lines.add(Component.translatable("tooltip.mod_template.harvest_satchel", n, SIZE).withStyle(ChatFormatting.GREEN));
+            return;
         }
         lines.add(Component.translatable("tooltip.mod_template.satchel", n).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.mod_template.satchel.hint").withStyle(ChatFormatting.DARK_GRAY));
@@ -164,7 +196,7 @@ public final class Satchel extends Item {
                     slot = new Slot(box, old.getContainerSlot(), old.x, old.y) {
                         @Override
                         public boolean mayPlace(ItemStack stack) {
-                            return fits(stack);
+                            return ((Satchel) bag.getItem()).accepts(stack);
                         }
                     };
                 } else if (old.container == inv && old.getContainerSlot() == bagSlot) {

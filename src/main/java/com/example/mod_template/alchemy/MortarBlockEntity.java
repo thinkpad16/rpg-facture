@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * The mortar and pestle. Lay a stack of gathered plants in it (mushrooms, moss, lilies, reeds, resin, bamboo) and grind
  * it in one go («Розтирання»: crush the herbs as each pulse closes on its mark). Higher-tier plants give more powder,
- * dried ones half as much again; the powder keeps the herbs' quality, a good grind makes it a step better.
+ * dried ones half as much again; the powder keeps the herbs' quality (a poor grind costs a step; a good one never raises it).
  */
 public final class MortarBlockEntity extends StationBlockEntity {
 

@@ -3,7 +3,6 @@ package com.example.mod_template.client.render;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.mining.crystal.CrystalSkeletonEntity;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.SkeletonModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -14,10 +13,11 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 /**
- * Minecraft-faithful slim skeletal archer model with Blockbench-authored 3D protruding crystal spires
- * matching {@code docs/blockbench/crystal_skeleton.bbmodel} (64×64 Box-UV).
+ * Spires-only overlay model: the body is rendered by the vanilla skeleton model with the vanilla texture, and
+ * this model (same part hierarchy, empty base parts) adds the crystal spires. Pose is copied from the parent
+ * model each frame so the spires follow head / body / arm animation (64x64 Box-UV).
  */
-public final class CrystalSkeletonModel extends SkeletonModel<CrystalSkeletonEntity> {
+public final class CrystalSkeletonModel extends HumanoidModel<CrystalSkeletonEntity> {
 
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ModTemplate.id("crystal_skeleton"), "main");
 
@@ -29,19 +29,14 @@ public final class CrystalSkeletonModel extends SkeletonModel<CrystalSkeletonEnt
         MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0f);
         PartDefinition root = mesh.getRoot();
 
-        // Slim skeletal limbs (exact vanilla SkeletonModel geometry!)
-        root.addOrReplaceChild("right_arm",
-            CubeListBuilder.create().texOffs(40, 16).addBox(-1.0f, -2.0f, -1.0f, 2.0f, 12.0f, 2.0f),
-            PartPose.offset(-5.0f, 2.0f, 0.0f));
-        root.addOrReplaceChild("left_arm",
-            CubeListBuilder.create().texOffs(40, 16).mirror().addBox(-1.0f, -2.0f, -1.0f, 2.0f, 12.0f, 2.0f),
-            PartPose.offset(5.0f, 2.0f, 0.0f));
-        root.addOrReplaceChild("right_leg",
-            CubeListBuilder.create().texOffs(0, 16).addBox(-1.0f, 0.0f, -1.0f, 2.0f, 12.0f, 2.0f),
-            PartPose.offset(-2.0f, 12.0f, 0.0f));
-        root.addOrReplaceChild("left_leg",
-            CubeListBuilder.create().texOffs(0, 16).mirror().addBox(-1.0f, 0.0f, -1.0f, 2.0f, 12.0f, 2.0f),
-            PartPose.offset(2.0f, 12.0f, 0.0f));
+        // Empty base parts (vanilla skeleton renders the bones); poses are copied from the parent model at render time.
+        root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
+        root.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+        root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
+        root.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.offset(-5.0f, 2.0f, 0.0f));
+        root.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.offset(5.0f, 2.0f, 0.0f));
+        root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-2.0f, 12.0f, 0.0f));
+        root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(2.0f, 12.0f, 0.0f));
 
         // 3D crystal spires erupting cleanly from skull, ribcage spine & shoulder (slight Y yaw -> zero Z-fighting!)
         PartDefinition head = root.getChild("head");

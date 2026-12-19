@@ -8,46 +8,46 @@ import com.example.mod_template.profession.ProfessionService;
 import com.example.mod_template.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.CustomData;
 
-/** In-game checks of the jeweler: levels, cutting, cracks, setting into the crown, resonance, taking out, the crown. */
+/**
+ * In-game checks of the jeweler on the Jewelry mod: the link, every catalog entry registered, the cutting ceilings
+ * (plain ★★, graded core ★★★★), sockets, the ceilings of the ledger and the move of old gems into sockets.
+ */
 public final class JewelerSelfTest {
 
     private JewelerSelfTest() {
     }
 
-    private static int count(ServerPlayer p, net.minecraft.world.item.Item item) {
-        return p.getInventory().countItem(item);
-    }
-
-    private static ItemStack find(ServerPlayer p, net.minecraft.world.item.Item item) {
+    private static ItemStack findCut(ServerPlayer p) {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
-            if (p.getInventory().getItem(i).is(item)) {
-                return p.getInventory().getItem(i);
+            ItemStack s = p.getInventory().getItem(i);
+            if (GemLink.entryOf(s) != null) {
+                return s;
             }
         }
         return ItemStack.EMPTY;
     }
 
-    private static double healthOn(ItemStack piece) {
-        double v = 0;
-        for (ItemAttributeModifiers.Entry e : piece.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
-            if (e.attribute().equals(Attributes.MAX_HEALTH) && e.slot() == EquipmentSlotGroup.HEAD) {
-                v += e.modifier().amount();
-            }
-        }
-        return v;
-    }
-
     public static String run(ServerLevel level, ServerPlayer player) {
+        List<String> out = new ArrayList<>();
+        boolean ok = true;
+        if (!GemLink.on()) {
+            return "jeweler: Jewelry mod or its sockets are off (skipped) (ok)";
+        }
+        out.add("link on");
+
         PlayerProfessions data = ProfessionService.get(player);
         for (Profession p : data.chosenProfessions()) {
             if (p != Profession.JEWELER) {
@@ -59,192 +59,100 @@ public final class JewelerSelfTest {
         var mode = player.gameMode.getGameModeForPlayer();
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         player.getInventory().clearContent();
-        List<String> out = new ArrayList<>();
-        boolean ok = true;
 
-        boolean levels = JewelerWork.level(RpgOreTier.GLACITE) == 10 && JewelerWork.openingAt(10) == 1 + Jewelcraft.openingAt(10)
-            && JewelerWork.openingAt(5) == 1 + Jewelcraft.openingAt(5)
-            && JewelerWork.openingAt(15) == 2 + Jewelcraft.openingAt(15) && JewelerWork.openingAt(7) == 0;
-        ok &= levels;
-        out.add("levels " + levels);
-
-        // cutting: a select core, a perfect game → one pure cut gem
-        ItemStack raw = new ItemStack(ModItems.coreFor(RpgOreTier.SUNBRASS), 3);
-        OreQuality.write(raw, OreQuality.SELECT);
-        player.setItemInHand(InteractionHand.MAIN_HAND, raw);
-        JewelerWork.finishCut(player, InteractionHand.MAIN_HAND, GemKind.of(RpgOreTier.SUNBRASS), Gems.Cut.FACETED, 3, false);
-        ItemStack cut = find(player, JewelerContent.CUT_GEMS.get("sunbrass"));
-        boolean cutting = cut.getCount() == 1 && OreQuality.read(cut) == OreQuality.PURE && raw.getCount() == 2;
-        ok &= cutting;
-        out.add("cut: " + cut.getCount() + " " + OreQuality.read(cut).id() + (cutting ? " ok" : " FAIL"));
-
-        float plain = JewelerWork.crackChance(player, 0, Gems.Cut.FACETED, false);
-        data.forceRank(Profession.JEWELER, "steady_loupe", 5);
-        float loupe = JewelerWork.crackChance(player, 0, Gems.Cut.FACETED, true);
-        float cab = JewelerWork.crackChance(player, 0, Gems.Cut.CABOCHON, false);
-        boolean cracks = Math.abs(plain - 0.5f) < 1e-4 && Math.abs(loupe - 0.1875f) < 1e-4 && cab == 0f;
-        ok &= cracks;
-        out.add("cracks " + plain + "/" + loupe + "/" + cab + (cracks ? " ok" : " FAIL"));
-
-        // setting the pure gem into the crown: 4 health ×1.1 for a perfect setting, two nuggets spent
-        player.getInventory().clearContent();
-        ItemStack gem = Gems.cutGem(RpgOreTier.SUNBRASS);
-        gem.setCount(2);
-        OreQuality.write(gem, OreQuality.PURE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, gem);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(JewelerContent.ROYAL_CROWN));
-        player.getInventory().add(new ItemStack(Items.GOLD_NUGGET, 4));
-        JewelerWork.finishSet(player, InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND, GemKind.of(RpgOreTier.SUNBRASS), 3, false);
-        ItemStack crown = player.getOffhandItem();
-        double one = healthOn(crown);
-        boolean setting = Jewel.gems(crown).size() == 1 && Math.abs(one - 4.4) < 1e-6 && count(player, Items.GOLD_NUGGET) == 2
-            && gem.getCount() == 1;
-        ok &= setting;
-        out.add("set: health " + one + ", nuggets left " + count(player, Items.GOLD_NUGGET) + (setting ? " ok" : " FAIL"));
-
-        // «Резонанс каменів» and «Регалії»: a second sunbrass gem, each 15% stronger
-        data.forceRank(Profession.JEWELER, "gem_resonance", 1);
-        data.forceRank(Profession.JEWELER, "royal_regalia", 1);
-        JewelerWork.finishSet(player, InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND, GemKind.of(RpgOreTier.SUNBRASS), 3, false);
-        double two = healthOn(crown);
-        boolean resonance = Jewel.gems(crown).size() == 2 && Math.abs(two - 4.4 * 2 * 1.15) < 1e-6 && Jewel.flag(crown, Jewel.REGALIA) > 0;
-        ok &= resonance;
-        out.add("resonance: health " + String.format(java.util.Locale.ROOT, "%.2f", two) + (resonance ? " ok" : " FAIL"));
-
-        // «Перезакріпка» 2: the last gem comes out whole
-        data.forceRank(Profession.JEWELER, "resetting", 2);
-        JewelerWork.takeOut(player, crown);
-        boolean takeOut = Jewel.gems(crown).size() == 1 && count(player, JewelerContent.CUT_GEMS.get("sunbrass")) >= 1;
-        ok &= takeOut;
-        out.add("take out " + takeOut);
-
-        // «Коронний Ювелір»: a golden helmet becomes the crown
-        player.getInventory().clearContent();
-        data.forceRank(Profession.JEWELER, "crown_jeweler", 1);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_HELMET));
-        JewelerWork.makeCrown(player, InteractionHand.MAIN_HAND, player.getMainHandItem());
-        boolean made = player.getMainHandItem().getItem() instanceof RoyalCrownItem && Jewel.sockets(player.getMainHandItem()) == 5;
-        ok &= made;
-        out.add("crown " + made);
-        player.getInventory().clearContent();
-
-        // sockets: a pure socket from a gold ingot, fitted into an iron chestplate (it had none), a ruby set in it
-        data.forceRank(Profession.JEWELER, "gem_resonance", 0);
-        data.forceRank(Profession.JEWELER, "royal_regalia", 0);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLD_INGOT, 2));
-        JewelerWork.madeSocket(player, InteractionHand.MAIN_HAND, 3);
-        ItemStack socket = find(player, JewelerContent.GEM_SOCKET);
-        OreQuality socketGrade = OreQuality.read(socket);
-        ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
-        boolean before = Jewel.gear(chest) && Jewel.sockets(chest) == 0 && !Jewel.settable(chest);
-        player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, socket);
-        player.setItemInHand(InteractionHand.OFF_HAND, chest);
-        JewelerWork.fitted(player, InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND, 2);
-        chest = player.getOffhandItem();
-        boolean sockets = before && socketGrade == OreQuality.PURE && socket.isEmpty() && Jewel.sockets(chest) == 1
-            && Jewel.socketGrades(chest).length == 1 && Jewel.settable(chest) && Jewel.maxSockets(chest) == 3;
-        ok &= sockets;
-        out.add("sockets " + Jewel.sockets(chest) + "/" + Jewel.maxSockets(chest) + (sockets ? " ok" : " FAIL"));
-
-        GemKind ruby = GemKind.byId("ruby");
-        ItemStack rubyGem = Gems.cutGem(ruby);
-        OreQuality.write(rubyGem, OreQuality.PURE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, rubyGem);
-        player.getInventory().add(new ItemStack(Items.GOLD_NUGGET, 2));
-        JewelerWork.finishSet(player, InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND, ruby, 3, false);
-        double dmg = 0;
-        for (var e : com.example.mod_template.smith.SmithPerks.modifiers(chest).modifiers()) {
-            if (e.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) && e.modifier().id().getPath().startsWith("gem_")) {
-                dmg += e.modifier().amount();
+        // every catalog entry whose mod is here is in the registry (q1..q4 and legendary)
+        int missing = 0;
+        int checked = 0;
+        for (GemCatalog.Cut c : GemCatalog.ALL) {
+            String modId = c.attribute().substring(0, c.attribute().indexOf(':'));
+            boolean here = modId.equals("minecraft") || FabricLoader.getInstance().isModLoaded(modId);
+            if (!here || GemLink.attribute(c).isEmpty()) {
+                continue;
             }
-        }
-        // 5% (pure) × 1.1 (a perfect setting) × 1.25 (a pure socket)
-        boolean rubyOk = Jewel.gems(chest).size() == 1 && Math.abs(dmg - 0.05 * 1.1 * 1.25) < 1e-3 && Jewel.full(chest);
-        ok &= rubyOk;
-        out.add("ruby in armour +" + String.format(java.util.Locale.ROOT, "%.4f", dmg) + (rubyOk ? " ok" : " FAIL"));
-
-        // a spell gem gives both its schools, when Spell Power is there
-        GemKind topaz = GemKind.byId("topaz");
-        if (topaz.bonuses().get(0).holder().isPresent()) {
-            ItemStack sword = new ItemStack(Items.IRON_SWORD);
-            Jewel.addSocket(sword, OreQuality.STANDARD);
-            ItemStack topazGem = Gems.cutGem(topaz);
-            player.setItemInHand(InteractionHand.MAIN_HAND, topazGem);
-            player.setItemInHand(InteractionHand.OFF_HAND, sword);
-            player.getInventory().add(new ItemStack(Items.GOLD_NUGGET, 2));
-            JewelerWork.finishSet(player, InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND, topaz, 2, false);
-            int schools = 0;
-            for (var e : com.example.mod_template.smith.SmithPerks.modifiers(player.getOffhandItem()).modifiers()) {
-                schools += e.modifier().id().getPath().startsWith("gem_") ? 1 : 0;
+            for (int g = 0; g < 4; g++) {
+                checked++;
+                missing += GemLink.holder(level, c.entry(g)).isPresent() ? 0 : 1;
             }
-            boolean spell = schools == 2;
-            ok &= spell;
-            out.add("topaz schools " + schools + (spell ? " ok" : " FAIL"));
+            checked++;
+            missing += GemLink.holder(level, c.legendaryEntry()).isPresent() ? 0 : 1;
+        }
+        boolean registry = missing == 0 && checked > 0;
+        ok &= registry;
+        out.add("registry " + checked + " checked, " + missing + " missing" + (registry ? " ok" : " FAIL"));
+
+        // a plain raw ruby: ★★ at best, even on a perfect game
+        var rubyItem = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("jewelry:ruby"));
+        if (rubyItem.isPresent() && !GemLink.available(level, "ruby").isEmpty()) {
+            ItemStack raw = new ItemStack(rubyItem.get(), 3);
+            GemCatalog.Cut cut = GemLink.available(level, "ruby").get(0);
+            boolean plain = !OreQuality.has(raw) && JewelerWork.capOf(raw) == OreQuality.STANDARD.level();
+            player.setItemInHand(InteractionHand.MAIN_HAND, raw);
+            JewelerWork.finishCut(player, InteractionHand.MAIN_HAND, cut, JewelerWork.capOf(raw), Gems.Cut.CABOCHON, 3, false, false);
+            GemCatalog.Entry e = GemLink.entryOf(findCut(player));
+            boolean cutOk = plain && e != null && e.grade() <= 1 && !e.legendary() && raw.getCount() == 2;
+            ok &= cutOk;
+            out.add("plain ruby cut: " + (e == null ? "none" : "★".repeat(e.grade() + 1)) + (cutOk ? " ok" : " FAIL"));
         } else {
-            out.add("topaz: no spell power");
+            out.add("plain ruby: no jewelry ruby");
         }
-        boolean rawKinds = GemKind.raw(new ItemStack(ModItems.coreFor(RpgOreTier.GLACITE))) == GemKind.of(RpgOreTier.GLACITE);
-        var jewelryRuby = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse("jewelry:ruby"));
-        if (jewelryRuby.isPresent()) {
-            rawKinds &= GemKind.raw(new ItemStack(jewelryRuby.get())) == ruby;
-        }
-        ok &= rawKinds;
-        out.add("raw kinds " + rawKinds + (jewelryRuby.isPresent() ? " (jewelry)" : ""));
         player.getInventory().clearContent();
 
-        // jewelcraft: a wizard's arcane staff from its materials and a pure gem, a perfect engraving
-        com.example.mod_template.smith.ForgingRecipe staffRecipe = net.minecraft.core.registries.BuiltInRegistries.ITEM
-            .getOptional(net.minecraft.resources.ResourceLocation.parse("wizards:staff_arcane"))
-            .map(com.example.mod_template.smith.ForgingRecipes.JEWEL_SERVER::forResult).orElse(null);
-        if (staffRecipe != null) {
-            data.setLevel(Profession.JEWELER, 100);
-            player.getInventory().clearContent();
-            player.getInventory().add(new ItemStack(Items.GOLD_INGOT, 2));
-            player.getInventory().add(new ItemStack(Items.AMETHYST_SHARD, 2));
-            player.getInventory().add(new ItemStack(Items.ENDER_PEARL));
-            player.getInventory().add(new ItemStack(Items.STICK));
-            ItemStack focus = Gems.cutGem(GemKind.byId("topaz"));
-            OreQuality.write(focus, OreQuality.PURE);
-            player.getInventory().add(focus);
-            // a slip first: the gold is spent, the gem is kept
-            Jewelcraft.make(player, staffRecipe, 0);
-            boolean slip = count(player, Items.GOLD_INGOT) == 1 && count(player, JewelerContent.CUT_GEMS.get("topaz")) == 1
-                && count(player, staffRecipe.result()) == 0;
-            player.getInventory().add(new ItemStack(Items.AMETHYST_SHARD, 2));
-            player.getInventory().add(new ItemStack(Items.ENDER_PEARL));
-            player.getInventory().add(new ItemStack(Items.STICK));
-            Jewelcraft.make(player, staffRecipe, 3);
-            ItemStack staff = find(player, staffRecipe.result());
-            int stars = staff.isEmpty() ? 0 : staff.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().getInt(Jewel.JEWELCRAFT);
-            double plainArc = arcane(new ItemStack(staffRecipe.result()), false);
-            double madeArc = arcane(staff, false);
-            boolean focusSet = Jewel.gems(staff).size() == 1 && Jewel.gems(staff).get(0).kind() == GemKind.byId("topaz");
-            boolean craftGone = level.getServer().getRecipeManager().getRecipes().stream()
-                .noneMatch(h -> h.value().getType() == net.minecraft.world.item.crafting.RecipeType.CRAFTING
-                    && h.value().getResultItem(level.registryAccess()).is(staffRecipe.result()));
-            boolean jc = slip && !staff.isEmpty() && stars >= 3 && madeArc > plainArc && focusSet && craftGone && count(player, Items.GOLD_INGOT) == 0;
-            ok &= jc;
-            out.add("jewelcraft: slip " + slip + ", staff ★" + stars + " arcane " + String.format(java.util.Locale.ROOT, "%.2f>%.2f", madeArc, plainArc)
-                + ", focus " + focusSet + ", old recipe gone " + craftGone + (jc ? " ok" : " FAIL"));
-            player.getInventory().clearContent();
+        // a pure sunbrass core, a perfect game: ★★★★ (or its legendary)
+        ItemStack core = new ItemStack(ModItems.coreFor(RpgOreTier.SUNBRASS), 2);
+        OreQuality.write(core, OreQuality.PURE);
+        GemCatalog.Cut sun = GemLink.available(level, "sunbrass").isEmpty() ? null : GemLink.available(level, "sunbrass").get(0);
+        if (sun != null) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, core);
+            boolean rawOk = JewelerWork.rawKind(core) == GemKind.of(RpgOreTier.SUNBRASS) && JewelerWork.capOf(core) == 3;
+            JewelerWork.finishCut(player, InteractionHand.MAIN_HAND, sun, JewelerWork.capOf(core), Gems.Cut.CABOCHON, 3, false, false);
+            GemCatalog.Entry e = GemLink.entryOf(findCut(player));
+            boolean pure = rawOk && e != null && e.grade() == 3 && core.getCount() == 1;
+            ok &= pure;
+            out.add("pure sunbrass cut: " + (e == null ? "none" : "★".repeat(e.grade() + 1) + (e.legendary() ? " legendary" : "")) + (pure ? " ok" : " FAIL"));
         } else {
-            out.add("jewelcraft: no wizards");
+            out.add("sunbrass: no cuts");
         }
 
+        // a cut gem goes into a piece with sockets, one into each, no third
+        ItemStack piece = new ItemStack(Items.IRON_SWORD);
+        Jewel.setSockets(piece, 2);
+        ItemStack a = sun == null ? ItemStack.EMPTY : GemLink.cutGem(level, sun, 2, false);
+        boolean insert = !a.isEmpty() && GemLink.sockets(piece) == 2 && GemLink.insert(piece, a) && GemLink.insert(piece, a.copy())
+            && !GemLink.insert(piece, a.copy()) && GemLink.gems(piece).size() == 2 && GemLink.filled(piece) == 2;
+        ItemStack back = GemLink.takeLast(piece);
+        insert &= GemLink.entryOf(back) != null && GemLink.gems(piece).size() == 1;
+        ok &= insert;
+        out.add("sockets " + insert);
+        player.getInventory().clearContent();
+
+        // the ledger's ceiling: six bold rubies ★★★★ give 0.15 of damage, 0.08 is allowed
+        GemCatalog.Cut bold = GemCatalog.byId("bold_ruby");
+        ResourceLocation dmg = ResourceLocation.parse(bold.attribute());
+        double six = 6 * bold.value(3);
+        double cap = GemLedger.cap(dmg, false);
+        boolean ledger = Math.abs(six - 0.15) < 1e-6 && Math.abs(cap - 0.08) < 1e-9 && six > cap
+            && GemLedger.cap(dmg, true) > cap && GemLedger.totals(player).isEmpty();
+        ok &= ledger;
+        out.add("ledger " + String.format(java.util.Locale.ROOT, "%.3f>%.3f", six, cap) + (ledger ? " ok" : " FAIL"));
+
+        // an old ring's gems move into sockets
+        ItemStack old = new ItemStack(Items.IRON_SWORD);
+        CompoundTag tag = new CompoundTag();
+        ListTag list = new ListTag();
+        CompoundTag g = new CompoundTag();
+        g.putString("kind", "sunbrass");
+        g.putInt("q", 2);
+        list.add(g);
+        tag.put(Jewel.GEMS, list);
+        tag.putInt(Jewel.SOCKETS, 1);
+        old.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        boolean moved = Jewel.convertLegacy(level, old) && GemLink.sockets(old) >= 1 && GemLink.gems(old).size() == 1
+            && !Jewel.has(old, Jewel.GEMS) && !Jewel.convertLegacy(level, old);
+        ok &= moved;
+        out.add("legacy " + moved);
+
+        player.getInventory().clearContent();
         player.setGameMode(mode);
         return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
-    }
-
-    /** The staff's own arcane spell power (gems left out). */
-    private static double arcane(ItemStack stack, boolean gems) {
-        double v = 0;
-        for (var e : com.example.mod_template.smith.SmithPerks.modifiers(stack).modifiers()) {
-            if (e.attribute().unwrapKey().map(k -> k.location().toString().equals("spell_power:arcane")).orElse(false)
-                && (gems || !e.modifier().id().getPath().startsWith("gem_"))) {
-                v += e.modifier().amount();
-            }
-        }
-        return v;
     }
 }

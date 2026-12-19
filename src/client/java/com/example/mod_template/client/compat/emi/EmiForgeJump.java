@@ -1,5 +1,9 @@
 package com.example.mod_template.client.compat.emi;
 
+import com.example.mod_template.farmer.FarmerSupplies;
+import com.example.mod_template.farmer.SeedSelection;
+import com.example.mod_template.farmer.CropCatalog;
+import com.example.mod_template.unlock.Unlocks;
 import com.example.mod_template.forge.ForgeAnvilBlock;
 import com.example.mod_template.forge.ForgeAnvilBlockEntity;
 import com.example.mod_template.forge.ForgeFlame;
@@ -120,8 +124,12 @@ public final class EmiForgeJump {
             } else if (state.getBlock() instanceof com.example.mod_template.ore.RpgOreBlock ore) {
                 EmiRecipe vein = EmiMining.veinRecipe(ore.getTier());
                 return display(vein != null ? vein : EmiProfessions.guideRecipe(EmiProfessions.Guide.MINING));
-            } else if (state.getBlock() instanceof com.example.mod_template.farmer.TendedFarmlandBlock) {
-                return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.FARM_COOK));
+            } else if (state.is(SeedSelection.TABLE)) {
+                return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.SELECTION));
+            } else if (state.getBlock() instanceof net.minecraft.world.level.block.FarmBlock
+                || CropCatalog.identify(state) != null || Unlocks.CLIENT.cropLevel(state.getBlock()) >= 0
+                || com.example.mod_template.farmer.FarmerRules.isStem(state)) {
+                return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.FARM));
             }
         }
 
@@ -317,9 +325,8 @@ public final class EmiForgeJump {
         // 4. Other profession stations, upgrades, and tools -> jump straight to their EMI Profession Guide!
         if (stack.is(com.example.mod_template.registry.ModBlocks.JEWELER_TABLE.asItem())
             || stack.getItem() instanceof com.example.mod_template.jeweler.JewelerUpgradeItem
-            || stack.getItem() instanceof com.example.mod_template.jeweler.GemSocketItem
-            || stack.getItem() instanceof com.example.mod_template.jeweler.RoyalCrownItem
-            || com.example.mod_template.jeweler.Gems.rawKind(stack) != null) {
+            || com.example.mod_template.jeweler.GemLink.isCut(stack)
+            || com.example.mod_template.jeweler.GemKind.raw(stack) != null) {
             return EmiProfessions.guideRecipe(EmiProfessions.Guide.JEWELER);
         }
         if (stack.is(com.example.mod_template.alchemy.AlchemyContent.MORTAR.asItem())
@@ -357,9 +364,16 @@ public final class EmiForgeJump {
         if (com.example.mod_template.mining.Polishing.gem(stack)) {
             return EmiMining.polishRecipe();
         }
+        if (stack.is(SeedSelection.TABLE_ITEM) || SeedSelection.plantable(stack)) {
+            return EmiProfessions.guideRecipe(EmiProfessions.Guide.SELECTION);
+        }
         if (stack.is(com.example.mod_template.farmer.FarmerContent.HUMUS)
-            || stack.is(com.example.mod_template.farmer.FarmerContent.TENDED_FARMLAND.asItem())) {
-            return EmiProfessions.guideRecipe(EmiProfessions.Guide.FARM_COOK);
+            || stack.is(com.example.mod_template.farmer.FarmerContent.TENDED_FARMLAND.asItem())
+            || stack.is(FarmerSupplies.SICKLE) || stack.is(FarmerSupplies.SATCHEL)
+            || stack.is(FarmerSupplies.ALCHEMICAL) || stack.is(FarmerSupplies.MINERAL)
+            || stack.getItem() instanceof net.minecraft.world.item.HoeItem
+            || Unlocks.CLIENT.crops.containsKey(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+            return EmiProfessions.guideRecipe(EmiProfessions.Guide.FARM);
         }
         return null;
     }

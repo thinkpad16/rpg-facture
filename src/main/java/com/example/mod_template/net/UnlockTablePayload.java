@@ -10,7 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /** The levels at which dishes and crops open ({@link com.example.mod_template.unlock.Unlocks}), server → client. */
 public record UnlockTablePayload(Map<ResourceLocation, Integer> dishes, Map<ResourceLocation, Integer> plants,
-                                 Map<ResourceLocation, Integer> crops, Map<ResourceLocation, Integer> forged)
+                                 Map<ResourceLocation, Integer> crops, Map<ResourceLocation, Integer> forged,
+                                 Map<ResourceLocation, Integer> cropBlocks)
     implements CustomPacketPayload {
 
     public static final Type<UnlockTablePayload> TYPE = new Type<>(ModTemplate.id("unlock_table"));
@@ -21,7 +22,7 @@ public record UnlockTablePayload(Map<ResourceLocation, Integer> dishes, Map<Reso
 
     public static final StreamCodec<ByteBuf, UnlockTablePayload> CODEC = StreamCodec.composite(
         MAP, UnlockTablePayload::dishes, MAP, UnlockTablePayload::plants, MAP, UnlockTablePayload::crops,
-        MAP, UnlockTablePayload::forged, UnlockTablePayload::new);
+        MAP, UnlockTablePayload::forged, MAP, UnlockTablePayload::cropBlocks, UnlockTablePayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

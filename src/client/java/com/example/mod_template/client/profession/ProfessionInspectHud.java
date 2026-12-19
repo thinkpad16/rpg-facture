@@ -9,7 +9,14 @@ import com.example.mod_template.alchemy.PotionGrade;
 import com.example.mod_template.bamboo.RpgBambooBlock;
 import com.example.mod_template.bamboo.RpgBambooBlockEntity;
 import com.example.mod_template.client.smith.ForgeUi;
+import com.example.mod_template.client.farmer.FarmerOverlay;
+import com.example.mod_template.farmer.BonemealMarks;
+import com.example.mod_template.farmer.CropCatalog;
+import com.example.mod_template.farmer.FarmerRules;
+import com.example.mod_template.farmer.SeedSelection;
 import com.example.mod_template.farmer.TendedFarmlandBlock;
+import com.example.mod_template.unlock.Unlocks;
+import net.minecraft.world.level.block.FarmBlock;
 import com.example.mod_template.gather.DryingRackBlock;
 import com.example.mod_template.gather.DryingRackBlockEntity;
 import com.example.mod_template.gather.GatherContent;
@@ -17,8 +24,7 @@ import com.example.mod_template.gather.GatherKind;
 import com.example.mod_template.herb.RpgHerbBlock;
 import com.example.mod_template.herb.RpgHerbBlockEntity;
 import com.example.mod_template.jeweler.GemKind;
-import com.example.mod_template.jeweler.GemSocketItem;
-import com.example.mod_template.jeweler.Gems;
+import com.example.mod_template.jeweler.GemLink;
 import com.example.mod_template.jeweler.Jewel;
 import com.example.mod_template.jeweler.JewelerTableBlock;
 import com.example.mod_template.jeweler.JewelerUpgradeItem;
@@ -147,7 +153,7 @@ public final class ProfessionInspectHud {
             card = inspectCircle(circle, main);
         } else if (block instanceof DryingRackBlock && level.getBlockEntity(pos) instanceof DryingRackBlockEntity rack) {
             card = inspectDryingRack(rack, hit, main, ticks);
-        } else if (block instanceof TendedFarmlandBlock) {
+        } else if (FarmerOverlay.enabled() && block instanceof TendedFarmlandBlock) {
             card = inspectFarmland(state, main);
         } else if (block instanceof CrucibleSmelterBlock && level.getBlockEntity(pos) instanceof CrucibleSmelterBlockEntity crucible) {
             card = inspectCrucible(crucible, main, ticks);
@@ -157,6 +163,9 @@ public final class ProfessionInspectHud {
             card = inspectOre(mc, level, pos, state, ore, hit.getDirection(), main, ticks);
         } else {
             card = inspectGatherNode(mc, level, pos, state, main);
+            if (card == null && FarmerOverlay.enabled()) {
+                card = inspectCrop(level, pos, state);
+            }
         }
 
         if (card != null) {
@@ -201,8 +210,8 @@ public final class ProfessionInspectHud {
         card.rows.add(new Row(upLine, ForgeUi.COL_CREAM));
 
         // Context-aware hand action
-        GemKind raw = Gems.rawKind(main);
-        GemKind cut = Gems.cutKind(main);
+        boolean cut = GemLink.isCut(main);
+        GemKind raw = cut ? null : GemKind.raw(main);
         int jLvl = Math.max(0, ProfessionProgress.levelIn(Profession.JEWELER));
         boolean creative = mc.player != null && mc.player.getAbilities().instabuild;
         if (main.getItem() instanceof JewelerUpgradeItem) {
@@ -214,24 +223,12 @@ public final class ProfessionInspectHud {
             card.rows.add(new Row(
                 Component.translatable(ok ? "hud.mod_template.inspect.jeweler.act_cut" : "hud.mod_template.inspect.jeweler.locked", raw.level()),
                 ok ? ForgeUi.COL_GREEN : ForgeUi.COL_RED));
-        } else if (cut != null) {
-            boolean readySet = Jewel.settable(off);
+        } else if (cut) {
+            boolean readySet = Jewel.socketable(off) && GemLink.sockets(off) > GemLink.filled(off);
             card.accent = readySet ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
             card.rows.add(new Row(
                 Component.translatable(readySet ? "hud.mod_template.inspect.jeweler.act_set" : "hud.mod_template.inspect.jeweler.need_gear"),
                 readySet ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
-        } else if (main.getItem() instanceof GemSocketItem) {
-            boolean gear = Jewel.gear(off);
-            card.accent = gear ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
-            card.rows.add(new Row(
-                Component.translatable(gear ? "hud.mod_template.inspect.jeweler.act_fit_socket" : "hud.mod_template.inspect.jeweler.need_gear_socket"),
-                gear ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
-        } else if (main.is(Items.GOLD_INGOT)) {
-            card.accent = ForgeUi.COL_GOLD;
-            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_make_socket"), ForgeUi.COL_GOLD));
-        } else if (main.is(Items.GOLDEN_HELMET)) {
-            card.accent = ForgeUi.COL_GOLD;
-            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_crown"), ForgeUi.COL_GOLD));
         } else if (main.isEmpty()) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_catalog"), ForgeUi.COL_GOLD));
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.tip_short"), ForgeUi.COL_MUTED));
@@ -298,8 +295,7 @@ public final class ProfessionInspectHud {
         } else {
             ItemStack a = alembic.item(0);
             ItemStack b = alembic.item(1);
-            boolean pair = !a.isEmpty() && !b.isEmpty()
-                && ItemStack.isSameItemSameComponents(a, b) && !PotionGrade.has(a, PotionGrade.CONCENTRATE);
+            boolean pair = !b.isEmpty() && AlembicBlockEntity.pair(a, b);
             boolean ready = pair || filled == 3;
             card.accent = ready ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
             card.rows.add(new Row(Component.translatable(pair
@@ -389,6 +385,67 @@ public final class ProfessionInspectHud {
     }
 
     // ---------------------------------------------------------------- tended farmland
+
+    @Nullable
+    private static Card inspectCrop(Level level, BlockPos pos, BlockState state) {
+        CropCatalog.CropInfo crop = CropCatalog.identify(state);
+        int required = Unlocks.CLIENT.cropLevel(state.getBlock());
+        // On a dedicated server, only the server has loot tables for some modded bushes.
+        if (crop == null && required < 0) {
+            return null;
+        }
+        BlockPos root = pos;
+        if (crop != null && crop.kind() == CropCatalog.Kind.FRUIT) {
+            root = FarmerRules.stemOf(level, pos);
+            if (root == null) {
+                return null;
+            }
+        }
+        boolean ripe = CropCatalog.isRipe(state);
+        String age = CropCatalog.ageText(state);
+        Component badge = Component.translatable(ripe ? "hud.mod_template.crop.ripe" : "hud.mod_template.crop.growing");
+        if (!ripe && age.contains("/")) {
+            badge = badge.copy().append(" " + age);
+        }
+        ItemStack icon = new ItemStack(state.getBlock());
+        if (icon.isEmpty()) {
+            icon = new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS);
+        }
+        Card card = new Card(icon, trimName(state.getBlock().getName(), 24), badge, 0xFFB7E88D, ripe ? ForgeUi.COL_GREEN : ForgeUi.COL_GOLD);
+        BlockState soil = level.getBlockState(pos.below());
+        int fertility = soil.hasProperty(TendedFarmlandBlock.FERTILITY) ? soil.getValue(TendedFarmlandBlock.FERTILITY) : -1;
+        int moisture = soil.hasProperty(FarmBlock.MOISTURE) ? soil.getValue(FarmBlock.MOISTURE) : -1;
+        int light = level.getRawBrightness(pos, 0);
+        card.rows.add(new Row(Component.translatable("hud.mod_template.crop.soil",
+            fertility < 0 ? "-" : fertility + "/3", moisture < 0 ? "-" : moisture + "/7"),
+            Component.translatable("hud.mod_template.crop.light", light), moisture == 0 ? ForgeUi.COL_WARN : ForgeUi.COL_CREAM,
+            !ripe && state.getBlock() instanceof net.minecraft.world.level.block.CropBlock && light < 9
+                ? ForgeUi.COL_WARN : ForgeUi.COL_GOLD));
+        int seed = SeedSelection.quality(level, root);
+        boolean boosted = BonemealMarks.isMarked(level, root) || (!pos.equals(root) && BonemealMarks.isMarked(level, pos));
+        int cap = FarmerRules.materialCap(fertility, boosted, seed);
+        int farmer = ProfessionProgress.levelIn(Profession.FARMER);
+        if (required < 0 && crop != null) {
+            required = CropCatalog.knowledgeLevel(crop.tier());
+        }
+        Component variety = seed > 0 ? SeedSelection.variety(level, root).title().copy().append(" " + "★".repeat(seed))
+            : Component.translatable("hud.mod_template.crop.plain");
+        card.rows.add(new Row(variety, farmer < required ? Component.translatable("hud.mod_template.crop.level", required)
+            : Component.translatable("hud.mod_template.crop.cap", "★".repeat(cap)), ForgeUi.COL_CREAM,
+            farmer < required ? ForgeUi.COL_WARN : ForgeUi.COL_GREEN));
+        if (farmer < 0) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.join"), ForgeUi.COL_WARN));
+        } else if (farmer < required) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.locked"), ForgeUi.COL_WARN));
+        } else if (boosted) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.boosted"), ForgeUi.COL_WARN));
+        } else if (fertility >= 0 && fertility < 3 && cap < seed) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.feed"), ForgeUi.COL_GOLD));
+        } else if (seed < 4 && SeedSelection.plantable(icon)) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.select"), ForgeUi.COL_MUTED));
+        }
+        return card;
+    }
 
     private static Card inspectFarmland(BlockState state, ItemStack held) {
         int fert = state.getValue(TendedFarmlandBlock.FERTILITY);

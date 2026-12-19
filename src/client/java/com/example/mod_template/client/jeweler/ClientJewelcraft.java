@@ -29,6 +29,8 @@ public final class ClientJewelcraft {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ForgingRecipes.JEWEL_CLIENT.loadJson(List.of()));
         ClientPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.Open.TYPE,
             (payload, context) -> context.client().setScreen(new JewelcraftScreen(payload.pos())));
+        ClientPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.CutOpen.TYPE,
+            (payload, context) -> context.client().setScreen(new CutChoiceScreen(payload)));
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             if (lines.isEmpty()) {
                 return;
@@ -42,7 +44,7 @@ public final class ClientJewelcraft {
             int stars = data != null && data.copyTag().contains(Jewel.JEWELCRAFT) ? data.copyTag().getInt(Jewel.JEWELCRAFT) : 0;
             if (stars > 0) {
                 CropQuality q = CropQuality.byLevel(stars);
-                int pct = (int) Math.round((ForgeWork.multiplier(stars) - 1) * 100);
+                int pct = (int) Math.round(((Jewel.trinket(stack) ? Jewel.ringMultiplier(stars) : ForgeWork.multiplier(stars)) - 1) * 100);
                 lines.add(at++, Component.translatable("tooltip.mod_template.jewelcraft.quality", "★".repeat(stars), "+" + pct + "%")
                     .withStyle(q.formatting()));
             }

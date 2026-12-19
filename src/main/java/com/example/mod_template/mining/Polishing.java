@@ -34,7 +34,9 @@ public final class Polishing {
                 return true;
             }
         }
-        return false;
+        // a Jewelry stone from a gem vein, graded by the miner and not cut yet
+        return OreQuality.has(stack) && !com.example.mod_template.jeweler.GemLink.isCut(stack)
+            && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("jewelry");
     }
 
     public static boolean polished(ItemStack stack) {

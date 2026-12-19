@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:ruby",
+  "bonus": { "attribute": "minecraft:generic.attack_speed", "operation": "add_multiplied_base", "value": 0.01875 },
+  "color": "#E5404F"
+}

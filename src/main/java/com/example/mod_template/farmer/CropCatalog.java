@@ -1,6 +1,8 @@
 package com.example.mod_template.farmer;
 
 import com.example.mod_template.ModTemplate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -123,6 +125,32 @@ public final class CropCatalog {
     public static void clearCache() {
         CACHE.clear();
         itemTiers = null;
+    }
+
+    /** A planted base or juvenile block whose eventual harvest comes from a different block. */
+    public static boolean isNursery(BlockState state) {
+        return switch (BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()) {
+            case "farmersdelight:budding_tomatoes", "farmersdelight:rice",
+                "eternal_starlight:nocturnal_millet_stalk" -> !state.is(IGNORED);
+            default -> false;
+        };
+    }
+
+    public static BlockPos plantRoot(Level level, BlockPos pos) {
+        return plantRoot(level, pos, level.getBlockState(pos));
+    }
+
+    /** Match both halves so a neighbouring crop cannot accidentally lend its selection to another plant. */
+    public static BlockPos plantRoot(Level level, BlockPos pos, BlockState state) {
+        String base = switch (BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()) {
+            case "farmersdelight:rice_panicles" -> "farmersdelight:rice";
+            case "eternal_starlight:nocturnal_millet_panicle" -> "eternal_starlight:nocturnal_millet_stalk";
+            default -> null;
+        };
+        if (base != null && BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos.below()).getBlock()).toString().equals(base)) {
+            return pos.below();
+        }
+        return pos;
     }
 
     /** Property names that suggest a block grows or bears fruit; used only to report plants the rules miss. */
@@ -284,8 +312,11 @@ public final class CropCatalog {
         Block block = state.getBlock();
         boolean hasAge = ageProperty(state) != null;
         boolean bearsFruit = fruitProperty(state) != null;
-        if (!hasAge && !bearsFruit) {
+        if (block instanceof SaplingBlock || block instanceof StemBlock || block.getClass().getSimpleName().contains("Sapling")) {
             return null;
+        }
+        if (!hasAge && !bearsFruit) {
+            return block instanceof CropBlock ? Kind.BED : null;
         }
         String simple = block.getClass().getSimpleName();
         if ((hasAge || bearsFruit) && (block instanceof LeavesBlock || simple.contains("Leaf") || simple.contains("Leaves"))) {
@@ -306,7 +337,8 @@ public final class CropCatalog {
         if (block instanceof CropBlock) {
             return Kind.BED;
         }
-        if ((block instanceof BushBlock || block instanceof BonemealableBlock) && lootDependsOnAge(block)) {
+        if ((block instanceof BushBlock || block instanceof BonemealableBlock || state.is(net.minecraft.tags.BlockTags.CROPS))
+            && lootDependsOnAge(block)) {
             return Kind.BUSH;
         }
         return null;
@@ -344,8 +376,12 @@ public final class CropCatalog {
 
     /** True when the block's loot table checks its {@code age}: what it drops depends on how ripe it is. */
     private static boolean lootDependsOnAge(Block block) {
+        IntegerProperty age = ageProperty(block.defaultBlockState());
+        if (age == null) {
+            return false;
+        }
         com.google.gson.JsonElement json = lootJson(block);
-        return json != null && json.toString().contains("\"age\"");
+        return json != null && json.toString().contains("\"" + age.getName() + "\"");
     }
 
     /** The block's loot table as JSON, or null without a server or a table. */
@@ -444,7 +480,8 @@ public final class CropCatalog {
             || block instanceof CropBlock;
         for (Property<?> p : state.getProperties()) {
             if (p instanceof BooleanProperty bp
-                && (FRUIT_SWITCHES.contains(p.getName()) || (plant && p.getName().startsWith("has_")))) {
+                && (FRUIT_SWITCHES.contains(p.getName()) || (plant && (p.getName().startsWith("has_")
+                    || p.getName().equals("ripe") || p.getName().equals("mature") || p.getName().equals("harvestable"))))) {
                 return bp;
             }
         }
@@ -486,12 +523,17 @@ public final class CropCatalog {
 
     @Nullable
     private static IntegerProperty ageProperty(BlockState state) {
+        IntegerProperty alternate = null;
         for (Property<?> p : state.getProperties()) {
             if (p instanceof IntegerProperty ip && "age".equals(p.getName())) {
                 return ip;
             }
+            if (p instanceof IntegerProperty ip && (p.getName().equals("growth") || p.getName().equals("growth_stage")
+                || p.getName().equals("stage") || p.getName().equals("ripeness"))) {
+                alternate = ip;
+            }
         }
-        return null;
+        return alternate;
     }
 
     private static int maxValue(IntegerProperty p) {

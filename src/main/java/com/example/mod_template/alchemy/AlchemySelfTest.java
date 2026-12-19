@@ -2,11 +2,9 @@ package com.example.mod_template.alchemy;
 
 import com.example.mod_template.gather.GatherKind;
 import com.example.mod_template.herb.HerbQuality;
-import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.profession.PlayerProfessions;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionService;
-import com.example.mod_template.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.ledok.potions_ld.blocks.AlchemyTableBlock;
@@ -57,11 +55,11 @@ public final class AlchemySelfTest {
         ok &= levels;
         out.add("levels " + levels);
 
-        // mortar: 8 choice browncaps, a great grind → 4 pristine mushroom powders
+        // mortar: 8 pristine browncaps, a great grind → 4 pristine mushroom powders (the grade is kept, never stepped up)
         level.setBlock(pos, AlchemyContent.MORTAR.defaultBlockState(), Block.UPDATE_ALL);
         MortarBlockEntity mortar = (MortarBlockEntity) level.getBlockEntity(pos);
         ItemStack herbs = new ItemStack(GatherKind.HERB.drop(0), 8);
-        HerbQuality.writeToStack(herbs, HerbQuality.CHOICE);
+        HerbQuality.writeToStack(herbs, HerbQuality.PRISTINE);
         mortar.use(player, InteractionHand.MAIN_HAND, herbs);
         mortar.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         boolean started = mortar.inGame();
@@ -73,7 +71,7 @@ public final class AlchemySelfTest {
         out.add("mortar: game " + started + ", powder " + powder.getCount() + " " + HerbQuality.readFromStack(powder).id()
             + (mortarOk ? " ok" : " FAIL"));
 
-        // table: 2 choice reed powders + wart + bottles; a stirred batch of swiftness comes out perfect and longer
+        // table: 2 pristine reed powders + wart + bottles (+ a tier IV essence); a stirred batch comes out perfect and longer
         BlockPos tp = pos.offset(3, 0, 0);
         BlockState left = BlockRegistry.ALCHEMY_TABLE.defaultBlockState().setValue(AlchemyTableBlock.FACING, Direction.NORTH)
             .setValue(AlchemyTableBlock.CHEST_TYPE, ChestType.LEFT);
@@ -82,10 +80,24 @@ public final class AlchemySelfTest {
             Block.UPDATE_ALL);
         AlchemyTableBlockEntity table = (AlchemyTableBlockEntity) level.getBlockEntity(tp);
         ItemStack reeds = new ItemStack(AlchemyContent.powder(GatherKind.REED), 2);
-        HerbQuality.writeToStack(reeds, HerbQuality.CHOICE);
+        HerbQuality.writeToStack(reeds, HerbQuality.PRISTINE);
         table.setItem(0, reeds);
         table.setItem(1, new ItemStack(Items.NETHER_WART));
         table.setItem(2, new ItemStack(Items.GLASS_BOTTLE, 3));
+        // a tier IV essence of whichever plant has one (not every plant drops an essence at every tier)
+        net.minecraft.world.item.Item essence = null;
+        for (GatherKind k : GatherKind.values()) {
+            if (k != GatherKind.VITALITY && essence == null) {
+                try {
+                    essence = k.extra(3);
+                } catch (RuntimeException ignored) {
+                    // this plant has no fourth tier
+                }
+            }
+        }
+        if (essence != null) {
+            table.setItem(3, new ItemStack(essence));
+        }
         data.forceRank(Profession.ALCHEMIST, "brewer_seal", 1);
         table.createMenu(0, player.getInventory(), player);
         AlchemyTableBlockEntity.tick(level, tp, level.getBlockState(tp), table);
@@ -100,6 +112,16 @@ public final class AlchemySelfTest {
         boolean tableOk = stir && brewed.getCount() >= 3 && PotionGrade.read(brewed) == PotionGrade.PERFECT
             && duration > 3600 * 1.6f && brewed.getMaxStackSize() == 16;
         ok &= tableOk;
+        boolean essenceKept = table.getItem(3).isEmpty() && PotionGrade.essence(brewed) == 20;
+        ItemStack boosted = brewed.copy();
+        Alchemy.applyEssence(boosted, 3);
+        PotionContents bpc = boosted.get(DataComponents.POTION_CONTENTS);
+        int boostedTicks = bpc == null || !bpc.hasEffects() ? 0 : bpc.getAllEffects().iterator().next().getDuration();
+        boolean essenceOk = essenceKept && PotionGrade.read(boosted) == PotionGrade.read(brewed)
+            && Math.abs(boostedTicks - duration * 1.2) <= 2 && Alchemy.essenceTier(new ItemStack(GatherKind.HERB.extra(1))) == 1
+            && Alchemy.essenceTier(new ItemStack(Items.NETHER_WART)) < 0;
+        ok &= essenceOk;
+        out.add("essence: +" + PotionGrade.essence(brewed) + "%, " + duration + " -> " + boostedTicks + (essenceOk ? " ok" : " FAIL"));
         out.add("table: stirred " + stir + ", " + brewed.getCount() + " × " + PotionGrade.read(brewed).name().toLowerCase()
             + " for " + duration + " ticks" + (tableOk ? " ok" : " FAIL"));
 
@@ -126,24 +148,104 @@ public final class AlchemySelfTest {
         }
         PotionContents cc = conc.get(DataComponents.POTION_CONTENTS);
         int amp = cc == null || !cc.hasEffects() ? -1 : cc.getAllEffects().iterator().next().getAmplifier();
-        boolean alembicOk = distilling && amp >= 1;
+        boolean alembicOk = distilling && amp >= 1 && PotionGrade.read(conc) == PotionGrade.read(brewed);
         ok &= alembicOk;
-        out.add("alembic: game " + distilling + ", concentrate level " + (amp + 1) + (alembicOk ? " ok" : " FAIL"));
+        out.add("alembic: game " + distilling + ", concentrate level " + (amp + 1) + " grade " + PotionGrade.read(conc).name().toLowerCase() + (alembicOk ? " ok" : " FAIL"));
 
-        // circle: 4 raw sunbrass → 6 ingots with «Руда в метал» III
+        // circle: no metal any more. 4 pristine reed powders → 3 pristine moss powders (the target in the other hand)
         BlockPos cp = pos.offset(0, 0, 2);
         level.setBlock(cp, AlchemyContent.CIRCLE.defaultBlockState(), Block.UPDATE_ALL);
         CircleBlockEntity circle = (CircleBlockEntity) level.getBlockEntity(cp);
         data.forceRank(Profession.ALCHEMIST, "transmuter_seal", 1);
-        data.forceRank(Profession.ALCHEMIST, "ore_to_metal", 3);
-        circle.use(player, InteractionHand.MAIN_HAND, new ItemStack(ModItems.rawFor(RpgOreTier.SUNBRASS), 4));
+        data.forceRank(Profession.ALCHEMIST, "ore_to_metal", 1);
+        data.forceRank(Profession.ALCHEMIST, "metal_to_gem", 1);
+        data.forceRank(Profession.ALCHEMIST, "solvent", 1);
+        ItemStack reedIn = new ItemStack(AlchemyContent.powder(GatherKind.REED), 4);
+        HerbQuality.writeToStack(reedIn, HerbQuality.PRISTINE);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(AlchemyContent.powder(GatherKind.MOSS)));
+        circle.use(player, InteractionHand.MAIN_HAND, reedIn);
         circle.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         boolean tracing = circle.inGame();
         circle.played(player, 2);
-        int ingots = find(player, ModItems.ingotFor(RpgOreTier.SUNBRASS)).getCount();
-        boolean circleOk = tracing && ingots == 6 && circle.item(0).isEmpty();
+        ItemStack moss = find(player, AlchemyContent.powder(GatherKind.MOSS));
+        boolean swapOk = tracing && moss.getCount() == 3 && HerbQuality.readFromStack(moss) == HerbQuality.PRISTINE
+            && circle.item(0).isEmpty();
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        // 16 pristine herb powders → 1 essence of that plant
+        ItemStack herbIn = new ItemStack(AlchemyContent.powder(GatherKind.HERB), 16);
+        HerbQuality.writeToStack(herbIn, HerbQuality.PRISTINE);
+        circle.use(player, InteractionHand.MAIN_HAND, herbIn);
+        circle.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        circle.played(player, 2);
+        net.minecraft.world.item.Item wanted = CircleBlockEntity.essenceOf(GatherKind.HERB, -1);
+        boolean essenceMade = wanted != null && find(player, wanted).getCount() == 1 && circle.item(0).isEmpty();
+        // dissolve: 10 chests give back 30% of their planks (3 of each of 8)
+        circle.use(player, InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST, 10));
+        circle.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        circle.played(player, 2);
+        int planks = 0;
+        for (ItemStack st : player.getInventory().items) {
+            planks += st.is(net.minecraft.tags.ItemTags.PLANKS) ? st.getCount() : 0;
+        }
+        boolean dissolved = planks == 24 && circle.item(0).isEmpty();
+        boolean circleOk = swapOk && essenceMade && dissolved;
         ok &= circleOk;
-        out.add("circle: game " + tracing + ", ingots " + ingots + (circleOk ? " ok" : " FAIL"));
+        out.add("circle: reagent 4->3 " + swapOk + ", essence " + essenceMade + ", dissolve " + planks + (circleOk ? " ok" : " FAIL"));
+
+        // potion power: strong brew never on a plain batch, never more than one level over the recipe
+        Alchemy.Brewer strongBrewer = new Alchemy.Brewer(0, 0, 3, 0, 0, 0, 0, false);
+        boolean plainRefused = true;
+        boolean boosted1 = false;
+        boolean capped = true;
+        for (int i = 0; i < 300; i++) {
+            ItemStack a = PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.SWIFTNESS);
+            Alchemy.bake(a, PotionGrade.PLAIN, strongBrewer, level.random);
+            plainRefused &= amplifier(a) == 0;
+            ItemStack b = PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.SWIFTNESS);
+            Alchemy.bake(b, PotionGrade.PERFECT, strongBrewer, level.random);
+            boosted1 |= amplifier(b) == 1;
+            AlembicBlockEntity.concentrate(b, 2, level.random);
+            capped &= amplifier(b) <= 1;
+        }
+        boolean powerOk = plainRefused && boosted1 && capped;
+        ok &= powerOk;
+        out.add("power: plain refused " + plainRefused + ", strong seen " + boosted1 + ", amp <= base+1 " + capped + (powerOk ? " ok" : " FAIL"));
+
+        // healing: tier V heals 60%, VI has sickness too, one shared 30 s cooldown
+        var heal5 = (net.ledok.potions_ld.items.PercentageHealItem) net.ledok.potions_ld.registry.ItemRegistry.HEALING_POTION_5;
+        var heal6 = (net.ledok.potions_ld.items.PercentageHealItem) net.ledok.potions_ld.registry.ItemRegistry.HEALING_POTION_6;
+        player.setHealth(1f);
+        new ItemStack(heal6).finishUsingItem(level, player);
+        boolean shared = player.getCooldowns().isOnCooldown(net.ledok.potions_ld.registry.ItemRegistry.HEALING_POTION_1)
+            && player.getCooldowns().isOnCooldown(heal5);
+        player.getCooldowns().removeCooldown(heal5);
+        player.getCooldowns().removeCooldown(net.ledok.potions_ld.registry.ItemRegistry.HEALING_POTION_1);
+        player.getCooldowns().removeCooldown(heal6);
+        player.removeAllEffects();
+        boolean healOk = Math.abs(heal5.healPercentage() - 0.6f) < 1e-4 && heal6.givesSickness() && shared;
+        ok &= healOk;
+        out.add("healing: V " + Math.round(heal5.healPercentage() * 100) + "%, VI sickness " + heal6.givesSickness() + ", shared cooldown " + shared
+            + (healOk ? " ok" : " FAIL"));
+
+        // Craftsmen's Insight: flat +20% whatever its level; +15% from a Grand Elixir
+        player.removeAllEffects();
+        player.addEffect(new MobEffectInstance(ProfessionEffects.CRAFTSMEN_INSIGHT, 200, 3));
+        int insight = ProfessionEffects.scaleXp(player, Profession.ALCHEMIST, 100);
+        player.removeAllEffects();
+        player.addEffect(new MobEffectInstance(ProfessionEffects.CRAFTSMEN_INSIGHT_GRAND, 200, 1));
+        int grand = ProfessionEffects.scaleXp(player, Profession.ALCHEMIST, 100);
+        player.removeAllEffects();
+        boolean insightOk = insight == 120 && grand == 115;
+        ok &= insightOk;
+        out.add("insight: " + insight + " / grand " + grand + (insightOk ? " ok" : " FAIL"));
+
+        // vanilla mixes at the table: splash from 10, lingering from 20, plain open
+        boolean splash = Alchemy.recipeLevel(com.example.mod_template.ModTemplate.id("brewing/potion/swiftness/gunpowder")) == 10
+            && Alchemy.recipeLevel(com.example.mod_template.ModTemplate.id("brewing/splash_potion/swiftness/dragon_breath")) == 20
+            && Alchemy.recipeLevel(com.example.mod_template.ModTemplate.id("brewing/potion/swiftness/redstone")) == 50
+            && Alchemy.recipeLevel(com.example.mod_template.ModTemplate.id("brewing/potion/water/nether_wart")) == 0;
+        ok &= splash;
+        out.add("splash level 10 " + splash);
 
         // perks: hardy body shortens poison, the belt speeds drinking, oil coats a sword
         data.forceRank(Profession.ALCHEMIST, "hardy_body", 3);
@@ -183,14 +285,14 @@ public final class AlchemySelfTest {
                 .isPresent();
             player.removeAllEffects();
             new ItemStack(juice.get()).finishUsingItem(level, player);
-            int lnePlain = player.getActiveEffects().stream().mapToInt(net.minecraft.world.effect.MobEffectInstance::getDuration).max().orElse(0);
+            int lnePlain = player.getActiveEffects().stream().filter(e -> !e.getEffect().getRegisteredName().startsWith("potions_ld:")).mapToInt(net.minecraft.world.effect.MobEffectInstance::getDuration).max().orElse(0);
             player.removeAllEffects();
             ItemStack lneBrewed = new ItemStack(juice.get());
             Alchemy.bake(lneBrewed, PotionGrade.PERFECT, Alchemy.Brewer.NONE, level.getRandom());
             BrewedDrinks.begin(lneBrewed);
             lneBrewed.finishUsingItem(level, player);
             BrewedDrinks.end();
-            int strong = player.getActiveEffects().stream().mapToInt(net.minecraft.world.effect.MobEffectInstance::getDuration).max().orElse(0);
+            int strong = player.getActiveEffects().stream().filter(e -> !e.getEffect().getRegisteredName().startsWith("potions_ld:")).mapToInt(net.minecraft.world.effect.MobEffectInstance::getDuration).max().orElse(0);
             player.removeAllEffects();
             boolean lneDrink = recipe && lnePlain > 0 && Math.abs(strong - lnePlain * 1.6) <= 2 && Alchemy.recipeLevel(
                 net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/lne/apple_juice")) == 5;
@@ -202,6 +304,11 @@ public final class AlchemySelfTest {
 
         player.setGameMode(mode);
         return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
+    }
+
+    private static int amplifier(ItemStack stack) {
+        PotionContents pc = stack.get(DataComponents.POTION_CONTENTS);
+        return pc == null || !pc.hasEffects() ? -1 : pc.getAllEffects().iterator().next().getAmplifier();
     }
 
     private static ItemStack find(ServerPlayer player, net.minecraft.world.item.Item item) {

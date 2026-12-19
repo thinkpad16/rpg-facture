@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:sapphire",
+  "bonus": { "attribute": "minecraft:generic.max_health", "operation": "add_multiplied_total", "value": 0.015 },
+  "color": "#3F79E8"
+}

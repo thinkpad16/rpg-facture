@@ -1,0 +1,5 @@
+{
+  "gem": "mod_template:cut_verdantite",
+  "bonus": { "attribute": "spell_power:healing", "operation": "add_multiplied_base", "value": 0.01 },
+  "color": "#6AB04A"
+}

@@ -53,35 +53,12 @@ public final class CrystalSpiderModel extends HierarchicalModel<CrystalSpiderEnt
             PartPose.offset(0.0f, 20.6f, -2.2f));
 
         // Armored Crystalline Geode Carapace (9x6x9, positioned strictly behind thorax: z = +0.3 .. +9.3!)
-        PartDefinition abd = root.addOrReplaceChild("abdomen",
+        root.addOrReplaceChild("abdomen",
             CubeListBuilder.create()
                 .texOffs(0, 14).addBox(-4.5f, -3.0f, -4.5f, 9.0f, 6.0f, 9.0f, CubeDeformation.NONE),
             PartPose.offset(0.0f, 19.6f, 4.8f));
 
-        // Central crystal spire resting cleanly ON TOP of carapace (y = -3.0 -> -12.0), tip cleanly on top (-12.0 -> -14.0)
-        abd.addOrReplaceChild("spire_center",
-            CubeListBuilder.create()
-                .texOffs(40, 0).addBox(-2.0f, -9.0f, -2.0f, 4.0f, 9.0f, 4.0f, CubeDeformation.NONE)
-                .texOffs(52, 15).addBox(-1.0f, -11.0f, -1.0f, 2.0f, 2.0f, 2.0f, CubeDeformation.NONE),
-            PartPose.offset(0.0f, -3.0f, 0.0f));
-
-        // 4 angled side crystal spires with slight Y yaw + -0.15 inset so NO faces ever co-planarize with carapace or center spire!
-        CubeDeformation spireTrim = new CubeDeformation(-0.15f);
-        abd.addOrReplaceChild("spire_fl",
-            CubeListBuilder.create().texOffs(40, 15).addBox(-1.5f, -7.0f, -1.5f, 3.0f, 7.0f, 3.0f, spireTrim),
-            PartPose.offsetAndRotation(-2.8f, -2.6f, -2.5f, 0.35f, 0.21f, -0.38f));
-
-        abd.addOrReplaceChild("spire_fr",
-            CubeListBuilder.create().texOffs(40, 15).addBox(-1.5f, -7.0f, -1.5f, 3.0f, 7.0f, 3.0f, spireTrim),
-            PartPose.offsetAndRotation(2.8f, -2.6f, -2.5f, 0.35f, -0.21f, 0.38f));
-
-        abd.addOrReplaceChild("spire_bl",
-            CubeListBuilder.create().texOffs(40, 15).addBox(-1.5f, -6.6f, -1.5f, 3.0f, 7.0f, 3.0f, spireTrim),
-            PartPose.offsetAndRotation(-2.8f, -2.6f, 2.5f, -0.35f, -0.21f, -0.38f));
-
-        abd.addOrReplaceChild("spire_br",
-            CubeListBuilder.create().texOffs(40, 15).addBox(-1.5f, -6.6f, -1.5f, 3.0f, 7.0f, 3.0f, spireTrim),
-            PartPose.offsetAndRotation(2.8f, -2.6f, 2.5f, -0.35f, 0.21f, 0.38f));
+        // The back crystal is NOT part of the model: CrystalSpiderRenderer renders the real crystal block here (1:1).
 
         // 4-eyed basalt head (strictly in front of thorax: z = -9.7 .. -4.7) + tapered crystal mandibles strictly in front!
         CubeDeformation fangTrim = new CubeDeformation(-0.20f);
@@ -113,6 +90,11 @@ public final class CrystalSpiderModel extends HierarchicalModel<CrystalSpiderEnt
         }
 
         return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Moves the pose stack into the abdomen's animated frame (model space; origin = abdomen centre). */
+    public void translateToAbdomen(com.mojang.blaze3d.vertex.PoseStack poseStack) {
+        abdomen.translateAndRotate(poseStack);
     }
 
     @Override

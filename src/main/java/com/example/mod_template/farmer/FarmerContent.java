@@ -49,6 +49,10 @@ public final class FarmerContent {
             .icon(() -> new ItemStack(HUMUS))
             .displayItems((params, output) -> {
                 output.accept(HUMUS);
+                output.accept(FarmerSupplies.SICKLE);
+                output.accept(FarmerSupplies.SATCHEL);
+                output.accept(FarmerSupplies.MINERAL);
+                output.accept(FarmerSupplies.ALCHEMICAL);
                 output.accept(TENDED_FARMLAND_ITEM);
                 // graded harvest samples, so the grades can be seen without farming first
                 for (CropQuality quality : CropQuality.values()) {

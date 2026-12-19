@@ -33,6 +33,11 @@ abstract class KegMixin {
         return KegCooking.brewedItem((BlockEntity) (Object) this, item);
     }
 
+    @Inject(method = "processFermenting", at = @At("HEAD"), remap = false)
+    private void mod_template$fieldKitchen(KegFermentingRecipe recipe, KegBlockEntity keg, CallbackInfoReturnable<Boolean> cir) {
+        com.example.mod_template.cook.StationCooking.speedUp((BlockEntity) (Object) this, "fermentTime");
+    }
+
     @ModifyReturnValue(method = "canFerment", at = @At("RETURN"), remap = false)
     private boolean mod_template$keepStarsApart(boolean can, KegFermentingRecipe recipe, KegBlockEntity keg) {
         if (can && !KegCooking.mayBrew((BlockEntity) (Object) this, recipe)) {

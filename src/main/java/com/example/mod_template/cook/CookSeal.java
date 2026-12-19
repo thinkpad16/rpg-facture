@@ -182,40 +182,55 @@ public final class CookSeal {
         return n;
     }
 
+    /** One seal decides at most this many dishes; the rest keep waiting for the next seal. */
+    public static final int PORTION = 8;
+
     /**
-     * Settles every awaiting dish of this kind the player carries: {@link #share} of them become ★★★★ (split off into
-     * stacks of their own), the rest ★★★. Returns how many became ★★★★.
+     * Settles a portion (up to {@link #PORTION}) of the awaiting dishes of this kind the player carries: {@link #share}
+     * of them become ★★★★, the rest of the portion ★★★ (split off into stacks of their own); any beyond the portion stay
+     * awaiting. Returns how many became ★★★★.
      */
     public static int settle(ServerPlayer player, Item item, int grade) {
-        int left = share(pendingCount(player, item), grade);
+        int portion = Math.min(PORTION, pendingCount(player, item));
+        int legends = share(portion, grade);
+        int plains = portion - legends;
         int won = 0;
         java.util.List<ItemStack> splits = new java.util.ArrayList<>();
         java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
         stacks.add(player.containerMenu.getCarried());
         stacks.addAll(player.getInventory().items);
         for (ItemStack stack : stacks) {
+            if (legends + plains == 0) {
+                break;
+            }
             if (!stack.is(item) || !isPending(stack)) {
                 continue;
             }
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(PENDING_KEY));
-            int k = Math.min(left, stack.getCount());
-            left -= k;
-            won += k;
-            if (k == stack.getCount()) {
-                CropQuality.writeToStack(stack, CropQuality.FOUR_STARS);
-            } else {
-                CropQuality.writeToStack(stack, CropQuality.THREE_STARS);
-                if (k > 0) {
-                    ItemStack legend = stack.copyWithCount(k);
-                    CropQuality.writeToStack(legend, CropQuality.FOUR_STARS);
-                    stack.shrink(k);
-                    splits.add(legend);
+            int l = Math.min(legends, stack.getCount());
+            int p = Math.min(plains, stack.getCount() - l);
+            legends -= l;
+            plains -= p;
+            won += l;
+            ItemStack legend = stack.copyWithCount(l);
+            ItemStack plain = stack.copyWithCount(p);
+            stack.shrink(l + p);
+            for (ItemStack s : new ItemStack[] {legend, plain}) {
+                if (s.isEmpty()) {
+                    continue;
+                }
+                CustomData.update(DataComponents.CUSTOM_DATA, s, tag -> tag.remove(PENDING_KEY));
+                CropQuality.writeToStack(s, s == legend ? CropQuality.FOUR_STARS : CropQuality.THREE_STARS);
+                if (stack.isEmpty() && stack == player.containerMenu.getCarried()) {
+                    player.containerMenu.setCarried(s.copy());
+                    s.setCount(0);
+                } else {
+                    splits.add(s);
                 }
             }
         }
-        for (ItemStack legend : splits) {
-            if (!player.getInventory().add(legend)) {
-                player.drop(legend, false);
+        for (ItemStack s : splits) {
+            if (!s.isEmpty() && !player.getInventory().add(s)) {
+                player.drop(s, false);
             }
         }
         player.containerMenu.broadcastChanges();

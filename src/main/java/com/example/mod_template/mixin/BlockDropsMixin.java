@@ -26,7 +26,7 @@ abstract class BlockDropsMixin {
     private static List<ItemStack> mod_template$gradeHarvest(List<ItemStack> drops, BlockState state, ServerLevel level,
                                                             BlockPos pos, @Nullable BlockEntity blockEntity,
                                                             @Nullable Entity breaker, ItemStack tool) {
-        return FarmerRules.onBlockDrops(com.example.mod_template.cook.DishMarks.onDrops(drops, level, pos), state, level, pos, breaker);
+        return FarmerRules.onBlockDrops(com.example.mod_template.gather.WildForage.onDrops(com.example.mod_template.mining.GemVeins.grade(com.example.mod_template.cook.DishMarks.onDrops(drops, level, pos), state, breaker), state, level, pos, breaker), state, level, pos, breaker);
     }
 
     @ModifyReturnValue(method = "getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)Ljava/util/List;",

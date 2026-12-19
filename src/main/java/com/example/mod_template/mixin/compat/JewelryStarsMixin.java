@@ -1,7 +1,7 @@
 package com.example.mod_template.mixin.compat;
 
+import com.example.mod_template.jeweler.GemLink;
 import com.example.mod_template.jeweler.Jewel;
-import com.example.mod_template.smith.ForgeWork;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
@@ -18,9 +18,9 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * A ring or necklace of the Jewelry mod takes its own stats from that mod's config, not from the item: a jeweler's stars
- * (★ +8 % … ★★★★ +50 %, as a smith's) are put on them here. Gems set in it are not scaled again: their strength already
- * counts the game.
+ * A ring or necklace of the Jewelry mod takes its own stats from that mod's config, not from the item. Here a jeweler's
+ * stars are put on them (★ ×0.9 … ★★★★ ×1.2, lighter than a smith's: a ring is a light bonus), and the gems set in its
+ * sockets are added, which Jewelry's own sockets only give in armour and hand slots.
  */
 @Pseudo
 @Mixin(targets = "net.jewelry.fabric.compat.trinkets.JewelryTrinketItem", remap = false)
@@ -31,15 +31,19 @@ abstract class JewelryStarsMixin {
                                                                              ItemStack stack, SlotReference slot,
                                                                              LivingEntity entity, ResourceLocation id) {
         int stars = Jewel.jewelcraftStars(stack);
-        if (stars <= 0 || mods == null || mods.isEmpty()) {
+        boolean gems = GemLink.filled(stack) > 0;
+        if (stars <= 0 && !gems || mods == null) {
             return mods;
         }
-        double k = ForgeWork.multiplier(stars);
+        double k = Jewel.ringMultiplier(stars);
         Multimap<Holder<Attribute>, AttributeModifier> out = LinkedHashMultimap.create();
         for (Map.Entry<Holder<Attribute>, AttributeModifier> e : mods.entries()) {
             AttributeModifier m = e.getValue();
-            boolean scale = m.amount() > 0 && !Jewel.ours(m.id());
+            boolean scale = stars > 0 && m.amount() > 0 && !Jewel.ours(m.id());
             out.put(e.getKey(), scale ? new AttributeModifier(m.id(), m.amount() * k, m.operation()) : m);
+        }
+        if (gems) {
+            GemLink.gemModifiers(stack, id, out::put);
         }
         return out;
     }

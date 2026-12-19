@@ -17,11 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -52,7 +48,18 @@ public final class Gathering {
     static final int WARDEN_OATH = 10;
     static final int WEATHER_SENSE = 10;
     static final int LORD_SKIP = 25;
-    static final int LORD_TRIPLE = 10;
+    /** «Повелитель Хащ»: the chance (percent) of two more items from a lucky plant. */
+    static final int LORD_EXTRA = 10;
+    /** «Нічний збір»: a night plant at night gives this many percent more (added to the other percents). */
+    static final int NIGHT_BONUS = 50;
+    /** «Шлях мисливця»: the next minigame after a clean one forgives this many percent more misses. */
+    static final int HUNTER_EASE = 10;
+    /** «Сік життя»: plants this gatherer harvested regrow this many percent faster. */
+    static final int SAP_REGROW = 15;
+    /** A harvest never gives more than this many tenths of its base (25 = x2.5), all bonuses together. */
+    static final int COUNT_CAP_TENTHS = 25;
+    /** «Дикий інстинкт»: how long (ticks) rare plants stay marked after a harvest. */
+    static final int INSTINCT_TICKS = 100;
 
     /** The click being handled now (the server thread does one at a time). */
     @Nullable
@@ -63,7 +70,12 @@ public final class Gathering {
 
     /** «Повелитель Хащ»: whether a plant is lucky for its whole harvest, rolled at the first click. */
     private static final Map<Long, Lucky> LUCKY = new HashMap<>();
-    private static final Map<UUID, Long> SAP = new HashMap<>();
+    /** Misses since the player's last finished harvest (counted whether forgiven or not). */
+    private static final Map<UUID, Integer> MISSES = new HashMap<>();
+    /** Players whose next minigame is easier («Шлях мисливця»). */
+    private static final java.util.Set<UUID> EASED = new java.util.HashSet<>();
+    /** Players whose rare plants are marked now («Дикий інстинкт»): until which game tick. */
+    static final Map<UUID, Long> INSTINCT = new HashMap<>();
     private static final Map<UUID, Long> NOTICE = new HashMap<>();
 
     private static final class Context {
@@ -177,7 +189,17 @@ public final class Gathering {
         if (c == null) {
             return false;
         }
-        return c.lucky || chance(c.player, at(LIGHT_HAND, rank(c.player, "light_hand")));
+        MISSES.merge(c.player.getUUID(), 1, Integer::sum);
+        int percent = at(LIGHT_HAND, rank(c.player, "light_hand"));
+        if (EASED.contains(c.player.getUUID())) {
+            percent += HUNTER_EASE;
+        }
+        return c.lucky || chance(c.player, percent);
+    }
+
+    /** The harvest quality ceiling of a plant tier (0-based): tier I -> Standard, II -> Choice, III and up -> Pristine. */
+    public static int ceiling(int tier) {
+        return GatherKind.ceiling(tier);
     }
 
     /** The regrowth time of a plant just gathered: «Друге цвітіння», and «Смоляр» for resin. */
@@ -189,6 +211,9 @@ public final class Gathering {
         int percent = at(SECOND_BLOOM, rank(c.player, "second_bloom"));
         if (c.kind == GatherKind.RESIN) {
             percent += at(RESIN_TAPPER, rank(c.player, "resin_tapper"));
+        }
+        if (rank(c.player, "sap_of_life") > 0) {
+            percent += SAP_REGROW;
         }
         return Math.max(20, ticks * (100 - Math.min(80, percent)) / 100);
     }
@@ -229,22 +254,15 @@ public final class Gathering {
         if (!player.getAbilities().instabuild && c.kind.tool().matches(tool) && tool.isDamageableItem()) {
             tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
-        if (rank(player, "sap_of_life") > 0 && (c.kind == GatherKind.HERB || c.kind == GatherKind.LILY
-            || c.kind == GatherKind.VITALITY)) {
-            long now = level.getGameTime();
-            Long last = SAP.get(player.getUUID());
-            if (last == null || now - last >= 200) {
-                SAP.put(player.getUUID(), now);
-                player.heal(2.0f);
-            }
+        // «Шлях мисливця»: a clean (no miss) harvest eases the next minigame; the eased one is spent either way
+        boolean clean = MISSES.remove(player.getUUID()) == null;
+        EASED.remove(player.getUUID());
+        if (clean && rank(player, "hunters_path") > 0) {
+            EASED.add(player.getUUID());
         }
-        if (rank(player, "hunters_path") > 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, true, false, true));
-        }
+        // «Дикий інстинкт»: rare plants (tier III+) near the gatherer are marked for a few seconds (GatherWorld)
         if (rank(player, "wild_instinct") > 0) {
-            for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(16), m -> m instanceof Enemy)) {
-                mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0, true, false));
-            }
+            INSTINCT.put(player.getUUID(), level.getGameTime() + INSTINCT_TICKS);
         }
     }
 
@@ -272,9 +290,9 @@ public final class Gathering {
         if (!main) {
             return;
         }
-        // quality
-        int q = HerbQuality.readFromStack(stack).level();
-        int top = HerbQuality.PRISTINE.level();
+        // quality: the minigame's result is clamped to the plant's ceiling; every perk lifts only up to it
+        int top = ceiling(c.tier);
+        int q = Math.min(top, HerbQuality.readFromStack(stack).level());
         long day = p.level().getDayTime() / 24000L;
         boolean rare = false;
         if (rank(p, "heart_of_grove") > 0 && GathererData.of(p).takeHeart(day)) {
@@ -296,23 +314,33 @@ public final class Gathering {
         if (rank(p, "weather_sense") > 0 && p.level().isRaining() && chance(p, WEATHER_SENSE)) {
             q++;
         }
-        int sight = com.example.mod_template.alchemy.ProfessionEffects.level(p,
-            com.example.mod_template.alchemy.ProfessionEffects.HERBALISTS_SIGHT);
+        // «Погляд травника»: only for those who practise the gathering
+        int sight = ProfessionXp.practises(p, Profession.GATHERER)
+            ? com.example.mod_template.alchemy.ProfessionEffects.level(p,
+                com.example.mod_template.alchemy.ProfessionEffects.HERBALISTS_SIGHT) : 0;
         if (sight > 0 && chance(p, 16 * sight)) {
             q++;
         }
         HerbQuality.writeToStack(stack, HerbQuality.byLevel(Math.min(top, Math.max(0, q))));
 
-        // amount
+        // amount: count = base x (1 + sum of the percent bonuses) + flat extras, all together at most x2.5 of the base.
+        //   percent bonuses (added, never multiplied): «Клятва Лісничого» +10, «Вовк-одинак» +20/40,
+        //     «Нічний збір» +50 (night plants at night)
+        //   flat extras: «Мова квітів» +1/2, «Корінщик» +1/2, «Широкий замах» +1/2, «Смоляр» +1 (20/40%),
+        //     «Рідкісна знахідка» +1, «Подвійний кошик» +1 (10/20%), «Повелитель Хащ» +2 (10%, on a lucky plant)
         int n = stack.getCount();
-        int extra = 0;
+        int percent = 0;
         if (rank(p, "warden_oath") > 0) {
-            extra += share(p, n, WARDEN_OATH);
+            percent += WARDEN_OATH;
         }
         int lone = at(LONE_WOLF, rank(p, "lone_wolf"));
         if (lone > 0 && GatherWorld.alone(p)) {
-            extra += share(p, n, lone);
+            percent += lone;
         }
+        if (rank(p, "night_harvest") > 0 && c.kind.nightPlant(c.tier) && p.level().isNight()) {
+            percent += NIGHT_BONUS;
+        }
+        int extra = percent > 0 ? share(p, n, percent) : 0;
         if (c.kind == GatherKind.LILY || c.kind == GatherKind.VITALITY) {
             extra += rank(p, "flower_tongue");
         }
@@ -328,21 +356,23 @@ public final class Gathering {
         if (rare) {
             extra += 1;
         }
-        int total = n + extra;
-        if (rank(p, "night_harvest") > 0 && c.kind.nightPlant(c.tier) && p.level().isNight()) {
-            total *= 2;
-        }
         if (chance(p, at(DOUBLE_BASKET, rank(p, "double_basket")))) {
-            total *= 2;
+            extra += 1;
         }
-        if (c.lucky && chance(p, LORD_TRIPLE)) {
-            total *= 3;
+        if (c.lucky && chance(p, LORD_EXTRA)) {
+            extra += 2;
         }
+        int total = Math.min(countCap(n), n + extra);
         stack.setCount(Math.min(stack.getMaxStackSize(), Math.max(1, total)));
         if (rare) {
             p.displayClientMessage(Component.translatable("message.mod_template.gather.rare_find").withStyle(ChatFormatting.LIGHT_PURPLE), true);
             p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8f, 1.4f);
         }
+    }
+
+    /** The most a harvest of {@code base} items may give: x2.5 of the base, rounded down (never below the base). */
+    static int countCap(int base) {
+        return Math.max(base, base * COUNT_CAP_TENTHS / 10);
     }
 
     /** {@code percent} of {@code n}, the remainder as a chance. */

@@ -37,6 +37,9 @@ public final class BrewedDrinks {
         if (drink == null || e == null || e.getEffect().value().isInstantenous() || e.isInfiniteDuration()) {
             return e;
         }
+        if (e.getEffect().is(net.ledok.potions_ld.registry.EffectRegistry.POTION_SICKNESS)) {
+            return e; // the drawback of a healing potion: stars and concentrates never make it longer or stronger
+        }
         int d = Math.max(20, Math.round(e.getDuration() * PotionGrade.drinkTime(drink)));
         int a = Math.min(4, e.getAmplifier() + PotionGrade.drinkAmp(drink));
         return new MobEffectInstance(e.getEffect(), d, a, e.isAmbient(), e.isVisible(), e.showIcon());

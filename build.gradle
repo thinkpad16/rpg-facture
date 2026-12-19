@@ -73,7 +73,9 @@ dependencies {
     // libs/florafare (copy it from the pack's mods folder; git-ignored like the rest of libs/).
     def cookCompatJars = fileTree(dir: 'libs/florafare', include: '*.jar') + files('libs/pack-plants/FarmersDelight-1.21.1-3.3.6+refabricated.jar',
         'libs/pack-plants/BrewinAndChewin-fabric-4.5.0+1.21.1.jar', 'libs/pack-plants/letsdo-herbalbrews-fabric-1.1.4.jar',
-        'libs/pack-plants/emi-1.1.24+1.21.1+fabric.jar')
+        'libs/pack-plants/emi-1.1.24+1.21.1+fabric.jar',
+        'libs/pack-plants/ubesdelight-fabric-1.21.1-0.4.15-3.0.0+refab.jar', 'libs/pack-plants/frightsdelight-fabric-1.21.1-1.4.8.jar',
+        'libs/pack-plants/eternalstarlight-0.9.1+1.21.1+fabric.jar', 'libs/pack-plants/letsdo-vinery-fabric-1.5.3-modif.jar')
     modCompileOnly cookCompatJars
     if (project.hasProperty('devMods')) {
         modLocalRuntime fileTree(dir: 'libs/florafare', include: '*.jar')
@@ -85,6 +87,9 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // gradlew test -Pregen: GemCatalogTest writes the jeweler's gem_cut data and names from GemCatalog
+    systemProperty 'regen', project.hasProperty('regen').toString()
+    workingDir = projectDir
 }
 
 processResources {

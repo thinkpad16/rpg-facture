@@ -26,7 +26,7 @@ public class ItemRegistry {
     private static final Map<RpgVitalityTier, Item> VITALITY_SEED_ITEMS = new EnumMap<>(RpgVitalityTier.class);
 
     // HEALING POTIONS (Potion Sickness 30 / 37.5 / 45 / 52.5 / 60 s from tier 1 to 5; each drink while sick adds the last
-    // number and a level)
+    // number and a level; the stars of the potion never make the sickness longer or stronger)
     public static final Item HEALING_POTION_1 = ItemInit.register(
             new PercentageHealItem(new Item.Properties().stacksTo(8), 0.1f, 10, 600, 50, true),
             "healing_potion_1"
@@ -44,12 +44,12 @@ public class ItemRegistry {
             "healing_potion_4"
     );
     public static final Item HEALING_POTION_5 = ItemInit.register(
-            new PercentageHealItem(new Item.Properties().stacksTo(16), 0.75f, 13, 1200, 200, true),
+            new PercentageHealItem(new Item.Properties().stacksTo(16), 0.6f, 13, 1200, 200, true),
             "healing_potion_5"
     );
     public static final Item HEALING_POTION_6 = ItemInit.register(
-            // healPercentage: 100%, useTimeTicks: 0.15s, sicknessTicks: 10m
-            new PercentageHealItem(new Item.Properties().stacksTo(1), 1f, 3, 12000, 600, false),
+            // healPercentage: 100%, useTimeTicks: 0.15s, sicknessTicks: 10m (potion sickness like V; all healing potions share a 30 s cooldown)
+            new PercentageHealItem(new Item.Properties().stacksTo(1), 1f, 3, 12000, 600, true),
             "healing_potion_6"
     );
 

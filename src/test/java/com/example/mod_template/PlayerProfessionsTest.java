@@ -24,6 +24,24 @@ import org.junit.jupiter.api.Test;
 class PlayerProfessionsTest {
 
     @Test
+    void forgettingCostsAQuarterOfTheLevelAndKeepsTheRest() {
+        PlayerProfessions data = new PlayerProfessions();
+        assertTrue(data.choose(Profession.ALCHEMIST));
+        data.setLevel(Profession.ALCHEMIST, 41);
+        assertTrue(data.forget(Profession.ALCHEMIST));
+        assertFalse(data.isChosen(Profession.ALCHEMIST));
+        assertEquals(0, data.level(Profession.ALCHEMIST), "a forgotten profession gives no level and no talent points");
+        assertEquals(30, data.get(Profession.ALCHEMIST).kept(), "41 → 30 (25 % lost, rounded down)");
+        JsonElement saved = PlayerProfessions.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+        PlayerProfessions loaded = PlayerProfessions.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(30, loaded.get(Profession.ALCHEMIST).kept(), "the kept level survives saving");
+        assertTrue(loaded.choose(Profession.ALCHEMIST));
+        assertEquals(30, loaded.level(Profession.ALCHEMIST), "taking it up again starts from the kept level");
+        assertEquals(0, loaded.get(Profession.ALCHEMIST).kept());
+        assertFalse(data.forget(Profession.MINER), "a profession not taken cannot be forgotten");
+    }
+
+    @Test
     void atMostTwoProfessions() {
         PlayerProfessions data = new PlayerProfessions();
         assertTrue(data.choose(Profession.GATHERER));
@@ -121,10 +139,10 @@ class PlayerProfessionsTest {
         assertTrue(ProfessionXp.gathering(0, 1, 0) > ProfessionXp.gathering(0, 1, 3), "a clean run pays more");
         assertEquals(ProfessionXp.mining(4, 8, 1), ProfessionXp.mining(4, 50, 1), "huge veins are capped");
         assertTrue(ProfessionXp.mining(1, 4, 1) > ProfessionXp.mining(1, 1, 1));
-        assertEquals(2, ProfessionXp.crop(1, 0), "field crop, plain harvest");
-        assertEquals(3, ProfessionXp.crop(1, 1), "field crop, one star");
-        assertEquals(48, ProfessionXp.crop(4, 4), "rare crop, four stars");
-        assertEquals(14, ProfessionXp.crop(3, 2), "orchard crop, two stars");
+        assertEquals(12, ProfessionXp.crop(1, 0), "field crop, plain harvest");
+        assertEquals(18, ProfessionXp.crop(1, 1), "field crop, one star");
+        assertEquals(288, ProfessionXp.crop(4, 4), "rare crop, four stars");
+        assertEquals(84, ProfessionXp.crop(3, 2), "orchard crop, two stars");
         assertTrue(ProfessionXp.crop(2, 4) > ProfessionXp.crop(2, 3));
         assertEquals(ProfessionXp.crop(4, 4), ProfessionXp.crop(99, 99), "out-of-range ranks and stars are clamped");
     }
@@ -146,7 +164,9 @@ class PlayerProfessionsTest {
         for (int n = 0; n < 32; n++) {
             assertEquals(100, diary.record(5, "minecraft:wheat"), "the first 32 wheat of the day pay in full");
         }
-        assertEquals(20, diary.record(5, "minecraft:wheat"), "the 33rd wheat pays 20%");
+        assertEquals(90, diary.record(5, "minecraft:wheat"));
+        assertEquals(50, com.example.mod_template.farmer.HarvestDiary.tiredPercent(160));
+        assertEquals(50, com.example.mod_template.farmer.HarvestDiary.tiredPercent(10000));
         assertEquals(100, diary.record(5, "minecraft:carrots"), "another crop is fresh");
         assertEquals(2, diary.cropsToday(5));
         assertEquals(100, diary.record(6, "minecraft:wheat"), "a new day starts a clean page");
@@ -167,47 +187,45 @@ class PlayerProfessionsTest {
     void farmerStarsDependOnSoilPerksAndBoneMeal() {
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(42);
         com.example.mod_template.farmer.FarmerRules.StarOdds none = com.example.mod_template.farmer.FarmerRules.StarOdds.NONE;
-        int[] plainSoil = new int[5];
-        int[] richSoil = new int[5];
-        int[] richSoilRoyalBed = new int[5];
-        int[] bonemealed = new int[5];
-        int[] starHarvest = new int[5];
-        int n = 20000;
+        var royal = new com.example.mod_template.farmer.FarmerRules.StarOdds(34, 4, true);
+        int n = 500_000, rare = 0, legendary = 0, normal = 0;
         for (int i = 0; i < n; i++) {
-            plainSoil[com.example.mod_template.farmer.FarmerRules.roll(random, -1, false, none).level()]++;
-            richSoil[com.example.mod_template.farmer.FarmerRules.roll(random, 3, false, none).level()]++;
-            richSoilRoyalBed[com.example.mod_template.farmer.FarmerRules.roll(random, 3, false,
-                new com.example.mod_template.farmer.FarmerRules.StarOdds(0, 3)).level()]++;
-            bonemealed[com.example.mod_template.farmer.FarmerRules.roll(random, 3, true, none).level()]++;
-            starHarvest[com.example.mod_template.farmer.FarmerRules.roll(random, -1, false,
-                new com.example.mod_template.farmer.FarmerRules.StarOdds(10, 1)).level()]++;
+            var grade = com.example.mod_template.farmer.FarmerRules.roll(random, 3, false, royal, 4);
+            if (grade.level() == 4) legendary++;
+            if (grade.level() == 3) rare++;
+            if (com.example.mod_template.farmer.FarmerRules.roll(random, 3, false, none, 4).level() == 4) normal++;
+            assertTrue(com.example.mod_template.farmer.FarmerRules.roll(random, 3, false, royal, 0).level() <= 2);
+            assertTrue(com.example.mod_template.farmer.FarmerRules.roll(random, 3, true, royal, 4).level() <= 3);
+            assertTrue(com.example.mod_template.farmer.FarmerRules.roll(random, 2, false, royal, 4).level() <= 3);
         }
-        assertEquals(0, plainSoil[4], "four stars need tended farmland (or a perk)");
-        assertTrue(plainSoil[0] > n * 0.65, "on ordinary soil most of the harvest is plain");
-        assertTrue(richSoil[4] > n * 0.03 && richSoil[4] < n * 0.07, "bountiful soil: about 5% four stars, got " + richSoil[4]);
-        assertTrue(richSoilRoyalBed[4] > n * 0.12, "royal bed ×3: about 15% four stars, got " + richSoilRoyalBed[4]);
-        assertEquals(0, bonemealed[4], "bone meal caps the harvest at three stars");
-        assertTrue(starHarvest[4] > 0 && starHarvest[0] < plainSoil[0], "star harvest lifts every grade by one sometimes");
+        assertTrue(normal > 380 && normal < 620);
+        assertTrue(legendary > 1750 && legendary < 2250);
+        assertTrue(rare > 15500 && rare < 18000);
     }
 
     @Test
     void rancherStarsDependOnPedigree() {
         net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(7);
-        int n = 20000;
+        int n = 200000;
         int[][] byPedigree = new int[3][5];
+        int[] pampered = new int[5];
         for (int i = 0; i < n; i++) {
+            pampered[com.example.mod_template.farmer.Pedigree.roll(random, 2, 5).level()]++;
             for (int p = 0; p <= 2; p++) {
                 byPedigree[p][com.example.mod_template.farmer.Pedigree.roll(random, p).level()]++;
             }
         }
         assertEquals(0, byPedigree[0][4], "an animal nobody raised never gives four stars");
-        assertTrue(byPedigree[1][4] > n * 0.01 && byPedigree[1][4] < n * 0.03, "raised: about 2% four stars");
-        assertTrue(byPedigree[2][4] > n * 0.035 && byPedigree[2][4] < n * 0.065, "pure-blooded: about 5% four stars");
+        assertEquals(0, byPedigree[0][3]);
+        assertEquals(n * 0.0005, byPedigree[1][4], n * 0.0003);
+        assertEquals(n * 0.0015, byPedigree[2][4], n * 0.0005);
+        assertEquals(n * 0.005, pampered[4], n * 0.001);
+        assertEquals(n * 0.04, pampered[3], n * 0.003);
         assertTrue(byPedigree[2][0] < byPedigree[1][0] && byPedigree[1][0] < byPedigree[0][0], "better blood, fewer plain products");
-        assertEquals(3, ProfessionXp.tend(0));
-        assertEquals(12, ProfessionXp.tend(4));
-        assertEquals(2, ProfessionXp.slaughter(0));
-        assertEquals(8, ProfessionXp.slaughter(4));
+        assertEquals(18, ProfessionXp.tend(0));
+        assertEquals(72, ProfessionXp.tend(4));
+        assertEquals(12, ProfessionXp.slaughter(0));
+        assertEquals(48, ProfessionXp.slaughter(4));
     }
 
     @Test
@@ -223,8 +241,8 @@ class PlayerProfessionsTest {
         assertEquals(2, com.example.mod_template.cook.CookRules.maxStars(1));
         assertEquals(3, com.example.mod_template.cook.CookRules.maxStars(15));
         assertEquals(4, com.example.mod_template.cook.CookRules.maxStars(35));
-        assertEquals(4, ProfessionXp.dish(3, 0), "3 products, plain");
-        assertEquals(16, ProfessionXp.dish(3, 4), "3 products, four stars");
-        assertEquals(1, ProfessionXp.dish(0, 0), "one product turned into another");
+        assertEquals(24, ProfessionXp.dish(3, 0), "3 products, plain");
+        assertEquals(96, ProfessionXp.dish(3, 4), "3 products, four stars");
+        assertEquals(6, ProfessionXp.dish(0, 0), "one product turned into another");
     }
 }

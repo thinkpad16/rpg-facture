@@ -187,6 +187,7 @@ public final class FarmerSelfTest {
                 + (graded == 0 && paid <= 20 ? " (ok)" : " (FAIL)");
             data.setLevel(Profession.FARMER, 50);
         }
+        lines.add("# field work: " + fieldCheck(level, player, origin.offset(8, 0, -7)));
         String bonemeal = bonemealCheck(level, player, origin.offset(3, 0, -3));
         String diary = diaryCheck(level, player, data, origin.offset(6, 0, -3));
         String berries = berryCheck(level, player, data, origin.offset(9, 0, -3));
@@ -200,7 +201,8 @@ public final class FarmerSelfTest {
         String cook = com.example.mod_template.cook.CookSelfTest.run(level, player, kitchen);
         String unlocks = com.example.mod_template.unlock.UnlockSelfTest.run(level, player, player.blockPosition().offset(6, 0, 6));
         String smith = com.example.mod_template.smith.SmithSelfTest.run(level, player, player.blockPosition().offset(-3, 0, 2));
-        String gather = com.example.mod_template.gather.GatherSelfTest.run(level, player, player.blockPosition().offset(4, 0, -6));
+        String gather = com.example.mod_template.gather.GatherSelfTest.run(level, player, player.blockPosition().offset(4, 0, -6))
+            + "; " + com.example.mod_template.gather.WildForage.selfTest(level, player);
         String alchemy = com.example.mod_template.alchemy.AlchemySelfTest.run(level, player, player.blockPosition().offset(-6, 0, 8));
         String miner = com.example.mod_template.mining.MiningSelfTest.run(level, player);
         String jeweler = com.example.mod_template.jeweler.JewelerSelfTest.run(level, player);
@@ -274,7 +276,60 @@ public final class FarmerSelfTest {
             + "; pumpkin stem marked " + stemMarked + ", cleared " + stemCleared + (ok ? " (ok)" : " (FAIL)");
     }
 
-    /** 34 carrots in one day: the diary counts them, and the 33rd and 34th pay less each than the first ten. */
+    private static String fieldCheck(ServerLevel level, ServerPlayer player, BlockPos center) {
+        var old = player.position();
+        var mode = player.gameMode.getGameModeForPlayer();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(center.getX() + 0.5, center.getY(), center.getZ() + 2.2);
+        try {
+            for (BlockPos p : BlockPos.betweenClosed(center.offset(-1, 0, -1), center.offset(1, 0, 1))) {
+                level.setBlockAndUpdate(p.below(), FarmerContent.TENDED_FARMLAND.defaultBlockState()
+                    .setValue(TendedFarmlandBlock.FERTILITY, 3));
+                level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+            }
+            ItemStack seeds = new ItemStack(Items.WHEAT_SEEDS, 9);
+            SeedSelection.select(seeds, SeedSelection.Variety.FINE, 3);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            player.setItemInHand(hand, seeds);
+            player.setShiftKeyDown(true);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(center),
+                net.minecraft.core.Direction.UP, center.below(), false);
+            net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(player, level, hand, hit);
+            player.setShiftKeyDown(false);
+            int sown = 0;
+            for (BlockPos p : BlockPos.betweenClosed(center.offset(-1, 0, -1), center.offset(1, 0, 1))) {
+                if (level.getBlockState(p).is(Blocks.WHEAT) && SeedSelection.quality(level, p) == 3) sown++;
+                level.setBlockAndUpdate(p, CropCatalog.ripeState((p.equals(center.east()) ? Blocks.CARROTS : Blocks.WHEAT).defaultBlockState()));
+            }
+            player.setItemInHand(hand, new ItemStack(FarmerSupplies.SICKLE));
+            player.getInventory().add(new ItemStack(Items.WHEAT_SEEDS, 9));
+            FarmerPerks.harvestClick(player, level, center, level.getBlockState(center));
+            int replanted = 0;
+            for (BlockPos p : BlockPos.betweenClosed(center.offset(-1, 0, -1), center.offset(1, 0, 1))) {
+                BlockState state = level.getBlockState(p);
+                if (state.is(p.equals(center.east()) ? Blocks.CARROTS : Blocks.WHEAT) && !CropCatalog.isRipe(state)) replanted++;
+            }
+            ItemStack bag = new ItemStack(FarmerSupplies.SATCHEL);
+            player.setItemInHand(hand, bag);
+            ItemStack sample = new ItemStack(Items.WHEAT, 5);
+            CropQuality.writeToStack(sample, CropQuality.THREE_STARS);
+            ItemEntity pickup = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), sample);
+            pickup.setNoPickUpDelay();
+            pickup.playerTouch(player);
+            boolean packed = pickup.isRemoved() && bag.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
+                net.minecraft.world.item.component.ItemContainerContents.EMPTY).stream()
+                .anyMatch(stack -> stack.getCount() == 5 && CropQuality.readFromStack(stack).level() == 3);
+            boolean success = sown == 9 && seeds.isEmpty() && replanted == 9 && packed;
+            return "sown=" + sown + " mixed replant=" + replanted + " packed=" + packed + (success ? " (ok)" : " (FAIL)");
+        } finally {
+            player.setShiftKeyDown(false);
+            player.setPos(old.x, old.y, old.z);
+            player.setGameMode(mode);
+            player.getInventory().clearContent();
+        }
+    }
+
+    /** Verify the daily diary and stepped diminishing returns independently of random crop quality. */
     private static String diaryCheck(ServerLevel level, ServerPlayer player, PlayerProfessions data, BlockPos pos) {
         HarvestDiary diary = HarvestDiary.of(player);
         diary.clear();
@@ -295,7 +350,7 @@ public final class FarmerSelfTest {
         }
         long day = HarvestDiary.gameDay(level.getServer());
         int count = diary.harvestsToday(day, "minecraft:carrots");
-        boolean ok = count == 34 && tired * 5 < first; // per harvest the tired ones pay less than the fresh ones
+        boolean ok = count == 34 && tired > 0 && first > 0 && HarvestDiary.tiredPercent(32) == 90 && HarvestDiary.tiredPercent(160) == 50;
         return "carrots today " + count + ", first ten paid " + first + ", 33rd+34th paid " + tired + (ok ? " (ok)" : " (FAIL)");
     }
 
@@ -466,7 +521,14 @@ public final class FarmerSelfTest {
             level.setBlock(p, ripe, Block.UPDATE_CLIENTS);
         }
         collect(level, pos);
+        var oldMode = player.gameMode.getGameModeForPlayer();
+        var oldPosition = player.position();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.2);
+        player.setShiftKeyDown(false);
         player.gameMode.destroyBlock(pos.offset(1, 0, 1));
+        player.setPos(oldPosition.x, oldPosition.y, oldPosition.z);
+        player.setGameMode(oldMode);
         int wheat = 0;
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3))) {
             wheat += item.getItem().is(Items.WHEAT) ? item.getItem().getCount() : 0;

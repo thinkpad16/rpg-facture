@@ -36,6 +36,8 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.registry.ModEntities.init();
         ModItems.init();
         com.example.mod_template.farmer.FarmerContent.init();
+        com.example.mod_template.farmer.FarmerSupplies.init();
+        com.example.mod_template.farmer.SeedSelection.init();
         com.example.mod_template.farmer.FarmerSelfTest.init();
         com.example.mod_template.smith.SmithSelfTest.init();
         com.example.mod_template.farmer.HarvestDiary.init();
@@ -43,6 +45,10 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.farmer.Pedigree.init();
         com.example.mod_template.cook.CookContent.init();
         com.example.mod_template.cook.CookSeal.init();
+        com.example.mod_template.gather.WildForage.init();
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("florafare")) {
+            com.example.mod_template.cook.MealSynergy.init();
+        }
         com.example.mod_template.gather.GatherContent.init();
         com.example.mod_template.craft.CraftGame.init();
         com.example.mod_template.gather.GameWords.init();

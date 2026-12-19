@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The alembic («Перегінний куб», opened by «Перегонка»). Two like potions distil into one concentrate: a level stronger
- * (a healing potion heals 60% more). The game is «Перегонка»: hold the heat inside the band while the drops fall.
+ * (a healing potion heals 60% more), from two clear or perfect potions only. The game is «Перегонка»: hold the heat inside the band while the drops fall.
  * With «Еліксир Вічності», three potions of different effects become, once a day, an elixir whose three effects last
  * until death.
  */
@@ -101,9 +101,13 @@ public final class AlembicBlockEntity extends StationBlockEntity {
 
     /** The first two potions are alike and not yet a concentrate. */
     boolean pair() {
-        ItemStack a = items.get(0);
-        ItemStack b = items.get(1);
-        return !a.isEmpty() && ItemStack.isSameItemSameComponents(a, b) && !PotionGrade.has(a, PotionGrade.CONCENTRATE);
+        return pair(items.get(0), items.get(1));
+    }
+
+    /** Two like potions of a clear or perfect batch, not yet a concentrate (a plain or murky batch cannot be concentrated). */
+    public static boolean pair(ItemStack a, ItemStack b) {
+        return !a.isEmpty() && ItemStack.isSameItemSameComponents(a, b) && !PotionGrade.has(a, PotionGrade.CONCENTRATE)
+            && PotionGrade.read(a).level() >= PotionGrade.CLEAR.level();
     }
 
     /** Three potions of three different first effects, for an alchemist with «Еліксир Вічності» whose day has come. */
@@ -177,7 +181,10 @@ public final class AlembicBlockEntity extends StationBlockEntity {
             .withStyle(ChatFormatting.AQUA), true);
     }
 
-    /** Makes a potion a concentrate: a level stronger (healing: ×1.6); a great run may refine it, a poor one clouds it. */
+    /**
+     * Makes a potion a concentrate: a level stronger (never over one level above the recipe; healing: ×1.6). The grade
+     * is the inputs' grade: the alembic never raises it, a poor run clouds it.
+     */
     public static void concentrate(ItemStack out, int grade, net.minecraft.util.RandomSource random) {
         if (out.getItem() instanceof PercentageHealItem) {
             PotionGrade.setPotency(out, PotionGrade.potency(out) * 1.6f);
@@ -186,9 +193,7 @@ public final class AlembicBlockEntity extends StationBlockEntity {
         }
         PotionGrade.flag(out, PotionGrade.CONCENTRATE);
         int q = PotionGrade.read(out).level();
-        if (grade >= 3 && random.nextBoolean()) {
-            q++;
-        } else if (grade <= 1) {
+        if (grade <= 1) {
             q--;
         }
         PotionGrade.write(out, PotionGrade.of(q));

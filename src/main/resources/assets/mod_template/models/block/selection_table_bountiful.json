@@ -1,0 +1,6 @@
+{
+  "parent": "mod_template:block/selection_table",
+  "textures": {
+    "badge": "minecraft:block/yellow_wool"
+  }
+}

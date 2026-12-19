@@ -18,12 +18,12 @@ public final class Pedigree {
     public static final int RAISED = 1;
     public static final int PURE = 2;
 
-    /** Chance (in %) of ★, ★★, ★★★ and ★★★★ on each product, by pedigree. Whatever is left is a plain product. */
+    /** Per 10,000 products. Feeding improves the odds without ever guaranteeing a rare product. */
     static final int[][] STAR_CHANCES = {
         //★   ★★  ★★★ ★★★★
-        {20,  6,  1,  0},   // no pedigree
-        {25, 15,  6,  2},   // raised by a farmer
-        {22, 22, 13,  5},   // pure-blooded
+        {2000,  600,   0,  0},
+        {2500, 1500,  80,  5},
+        {2600, 2100, 200, 15},
     };
 
     public static final AttachmentType<Integer> ATTACHMENT = AttachmentRegistry.create(
@@ -33,7 +33,7 @@ public final class Pedigree {
     }
 
     public static void init() {
-        // touching the class registers the attachment
+        HerdCare.init();
     }
 
     public static int of(Entity animal) {
@@ -50,17 +50,27 @@ public final class Pedigree {
 
     /** Rolls the stars of one product of an animal with this pedigree. */
     public static CropQuality roll(RandomSource random, int pedigree) {
-        int[] c = STAR_CHANCES[Math.max(NONE, Math.min(PURE, pedigree))];
-        int r = random.nextInt(100);
-        if (r < c[3]) {
+        return roll(random, pedigree, 0);
+    }
+
+    /** Care is 0 for unfed, 1 for ordinary feed and 2–5 for starred feed. */
+    public static CropQuality roll(RandomSource random, int pedigree, int care) {
+        int blood = Math.max(NONE, Math.min(PURE, pedigree));
+        int[] c = STAR_CHANCES[blood];
+        int fed = Math.max(0, Math.min(5, care));
+        int four = c[3] + (blood == PURE ? 7 : blood == RAISED ? 2 : 0) * fed;
+        int three = c[2] + (blood == PURE ? 40 : blood == RAISED ? 20 : 0) * fed;
+        int two = c[1] + 150 * fed;
+        int r = random.nextInt(10_000);
+        if (r < four) {
             return CropQuality.FOUR_STARS;
         }
-        if ((r -= c[3]) < c[2]) {
+        if ((r -= four) < three) {
             return CropQuality.THREE_STARS;
         }
-        if ((r -= c[2]) < c[1]) {
+        if ((r -= three) < two) {
             return CropQuality.TWO_STARS;
         }
-        return r - c[1] < c[0] ? CropQuality.ONE_STAR : CropQuality.NONE;
+        return r - two < c[0] ? CropQuality.ONE_STAR : CropQuality.NONE;
     }
 }

@@ -71,7 +71,12 @@ public record ForgingRecipe(ResourceLocation id, Item result, String kind, int t
             if (minOre != null) {
                 return stack.is(minOre);
             }
-            return ingredient.test(stack);
+            // a staff's focus: any cut gem (Jewelry's stones with a cut); a plain part never takes a cut gem by mistake
+            boolean cut = com.example.mod_template.jeweler.GemLink.isCut(stack);
+            if (key.equals("#mod_template:cut_gems")) {
+                return cut;
+            }
+            return !cut && ingredient.test(stack);
         }
 
         private boolean allIn(TagKey<Item> tag) {

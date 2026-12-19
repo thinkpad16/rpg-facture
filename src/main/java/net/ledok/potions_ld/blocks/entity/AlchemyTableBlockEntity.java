@@ -70,6 +70,8 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     private long stirUntil = 0;
     private int stirToken = 0;
     private int handLevel = 0;
+    /** The tier (0..3) of the essence added to this batch, -1 none. */
+    private int essenceTier = -1;
 
     public AlchemyTableBlockEntity(BlockPos pos, BlockState state) {
         super(BlockEntityTypeRegistry.ALCHEMY_TABLE, pos, state);
@@ -290,6 +292,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             tag.putInt("mod_template.stir_grade", stirGrade);
             tag.putIntArray("mod_template.brewer", brewer);
             tag.putInt("mod_template.hand_level", handLevel);
+            tag.putInt("mod_template.essence_tier", essenceTier);
             if (activeRecipe != null) {
                 tag.putString("alchemy_table.active_recipe", activeRecipe.id().toString());
             }
@@ -308,6 +311,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             stirGrade = tag.contains("mod_template.stir_grade") ? tag.getInt("mod_template.stir_grade") : -1;
             brewer = tag.getIntArray("mod_template.brewer");
             handLevel = tag.getInt("mod_template.hand_level");
+            essenceTier = tag.contains("mod_template.essence_tier") ? tag.getInt("mod_template.essence_tier") : -1;
             if (tag.contains("alchemy_table.max_progress")) {
                 maxProgress = tag.getInt("alchemy_table.max_progress");
             }
@@ -499,6 +503,23 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             }
         }
         entity.batchQuality = com.example.mod_template.alchemy.Alchemy.batchQuality(used);
+        // an essence left in the slots (not one of the recipe's own ingredients) is added to the brew: one per batch
+        entity.essenceTier = -1;
+        for (int i = INPUT_SLOT_1; i <= INPUT_SLOT_4 && entity.essenceTier < 0; i++) {
+            ItemStack stackInSlot = entity.getItem(i);
+            int tier = com.example.mod_template.alchemy.Alchemy.essenceTier(stackInSlot);
+            if (tier < 0) {
+                continue;
+            }
+            boolean ingredient = false;
+            for (CountedIngredient c : recipe.value().ingredients()) {
+                ingredient |= c.ingredient().test(stackInSlot);
+            }
+            if (!ingredient) {
+                stackInSlot.shrink(1);
+                entity.essenceTier = tier;
+            }
+        }
     }
 
     private static void craftItem(AlchemyTableBlockEntity entity, RecipeHolder<PotionBrewingRecipe> recipe) {
@@ -519,6 +540,10 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
                 outputAmount++;
             }
         }
+        if (entity.essenceTier >= 0) {
+            com.example.mod_template.alchemy.Alchemy.applyEssence(resultItem, entity.essenceTier);
+        }
+        entity.essenceTier = -1;
         entity.stirGrade = -1;
         entity.brewer = new int[0];
 

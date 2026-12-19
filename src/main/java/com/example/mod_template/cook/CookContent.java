@@ -23,6 +23,7 @@ public final class CookContent {
     public static void init() {
         DishMarks.init();
         StationHand.init();
+        ExtraStations.init();
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("brewinandchewin")) {
             KegCooking.init(); // the saved brews must be known before the first keg loads
         }

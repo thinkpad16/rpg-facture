@@ -1,0 +1,6 @@
+{
+  "fabric:load_conditions": [{ "condition": "fabric:all_mods_loaded", "values": ["mrpg_lib"] }],
+  "gem": "mod_template:cut_verdantite",
+  "bonus": { "attribute": "mrpg_lib:poison_chance", "operation": "add_multiplied_base", "value": 0.0085 },
+  "color": "#6AB04A"
+}

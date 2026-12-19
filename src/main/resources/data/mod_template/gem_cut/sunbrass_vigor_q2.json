@@ -1,0 +1,5 @@
+{
+  "gem": "mod_template:cut_sunbrass",
+  "bonus": { "attribute": "minecraft:generic.max_health", "operation": "add_multiplied_total", "value": 0.01125 },
+  "color": "#F0A030"
+}

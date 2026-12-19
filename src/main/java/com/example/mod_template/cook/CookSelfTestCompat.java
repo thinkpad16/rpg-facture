@@ -41,7 +41,7 @@ final class CookSelfTestCompat {
         if (plain == null || four == null) {
             return "no buff for cooked beef (FAIL)";
         }
-        boolean ok = four.duration() == plain.duration() * 2 && Math.abs(four.healthBonus() - plain.healthBonus() * 2.5) < 0.01; // legendary: +150 %
+        boolean ok = four.duration() == plain.duration() * 2 && Math.abs(four.healthBonus() - plain.healthBonus() * 2.0) < 0.01; // legendary: +100 %
         String line = "cooked beef buff " + plain.duration() + "t/" + plain.healthBonus() + "hp → ★★★★ " + four.duration() + "t/"
             + four.healthBonus() + "hp";
         // a drink from the pack's own food data (falleneden_food), when the world has it
@@ -92,6 +92,8 @@ final class CookSelfTestCompat {
                 }
                 pot.getInventory().setStackInSlot(7, recipe.getOutputContainer().copyWithCount(8));
                 StationHand.used(pot, player);
+        // the player puts the ingredients in (the click that makes them the station's cook)
+        StationHand.own(pot, player);
                 BlockState ps = level.getBlockState(pos);
                 for (int t = 0; t < recipe.getCookTime() + 40; t++) {
                     CookingPotBlockEntity.cookingTick(level, pos, level.getBlockState(pos), pot);
@@ -254,6 +256,8 @@ final class CookSelfTestCompat {
             return "no tea recipe FAIL";
         }
         StationHand.used(kettle, player);
+        // the player puts the ingredients in (the click that makes them the station's cook)
+        StationHand.own(kettle, player);
         setField(kettle, "waterLevel", 8);
         setField(kettle, "heatLevel", 100);
         int[] stars = new int[2];
@@ -300,6 +304,8 @@ final class CookSelfTestCompat {
             return "no keg recipe FAIL";
         }
         StationHand.used(keg, player);
+        // the player puts the ingredients in (the click that makes them the station's cook)
+        StationHand.own(keg, player);
         int n = 0;
         for (Ingredient ing : recipe.getIngredients()) {
             ItemStack in = ing.getItems()[0].copyWithCount(1);

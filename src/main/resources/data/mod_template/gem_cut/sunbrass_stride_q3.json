@@ -1,0 +1,5 @@
+{
+  "gem": "mod_template:cut_sunbrass",
+  "bonus": { "attribute": "minecraft:generic.movement_speed", "operation": "add_multiplied_base", "value": 0.015 },
+  "color": "#F0A030"
+}

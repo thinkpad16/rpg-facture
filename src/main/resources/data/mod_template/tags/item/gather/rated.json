@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "herbalbrews:hibiscus", "required": false},
+    {"id": "herbalbrews:lavender", "required": false},
+    {"id": "eternal_starlight:glowing_mushroom", "required": false},
+    {"id": "eternal_starlight:shining_mushroom", "required": false},
+    {"id": "eternal_starlight:bouldershroom", "required": false},
+    {"id": "eternal_starlight:twilvewyrm_herb", "required": false},
+    {"id": "eternal_starlight:aureate_flower", "required": false},
+    {"id": "eternal_starlight:conebloom", "required": false},
+    {"id": "eternal_starlight:fire_orchid", "required": false},
+    {"id": "eternal_starlight:whisperbloom", "required": false},
+    {"id": "eternal_starlight:starlight_flower", "required": false},
+    {"id": "eternal_starlight:swamp_rose", "required": false},
+    {"id": "biomesoplenty:lavender", "required": false},
+    {"id": "biomesoplenty:pink_hibiscus", "required": false},
+    {"id": "biomesoplenty:glowshroom", "required": false},
+    {"id": "biomesoplenty:toadstool", "required": false},
+    {"id": "biomesoplenty:goldenrod", "required": false}
+  ]
+}

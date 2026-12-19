@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "HMH",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "M": {
+      "item": "minecraft:magma_cream"
+    },
+    "H": {
+      "item": "mod_template:humus"
+    }
+  },
+  "result": {
+    "id": "mod_template:alchemical_fertilizer",
+    "count": 4
+  }
+}

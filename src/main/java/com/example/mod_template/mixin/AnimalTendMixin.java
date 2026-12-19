@@ -1,11 +1,13 @@
 package com.example.mod_template.mixin;
 
 import com.example.mod_template.farmer.CropQuality;
+import com.example.mod_template.farmer.HerdCare;
 import com.example.mod_template.farmer.RanchWork;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -22,8 +24,22 @@ abstract class AnimalTendMixin {
 
     @WrapMethod(method = "interact")
     private InteractionResult mod_template$tendAnimal(Player player, InteractionHand hand, Operation<InteractionResult> original) {
-        if (!((Object) this instanceof Animal animal) || player.level().isClientSide()
-            || !RanchWork.begin(player, animal, RanchWork.Kind.TEND)) {
+        if (!((Object) this instanceof Animal animal) || !(player instanceof ServerPlayer farmer)) {
+            return original.call(player, hand);
+        }
+        if (HerdCare.interact(farmer, animal, hand)) {
+            return InteractionResult.CONSUME;
+        }
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.isEmpty() && animal.isFood(held)) {
+            ItemStack food = held.copy();
+            InteractionResult result = original.call(player, hand);
+            if (result.consumesAction() && (held.getCount() < food.getCount() || farmer.getAbilities().instabuild)) {
+                HerdCare.fed(farmer, animal, food);
+            }
+            return result;
+        }
+        if (!RanchWork.begin(player, animal, RanchWork.Kind.TEND)) {
             return original.call(player, hand);
         }
         ItemStack before = player.getItemInHand(hand).copy();

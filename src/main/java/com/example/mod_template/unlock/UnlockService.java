@@ -5,7 +5,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Works the unlock levels out when the server starts and on every /reload, and sends them to the players. */
@@ -34,8 +38,10 @@ public final class UnlockService {
 
     public static void send(ServerPlayer player) {
         if (ServerPlayNetworking.canSend(player, UnlockTablePayload.TYPE)) {
+            Map<ResourceLocation, Integer> cropBlocks = new HashMap<>();
+            Unlocks.SERVER.cropBlocks.forEach((block, level) -> cropBlocks.put(BuiltInRegistries.BLOCK.getKey(block), level));
             ServerPlayNetworking.send(player, new UnlockTablePayload(Unlocks.SERVER.dishes, Unlocks.SERVER.plants,
-                Unlocks.SERVER.crops, Unlocks.SERVER.forged));
+                Unlocks.SERVER.crops, Unlocks.SERVER.forged, cropBlocks));
         }
     }
 }
