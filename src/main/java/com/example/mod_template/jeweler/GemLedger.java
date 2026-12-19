@@ -93,15 +93,19 @@ public final class GemLedger {
         return FabricLoader.getInstance().isModLoaded("trinkets") ? TrinketBridge.worn(p) : List.of();
     }
 
+    private static void merge(Map<GemBudget.Key, Double> sum, String attribute, String op, double amount) {
+        sum.merge(new GemBudget.Key(attribute, op), amount, (a, b) -> GemBudget.combine(a, b, op));
+    }
+
     private static void add(Map<GemBudget.Key, Double> sum, List<Holder<GemCut>> gems) {
         for (Holder<GemCut> cut : gems) {
             if (cut.value().bonus() instanceof AttributeBonus b) {
-                sum.merge(new GemBudget.Key(b.attribute().toString(), opName(b.operation())), (double) b.value(), Double::sum);
+                merge(sum, b.attribute().toString(), opName(b.operation()), b.value());
             }
             GemCatalog.Entry e = GemLink.entryOf(cut);
             if (e != null && e.legendary()) {
                 GemCatalog.Cut second = GemCatalog.pair(e.cut());
-                sum.merge(new GemBudget.Key(second.attribute(), second.operation()), second.value(GemCatalog.LEGENDARY_SECOND_GRADE), Double::sum);
+                merge(sum, second.attribute(), second.operation(), second.value(GemCatalog.LEGENDARY_SECOND_GRADE));
             }
         }
     }
@@ -160,7 +164,7 @@ public final class GemLedger {
             }
             for (String op : OPS) {
                 GemBudget.Key k = new GemBudget.Key(attr, op);
-                double amount = sum.containsKey(k) ? GemBudget.correction(sum.get(k), eff.get(k)) : 0;
+                double amount = sum.containsKey(k) ? GemBudget.correction(k, sum.get(k), eff.get(k)) : 0;
                 ResourceLocation id = modifierId(op);
                 AttributeModifier had = inst.getModifier(id);
                 if (amount == 0) {

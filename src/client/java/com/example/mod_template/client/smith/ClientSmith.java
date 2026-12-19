@@ -2,6 +2,7 @@ package com.example.mod_template.client.smith;
 
 import com.example.mod_template.farmer.CropQuality;
 import com.example.mod_template.net.ForgePayloads;
+import com.example.mod_template.smith.AnvilWork;
 import com.example.mod_template.smith.ForgeWork;
 import com.example.mod_template.smith.ForgingRecipe;
 import com.example.mod_template.smith.ForgingRecipes;
@@ -85,7 +86,7 @@ public final class ClientSmith {
                 return net.minecraft.world.InteractionResult.SUCCESS;
             }
             if (!world.isClientSide || hand != net.minecraft.world.InteractionHand.MAIN_HAND
-                || !(player.getMainHandItem().getItem() instanceof com.example.mod_template.forge.ForgeHammerItem)) {
+                || !(AnvilWork.strikingHammer(player).getItem() instanceof com.example.mod_template.forge.ForgeHammerItem)) {
                 return net.minecraft.world.InteractionResult.PASS;
             }
             net.minecraft.world.level.block.state.BlockState state = world.getBlockState(pos);
@@ -129,7 +130,7 @@ public final class ClientSmith {
                 }
             }
             if (!world.isClientSide || hand != net.minecraft.world.InteractionHand.MAIN_HAND
-                || !(player.getMainHandItem().getItem() instanceof com.example.mod_template.forge.ForgeHammerItem)) {
+                || !(AnvilWork.strikingHammer(player).getItem() instanceof com.example.mod_template.forge.ForgeHammerItem)) {
                 return net.minecraft.world.InteractionResult.PASS;
             }
             net.minecraft.world.level.block.state.BlockState state = world.getBlockState(hit.getBlockPos());

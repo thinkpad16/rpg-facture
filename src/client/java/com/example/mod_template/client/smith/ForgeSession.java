@@ -5,6 +5,7 @@ import com.example.mod_template.forge.ForgeAnvilBlockEntity;
 import com.example.mod_template.forge.ForgeFlame;
 import com.example.mod_template.net.ForgePayloads;
 import com.example.mod_template.smith.AnvilWork;
+import com.example.mod_template.smith.AnvilWork;
 import com.example.mod_template.smith.ForgeWork;
 import com.example.mod_template.smith.LegendFinale;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -305,7 +306,7 @@ public final class ForgeSession {
         if (mc.player == null) {
             return false;
         }
-        return mc.player.getMainHandItem().getItem() instanceof com.example.mod_template.forge.ForgeHammerItem h
+        return AnvilWork.strikingHammer(mc.player).getItem() instanceof com.example.mod_template.forge.ForgeHammerItem h
             && h.isHeavy() == (start.targetForce() >= 3);
     }
 
@@ -346,7 +347,7 @@ public final class ForgeSession {
         sweetCued = false;
         scored.clear();
         unitAt = ticks + FLIP_ANIM_TICKS + 5;
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        mc.player.swing(AnvilWork.strikingHammer(mc.player) == mc.player.getMainHandItem() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         send(1f, AnvilWork.FLIP);
         say("flipped", 0xFFFFD868);
         Vec3 c = ForgeVisuals.workCentre(start.pos(), facing(mc, start.pos()));
@@ -764,7 +765,7 @@ public final class ForgeSession {
             return;
         }
         lastStrike = ticks;
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        mc.player.swing(AnvilWork.strikingHammer(mc.player) == mc.player.getMainHandItem() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         Direction facing = facing(mc, pos);
         ForgePixels.Forming forming = forming();
         if (legendHudOnly) {
@@ -1214,7 +1215,7 @@ public final class ForgeSession {
             whiff(mc, pos);
             return;
         }
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        mc.player.swing(AnvilWork.strikingHammer(mc.player) == mc.player.getMainHandItem() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         if (result == LegendFinale.RESULT_STRAY) {
             strayAt = ticks;
             mc.level.playLocalSound(pos, SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.7f, 0.7f, false);

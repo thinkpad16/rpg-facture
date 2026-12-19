@@ -143,6 +143,25 @@ public final class SmithSelfTest {
             }
             data.setLevel(Profession.BLACKSMITH, 100);
             ForgeAnvilBlockEntity anvil = placeAnvil(level, back);
+            List<String> ambiguous = new ArrayList<>();
+            for (ForgingRecipe recipe : ForgingRecipes.SERVER.all()) {
+                var exact = ForgingRecipes.SERVER.readyToForge(recipeMats(recipe.result(), 0));
+                if (exact.size() != 1 || exact.get(0).result() != recipe.result()) {
+                    ambiguous.add(recipe.id().toString());
+                }
+            }
+            ok &= ambiguous.isEmpty();
+            out.add("exact forge lookup " + (ambiguous.isEmpty() ? "ok" : "FAIL " + ambiguous));
+            if (arsenalLoaded) {
+                Item fang = item("arsenal:unique_dagger_1");
+                data.setLevel(Profession.BLACKSMITH, 85);
+                ItemStack made = forge(level, player, anvil, back, recipeMats(fang, 0), fang, 1f, true);
+                boolean fangOk = !made.isEmpty() && made.is(fang);
+                ok &= fangOk;
+                out.add("Frost Fang level 85 " + (fangOk ? "ok" : "FAIL"));
+                clearAnvil(anvil);
+                data.setLevel(Profession.BLACKSMITH, 100);
+            }
 
             // 0. the roll: a flawless game +10 levels and the metal's best stars, a spoiled one −5 and ★
             boolean rolls = ForgeWork.rollOffset(1f, 0) == 10 && ForgeWork.rollOffset(0f, 0) == -5
@@ -552,14 +571,14 @@ public final class SmithSelfTest {
                         if (extOk) {
                             ItemStack carryTongs = new ItemStack(ModItems.FORGE_TONGS);
                             ForgeTongsItem.clampMetal(carryTongs, ext.item(), ext.tempC(), sNow, level.registryAccess());
-                            ItemStack placed = ForgeTongsItem.getHeldMetal(carryTongs, level.registryAccess());
-                            float placedTemp = ForgeTongsItem.getHeldTemperature(carryTongs, sNow);
-                            ForgeMetalLogic.writeStackTemperature(placed, placedTemp, sNow);
-                            anvil.setWork(placed);
-                            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.FORGE_TONGS));
+                            clearAnvil(anvil);
+                            player.setItemInHand(InteractionHand.OFF_HAND, carryTongs);
                             use(level, player, anvil, back, new ItemStack(drHammer));
-                            startedC2 = player.getUUID().equals(anvil.striker()) && !anvil.work().isEmpty();
+                            startedC2 = !ForgeTongsItem.hasHeldMetal(carryTongs)
+                                && player.getUUID().equals(anvil.striker()) && !anvil.work().isEmpty();
                             if (startedC2) {
+                                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(drHammer));
+                                player.setItemInHand(InteractionHand.MAIN_HAND, carryTongs);
                                 anvil.setLastStrike(sNow - 10);
                                 if (ForgeWork.needsFlip(anvil.work())) {
                                     AnvilWork.strike(player, back, 1f, AnvilWork.FLIP);
@@ -952,7 +971,17 @@ public final class SmithSelfTest {
                 ForgeWork.setHeatedFlame(cur, ForgeWork.requiredFlame(cur));
                 ForgeWork.setNeedsReheat(cur, false);
                 ForgeMetalLogic.writeStackTemperature(cur, ideal, now);
-                use(level, player, anvil, pos, new ItemStack(reqHammer));
+                if (i == 0 && want == item("arsenal:unique_dagger_1")) {
+                    ItemStack tongs = new ItemStack(ModItems.FORGE_TONGS);
+                    if (!ForgeTongsItem.clampMetal(tongs, cur, ideal, now, level.registryAccess())) return ItemStack.EMPTY;
+                    clearAnvil(anvil);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, tongs);
+                    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(reqHammer));
+                    AnvilWork.use(tongs, level, pos, player, InteractionHand.MAIN_HAND, anvil);
+                    if (anvil.striker() == null || ForgeTongsItem.hasHeldMetal(tongs)) return ItemStack.EMPTY;
+                } else {
+                    use(level, player, anvil, pos, new ItemStack(reqHammer));
+                }
             }
             anvil.setLastStrike(now - 10);
             if (ForgeWork.needsFlip(anvil.work())) {
@@ -960,6 +989,11 @@ public final class SmithSelfTest {
                 anvil.setLastStrike(now - 10);
             }
             AnvilWork.strike(player, pos, accuracy, AnvilWork.BLOW);
+            if (i == 0 && want == item("arsenal:unique_dagger_1")) {
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(reqHammer));
+                if (ForgeWork.read(anvil.work()) == null || ForgeWork.read(anvil.work()).done() == 0) return ItemStack.EMPTY;
+            }
         }
         if (forceLegend && ForgeWork.isForged(anvil.work()) && !ForgeWork.legendPending(anvil.work())) {
             ItemStack b = anvil.work().copy();

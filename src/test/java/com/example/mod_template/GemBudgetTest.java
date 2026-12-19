@@ -18,7 +18,7 @@ class GemBudgetTest {
     private static final String SPD = "minecraft:generic.attack_speed";
 
     private static double correction(Map<Key, Double> sum, Key k, boolean matched) {
-        return GemBudget.correction(sum.get(k), GemBudget.effective(sum, matched).get(k));
+        return GemBudget.correction(k, sum.get(k), GemBudget.effective(sum, matched).get(k));
     }
 
     @Test
@@ -36,9 +36,22 @@ class GemBudgetTest {
     void newCutsAreCorrectedInTheirOwnUnit() {
         Key total = new Key(HP, GemBudget.TOTAL);
         Map<Key, Double> sum = new HashMap<>(Map.of(total, 0.09));
-        assertEquals(-0.03, correction(sum, total, false), 1e-9);
+        assertEquals(1.06, 1.09 * (1 + correction(sum, total, false)), 1e-9);
         sum.put(total, 0.0075);
         assertEquals(0.0, correction(sum, total, false), 1e-9);
+    }
+
+    @Test
+    void healthMultipliersCompoundAndRestoreTheActualCeiling() {
+        Key total = new Key(HP, GemBudget.TOTAL);
+        double bonus = 0;
+        for (int i = 0; i < 8; i++) {
+            bonus = GemBudget.combine(bonus, 0.0075, total.op());
+        }
+        assertTrue(bonus > 0.06);
+        double factor = 1 + correction(Map.of(total, bonus), total, false);
+        assertEquals(22 * 1.06, (20 + 2) * Math.pow(1.0075, 8) * factor, 1e-9);
+        assertEquals(0.06, GemBudget.combine(0.03, 0.03, GemBudget.BASE), 1e-9);
     }
 
     @Test

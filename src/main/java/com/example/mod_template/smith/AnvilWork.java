@@ -94,7 +94,8 @@ public final class AnvilWork {
         if (stack.getItem() instanceof ForgeHammerItem && hand == InteractionHand.MAIN_HAND
             && !activeStriker
             && shouldPassToOffhandTongs(player.getOffhandItem(), anvil, work, now)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            // The default block action takes materials back before vanilla tries the offhand.
+            return use(player.getOffhandItem(), level, pos, player, InteractionHand.OFF_HAND, anvil, part);
         }
         if (level.isClientSide) {
             return ItemInteractionResult.SUCCESS;
@@ -170,11 +171,11 @@ public final class AnvilWork {
             }
             if (ready.isEmpty()) {
                 cue(level, pos, Cue.NOPE);
+                sp.displayClientMessage(describe(anvil.materials(), anvil.choice(), ForgingRecipes.SERVER, sp), true);
                 return ItemInteractionResult.SUCCESS;
             }
             ForgingRecipe recipe = ready.get(Math.floorMod(anvil.choice(), ready.size()));
-            if (!Unlocks.canForge(player, recipe.result())) {
-                cue(level, pos, Cue.LOCKED);
+            if (!canWorkRecipe(sp, pos, recipe)) {
                 return ItemInteractionResult.SUCCESS;
             }
             // Logical forge-welding: all required metal/alloy ingots & ores must be heated in the hearth first!
@@ -868,7 +869,7 @@ public final class AnvilWork {
             || (blow && now - anvil.lastStrike() < 3)) {
             return;
         }
-        if (blow && !ForgeWork.matchesRequiredHammer(blank, player.getMainHandItem())) {
+        if (blow && !ForgeWork.matchesRequiredHammer(blank, strikingHammer(player))) {
             return;
         }
         int thermalLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
@@ -1298,10 +1299,17 @@ public final class AnvilWork {
             pos.getZ() + 0.5 + horn.getStepZ() * 0.42);
     }
 
+    /** After placing a blank with main-hand tongs the hammer can still be in the other hand. */
+    public static ItemStack strikingHammer(Player player) {
+        ItemStack main = player.getMainHandItem();
+        return main.getItem() instanceof ForgeTongsItem && !ForgeTongsItem.hasHeldMetal(main)
+            && player.getOffhandItem().getItem() instanceof ForgeHammerItem ? player.getOffhandItem() : main;
+    }
+
     /** A left click with the hammer from the client: the same as a right click. */
     public static void hammer(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
-        ItemStack hammer = player.getMainHandItem();
+        ItemStack hammer = strikingHammer(player);
         if (!(hammer.getItem() instanceof ForgeHammerItem) || !level.isLoaded(pos)) {
             return;
         }
@@ -1313,7 +1321,7 @@ public final class AnvilWork {
         if (!(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil)) {
             return;
         }
-        use(hammer, level, pos, player, InteractionHand.MAIN_HAND, anvil);
+        use(hammer, level, pos, player, hammer == player.getMainHandItem() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, anvil);
     }
 
     private static void give(Player player, ItemStack stack) {

@@ -94,8 +94,15 @@ public final class GemBudget {
         return out;
     }
 
-    /** The modifier amount that brings a sum down to its effective value (0: nothing to take off). */
-    public static double correction(double total, double effective) {
+    /** Vanilla applies every total multiplier independently, including the ledger correction. */
+    public static double combine(double first, double next, String op) {
+        return TOTAL.equals(op) ? first + next + first * next : first + next;
+    }
+
+    public static double correction(Key key, double total, double effective) {
+        if (TOTAL.equals(key.op())) {
+            return total <= -1 ? 0 : (effective - total) / (1 + total);
+        }
         double c = GemCatalog.round(effective - total);
         return Math.abs(c) < 1e-6 ? 0 : c;
     }

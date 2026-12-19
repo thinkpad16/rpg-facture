@@ -65,13 +65,17 @@ class PowderSwapTest {
 
     @Test
     void swapXpIsSmallAndNeverForNothing() {
-        assertEquals(0, PowderSwap.xp(3, 0));
+        assertEquals(0, PowderSwap.xp(3, 4, 0));
+        assertEquals(0, PowderSwap.xp(3, 3, 3));
+        assertEquals(0, PowderSwap.xp(3, 48, 48));
+        assertEquals(4, PowderSwap.xp(3, 4, 3));
+        assertEquals(4, PowderSwap.xp(3, 64, 48));
         for (int grade = 0; grade <= 3; grade++) {
             for (int out = 1; out <= 48; out++) {
                 // the mortar gives min(40, 2 + count / 2 + grade * 2) for the same powders
                 int mortar = Math.min(40, 2 + out / 2 + grade * 2);
-                assertTrue(PowderSwap.xp(grade, out) <= mortar);
-                assertTrue(PowderSwap.xp(grade, out) <= 4);
+                assertTrue(PowderSwap.xp(grade, out + 1, out) <= mortar);
+                assertTrue(PowderSwap.xp(grade, out + 1, out) <= 4);
             }
         }
     }

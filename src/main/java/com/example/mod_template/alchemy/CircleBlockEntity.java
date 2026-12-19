@@ -328,6 +328,11 @@ public final class CircleBlockEntity extends StationBlockEntity {
             return;
         }
         int cost = plan.cost();
+        // A fully consumed stack reports AIR after shrink, so classify the work first.
+        boolean swap = AlchemyContent.powderKind(in.getItem()) != null
+            && AlchemyContent.powderKind(plan.out().get(0).getItem()) != null;
+        int xp = swap ? PowderSwap.xp(grade, cost, plan.out().stream().mapToInt(ItemStack::getCount).sum())
+            : 4 + 2 * grade + Math.min(20, cost / 4);
         in.shrink(cost);
         for (ItemStack s : plan.out()) {
             give(p, s.copy());
@@ -335,10 +340,6 @@ public final class CircleBlockEntity extends StationBlockEntity {
         if (in.isEmpty()) {
             items.set(0, ItemStack.EMPTY);
         }
-        boolean swap = AlchemyContent.powderKind(in.getItem()) != null
-            && AlchemyContent.powderKind(plan.out().get(0).getItem()) != null;
-        int xp = swap ? PowderSwap.xp(grade, plan.out().stream().mapToInt(ItemStack::getCount).sum())
-            : 4 + 2 * grade + Math.min(20, cost / 4);
         if (xp > 0) {
             ProfessionXp.award(p, Profession.ALCHEMIST, xp);
         }
