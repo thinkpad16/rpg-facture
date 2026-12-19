@@ -35,7 +35,7 @@ public final class Polishing {
             }
         }
         // a Jewelry stone from a gem vein, graded by the miner and not cut yet
-        return OreQuality.has(stack) && !com.example.mod_template.jeweler.GemLink.isCut(stack)
+        return !(stack.getItem() instanceof net.minecraft.world.item.BlockItem) && OreQuality.has(stack) && !com.example.mod_template.jeweler.GemLink.isCut(stack)
             && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("jewelry");
     }
 
@@ -78,6 +78,9 @@ public final class Polishing {
 
     /** One gem of the stack is polished: upgrades +1 quality on grade 3 (or 50% on grade 2) without bricking failed tries! */
     static void finish(ServerPlayer player, ItemStack stack, int grade) {
+        if (!stack.isEmpty() && !gem(stack)) {
+            return; // not a raw stone (a vein block item, say): no grade, no XP
+        }
         if (grade <= 0 || stack.isEmpty()) {
             player.level().playSound(null, player.blockPosition(), SoundEvents.STONE_STEP, SoundSource.BLOCKS, 0.5f, 0.85f);
             return;

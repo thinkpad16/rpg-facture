@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.example.mod_template.cook.CookRules;
 import com.example.mod_template.farmer.CropCatalog;
+import com.example.mod_template.farmer.CropQuality;
 import com.example.mod_template.profession.PerkSide;
 import com.example.mod_template.profession.PlayerProfessions;
 import com.example.mod_template.profession.Profession;
@@ -22,6 +24,28 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class PlayerProfessionsTest {
+
+    @Test
+    void tinyTasksReceiveProportionalXpBonuses() {
+        long total = 0;
+        for (int roll = 0; roll < 10_000; roll++) {
+            total += ProfessionXp.boostedXp(1, 10, 20, roll);
+        }
+        assertEquals(13_200L, total);
+        assertEquals(132L, ProfessionXp.boostedXp(100, 10, 20, 9999));
+        assertEquals(115L, ProfessionXp.boostedXp(100, 0, 15, 0));
+        assertEquals(0, ProfessionXp.gathering(3, 0, 0));
+        assertEquals(0, ProfessionXp.mining(4, -1, 0));
+    }
+
+    @Test
+    void cookingPerksCannotChainIntoPremiumGrades() {
+        assertEquals(CropQuality.NONE, CookRules.perkQuality(CropQuality.NONE));
+        assertEquals(CropQuality.TWO_STARS, CookRules.perkQuality(CropQuality.ONE_STAR));
+        assertEquals(CropQuality.TWO_STARS, CookRules.perkQuality(CropQuality.TWO_STARS));
+        assertEquals(CropQuality.THREE_STARS, CookRules.perkQuality(CropQuality.THREE_STARS));
+        assertEquals(CropQuality.FOUR_STARS, CookRules.perkQuality(CropQuality.FOUR_STARS));
+    }
 
     @Test
     void forgettingCostsAQuarterOfTheLevelAndKeepsTheRest() {
@@ -87,7 +111,7 @@ class PlayerProfessionsTest {
 
         assertNull(data.learnAll(Profession.MINER, List.of(first.id())));
         assertEquals(1, data.get(Profession.MINER).rank(first.id()));
-        int spent = data.used(PerkSide.LEFT) + data.used(PerkSide.RIGHT);
+        int spent = data.used(Profession.MINER);
         assertEquals(TalentRules.cost(first, null), spent);
 
         assertNotNull(data.learnAll(Profession.MINER, List.of("no_such_perk")));
@@ -106,7 +130,7 @@ class PlayerProfessionsTest {
         assertNull(data.learnAll(Profession.FARMER, List.of(first.id())));
         data.setLevel(Profession.FARMER, 5);
         assertEquals(0, data.get(Profession.FARMER).rank(first.id()));
-        assertEquals(0, data.used(PerkSide.LEFT) + data.used(PerkSide.RIGHT));
+        assertEquals(0, data.used(Profession.FARMER));
     }
 
     @Test
@@ -128,8 +152,8 @@ class PlayerProfessionsTest {
         assertEquals(40, back.level(Profession.BLACKSMITH));
         assertEquals(17, back.get(Profession.BLACKSMITH).xp());
         assertEquals(1, back.get(Profession.BLACKSMITH).rank(first.id()));
-        assertEquals(data.free(PerkSide.LEFT), back.free(PerkSide.LEFT));
-        assertEquals(data.free(PerkSide.RIGHT), back.free(PerkSide.RIGHT));
+        assertEquals(data.free(Profession.BLACKSMITH), back.free(Profession.BLACKSMITH));
+        assertEquals(data.used(Profession.BLACKSMITH), back.used(Profession.BLACKSMITH));
         assertFalse(back.isChosen(Profession.GATHERER));
     }
 
@@ -244,5 +268,155 @@ class PlayerProfessionsTest {
         assertEquals(24, ProfessionXp.dish(3, 0), "3 products, plain");
         assertEquals(96, ProfessionXp.dish(3, 4), "3 products, four stars");
         assertEquals(6, ProfessionXp.dish(0, 0), "one product turned into another");
+    }
+
+    // ------------------------------------------------------------------ one talent budget per profession
+
+    private static PlayerProfessions smithAt5(boolean withAlchemist, boolean alchemistFirst) {
+        var p = new PlayerProfessions();
+        if (withAlchemist && alchemistFirst) {
+            p.choose(Profession.ALCHEMIST);
+            p.addXp(Profession.ALCHEMIST, 760);
+        }
+        p.choose(Profession.BLACKSMITH);
+        p.addXp(Profession.BLACKSMITH, 760);
+        if (withAlchemist && !alchemistFirst) {
+            p.choose(Profession.ALCHEMIST);
+            p.addXp(Profession.ALCHEMIST, 760);
+        }
+        return p;
+    }
+
+    @Test
+    void blacksmithOutcomeIsTheSameWithAndWithoutAlchemist() {
+        for (int mode = 0; mode < 3; mode++) {
+            PlayerProfessions p = smithAt5(mode > 0, mode == 2);
+            assertEquals(5, p.level(Profession.BLACKSMITH));
+            assertEquals(2, p.free(Profession.BLACKSMITH), "mode " + mode);
+            assertNull(p.learnAll(Profession.BLACKSMITH, List.of("eye_for_heat")), "mode " + mode);
+            assertEquals(1, p.free(Profession.BLACKSMITH));
+            assertNull(p.learnAll(Profession.BLACKSMITH, List.of("steady_hand")), "mode " + mode);
+            assertEquals(0, p.free(Profession.BLACKSMITH));
+            assertNotNull(p.learnAll(Profession.BLACKSMITH, List.of("hard_wearing", "steady_hand")), "no points left");
+            assertEquals(0, p.free(Profession.BLACKSMITH));
+        }
+    }
+
+    @Test
+    void forgettingAnotherProfessionNeverTouchesTheBlacksmith() {
+        PlayerProfessions p = smithAt5(true, false);
+        assertNull(p.learnAll(Profession.BLACKSMITH, List.of("eye_for_heat", "steady_hand")));
+        var ranks = new java.util.HashMap<>(p.get(Profession.BLACKSMITH).ranks());
+        int free = p.free(Profession.BLACKSMITH);
+        assertNull(p.learnAll(Profession.ALCHEMIST, List.of(
+            ProfessionTrees.get(Profession.ALCHEMIST).perks().stream().filter(x -> !x.classChoice()
+                && x.unlockLevel() <= 5).findFirst().orElseThrow().id())));
+        assertEquals(free, p.free(Profession.BLACKSMITH), "spending in Alchemist");
+        p.setLevel(Profession.ALCHEMIST, 1);
+        p.addXp(Profession.ALCHEMIST, 5000);
+        assertTrue(p.forget(Profession.ALCHEMIST));
+        assertEquals(ranks, p.get(Profession.BLACKSMITH).ranks());
+        assertEquals(free, p.free(Profession.BLACKSMITH));
+        assertTrue(p.free(Profession.BLACKSMITH) >= 0 && p.free(Profession.ALCHEMIST) >= 0);
+        assertTrue(p.choose(Profession.ALCHEMIST));
+        assertEquals(free, p.free(Profession.BLACKSMITH), "relearning leaves Blacksmith alone");
+    }
+
+    @Test
+    void rejectedBatchLeavesStateUnchangedAndBalanceNeverNegative() {
+        PlayerProfessions p = smithAt5(true, false);
+        String before = PlayerProfessions.CODEC.encodeStart(JsonOps.INSTANCE, p).getOrThrow().toString();
+        assertNotNull(p.learnAll(Profession.BLACKSMITH, List.of("eye_for_heat", "steady_hand", "steady_hand", "steady_hand")));
+        assertEquals(before, PlayerProfessions.CODEC.encodeStart(JsonOps.INSTANCE, p).getOrThrow().toString());
+        for (Profession pr : Profession.values()) {
+            assertTrue(p.free(pr) >= 0);
+        }
+    }
+
+    @Test
+    void loweringTheLevelRefundsOnlyThatProfession() {
+        PlayerProfessions p = smithAt5(true, false);
+        assertNull(p.learnAll(Profession.BLACKSMITH, List.of("eye_for_heat")));
+        assertNull(p.learnAll(Profession.ALCHEMIST, List.of(
+            ProfessionTrees.get(Profession.ALCHEMIST).perks().stream().filter(x -> !x.classChoice()
+                && x.unlockLevel() <= 5).findFirst().orElseThrow().id())));
+        int alchemistUsed = p.used(Profession.ALCHEMIST);
+        p.setLevel(Profession.BLACKSMITH, 1);
+        assertEquals(0, p.used(Profession.BLACKSMITH));
+        assertEquals(alchemistUsed, p.used(Profession.ALCHEMIST));
+        assertTrue(p.free(Profession.BLACKSMITH) >= 0);
+    }
+
+    @Test
+    void savedProfessionsKeepTheirOwnBudget() {
+        PlayerProfessions p = smithAt5(true, true);
+        assertNull(p.learnAll(Profession.BLACKSMITH, List.of("eye_for_heat")));
+        PlayerProfessions back = PlayerProfessions.CODEC.parse(JsonOps.INSTANCE,
+            PlayerProfessions.CODEC.encodeStart(JsonOps.INSTANCE, p).getOrThrow()).getOrThrow();
+        for (Profession pr : Profession.values()) {
+            assertEquals(p.free(pr), back.free(pr));
+            assertEquals(p.used(pr), back.used(pr));
+        }
+        assertTrue(back.resetOverspent().isEmpty(), "a valid save is not reset");
+    }
+
+    @Test
+    void overspentOldSaveIsRefundedKeepingLevelAndXp() {
+        // the doc's old state: Blacksmith bought two ranks with Alchemist's points (2 > 2 is fine, so overspend 3 at level 5)
+        PlayerProfessions p = smithAt5(true, false);
+        p.forceRank(Profession.BLACKSMITH, "eye_for_heat", 1);
+        p.forceRank(Profession.BLACKSMITH, "steady_hand", 1);
+        p.forceRank(Profession.BLACKSMITH, "hard_wearing", 1);
+        // simulate saved spending via the codec: three points spent at level 5 (earned 2)
+        var json = PlayerProfessions.CODEC.encodeStart(JsonOps.INSTANCE, p).getOrThrow().getAsJsonArray();
+        for (JsonElement el : json) {
+            var o = el.getAsJsonObject();
+            if (o.get("profession").getAsString().equals("blacksmith")) {
+                o.addProperty("spent_left", 3);
+            }
+        }
+        PlayerProfessions old = PlayerProfessions.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(-1, old.free(Profession.BLACKSMITH));
+        assertEquals(List.of(Profession.BLACKSMITH), old.resetOverspent());
+        assertEquals(5, old.level(Profession.BLACKSMITH));
+        assertEquals(2, old.free(Profession.BLACKSMITH));
+        assertTrue(old.get(Profession.BLACKSMITH).ranks().isEmpty());
+        assertEquals(5, old.level(Profession.ALCHEMIST));
+        assertTrue(old.resetOverspent().isEmpty());
+    }
+
+    @Test
+    void levelHundredSmithAffordsFullCoreAndOneClassPath() {
+        for (Profession prof : Profession.values()) {
+            ProfessionTree tree = ProfessionTrees.get(prof);
+            if (tree == null) {
+                continue;
+            }
+            for (var branch : new com.example.mod_template.profession.PerkBranch[] {
+                com.example.mod_template.profession.PerkBranch.CLASS_A, com.example.mod_template.profession.PerkBranch.CLASS_B}) {
+                PlayerProfessions p = new PlayerProfessions();
+                p.choose(prof);
+                p.setLevel(prof, Profession.MAX_LEVEL);
+                List<String> plan = new java.util.ArrayList<>();
+                tree.perks().stream().sorted(Comparator.comparingInt(ProfessionPerk::unlockLevel))
+                    .filter(x -> TalentRules.onMainPath(tree, x, branch) && !x.classChoice())
+                    .forEach(x -> {
+                        for (int r = 0; r < x.maxRank(); r++) {
+                            plan.add(x.id());
+                        }
+                    });
+                assertNull(p.learnAll(prof, plan), prof + " " + branch);
+                assertEquals(TalentRules.mainPathCost(tree, branch), p.used(prof));
+                assertTrue(p.free(prof) >= 0);
+                System.out.println("PATHCOST " + prof + " " + branch + " = " + p.used(prof) + " of " + p.earned(prof));
+            }
+        }
+    }
+
+    @Test
+    void forgetKeepsThreeQuartersOfTheLevelButFewerOfTheExperience() {
+        assertEquals(3_950_100L, PlayerProfessions.cumulativeXp(100, 0));
+        assertEquals(1_661_300L, PlayerProfessions.cumulativeXp(75, 0));
+        assertEquals(75, PlayerProfessions.keptAfterForget(100));
     }
 }

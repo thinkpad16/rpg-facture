@@ -142,10 +142,17 @@ public final class ProfessionXp {
     }
 
     private static int clampNodes(int nodes) {
-        return Math.max(1, Math.min(MAX_NODES_PAID, nodes));
+        return Math.max(0, Math.min(MAX_NODES_PAID, nodes));
     }
 
     // ------------------------------------------------------------------ awarding
+
+    /** Keep buffs multiplicative, then round the fractional XP once using a uniform roll in [0, 10000).
+     * A 1 XP task with both buffs should average 1.32 XP, not pay a guaranteed 3 XP. */
+    public static long boostedXp(int base, int inspiredPercent, int insightPercent, int roll) {
+        long scaled = (long) base * (100 + inspiredPercent) * (100 + insightPercent);
+        return scaled / 10_000 + (roll < scaled % 10_000 ? 1 : 0);
+    }
 
     public static boolean isMachine(ServerPlayer player) {
         return player instanceof FakePlayer || player.getClass().getName().contains("FakePlayer");
@@ -161,17 +168,30 @@ public final class ProfessionXp {
      * only a new level is announced (one chat line and a sound). Returns the levels gained.
      */
     public static int award(ServerPlayer player, Profession profession, int amount) {
+        return award(player, profession, amount, true);
+    }
+
+    /** Fixed-rate conversion is capped before payment and must not receive crafting bonuses. */
+    public static void awardExchange(ServerPlayer player, int amount) {
+        award(player, Profession.ALCHEMIST, amount, false);
+    }
+
+    private static int award(ServerPlayer player, Profession profession, int amount, boolean bonuses) {
         if (amount <= 0 || !practises(player, profession)) {
             return 0;
         }
-        if (player.hasEffect(com.example.mod_template.cook.CookContent.INSPIRED)) {
-            amount += Math.max(1, amount * com.example.mod_template.cook.CookContent.INSPIRED_PERCENT / 100);
-        }
-        amount = com.example.mod_template.alchemy.ProfessionEffects.scaleXp(player, profession, amount);
         PlayerProfessions data = ProfessionService.get(player);
         int before = data.level(profession);
+        if (before >= Profession.MAX_LEVEL) {
+            return 0;
+        }
+        int inspired = bonuses && player.hasEffect(com.example.mod_template.cook.CookContent.INSPIRED)
+            ? com.example.mod_template.cook.CookContent.INSPIRED_PERCENT : 0;
+        int insight = bonuses ? com.example.mod_template.alchemy.ProfessionEffects.xpPercent(player) : 0;
+        long reward = inspired == 0 && insight == 0 ? amount
+            : boostedXp(amount, inspired, insight, player.getRandom().nextInt(10_000));
         int pointsBefore = TalentRules.pointsForLevel(before);
-        int gained = data.addXp(profession, amount);
+        int gained = data.addXp(profession, reward);
         ProfessionService.changed(player);
 
         if (gained > 0) {

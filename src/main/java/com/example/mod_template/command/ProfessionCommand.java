@@ -134,10 +134,11 @@ public final class ProfessionCommand {
                 MutableComponent line = Component.literal((e.chosen() ? "◆ " : "◇ ") + p.defaultName()
                     + " · рівень " + e.level() + " (" + e.xp() + "/" + e.xpNeeded() + ") · рангів перків: " + learned);
                 ctx.getSource().sendSuccess(() -> line.withStyle(e.chosen() ? ChatFormatting.WHITE : ChatFormatting.GRAY), false);
+                if (e.chosen()) {
+                    ctx.getSource().sendSuccess(() -> Component.literal("   очки талантів: " + data.free(p) + "/"
+                        + data.earned(p)).withStyle(ChatFormatting.GRAY), false);
+                }
             }
-            ctx.getSource().sendSuccess(() -> Component.literal("Очки талантів: ☾ " + data.free(PerkSide.LEFT) + "/"
-                + data.earned(PerkSide.LEFT) + "   ☀ " + data.free(PerkSide.RIGHT) + "/" + data.earned(PerkSide.RIGHT))
-                .withStyle(ChatFormatting.GRAY), false);
         }
         return players.size();
     }

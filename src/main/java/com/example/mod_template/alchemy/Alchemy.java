@@ -335,7 +335,7 @@ public final class Alchemy {
         // «Міцне варіння» works only with a clear or perfect batch, and never more than one level over the recipe
         int amp = brewer.strong() > 0 && grade.level() >= PotionGrade.CLEAR.level() && random.nextInt(100) < 10 * brewer.strong() ? 1 : 0;
         if (stack.getItem() instanceof PercentageHealItem) {
-            PotionGrade.setPotency(stack, grade.heal() * (1f + 0.2f * brewer.spring() + 0.1f * brewer.medic()));
+            PotionGrade.setPotency(stack, PotionGrade.brewPotency(grade.heal(), brewer.spring(), brewer.medic()));
             if (brewer.medic() > 0) {
                 PotionGrade.flag(stack, PotionGrade.CLEANSE);
             }

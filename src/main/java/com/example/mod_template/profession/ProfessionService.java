@@ -42,6 +42,7 @@ public final class ProfessionService {
             context.server().execute(() -> handleAction(player, payload));
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            refundOverspent(handler.getPlayer());
             sync(handler.getPlayer());
             sendCropTiers(handler.getPlayer());
         });
@@ -63,6 +64,25 @@ public final class ProfessionService {
     public static void changed(ServerPlayer player) {
         player.setAttached(PROGRESS, get(player));
         sync(player);
+    }
+
+    /**
+     * Old saves shared talent points between professions. Any profession whose talents the per-profession rules reject
+     * gets them refunded (level and XP stay) and the player is told. Returns the professions that were reset.
+     */
+    public static java.util.List<Profession> refundOverspent(ServerPlayer player) {
+        PlayerProfessions data = get(player);
+        java.util.List<Profession> reset = data.resetOverspent();
+        if (!reset.isEmpty()) {
+            player.setAttached(PROGRESS, data);
+            for (Profession p : reset) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                    "message.mod_template.profession.talents_reset",
+                    net.minecraft.network.chat.Component.translatable("profession.mod_template." + p.id()))
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW));
+            }
+        }
+        return reset;
     }
 
     public static void sendCropTiers(ServerPlayer player) {

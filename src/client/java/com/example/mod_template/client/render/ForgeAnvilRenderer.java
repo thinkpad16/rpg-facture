@@ -20,7 +20,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.WeakHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -70,15 +70,17 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
     /** Base ingot bar size on the open anvil face (matches the hearth's 0.42f bar closely). */
     private static final float BAR_SIZE = 0.38f;
 
-    /** What each anvil's bare blade showed last, to see a fitting go on: the pixels shown, the ones before, since when. */
-    private static final Map<BlockPos, int[]> FIT_SEEN = new HashMap<>();
-    private static final Map<BlockPos, int[]> FIT_FROM = new HashMap<>();
-    private static final Map<BlockPos, Float> FIT_SINCE = new HashMap<>();
-    /** When the last fitting made an anvil's blade whole: the piece shines for a moment. */
-    private static final Map<BlockPos, Float> WHOLE_SINCE = new HashMap<>();
-    /** Client-side welding impact feedback: detects each hammer weld blow so laid ingots visibly jolt & flash. */
-    private static final Map<BlockPos, Integer> WELD_SEEN = new HashMap<>();
-    private static final Map<BlockPos, Float> WELD_SINCE = new HashMap<>();
+    // Keep animation history only while the client owns this particular anvil.
+    private final Map<ForgeAnvilBlockEntity, Animation> animations = new WeakHashMap<>();
+
+    private static final class Animation {
+        int weldHits;
+        float weldSince = -99f;
+        int[] seen;
+        int[] from;
+        float fitSince;
+        float wholeSince = -99f;
+    }
 
     /** One material stack (real items plus any matching missing-recipe ghosts completing the same pile). */
     private static final class Pile {
@@ -144,16 +146,12 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
 
         // Detect weld-blow increments so laid ingots visibly jolt & emit a warm forge-weld flash on each of the 3 hits.
         int wHits = be.weldHits();
-        Integer prevWeld = WELD_SEEN.get(pos);
-        if (wHits > 0 && (prevWeld == null || wHits > prevWeld)) {
-            WELD_SINCE.put(pos.immutable(), time);
+        Animation animation = animations.computeIfAbsent(be, ignored -> new Animation());
+        if (wHits > 0 && wHits > animation.weldHits) {
+            animation.weldSince = time;
         }
-        if (wHits <= 0) {
-            WELD_SEEN.remove(pos);
-        } else {
-            WELD_SEEN.put(pos.immutable(), wHits);
-        }
-        float weldAge = time - WELD_SINCE.getOrDefault(pos, -99f);
+        animation.weldHits = wHits;
+        float weldAge = time - animation.weldSince;
         float weldPulse = (weldAge >= 0f && weldAge < 0.32f) ? Mth.sin((weldAge / 0.32f) * Mth.PI) : 0f;
 
         pose.pushPose();
@@ -162,7 +160,7 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
 
         ItemStack work = be.work();
         if (!work.isEmpty()) {
-            renderWork(be, work, now, time, partial, pose, buffers, light);
+            renderWork(animation, be, work, now, time, partial, pose, buffers, light);
         }
 
         List<ItemStack> materials = be.materials();
@@ -430,7 +428,7 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
         }
     }
 
-    private static void renderWork(ForgeAnvilBlockEntity be, ItemStack work, long now, float time, float partial,
+    private static void renderWork(Animation animation, ForgeAnvilBlockEntity be, ItemStack work, long now, float time, float partial,
                                    PoseStack pose, MultiBufferSource buffers, int light) {
         float temp = ForgeMetalLogic.readStackTemperature(work, now);
         int done = -1;
@@ -466,22 +464,27 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
             // a fitting just went on: it runs onto the blade from where the blade showed before
             BlockPos at = be.getBlockPos().immutable();
             int[] now2 = shown.revealed();
-            int[] seen = FIT_SEEN.get(at);
+            int[] seen = animation.seen;
             if (seen == null) {
-                FIT_FROM.put(at, now2.clone());
-                FIT_SINCE.put(at, -99f);
+                animation.from = now2.clone();
+                animation.seen = now2.clone();
+                animation.fitSince = -99f;
             } else if (seen[0] != now2[0] || seen[1] != now2[1]) {
-                FIT_FROM.put(at, new int[] {Math.min(seen[0], now2[0]), Math.min(seen[1], now2[1])});
-                FIT_SINCE.put(at, time);
+                animation.from[0] = Math.min(seen[0], now2[0]);
+                animation.from[1] = Math.min(seen[1], now2[1]);
+                seen[0] = now2[0];
+                seen[1] = now2[1];
+                animation.fitSince = time;
             }
-            FIT_SEEN.put(at, now2.clone());
-            float progress = Mth.clamp((time - FIT_SINCE.getOrDefault(at, -99f)) / FIT_SECONDS, 0f, 1f);
+            float progress = Mth.clamp((time - animation.fitSince) / FIT_SECONDS, 0f, 1f);
             ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1,
-                SeatSession.overlayAt(at, partial), -1, null, FIT_FROM.get(at), progress);
+                SeatSession.overlayAt(at, partial), -1, null, animation.from, progress);
         } else {
-            if (FIT_SEEN.remove(be.getBlockPos()) != null && (!ForgeWork.isBlank(work) || ForgeWork.isFinishing(work))) {
-                WHOLE_SINCE.put(be.getBlockPos().immutable(), time);
+            if (animation.seen != null && (!ForgeWork.isBlank(work) || ForgeWork.isFinishing(work))) {
+                animation.wholeSince = time;
             }
+            animation.seen = null;
+            animation.from = null;
             ForgeVisuals.drawLying(pose, buffers, work, ForgeVisuals.ANVIL_SIZE, temp, light, time, -1, game, done);
             // Diegetic 3D stage halos when waiting between cycles (aqua quench pulse vs next flame pulse) or Seal of Legend!
             if (session == null && ForgeWork.isBlank(work)) {
@@ -507,11 +510,10 @@ public class ForgeAnvilRenderer implements BlockEntityRenderer<ForgeAnvilBlockEn
                     }
                 }
             }
-            Float whole = WHOLE_SINCE.get(be.getBlockPos());
-            if (whole != null) {
-                float k = (time - whole) / 0.9f;
+            if (animation.wholeSince >= 0f) {
+                float k = (time - animation.wholeSince) / 0.9f;
                 if (k >= 1f || k < 0f) {
-                    WHOLE_SINCE.remove(be.getBlockPos());
+                    animation.wholeSince = -99f;
                 } else {
                     // the whole piece shines once, a pale light over it that fades away
                     pose.translate(0, 0.004f + 0.02f * k, 0);

@@ -4,6 +4,7 @@ import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.gather.GatherKind;
 import com.example.mod_template.herb.HerbQuality;
 import com.example.mod_template.profession.Profession;
+import com.example.mod_template.profession.ProfessionService;
 import com.example.mod_template.profession.ProfessionXp;
 import java.util.ArrayList;
 import java.util.List;
@@ -113,6 +114,12 @@ public final class CircleBlockEntity extends StationBlockEntity {
      * one, at most {@link #EXCHANGE_DAILY_CAP} of it in a game day.
      */
     private void exchange(ServerPlayer p) {
+        if (!ProfessionXp.practises(p, Profession.ALCHEMIST)) return;
+        var entry = ProfessionService.get(p).get(Profession.ALCHEMIST);
+        if (entry.level() >= Profession.MAX_LEVEL) {
+            p.displayClientMessage(Component.translatable("message.mod_template.circle.max_level"), true);
+            return;
+        }
         long day = p.level().getDayTime() / 24000L;
         AlchemistData data = AlchemistData.of(p);
         int left = data.exchangeLeft(day, EXCHANGE_DAILY_CAP);
@@ -120,17 +127,30 @@ public final class CircleBlockEntity extends StationBlockEntity {
             p.displayClientMessage(Component.translatable("message.mod_template.circle.exchange_cap", EXCHANGE_DAILY_CAP), true);
             return;
         }
-        int gain = Math.min(left, p.totalExperience / EXCHANGE_RATE);
+        if (entry.level() == Profession.MAX_LEVEL - 1) {
+            left = (int) Math.min(left, entry.xpNeeded() - entry.xp());
+        }
+        // Enchanting can change levels without updating totalExperience.
+        int gain = Math.min(left, spendableXp(p.experienceLevel, p.experienceProgress, p.getXpNeededForNextLevel()) / EXCHANGE_RATE);
         if (gain <= 0) {
             p.displayClientMessage(Component.translatable("message.mod_template.circle.no_xp"), true);
             return;
         }
         p.giveExperiencePoints(-gain * EXCHANGE_RATE);
         data.takeExchange(day, gain);
-        ProfessionXp.award(p, Profession.ALCHEMIST, gain);
+        ProfessionXp.awardExchange(p, gain);
         level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.8f, 0.7f);
         p.displayClientMessage(Component.translatable("message.mod_template.circle.exchanged", gain * EXCHANGE_RATE, gain)
             .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+    }
+
+    static int spendableXp(int level, float progress, int next) {
+        // Level 50 already covers the entire 4000-point daily budget.
+        if (level >= 50) return EXCHANGE_DAILY_CAP * EXCHANGE_RATE;
+        int points = level <= 16 ? level * (level + 6)
+            : level <= 31 ? (5 * level * level - 81 * level + 720) / 2
+            : (9 * level * level - 325 * level + 4440) / 2;
+        return points + Math.round(progress * next);
     }
 
     /**
@@ -170,19 +190,8 @@ public final class CircleBlockEntity extends StationBlockEntity {
                 return null;
             }
             int batches = n / REAGENT_IN;
-            int cost = 0;
-            for (int i = 0; i < batches; i++) {
-                int take = REAGENT_IN;
-                if (random != null && swap >= 2 && random.nextInt(100) < 15 * (swap - 1)) {
-                    take--;
-                }
-                cost += take;
-            }
-            if (random == null) {
-                cost = batches * REAGENT_IN;
-            } else {
-                cost = saved(cost, p, random);
-            }
+            // only «Перетворення реагентів» spares an input on a swap; «Рівновага стихій» is for one-way processes
+            int cost = PowderSwap.cost(n, swap, random);
             return new Plan(cost, powders(target, batches * REAGENT_OUT, quality));
         }
         int need = great ? ESSENCE_COST_GREAT : ESSENCE_COST;
@@ -230,7 +239,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
         return whole + (random != null && random.nextFloat() < n - whole ? 1 : 0);
     }
 
-    /** «Рівновага стихій»: each unit taken has a 10/20% chance to be spared. */
+    /** «Рівновага стихій» (essence from powders only, never a powder swap): each unit taken has a 10/20% chance to be spared. */
     private static int saved(int cost, ServerPlayer p, @Nullable RandomSource random) {
         int r = Alchemy.rank(p, "balance_of_elements");
         if (random == null || r <= 0) {
@@ -326,7 +335,13 @@ public final class CircleBlockEntity extends StationBlockEntity {
         if (in.isEmpty()) {
             items.set(0, ItemStack.EMPTY);
         }
-        ProfessionXp.award(p, Profession.ALCHEMIST, 4 + 2 * grade + Math.min(20, cost / 4));
+        boolean swap = AlchemyContent.powderKind(in.getItem()) != null
+            && AlchemyContent.powderKind(plan.out().get(0).getItem()) != null;
+        int xp = swap ? PowderSwap.xp(grade, plan.out().stream().mapToInt(ItemStack::getCount).sum())
+            : 4 + 2 * grade + Math.min(20, cost / 4);
+        if (xp > 0) {
+            ProfessionXp.award(p, Profession.ALCHEMIST, xp);
+        }
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7f, 1.4f);
         if (level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 0.3,

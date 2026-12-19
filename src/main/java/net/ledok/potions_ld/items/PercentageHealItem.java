@@ -47,8 +47,7 @@ public class PercentageHealItem extends Item {
             if (player.getHealth() < player.getMaxHealth()) {
                 if (!world.isClientSide) {
                     // The alchemist's brew: grade, «Цілюще джерело», a concentrate.
-                    float effectiveHealPercentage = Math.min(1.0f, this.healPercentage
-                            * com.example.mod_template.alchemy.PotionGrade.potency(stack));
+                    float effectiveHealPercentage = healFor(stack);
                     
                     if (player.hasEffect(EffectRegistry.POTION_SICKNESS)) {
                         MobEffectInstance effectInstance = player.getEffect(EffectRegistry.POTION_SICKNESS);
@@ -109,6 +108,34 @@ public class PercentageHealItem extends Item {
         return healPercentage;
     }
 
+    /** The heal of tier V's concentrate: halfway to the full heal of tier VI, not the whole of it. */
+    public static final float CONCENTRATE_FROM_V = 0.75f;
+
+    /** The last healing potion (tier VI) cannot be concentrated. */
+    public boolean canConcentrate() {
+        return ALL.indexOf(this) < ALL.size() - 1;
+    }
+
+    /**
+     * The base heal of this potion as the stack carries it: a concentrate heals with the next tier's base (tier V:
+     * {@link #CONCENTRATE_FROM_V}), anything else with its own.
+     */
+    public float baseHeal(ItemStack stack) {
+        if (!com.example.mod_template.alchemy.PotionGrade.has(stack, com.example.mod_template.alchemy.PotionGrade.CONCENTRATE)) {
+            return healPercentage;
+        }
+        int i = ALL.indexOf(this);
+        if (i < 0 || i >= ALL.size() - 1) {
+            return healPercentage;
+        }
+        return i == ALL.size() - 2 ? CONCENTRATE_FROM_V : ALL.get(i + 1).healPercentage;
+    }
+
+    /** The share of max HP this very potion heals (before potion sickness): base heal x capped production multiplier, at most 100%. */
+    public float healFor(ItemStack stack) {
+        return com.example.mod_template.alchemy.PotionGrade.healShare(baseHeal(stack), com.example.mod_template.alchemy.PotionGrade.potency(stack));
+    }
+
     public boolean givesSickness() {
         return givesSickness;
     }
@@ -138,8 +165,7 @@ public class PercentageHealItem extends Item {
         tooltip.add(Component.literal(""));
 
         // Prepare the placeholder values
-        String healAmount = (int)(Math.min(1.0f, this.healPercentage
-                * com.example.mod_template.alchemy.PotionGrade.potency(stack)) * 100) + "%";
+        String healAmount = Math.round(healFor(stack) * 100) + "%";
         String useTime = String.format(Locale.ROOT, "%.1f", this.useTimeTicks / 20.0f);
         String sicknessTime = String.format(Locale.ROOT, "%.1f", this.sicknessTicks / 20.0f);
 

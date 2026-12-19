@@ -56,17 +56,20 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
         }
         int wl = state.getValue(QuenchBarrelBlock.WATER_LEVEL);
         Level level = be.getLevel();
-        float timeSec = level != null ? (level.getGameTime() + partialTick) * 0.05f : 0.0f;
+        // Wrap before converting to float so old worlds retain sub-tick precision.
+        float timeSec = level != null ? ((level.getGameTime() + (Mth.getSeed(be.getBlockPos()) & 127L)) % 200L + partialTick) * 0.05f : 0.0f;
+        float phase = timeSec * (Mth.TWO_PI / 10f);
+        float steam = be.steamIntensity();
 
         // 1. Render solid submerged metal workpiece FIRST so translucent water alpha-blends cleanly over it!
         if (be.hasItem()) {
-            renderSubmergedBar(poseStack, bufferSource, be.storedItem(), be.itemTempC(), wl, be.steamIntensity(), timeSec, packedLight);
+            renderSubmergedBar(poseStack, bufferSource, be.storedItem(), be.itemTempC(), wl, steam, phase, packedLight);
         }
 
         // 2. Render translucent gently rippling quenching water surface (brightens frothily while steaming!)
         if (wl > 0) {
-            float steam = be.steamIntensity();
-            float ripple = Mth.sin(timeSec * (2.6f + steam * 7.5f)) * (0.06f + steam * 0.14f);
+            // Steam changes amplitude only. Changing frequency with each tick jumps the phase.
+            float ripple = Mth.sin(phase * 4) * 0.06f + steam * Mth.sin(phase * 16) * 0.14f;
             float surfaceY = (QuenchBarrelBlock.waterSurfacePx(wl) + ripple) / 16.0f;
             float r = Mth.lerp(steam, 0.92f, 1.0f);
             float g = Mth.lerp(steam, 0.96f, 1.0f);
@@ -75,11 +78,12 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
 
             VertexConsumer waterVc = bufferSource.getBuffer(RenderType.entityTranslucent(WATER_TEX));
             PoseStack.Pose pose = poseStack.last();
-            float uScroll = (timeSec * 0.04f) % 1.0f;
+            // Drift within the texture so non-tileable water never exposes a seam.
+            float uScroll = 0.1875f + 0.14f * Mth.sin(phase);
             float x0 = 3.02f / 16.0f, x1 = 12.98f / 16.0f;
             float z0 = 3.02f / 16.0f, z1 = 12.98f / 16.0f;
             float u0 = uScroll, u1 = uScroll + 0.625f;
-            float v0 = 0.0f, v1 = 0.625f;
+            float v0 = 0.1875f + 0.09f * Mth.cos(phase * 2), v1 = v0 + 0.625f;
 
             waterVc.addVertex(pose, x0, surfaceY, z0).setColor(r, g, b, alpha).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, 0, 1, 0);
             waterVc.addVertex(pose, x0, surfaceY, z1).setColor(r, g, b, alpha).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(packedLight).setNormal(pose, 0, 1, 0);
@@ -131,7 +135,7 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
         float tempC,
         int waterLevel,
         float steam,
-        float timeSec,
+        float phase,
         int worldLight
     ) {
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(stack);
@@ -149,7 +153,7 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
             && com.example.mod_template.smith.ForgeWork.read(stack) == null)) {
             ItemStack display = finishing ? new ItemStack(com.example.mod_template.smith.ForgeWork.targetItem(stack)) : stack;
             // a finished piece stands in the water blade down, its grip out over the rim: gently bobbing with fresh steam!
-            float bob = waterLevel > 0 ? Mth.sin(timeSec * (2.4f + steam * 6.0f)) * (0.008f + steam * 0.022f) : 0.0f;
+            float bob = waterLevel > 0 ? Mth.sin(phase * 4) * 0.008f + steam * Mth.sin(phase * 13) * 0.022f : 0.0f;
             poseStack.pushPose();
             poseStack.translate(0.5f, 0.62f + bob, 0.5f);
             poseStack.mulPose(Axis.YP.rotationDegrees(28.0f + bob * 110.0f));
@@ -163,7 +167,7 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
             return;
         }
         // Rest the metal bar leaning gracefully inside the tub (visible right under the translucent water surface!)
-        float bob = waterLevel > 0 ? Mth.sin(timeSec * (2.2f + steam * 5.0f)) * (0.08f + steam * 0.16f) : 0.0f;
+        float bob = waterLevel > 0 ? Mth.sin(phase * 4) * 0.08f + steam * Mth.sin(phase * 12) * 0.16f : 0.0f;
         float centerY = (waterLevel >= 2 ? 7.6f : 4.2f) + bob;
         poseStack.pushPose();
         poseStack.translate(8.0f / 16.0f, centerY / 16.0f, 8.0f / 16.0f);

@@ -52,6 +52,16 @@ final class GatherWorld {
 
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(GatherWorld::tick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> KEEPERS.clear());
+    }
+
+    // Minimum horizontal distance to a block in this chunk. Ignore height to keep the bound conservative.
+    static int chunkDistanceSquared(int x, int z, int cx, int cz) {
+        int dx = x - (cx << 4);
+        int dz = z - (cz << 4);
+        dx -= Math.clamp(dx, 0, 15);
+        dz -= Math.clamp(dz, 0, 15);
+        return dx * dx + dz * dz;
     }
 
     private static void tick(MinecraftServer server) {
@@ -130,10 +140,11 @@ final class GatherWorld {
         ServerLevel level = p.serverLevel();
         BlockPos at = p.blockPosition();
         int radius = 24;
-        int cr = (radius >> 4) + 1;
-        for (int dx = -cr; dx <= cr; dx++) {
-            for (int dz = -cr; dz <= cr; dz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz);
+        int x = at.getX(), z = at.getZ();
+        for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; cx++) {
+            for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; cz++) {
+                if (chunkDistanceSquared(x, z, cx, cz) > radius * radius) continue;
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) {
                     continue;
                 }
@@ -196,12 +207,11 @@ final class GatherWorld {
         BlockPos at = p.blockPosition();
         BlockEntity best = null;
         double bestD = (double) radius * radius;
-        int cr = (radius >> 4) + 1;
-        int cx0 = at.getX() >> 4;
-        int cz0 = at.getZ() >> 4;
-        for (int dx = -cr; dx <= cr; dx++) {
-            for (int dz = -cr; dz <= cr; dz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx0 + dx, cz0 + dz);
+        int x = at.getX(), z = at.getZ();
+        for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; cx++) {
+            for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; cz++) {
+                if (chunkDistanceSquared(x, z, cx, cz) > bestD) continue;
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) {
                     continue;
                 }
@@ -210,7 +220,7 @@ final class GatherWorld {
                         continue;
                     }
                     double d = be.getBlockPos().distSqr(at);
-                    if (d < bestD) {
+                    if (d < bestD || (best == null && d == bestD)) {
                         bestD = d;
                         best = be;
                     }

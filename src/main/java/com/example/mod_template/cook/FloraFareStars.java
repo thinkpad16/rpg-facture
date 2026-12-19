@@ -18,8 +18,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Per star: the buff lasts 25% longer and its attributes and extra health are 25% stronger. Legendary food (★★★★)
  * lasts twice as long, every buff of it is +100% stronger and its effects one level higher. Food points and saturation
- * +10% per star. Then the cook's
- * {@link CookBonus} is added on top.
+ * +10% per star. The cook's {@link CookBonus} power is added to the star bonus, not multiplied with it (★★★★ with all
+ * perks +60% is ×2.6). A one-ingredient transformation ({@link #TRANSFORMED_KEY}) keeps its stars but counts ★★★★ as ★★★
+ * for power and effect level: the legendary buff needs a real dish or the Cook's Seal.
  */
 public final class FloraFareStars {
 
@@ -29,12 +30,41 @@ public final class FloraFareStars {
     /** Legendary food (★★★★): every buff this much stronger. */
     public static final int LEGENDARY_POWER_PERCENT = 100;
 
+    /** Custom data flag of a product made from one ingredient (a transformation): it keeps its stars, but never the ★★★★ buff. */
+    public static final String TRANSFORMED_KEY = "mod_template_transformed";
+
     /** How much stronger the buffs of food with these stars are: +25 % a star, legendary +100 %. */
     public static double powerFor(int stars) {
-        return 1 + (stars >= CropQuality.MAX_STARS ? LEGENDARY_POWER_PERCENT : stars * POWER_PERCENT_PER_STAR) / 100.0;
+        return 1 + starBonus(stars, false);
     }
 
-    private record Key(FoodBuffData base, int stars, CookBonus bonus, String item) {
+    /** The star part of the buff power, as a fraction: +25 % a star, ★★★★ +100 %; a transformation counts ★★★★ as ★★★. */
+    public static double starBonus(int stars, boolean transformed) {
+        if (stars >= CropQuality.MAX_STARS) {
+            return (transformed ? 3 * POWER_PERCENT_PER_STAR : LEGENDARY_POWER_PERCENT) / 100.0;
+        }
+        return stars * POWER_PERCENT_PER_STAR / 100.0;
+    }
+
+    /**
+     * The whole buff multiplier: the star bonus and the cook's power perks ({@code powerPercent}) added, not multiplied
+     * (★★★★ +100 % with 30 + 10 + 20 % of perks is ×2.6, not ×3.2).
+     */
+    public static double power(int stars, int powerPercent, boolean transformed) {
+        return 1 + starBonus(stars, transformed) + powerPercent / 100.0;
+    }
+
+    public static boolean isTransformed(ItemStack stack) {
+        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data != null && !data.isEmpty() && data.copyTag().getBoolean(TRANSFORMED_KEY);
+    }
+
+    public static void markTransformed(ItemStack stack) {
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, stack,
+            t -> t.putBoolean(TRANSFORMED_KEY, true));
+    }
+
+    private record Key(FoodBuffData base, int stars, CookBonus bonus, String item, boolean transformed) {
     }
 
     private static final Map<Key, FoodBuffData> CACHE = new ConcurrentHashMap<>();
@@ -62,15 +92,16 @@ public final class FloraFareStars {
             CACHE.clear();
         }
         String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        return CACHE.computeIfAbsent(new Key(base, stars, bonus, item), k -> scale(base, stack, stars, bonus, item));
+        boolean transformed = stars >= CropQuality.MAX_STARS && isTransformed(stack);
+        return CACHE.computeIfAbsent(new Key(base, stars, bonus, item, transformed), k -> scale(base, stack, stars, bonus, item, transformed));
     }
 
-    static FoodBuffData scale(FoodBuffData base, ItemStack stack, int stars, CookBonus bonus, String item) {
+    static FoodBuffData scale(FoodBuffData base, ItemStack stack, int stars, CookBonus bonus, String item, boolean transformed) {
         double time = (1 + stars * DURATION_PERCENT_PER_STAR / 100.0) * (1 + bonus.durationPercent() / 100.0);
-        double power = powerFor(stars) * (1 + bonus.powerPercent() / 100.0);
+        double power = power(stars, bonus.powerPercent(), transformed);
         double food = 1 + stars * FOOD_PERCENT_PER_STAR / 100.0;
         int duration = (int) Math.round(base.duration() * time);
-        int ampUp = (stars >= CropQuality.MAX_STARS ? 1 : 0) + bonus.amplifier();
+        int ampUp = (stars >= CropQuality.MAX_STARS && !transformed ? 1 : 0) + bonus.amplifier();
 
         FoodBuffData.Builder b = FoodBuffData.builder(base.target())
             .duration(duration)

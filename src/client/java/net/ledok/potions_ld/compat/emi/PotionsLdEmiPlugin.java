@@ -24,7 +24,7 @@ public class PotionsLdEmiPlugin implements EmiPlugin {
 
         // Every recipe of our brewing type (potions + tier-up seeds) is shown automatically.
         for (RecipeHolder<PotionBrewingRecipe> holder : registry.getRecipeManager().getAllRecipesFor(PotionBrewingRecipeType.INSTANCE)) {
-            registry.addRecipe(new PotionBrewingEmiRecipe(ALCHEMY_TABLE, holder.id(), holder.value()));
+            registry.addRecipe(new PotionBrewingEmiRecipe(ALCHEMY_TABLE, holder));
         }
     }
 }

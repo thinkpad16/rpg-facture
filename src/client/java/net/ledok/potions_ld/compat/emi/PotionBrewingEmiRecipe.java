@@ -9,6 +9,7 @@ import net.ledok.potions_ld.recipe.CountedIngredient;
 import net.ledok.potions_ld.recipe.PotionBrewingRecipe;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,13 +21,16 @@ public class PotionBrewingEmiRecipe implements EmiRecipe {
 
     private final EmiRecipeCategory category;
     private final ResourceLocation id;
+    private final RecipeHolder<PotionBrewingRecipe> backing;
     private final List<EmiIngredient> inputs;
     private final EmiStack output;
     private final int cookingTime;
 
-    public PotionBrewingEmiRecipe(EmiRecipeCategory category, ResourceLocation id, PotionBrewingRecipe recipe) {
+    public PotionBrewingEmiRecipe(EmiRecipeCategory category, RecipeHolder<PotionBrewingRecipe> holder) {
         this.category = category;
-        this.id = id;
+        this.backing = holder;
+        this.id = holder.id().withPrefix("/potion_brewing/");
+        PotionBrewingRecipe recipe = holder.value();
         this.cookingTime = recipe.cookingTime();
         this.inputs = new ArrayList<>();
         for (CountedIngredient ci : recipe.ingredients()) {
@@ -43,6 +47,11 @@ public class PotionBrewingEmiRecipe implements EmiRecipe {
     @Override
     public ResourceLocation getId() {
         return id;
+    }
+
+    @Override
+    public RecipeHolder<PotionBrewingRecipe> getBackingRecipe() {
+        return backing;
     }
 
     @Override

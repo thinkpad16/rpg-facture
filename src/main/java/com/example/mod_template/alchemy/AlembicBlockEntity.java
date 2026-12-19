@@ -19,6 +19,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
@@ -107,7 +109,8 @@ public final class AlembicBlockEntity extends StationBlockEntity {
     /** Two like potions of a clear or perfect batch, not yet a concentrate (a plain or murky batch cannot be concentrated). */
     public static boolean pair(ItemStack a, ItemStack b) {
         return !a.isEmpty() && ItemStack.isSameItemSameComponents(a, b) && !PotionGrade.has(a, PotionGrade.CONCENTRATE)
-            && PotionGrade.read(a).level() >= PotionGrade.CLEAR.level();
+            && PotionGrade.read(a).level() >= PotionGrade.CLEAR.level()
+            && !(a.getItem() instanceof PercentageHealItem heal && !heal.canConcentrate());
     }
 
     /** Three potions of three different first effects, for an alchemist with «Еліксир Вічності» whose day has come. */
@@ -116,6 +119,30 @@ public final class AlembicBlockEntity extends StationBlockEntity {
             return false;
         }
         return firstEffects().size() == 3;
+    }
+
+    /** How long combat effects of the Elixir of Eternity last: 30 minutes. */
+    public static final int ELIXIR_COMBAT_TICKS = 30 * 60 * 20;
+
+    /** Duration an effect gets in the Elixir of Eternity: combat effects 30 minutes, utility effects until death. */
+    static int eternityDuration(MobEffectInstance e) {
+        return isCombat(e.getEffect()) ? ELIXIR_COMBAT_TICKS : MobEffectInstance.INFINITE_DURATION;
+    }
+
+    /** Strength, resistance, absorption, health boost, regeneration, haste, or any effect changing attack damage/speed, armour or max health. */
+    static boolean isCombat(Holder<MobEffect> effect) {
+        if (effect.is(MobEffects.DAMAGE_BOOST) || effect.is(MobEffects.DAMAGE_RESISTANCE) || effect.is(MobEffects.ABSORPTION)
+            || effect.is(MobEffects.HEALTH_BOOST) || effect.is(MobEffects.REGENERATION) || effect.is(MobEffects.DIG_SPEED)) {
+            return true;
+        }
+        boolean[] hit = {false};
+        effect.value().createModifiers(0, (attribute, modifier) -> {
+            if (attribute.is(Attributes.ATTACK_DAMAGE) || attribute.is(Attributes.ATTACK_SPEED) || attribute.is(Attributes.ARMOR)
+                || attribute.is(Attributes.ARMOR_TOUGHNESS) || attribute.is(Attributes.MAX_HEALTH)) {
+                hit[0] = true;
+            }
+        });
+        return hit[0];
     }
 
     private List<MobEffectInstance> firstEffects() {
@@ -146,7 +173,7 @@ public final class AlembicBlockEntity extends StationBlockEntity {
             }
             List<MobEffectInstance> effects = new ArrayList<>();
             for (MobEffectInstance e : firstEffects()) {
-                effects.add(new MobEffectInstance(e.getEffect(), MobEffectInstance.INFINITE_DURATION, e.getAmplifier()));
+                effects.add(new MobEffectInstance(e.getEffect(), eternityDuration(e), e.getAmplifier()));
             }
             ItemStack elixir = new ItemStack(Items.POTION);
             elixir.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(0xFFD24A), effects));
@@ -182,12 +209,14 @@ public final class AlembicBlockEntity extends StationBlockEntity {
     }
 
     /**
-     * Makes a potion a concentrate: a level stronger (never over one level above the recipe; healing: ×1.6). The grade
+     * Makes a potion a concentrate: a level stronger (never over one level above the recipe; healing: one tier up, it
+     * heals with the next tier's base share, see {@link PercentageHealItem#baseHeal}, inside the same ×1.4 potency cap).
+     * The grade
      * is the inputs' grade: the alembic never raises it, a poor run clouds it.
      */
     public static void concentrate(ItemStack out, int grade, net.minecraft.util.RandomSource random) {
         if (out.getItem() instanceof PercentageHealItem) {
-            PotionGrade.setPotency(out, PotionGrade.potency(out) * 1.6f);
+            // no multiplier: baseHeal() reads the CONCENTRATE flag set below
         } else {
             Alchemy.rewrite(out, 1f, 1);
         }

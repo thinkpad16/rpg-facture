@@ -547,7 +547,8 @@ public final class FarmerSelfTest {
         FarmerPerks.harvestFeast(player, level, pos);
         int ripened = 0;
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
-            ripened += CropCatalog.isRipe(level.getBlockState(p)) ? 1 : 0;
+            BlockState state = level.getBlockState(p);
+            ripened += state.is(Blocks.WHEAT) && CropCatalog.isRipe(state) ? 1 : 0;
         }
         ok &= ripened == replanted;
         // scarecrow: a heavy fall does not trample

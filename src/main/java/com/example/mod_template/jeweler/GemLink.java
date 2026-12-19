@@ -30,6 +30,8 @@ import org.jetbrains.annotations.Nullable;
 public final class GemLink {
 
     public static final ResourceLocation MOUNTED = ResourceLocation.fromNamespaceAndPath("jewelry", "mounted");
+    /** Set on a gem taken out of a socket (it keeps it through any number of re-settings). */
+    public static final String INLAID_KEY = "mod_template_inlaid";
 
     private GemLink() {
     }
@@ -93,6 +95,12 @@ public final class GemLink {
 
     // ------------------------------------------------------------------ sockets
 
+    /** True for a gem that has already been inlaid once. */
+    public static boolean inlaid(ItemStack gem) {
+        var d = gem.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return d != null && d.copyTag().getBoolean(INLAID_KEY);
+    }
+
     public static int sockets(ItemStack stack) {
         if (!on()) {
             return 0;
@@ -147,7 +155,10 @@ public final class GemLink {
             if (g.isPresent()) {
                 list.set(i, list.get(i).cleared());
                 piece.set(GemComponents.SOCKETS, new SocketsComponent(list));
-                return GemCut.stack(g.get());
+                ItemStack out = GemCut.stack(g.get());
+                // a gem that has sat in a socket is marked: setting it again pays no inlay experience
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, out, t -> t.putBoolean(INLAID_KEY, true));
+                return out;
             }
         }
         return ItemStack.EMPTY;

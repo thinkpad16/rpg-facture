@@ -63,6 +63,11 @@ public final class PlayerProfessions {
             return side == PerkSide.LEFT ? spentLeft : side == PerkSide.RIGHT ? spentRight : 0;
         }
 
+        /** Points this profession has spent in total (left, right and middle perks share one budget). */
+        public int spentTotal() {
+            return spentLeft + spentRight;
+        }
+
         private void spend(PerkSide side, int cost) {
             if (side == PerkSide.LEFT) {
                 spentLeft += cost;
@@ -165,6 +170,15 @@ public final class PlayerProfessions {
     /** Experience needed to go from this level to the next. */
     public static long xpNeededFor(int level) {
         return 100L + (long) level * level * 12L;
+    }
+
+    /** Total experience behind a level: the cost of every level below it, plus the partial progress {@code xp}. */
+    public static long cumulativeXp(int level, long xp) {
+        long sum = Math.max(0, xp);
+        for (int l = 1; l < level; l++) {
+            sum += xpNeededFor(l);
+        }
+        return sum;
     }
 
     private static int clampLevel(int level) {
@@ -284,27 +298,74 @@ public final class PlayerProfessions {
         }
     }
 
-    // ------------------------------------------------------------------ talent pools
+    // ------------------------------------------------------------------ talent budget (one per profession)
 
-    /** Points of this pool earned by all professions together, capped at {@link TalentRules#POOL_CAP}. */
-    public int earned(PerkSide side) {
-        int sum = 0;
-        for (Entry e : entries.values()) {
-            sum += TalentRules.share(side, e.level);
-        }
-        return Math.min(TalentRules.POOL_CAP, sum);
+    /** Talent points this profession has earned: {@link TalentRules#pointsForLevel} of its own level. */
+    public int earned(Profession profession) {
+        return TalentRules.pointsForLevel(entries.get(profession).level);
     }
 
-    public int used(PerkSide side) {
-        int sum = 0;
-        for (Entry e : entries.values()) {
-            sum += e.spent(side);
-        }
-        return sum;
+    /** Talent points this profession has spent. */
+    public int used(Profession profession) {
+        return entries.get(profession).spentTotal();
     }
 
-    public int free(PerkSide side) {
-        return earned(side) - used(side);
+    /** Talent points this profession can still spend (never negative after {@link #resetOverspent}). */
+    public int free(Profession profession) {
+        return earned(profession) - used(profession);
+    }
+
+    /**
+     * Whether the saved talents of this profession break today's rules: more points spent than earned, or ranks a fresh
+     * validation would refuse (unknown perk, rank cap, level, fork or side rival).
+     */
+    public boolean invalidTalents(Profession profession) {
+        Entry e = entries.get(profession);
+        if (e.ranks.isEmpty() && e.spentTotal() == 0) {
+            return false;
+        }
+        if (e.spentTotal() > TalentRules.pointsForLevel(e.level)) {
+            return true;
+        }
+        ProfessionTree tree = ProfessionTrees.get(profession);
+        if (tree == null) {
+            return !e.ranks.isEmpty();
+        }
+        int cost = 0;
+        for (Map.Entry<String, Integer> me : e.ranks.entrySet()) {
+            ProfessionPerk perk = findPerk(tree, me.getKey());
+            int rank = me.getValue();
+            if (perk == null || rank <= 0 || rank > TalentRules.maxRank(perk, null) || e.level < perk.unlockLevel()
+                || perk.levelForRank(rank - 1) > e.level) {
+                return true;
+            }
+            ProfessionPerk rival = tree.forkRival(perk);
+            if (rival != null && e.rank(rival.id()) > 0) {
+                return true;
+            }
+            for (ProfessionPerk other : tree.sideRivals(perk)) {
+                if (e.rank(other.id()) > 0) {
+                    return true;
+                }
+            }
+            cost += rank * TalentRules.cost(perk, null);
+        }
+        return cost > TalentRules.pointsForLevel(e.level);
+    }
+
+    /**
+     * Refunds the talents of every profession that {@link #invalidTalents} rejects (old saves from the shared-pool
+     * days). Level and experience stay. Returns the professions that were reset.
+     */
+    public List<Profession> resetOverspent() {
+        List<Profession> out = new ArrayList<>();
+        for (Profession p : Profession.values()) {
+            if (invalidTalents(p)) {
+                entries.get(p).clearTalents();
+                out.add(p);
+            }
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ learning
@@ -368,23 +429,19 @@ public final class PlayerProfessions {
         if (r >= TalentRules.maxRank(perk, null) || perk.levelForRank(r) > e.level) {
             return "rank cap";
         }
-        PerkSide side = perk.classChoice() ? TalentRules.classSide(perk.branch()) : payingSide(perk);
         int cost = TalentRules.cost(perk, null);
-        if (free(side) < cost) {
+        if (TalentRules.pointsForLevel(e.level) - e.spentTotal() < cost) {
             return "not enough points";
         }
-        e.spend(side, cost);
+        e.spend(recordSide(perk), cost);
         e.ranks.merge(perk.id(), 1, Integer::sum);
         return null;
     }
 
-    /** Pool that pays for this perk; a middle perk takes whichever pool has more free points (left on a tie). */
-    public PerkSide payingSide(ProfessionPerk perk) {
-        PerkSide side = TalentRules.payingSide(perk, null);
-        if (side != PerkSide.CENTER) {
-            return side;
-        }
-        return free(PerkSide.RIGHT) > free(PerkSide.LEFT) ? PerkSide.RIGHT : PerkSide.LEFT;
+    /** Side a purchase is recorded under (bookkeeping only: every perk is paid from the one budget). */
+    public static PerkSide recordSide(ProfessionPerk perk) {
+        PerkSide side = perk.classChoice() ? TalentRules.classSide(perk.branch()) : TalentRules.payingSide(perk, null);
+        return side == PerkSide.CENTER ? PerkSide.LEFT : side;
     }
 
     @Nullable

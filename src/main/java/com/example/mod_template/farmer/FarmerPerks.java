@@ -313,15 +313,24 @@ public final class FarmerPerks {
         }
         int ripened = 0;
         int r = HARVEST_FEAST_RADIUS;
-        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-r, -6, -r), pos.offset(r, 6, r))) {
-            BlockState s = level.getBlockState(p);
-            if (CropCatalog.identify(s) != null && !CropCatalog.isRipe(s)) {
-                BlockState ripe = CropCatalog.ripeState(s);
-                if (ripe != s) {
-                    level.setBlock(p, ripe, Block.UPDATE_ALL);
-                    ripened++;
+        // Resolve each loaded chunk once for the 65 x 13 x 65 area. Never force-load distant farmland.
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (BlockPos p : BlockPos.betweenClosed(Math.max(x - r, cx * 16), y - 6, Math.max(z - r, cz * 16),
+                        Math.min(x + r, cx * 16 + 15), y + 6, Math.min(z + r, cz * 16 + 15))) {
+                    BlockState s = chunk.getBlockState(p);
+                    if (s.isAir() || CropCatalog.identify(s) == null || CropCatalog.isRipe(s)) continue;
+                    BlockState ripe = CropCatalog.ripeState(s);
+                    if (ripe != s && level.setBlock(p, ripe, Block.UPDATE_ALL)) ripened++;
                 }
             }
+        }
+        if (ripened == 0) {
+            farmer.displayClientMessage(Component.translatable("message.mod_template.harvest_feast.empty"), true);
+            return true;
         }
         cd.put("father_of_fields", day);
         farmer.setAttached(COOLDOWNS, cd);

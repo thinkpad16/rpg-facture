@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -47,11 +48,30 @@ public final class GemLedger {
                 apply(p);
             }
         });
+        // a new life or a new session starts from the baseline: the corrections are recomputed, never carried over
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> apply(handler.getPlayer()));
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.AFTER_RESPAWN.register((old, p, alive) -> apply(p));
     }
 
-    /** What the gems a player wears give, by attribute (before the ceilings). */
-    public static Map<ResourceLocation, Double> totals(ServerPlayer p) {
-        Map<ResourceLocation, Double> sum = new HashMap<>();
+    static String opName(AttributeModifier.Operation op) {
+        return switch (op) {
+            case ADD_VALUE -> GemBudget.ADD;
+            case ADD_MULTIPLIED_BASE -> GemBudget.BASE;
+            case ADD_MULTIPLIED_TOTAL -> GemBudget.TOTAL;
+        };
+    }
+
+    static AttributeModifier.Operation operation(String op) {
+        return switch (op) {
+            case GemBudget.ADD -> AttributeModifier.Operation.ADD_VALUE;
+            case GemBudget.TOTAL -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+            default -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+        };
+    }
+
+    /** What the gems a player wears give, by attribute and operation (before the ceilings). */
+    public static Map<GemBudget.Key, Double> totals(Player p) {
+        Map<GemBudget.Key, Double> sum = new HashMap<>();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack s = p.getItemBySlot(slot);
             if (!s.isEmpty() && GemSockets.hasSockets(s) && GemSockets.appliesTo(s, slot)) {
@@ -64,25 +84,30 @@ public final class GemLedger {
         return sum;
     }
 
-    private static List<ItemStack> worn(ServerPlayer p) {
+    /** What the gems of the player's worn pieces really give once the ceilings are applied. */
+    public static Map<GemBudget.Key, Double> effective(Player p) {
+        return GemBudget.effective(totals(p), matchedSet(p));
+    }
+
+    private static List<ItemStack> worn(Player p) {
         return FabricLoader.getInstance().isModLoaded("trinkets") ? TrinketBridge.worn(p) : List.of();
     }
 
-    private static void add(Map<ResourceLocation, Double> sum, List<Holder<GemCut>> gems) {
+    private static void add(Map<GemBudget.Key, Double> sum, List<Holder<GemCut>> gems) {
         for (Holder<GemCut> cut : gems) {
             if (cut.value().bonus() instanceof AttributeBonus b) {
-                sum.merge(b.attribute(), (double) b.value(), Double::sum);
+                sum.merge(new GemBudget.Key(b.attribute().toString(), opName(b.operation())), (double) b.value(), Double::sum);
             }
             GemCatalog.Entry e = GemLink.entryOf(cut);
             if (e != null && e.legendary()) {
                 GemCatalog.Cut second = GemCatalog.pair(e.cut());
-                sum.merge(ResourceLocation.parse(second.attribute()), second.value(GemCatalog.LEGENDARY_SECOND_GRADE), Double::sum);
+                sum.merge(new GemBudget.Key(second.attribute(), second.operation()), second.value(GemCatalog.LEGENDARY_SECOND_GRADE), Double::sum);
             }
         }
     }
 
     /** True when the player wears two rings and a necklace made by one jeweler with «Гарнітур». */
-    public static boolean matchedSet(ServerPlayer p) {
+    public static boolean matchedSet(Player p) {
         Map<String, Integer> byMaker = new HashMap<>();
         for (ItemStack s : worn(p)) {
             CustomData d = s.get(DataComponents.CUSTOM_DATA);
@@ -99,47 +124,52 @@ public final class GemLedger {
         return false;
     }
 
-    /** The ceiling of an attribute for this player. */
+    /** The ceiling of an attribute's catalog sum (its own unit) for this player. */
     public static double cap(ResourceLocation attribute, boolean matched) {
-        GemCatalog.Group g = GemCatalog.groupOf(attribute.toString());
-        if (g == null) {
-            return Double.MAX_VALUE;
-        }
-        boolean raised = matched && (g == GemCatalog.Group.DAMAGE || g == GemCatalog.Group.PROC || g == GemCatalog.Group.LIFESTEAL);
-        return g.cap + (raised ? GemCatalog.MATCHED_SET_BONUS : 0);
+        String op = GemCatalog.operationOf(attribute.toString());
+        return op == null ? Double.MAX_VALUE : GemBudget.cap(new GemBudget.Key(attribute.toString(), op), matched);
     }
 
+    private static ResourceLocation modifierId(String op) {
+        return CAP_ID.withSuffix("/" + op);
+    }
+
+    private static final String[] OPS = {GemBudget.ADD, GemBudget.BASE, GemBudget.TOTAL};
+
+    /** Sets or clears, for every attribute the gems can touch, one correction per operation (each in its own unit). */
     static void apply(ServerPlayer p) {
-        Map<ResourceLocation, Double> sum = totals(p);
-        boolean matched = matchedSet(p);
-        // every attribute any cut gives: set or clear its correction
-        java.util.Set<ResourceLocation> seen = new java.util.HashSet<>();
+        Map<GemBudget.Key, Double> sum = totals(p);
+        Map<GemBudget.Key, Double> eff = GemBudget.effective(sum, matchedSet(p));
+        java.util.Set<String> attrs = new java.util.LinkedHashSet<>();
         for (GemCatalog.Cut c : GemCatalog.ALL) {
-            ResourceLocation a = ResourceLocation.parse(c.attribute());
-            if (!seen.add(a)) {
-                continue;
-            }
-            Holder<Attribute> holder = BuiltInRegistries.ATTRIBUTE.getHolder(a).orElse(null);
-            if (holder == null) {
-                continue;
-            }
-            AttributeInstance inst = p.getAttribute(holder);
+            attrs.add(c.attribute());
+        }
+        attrs.addAll(GemBudget.LEGACY_FLAT.keySet());
+        for (GemBudget.Key k : sum.keySet()) {
+            attrs.add(k.attribute());
+        }
+        for (String attr : attrs) {
+            ResourceLocation a = ResourceLocation.tryParse(attr);
+            Holder<Attribute> holder = a == null ? null : BuiltInRegistries.ATTRIBUTE.getHolder(a).orElse(null);
+            AttributeInstance inst = holder == null ? null : p.getAttribute(holder);
             if (inst == null) {
                 continue;
             }
-            double total = sum.getOrDefault(a, 0.0);
-            double cap = cap(a, matched);
-            double over = Math.abs(total) > cap ? total - Math.copySign(cap, total) : 0;
-            AttributeModifier had = inst.getModifier(CAP_ID);
-            if (over == 0) {
-                if (had != null) {
-                    inst.removeModifier(CAP_ID);
-                }
-                continue;
+            if (inst.getModifier(CAP_ID) != null) {
+                inst.removeModifier(CAP_ID);
             }
-            double amount = GemCatalog.round(-over);
-            if (had == null || Math.abs(had.amount() - amount) > 1e-6) {
-                inst.addOrUpdateTransientModifier(new AttributeModifier(CAP_ID, amount, GemLink.operation(c)));
+            for (String op : OPS) {
+                GemBudget.Key k = new GemBudget.Key(attr, op);
+                double amount = sum.containsKey(k) ? GemBudget.correction(sum.get(k), eff.get(k)) : 0;
+                ResourceLocation id = modifierId(op);
+                AttributeModifier had = inst.getModifier(id);
+                if (amount == 0) {
+                    if (had != null) {
+                        inst.removeModifier(id);
+                    }
+                } else if (had == null || Math.abs(had.amount() - amount) > 1e-6) {
+                    inst.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation(op)));
+                }
             }
         }
     }

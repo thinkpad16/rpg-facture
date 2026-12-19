@@ -33,8 +33,12 @@ public final class GemVeins {
         }
         float select = Math.min(0.35f, 0.05f + 0.004f * com.example.mod_template.unlock.Unlocks.effectiveLevel(player, Profession.MINER));
         for (ItemStack s : drops) {
+            // only the raw stones: a silk-touched vein (the block item itself) is never graded
+            if (s.isEmpty() || s.getItem() instanceof net.minecraft.world.item.BlockItem) {
+                continue;
+            }
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(s.getItem());
-            if (id.getNamespace().equals("jewelry") && !OreQuality.has(s)) {
+            if (id.getNamespace().equals("jewelry") && !id.getPath().endsWith("gem_vein") && !OreQuality.has(s)) {
                 OreQuality.write(s, player.getRandom().nextFloat() < select ? OreQuality.SELECT : OreQuality.STANDARD);
             }
         }

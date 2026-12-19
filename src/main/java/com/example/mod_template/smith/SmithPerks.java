@@ -117,7 +117,8 @@ public final class SmithPerks {
             int damascus = mark.getInt("damascus_steel");
             int damascusChance = damascus >= 2 ? 25 : damascus == 1 ? 12 : 0;
             if (damascusChance > 0 && random.nextInt(100) < damascusChance) {
-                Jewel.setSockets(piece, 2);
+                // no second socket here (Jewel.socketCap is the one rule): the pattern only marks the piece, so that a jeweler
+                // may fit the second socket at ★★★ without «Друге гніздо»
                 CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.getCompound(MARK).putBoolean("damascus", true));
             }
         } else {

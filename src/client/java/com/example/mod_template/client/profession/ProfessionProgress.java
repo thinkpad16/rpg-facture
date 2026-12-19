@@ -21,9 +21,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Client-side view of a player's progress in one profession.
  *
- * <p>Talent points are <b>not</b> per profession: there are two pools, left and right ({@link PerkSide}),
- * shared by all professions (see {@link TalentRules}). This class keeps what one profession has spent from
- * each pool; {@link #free(PerkSide)} sums every profession.
+ * <p>Every profession has its own talent budget ({@link TalentRules#pointsForLevel} of its level); {@link #free()}
+ * counts only this profession, the same rule the server applies.
  *
  * <p>Learning works in "planning mode": {@link #learn} only queues a rank, the chart shows it as
  * pending, and nothing is final until {@link #commit}. {@link #undo} / {@link #unlearn} / {@link #discard}
@@ -167,43 +166,19 @@ public final class ProfessionProgress {
 
     // ------------------------------------------------------------------ shared pools
 
-    /** Points of this pool earned by all professions, before the cap. */
-    public static int earnedUncapped(PerkSide side) {
-        int sum = 0;
-        for (ProfessionProgress p : all()) {
-            sum += TalentRules.share(side, p.level);
-        }
-        return sum;
+    /** Points this profession has earned (its own level only; nothing is shared with other professions). */
+    public int earned() {
+        return chosen ? TalentRules.pointsForLevel(level) : 0;
     }
 
-    /** Points of this pool earned so far (all professions together, at most {@link TalentRules#POOL_CAP}). */
-    public static int earned(PerkSide side) {
-        return Math.min(TalentRules.POOL_CAP, earnedUncapped(side));
+    /** Points this profession has spent or planned. */
+    public int used() {
+        return committedSpent() + pendingCost();
     }
 
-    /** Points of this pool spent or planned by all professions. */
-    public static int used(PerkSide side) {
-        int sum = 0;
-        for (ProfessionProgress p : all()) {
-            sum += p.committedSpent(side) + p.pendingCost(side);
-        }
-        return sum;
-    }
-
-    /** Free points of this pool after everything planned in every profession. */
-    public static int free(PerkSide side) {
-        return earned(side) - used(side);
-    }
-
-    /** Professions that spend (or plan to spend) points from this pool. */
-    public static List<Profession> professionsOnSide(PerkSide side) {
-        List<Profession> out = new ArrayList<>();
-        for (ProfessionProgress p : all()) {
-            if (p.chosen && p.committedSpent(side) + p.pendingCost(side) > 0) {
-                out.add(p.profession);
-            }
-        }
-        return out;
+    /** Free points of this profession after everything planned in it. */
+    public int free() {
+        return earned() - used();
     }
 
     /** True when any profession has planned (not yet confirmed) ranks. */
@@ -257,14 +232,17 @@ public final class ProfessionProgress {
         return side == PerkSide.LEFT ? spentLeft : side == PerkSide.RIGHT ? spentRight : 0;
     }
 
-    /** Points the planned ranks of this profession will take from a pool. */
-    public int pendingCost(PerkSide side) {
+    /** Points this profession has spent in total (confirmed ranks only). */
+    public int committedSpent() {
+        return spentLeft + spentRight;
+    }
+
+    /** Points the planned ranks of this profession will take from its budget. */
+    public int pendingCost() {
         PerkBranch chosen = chosenClass();
         int spent = 0;
         for (Pending p : pending) {
-            if (p.side() == side) {
-                spent += TalentRules.cost(p.perk(), chosen);
-            }
+            spent += TalentRules.cost(p.perk(), chosen);
         }
         return spent;
     }
@@ -274,21 +252,14 @@ public final class ProfessionProgress {
         return TalentRules.cost(perk, chosenClass());
     }
 
-    /**
-     * Pool the next rank of this perk is paid from. A middle-column perk of a profession without a class
-     * takes whichever pool has more free points (left on a tie).
-     */
+    /** Side the next rank of this perk is recorded under (bookkeeping: all ranks are paid from the one budget). */
     public PerkSide payingSide(ProfessionPerk perk) {
-        PerkSide side = TalentRules.payingSide(perk, chosenClass());
-        if (side != PerkSide.CENTER) {
-            return side;
-        }
-        return free(PerkSide.RIGHT) > free(PerkSide.LEFT) ? PerkSide.RIGHT : PerkSide.LEFT;
+        return PlayerProfessions.recordSide(perk);
     }
 
-    /** Free points of the pool that would pay for this perk. */
+    /** Free points of this profession's budget (what would pay for this perk). */
     public int freeFor(ProfessionPerk perk) {
-        return free(payingSide(perk));
+        return free();
     }
 
     public boolean canAfford(ProfessionPerk perk) {

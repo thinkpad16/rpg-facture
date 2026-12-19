@@ -100,6 +100,10 @@ public final class CookRules {
             ItemStack copy = result.copy();
             CropQuality.writeToStack(copy, stars);
             CookBonus.write(copy, bonus);
+            if (stars == CropQuality.FOUR_STARS && complexity <= 1) {
+                // one ingredient turned into another: it keeps its stars, but not the ★★★★ buff (needs a real dish or the seal)
+                FloraFareStars.markTransformed(copy);
+            }
             if (!cook.isEmpty()) {
                 // who cooked it, for the meal synergies of «Лицарський бенкет» and «Застільна пісня» (MealSynergy)
                 net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, copy,
@@ -326,11 +330,15 @@ public final class CookRules {
         return ProfessionService.get(cook).get(Profession.COOK).rank(perk);
     }
 
-    /** One more star for a starred product (a chance perk), never past four. */
+    /** Single-product bonuses may reach green. Premium grades require matching ingredients. */
+    public static CropQuality perkQuality(CropQuality input) {
+        return input == CropQuality.ONE_STAR ? CropQuality.TWO_STARS : input;
+    }
+
     public static void upgrade(ItemStack stack) {
         CropQuality q = CropQuality.readFromStack(stack);
-        if (q != CropQuality.NONE) {
-            CropQuality.writeToStack(stack, q.plusOne());
+        if (q != perkQuality(q)) {
+            CropQuality.writeToStack(stack, perkQuality(q));
         }
     }
 

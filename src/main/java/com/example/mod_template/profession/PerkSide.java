@@ -1,8 +1,8 @@
 package com.example.mod_template.profession;
 
 /**
- * Which talent point pool pays for a perk. The pools are shared by all professions: the left wing of every
- * chart (and the core perks standing on its side) is paid with left points, the right wing with right points.
+ * Which side of the chart a perk stands on (left wing, right wing, middle column). Talent points are NOT split by
+ * side: each profession has one budget (see {@link TalentRules}); the side only decides floor rivals and the class.
  */
 public enum PerkSide {
     LEFT("ліві", "лівих", "ліве"),
@@ -25,6 +25,19 @@ public enum PerkSide {
 
     public PerkSide opposite() {
         return this == LEFT ? RIGHT : this == RIGHT ? LEFT : CENTER;
+    }
+
+    /** "1 очко", "3 очки", "5 очок" (side-less). */
+    public static String plain(int n) {
+        int mod100 = Math.abs(n) % 100;
+        int mod10 = mod100 % 10;
+        if (mod10 == 1 && mod100 != 11) {
+            return n + " очко";
+        }
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+            return n + " очки";
+        }
+        return n + " очок";
     }
 
     /** "1 ліве очко", "3 ліві очки", "5 лівих очок". */

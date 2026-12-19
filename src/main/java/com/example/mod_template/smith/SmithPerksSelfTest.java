@@ -68,13 +68,13 @@ public final class SmithPerksSelfTest {
         boolean ok = true;
         var random = net.minecraft.util.RandomSource.create(1);
 
-        // a sword with the oath (+5%), the master's mark 2 (+10%), balance 2 (+10% speed), tempering 2 (+10% durability)
+        // a sword with the oath (+4%), the master's mark 2 (+8%), balance 2 (+8% speed), tempering 2 (+20% durability)
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         double base = sum(sword, Attributes.ATTACK_DAMAGE);
         SmithPerks.bake(marked("weapon", "blade_oath", 1, "masters_mark", 2, "blade_balance", 2, "tempering", 2), sword, true, false, random);
-        boolean weapon = Math.abs(sum(sword, Attributes.ATTACK_DAMAGE) - base * 1.15) < 1e-6
-            && Math.abs(sum(sword, Attributes.ATTACK_SPEED) - (sum(new ItemStack(Items.IRON_SWORD), Attributes.ATTACK_SPEED) + 0.10)) < 1e-6
-            && sword.getMaxDamage() == Math.round(250 * 1.1f);
+        boolean weapon = Math.abs(sum(sword, Attributes.ATTACK_DAMAGE) - base * 1.12) < 1e-6
+            && Math.abs(sum(sword, Attributes.ATTACK_SPEED) - (sum(new ItemStack(Items.IRON_SWORD), Attributes.ATTACK_SPEED) + 0.08)) < 1e-6
+            && sword.getMaxDamage() == Math.round(250 * 1.2f);
         ok &= weapon;
         out.add("sword: damage " + String.format(java.util.Locale.ROOT, "%.2f", sum(sword, Attributes.ATTACK_DAMAGE)) + ", durability "
             + sword.getMaxDamage() + (weapon ? " ok" : " FAIL"));
@@ -100,7 +100,7 @@ public final class SmithPerksSelfTest {
         out.add("chest: armor " + String.format(java.util.Locale.ROOT, "%.2f", sum(chest, Attributes.ARMOR)) + ", weaveIds " + weaveIds.size()
             + (armor ? " ok" : " FAIL"));
 
-        // the fight: a sharpened edge (+8%), full heavy plate 2 (−10%), unbreakable
+        // the fight: a sharpened edge (+8%), full heavy plate 2 (−12%), unbreakable
         Zombie zombie = EntityType.ZOMBIE.create(level);
         zombie.moveTo(player.getX() + 2, player.getY(), player.getZ());
         level.addFreshEntity(zombie);
@@ -113,20 +113,30 @@ public final class SmithPerksSelfTest {
             ItemStack a = new ItemStack(slot == EquipmentSlot.HEAD ? Items.IRON_HELMET : slot == EquipmentSlot.CHEST ? Items.IRON_CHESTPLATE
                 : slot == EquipmentSlot.LEGS ? Items.IRON_LEGGINGS : Items.IRON_BOOTS);
             SmithPerks.bake(marked("armor", "heavy_plate", 2, "unbreakable", 1), a, false, false, random);
-            player.setItemSlot(slot, a);
+            zombie.setItemSlot(slot, a);
         }
-        float taken = SmithCombat.hurt(player, level.damageSources().mobAttack(zombie), 10f);
-        ItemStack worn = player.getItemBySlot(EquipmentSlot.FEET);
+        // A newly joined player can still have spawn protection. Use the armoured mob as target.
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        float taken = SmithCombat.hurt(zombie, player.damageSources().playerAttack(player), 10f);
+        ItemStack worn = zombie.getItemBySlot(EquipmentSlot.FEET);
         worn.setDamageValue(worn.getMaxDamage() - 3);
         int spared = SmithCombat.spareBreak(worn, 10);
         zombie.discard();
-        boolean fight = Math.abs(hit - 10.8f) < 1e-4 && Math.abs(taken - 9f) < 1e-4 && spared == 2 && SmithCombat.sharpHits(blade) == hits - 1
+        boolean fight = Math.abs(hit - 10.8f) < 1e-4 && Math.abs(taken - 8.8f) < 1e-4 && spared == 2 && SmithCombat.sharpHits(blade) == hits - 1
             && hits == 180;
         ok &= fight;
         out.add("fight: sharp " + hit + ", plate " + taken + ", unbreakable " + spared + (fight ? " ok" : " FAIL"));
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             player.setItemSlot(slot, ItemStack.EMPTY);
         }
+
+        data.forceRank(Profession.BLACKSMITH, "armor_field_repair", 1);
+        ItemStack ingot = new ItemStack(Items.IRON_INGOT);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ingot);
+        SmithWorld.fieldRepair(player, player);
+        boolean noWaste = ingot.getCount() == 1;
+        ok &= noWaste;
+        out.add("empty field repair preserves iron " + noWaste);
 
         // inlay: a cut gem set into a sword's socket (Jewelry's sockets; the bonus itself is Jewelry's and the ledger's)
         player.getInventory().clearContent();

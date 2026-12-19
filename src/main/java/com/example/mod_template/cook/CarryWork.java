@@ -71,7 +71,7 @@ public final class CarryWork {
             stack.grow(1);
         }
         if (w.stars != CropQuality.NONE) {
-            CropQuality stars = w.upgradePercent > 0 && random.nextInt(100) < w.upgradePercent ? w.stars.plusOne() : w.stars;
+            CropQuality stars = w.upgradePercent > 0 && random.nextInt(100) < w.upgradePercent ? CookRules.perkQuality(w.stars) : w.stars;
             CropQuality.writeToStack(stack, stars);
             CookBonus.write(stack, w.bonus);
         }

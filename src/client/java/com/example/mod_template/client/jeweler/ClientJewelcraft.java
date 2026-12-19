@@ -2,6 +2,8 @@ package com.example.mod_template.client.jeweler;
 
 import com.example.mod_template.farmer.CropQuality;
 import com.example.mod_template.jeweler.Jewel;
+import com.example.mod_template.jeweler.GemBudget;
+import com.example.mod_template.jeweler.GemLedger;
 import com.example.mod_template.net.JewelcraftPayloads;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.smith.ForgeWork;
@@ -24,6 +26,7 @@ public final class ClientJewelcraft {
     }
 
     public static void register() {
+        ItemTooltipCallback.EVENT.register(ClientJewelcraft::offenseLine);
         ClientPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.Book.TYPE,
             (payload, context) -> ForgingRecipes.JEWEL_CLIENT.loadJson(payload.recipes()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ForgingRecipes.JEWEL_CLIENT.loadJson(List.of()));
@@ -53,5 +56,34 @@ public final class ClientJewelcraft {
             lines.add(at, Component.translatable(open ? "tooltip.mod_template.jewelcraft.open" : "tooltip.mod_template.jewelcraft.locked",
                 r.level()).withStyle(open ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_RED));
         });
+    }
+
+    /** One line on a gem or a socketed piece that touches attack damage or speed: what the worn gems give after the caps. */
+    private static void offenseLine(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,
+                                    net.minecraft.world.item.TooltipFlag flag, List<Component> lines) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || lines.isEmpty() || !com.example.mod_template.jeweler.GemLink.on()) {
+            return;
+        }
+        String[] pair = null;
+        var entry = com.example.mod_template.jeweler.GemLink.entryOf(stack);
+        if (entry != null) {
+            pair = GemBudget.pairOf(entry.cut().attribute());
+        } else {
+            for (var cut : com.example.mod_template.jeweler.GemLink.gems(stack)) {
+                var e = com.example.mod_template.jeweler.GemLink.entryOf(cut);
+                if (e != null && (pair = GemBudget.pairOf(e.cut().attribute())) != null) {
+                    break;
+                }
+            }
+        }
+        if (pair == null) {
+            return;
+        }
+        var eff = GemLedger.effective(player);
+        double d = eff.getOrDefault(new GemBudget.Key(pair[0], GemBudget.BASE), 0.0) * 100;
+        double s = eff.getOrDefault(new GemBudget.Key(pair[1], GemBudget.BASE), 0.0) * 100;
+        lines.add(Component.translatable("tooltip.mod_template.gem.offense", String.format(java.util.Locale.ROOT, "%.1f", d),
+            String.format(java.util.Locale.ROOT, "%.1f", s)).withStyle(ChatFormatting.DARK_AQUA));
     }
 }

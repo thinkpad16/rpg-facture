@@ -38,6 +38,9 @@ public final class ClientCookSeal {
             if (!lines.isEmpty() && CookSeal.isPending(stack)) {
                 lines.add(1, Component.translatable("tooltip.mod_template.cook.legend_pending").withStyle(ChatFormatting.GOLD));
             }
+            if (!lines.isEmpty() && com.example.mod_template.cook.FloraFareStars.isTransformed(stack)) {
+                lines.add(Math.min(2, lines.size()), Component.translatable("tooltip.mod_template.cook.transformed").withStyle(ChatFormatting.GRAY));
+            }
         });
     }
 }

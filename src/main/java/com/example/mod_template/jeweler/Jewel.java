@@ -81,14 +81,28 @@ public final class Jewel {
         return own > 0 ? own : CropQuality.readFromStack(stack).level();
     }
 
-    /** Most sockets this piece may have: 1, or 2 for ★★★★ (★★★ too with «Друге гніздо» of rank {@code secondRank}). */
-    public static int maxSockets(ItemStack stack, int secondRank) {
-        int s = stars(stack);
-        boolean second = s >= 4 || s == 3 && (gear(stack) ? secondRank >= 1 : secondRank >= 2);
+    /**
+     * THE socket rule, for everyone (smith, jeweler, damascus): 1 socket, 2 at ★★★★, 2 at ★★★ when the jeweler has
+     * «Друге гніздо» (rank 1 for armour and weapons, rank 2 for rings and necklaces) or the piece is damascus (gear only).
+     * The smith prepares at most the first socket; only the jeweler opens the second, and only where this allows it.
+     */
+    public static int socketCap(int stars, int secondRank, boolean gear, boolean damascus) {
+        boolean second = stars >= 4 || stars == 3 && (gear && damascus || (gear ? secondRank >= 1 : secondRank >= 2));
         return second ? 2 : 1;
     }
 
-    /** At least {@code n} sockets (a forged piece's own one, a damascus piece's two). */
+    /** Most sockets this piece may have for a jeweler of «Друге гніздо» rank {@code secondRank}. */
+    public static int maxSockets(ItemStack stack, int secondRank) {
+        boolean gear = gear(stack);
+        return socketCap(stars(stack), secondRank, gear, gear && damascus(stack));
+    }
+
+    /** A blade the smith pattern-welded («Дамаська сталь»). */
+    public static boolean damascus(ItemStack stack) {
+        return tag(stack).getCompound(com.example.mod_template.smith.SmithPerks.MARK).getBoolean("damascus");
+    }
+
+    /** At least {@code n} sockets, never past the piece's own cap for a jeweler without «Друге гніздо» (callers pass a rule-checked n). */
     public static void setSockets(ItemStack stack, int n) {
         int have = GemLink.sockets(stack);
         if (have < n) {

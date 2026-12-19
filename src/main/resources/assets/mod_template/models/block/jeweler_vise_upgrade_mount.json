@@ -1,8 +1,8 @@
 {
   "textures": {
-    "particle": "minecraft:block/dark_oak_log",
-    "dark": "minecraft:block/dark_oak_log",
-    "plank": "minecraft:block/dark_oak_planks",
+    "particle": "mod_template:block/jeweler_wood_dark",
+    "dark": "mod_template:block/jeweler_wood_dark",
+    "plank": "mod_template:block/jeweler_wood",
     "wood": "minecraft:block/stripped_dark_oak_log",
     "ruby": "minecraft:block/redstone_block",
     "emerald": "minecraft:block/emerald_block",

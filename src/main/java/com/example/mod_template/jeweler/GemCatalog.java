@@ -135,6 +135,16 @@ public final class GemCatalog {
         return new Cut(id, stone, gem, attribute, op, unit, group, color, condition, en, uk);
     }
 
+    /** The operation the catalog gives an attribute's cuts in, null when no cut gives it. */
+    public static String operationOf(String attribute) {
+        for (Cut c : ALL) {
+            if (c.attribute().equals(attribute)) {
+                return c.operation();
+            }
+        }
+        return null;
+    }
+
     static double round(double v) {
         return Math.round(v * 100000) / 100000.0;
     }

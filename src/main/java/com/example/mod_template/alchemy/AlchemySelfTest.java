@@ -188,7 +188,16 @@ public final class AlchemySelfTest {
             planks += st.is(net.minecraft.tags.ItemTags.PLANKS) ? st.getCount() : 0;
         }
         boolean dissolved = planks == 24 && circle.item(0).isEmpty();
-        boolean circleOk = swapOk && essenceMade && dissolved;
+        data.forceRank(Profession.ALCHEMIST, "equivalent_exchange", 1);
+        player.giveExperiencePoints(40);
+        int beforeExchange = player.totalExperience;
+        player.setShiftKeyDown(true);
+        circle.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
+        boolean maxProtected = player.totalExperience == beforeExchange;
+        player.giveExperiencePoints(-40);
+        out.add("max level exchange protected " + maxProtected);
+        boolean circleOk = swapOk && essenceMade && dissolved && maxProtected;
         ok &= circleOk;
         out.add("circle: reagent 4->3 " + swapOk + ", essence " + essenceMade + ", dissolve " + planks + (circleOk ? " ok" : " FAIL"));
 
@@ -223,6 +232,23 @@ public final class AlchemySelfTest {
         player.getCooldowns().removeCooldown(heal6);
         player.removeAllEffects();
         boolean healOk = Math.abs(heal5.healPercentage() - 0.6f) < 1e-4 && heal6.givesSickness() && shared;
+        // the combined potency is capped at x1.4: III 49%, IV 70%, V 84%, VI 100%; a concentrate is one tier up (V -> 75%, VI refused)
+        var healTiers = new net.ledok.potions_ld.items.PercentageHealItem[]{
+            (net.ledok.potions_ld.items.PercentageHealItem) net.ledok.potions_ld.registry.ItemRegistry.HEALING_POTION_3,
+            (net.ledok.potions_ld.items.PercentageHealItem) net.ledok.potions_ld.registry.ItemRegistry.HEALING_POTION_4, heal5, heal6};
+        int[] wantPct = {49, 70, 84, 100};
+        StringBuilder healPcts = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            ItemStack hs = new ItemStack(healTiers[i]);
+            Alchemy.bake(hs, PotionGrade.PERFECT, new Alchemy.Brewer(0, 0, 0, 0, 2, 0, 0, false), level.random);
+            int pct = Math.round(healTiers[i].healFor(hs) * 100);
+            healPcts.append(pct).append("% ");
+            healOk &= pct == wantPct[i];
+        }
+        ItemStack conc5 = new ItemStack(heal5);
+        PotionGrade.flag(conc5, PotionGrade.CONCENTRATE);
+        healOk &= Math.round(heal5.healFor(conc5) * 100) == 75 && !heal6.canConcentrate() && heal5.canConcentrate();
+        out.add("healing cap: " + healPcts);
         ok &= healOk;
         out.add("healing: V " + Math.round(heal5.healPercentage() * 100) + "%, VI sickness " + heal6.givesSickness() + ", shared cooldown " + shared
             + (healOk ? " ok" : " FAIL"));

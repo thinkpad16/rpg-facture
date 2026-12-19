@@ -14,11 +14,10 @@ package com.example.mod_template.profession;
  * the left closes the right side of that floor for good and the other way round ({@link
  * ProfessionTree#sideRivals}). The middle column is never part of it.
  *
- * <p>Points live in two pools shared by <b>all</b> professions ({@link PerkSide}): every level of any
- * profession adds to the left and the right pool, and each pool stops growing at {@link #POOL_CAP} — enough
- * for two professions. The left wing of every chart is paid with left points, the right wing with right
- * points, the middle column with the points of the profession's class side. So two professions fit only
- * when their classes sit on different sides; two "left" classes starve the left pool.
+ * <p>Every profession has its <b>own single budget</b>: {@link #pointsForLevel} of its own level (30 at level 100).
+ * Left wing, right wing and the middle column are all paid from that one budget, and nothing is shared with the
+ * other profession: spending, forgetting or levelling Alchemist never changes Blacksmith's points. The left/right
+ * sides ({@link PerkSide}) only drive the exclusions (floor side-rivals, forks, off-class cost and caps).
  */
 public final class TalentRules {
 
@@ -44,10 +43,10 @@ public final class TalentRules {
     /** A player practises at most this many professions; the others stay closed until one is dropped. */
     public static final int MAX_PROFESSIONS = 2;
 
-    /** Left/right pools stop growing here: two professions at level 100 (each gives half to every pool). */
+    /** Points one profession earns by level 100. Kept as a reference constant (no pool is capped by it any more). */
     public static final int POOL_CAP = pointsForLevel(100);
 
-    /** Left points a profession at this level has earned (the odd point goes left). */
+    /** Left half of a profession's points at this level (informational: the budget is one flexible pool). */
     public static int leftShare(int level) {
         return (pointsForLevel(level) + 1) / 2;
     }

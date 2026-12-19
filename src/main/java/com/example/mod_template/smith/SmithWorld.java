@@ -317,17 +317,29 @@ public final class SmithWorld {
 
     // ------------------------------------------------------------------ field repair
 
-    /** «Ремонт у поході»: an iron ingot mends a quarter of each piece an ally wears, 1/2 times an hour. */
+    /** «Ремонт у поході»: an iron ingot mends 30% of each piece an ally wears, 2/4 times an hour. */
     static void fieldRepair(ServerPlayer smith, ServerPlayer ally) {
         int r = SmithPerks.rank(smith, "armor_field_repair");
+        EquipmentSlot[] armor = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        boolean damaged = false;
+        for (EquipmentSlot slot : armor) {
+            if (ally.getItemBySlot(slot).isDamaged()) {
+                damaged = true;
+                break;
+            }
+        }
+        if (!damaged) {
+            smith.displayClientMessage(Component.translatable("message.mod_template.field_repair.full"), true);
+            return;
+        }
         if (!SmithData.of(smith).takeRepair(smith.level().getGameTime(), r * 2)) {
             smith.displayClientMessage(Component.translatable("message.mod_template.field_repair.wait"), true);
             return;
         }
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+        for (EquipmentSlot slot : armor) {
             ItemStack a = ally.getItemBySlot(slot);
             if (a.isDamageableItem()) {
-                a.setDamageValue(Math.max(0, a.getDamageValue() - Math.round(a.getMaxDamage() * 0.30f)));
+                a.setDamageValue(Math.max(0, a.getDamageValue() - Math.max(1, Math.round(a.getMaxDamage() * 0.30f))));
             }
         }
         if (!smith.getAbilities().instabuild) {
@@ -366,13 +378,15 @@ public final class SmithWorld {
                 ? "message.mod_template.jeweler.no_socket" : "message.mod_template.inlay.hint"), true);
             return true;
         }
+        boolean fresh = !com.example.mod_template.jeweler.GemLink.inlaid(gem);
         if (!com.example.mod_template.jeweler.GemLink.insert(piece, gem.copyWithCount(1))) {
             return true;
         }
         if (!p.getAbilities().instabuild) {
             gem.shrink(1);
         }
-        if (practises(p)) {
+        if (fresh && practises(p)) {
+            // only a gem's first inlay pays; one a jeweler took out (marked) pays nothing when set again
             ProfessionXp.award(p, Profession.BLACKSMITH, 250);
         }
         p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.6f, 1.6f);

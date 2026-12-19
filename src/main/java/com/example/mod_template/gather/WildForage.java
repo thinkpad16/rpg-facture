@@ -152,17 +152,39 @@ public final class WildForage {
         if (s.is(RATED)) {
             return true;
         }
-        // plantable things (flowers, mushrooms, crop blocks) are not starred unless listed; produce and food are
-        return !(s.getItem() instanceof BlockItem) && CookRules.isRated(s);
-    }
-
-    private static boolean isSapling(ItemStack s) {
-        return BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().contains("sapling");
-    }
-
-    private static boolean isSeed(ItemStack s) {
+        if (!CookRules.isRated(s)) {
+            return false;
+        }
+        if (!(s.getItem() instanceof BlockItem)) {
+            return true;
+        }
+        // an edible harvest that happens to be a block item (carrot, potato, beetroot, onion, tomato) is graded; plain
+        // plantable things (flowers, mushrooms, crop blocks) are not, unless listed in the RATED tag
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(s.getItem());
-        return id.getPath().contains("seed") || s.getItem() instanceof BlockItem bi && bi.getBlock().defaultBlockState().is(WILD_CROPS);
+        return s.has(net.minecraft.core.component.DataComponents.FOOD)
+            || com.example.mod_template.farmer.CropCatalog.itemTiers().containsKey(id)
+            || s.is(CookRules.INGREDIENTS) && !s.is(net.minecraft.tags.ItemTags.FLOWERS) && !id.getPath().contains("mushroom");
+    }
+
+    /** Saplings are never starred: the sapling tag, or an id that says so. */
+    private static boolean isSapling(ItemStack s) {
+        return s.is(net.minecraft.tags.ItemTags.SAPLINGS) || BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().contains("sapling");
+    }
+
+    /**
+     * Seeds are never starred: the seed tag ({@code c:seeds}), an id that says seed, or the wild plant's own block item
+     * (a duplicate of the plant is not a harvest). Edible block items such as carrots and potatoes are not seeds.
+     */
+    private static boolean isSeed(ItemStack s) {
+        if (s.is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags.SEEDS)) {
+            return true;
+        }
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(s.getItem());
+        String path = id.getPath();
+        if (path.contains("seed") || path.contains("spore")) {
+            return true;
+        }
+        return s.getItem() instanceof BlockItem bi && bi.getBlock().defaultBlockState().is(WILD_CROPS);
     }
 
     private static int count(TagKey<Block> tag) {

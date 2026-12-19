@@ -127,7 +127,10 @@ public final class CookSelfTest {
         boolean shares = CookSeal.share(64, 3) == 64 && CookSeal.share(64, 2) == 32 && CookSeal.share(1, 2) == 1
             && CookSeal.share(64, 1) == 0;
         // turning one product into another keeps ★★★★ without a seal
-        boolean carried = !CookSeal.isPending(CookRules.carry(starred(Items.BEEF, 1, 4), new ItemStack(Items.COOKED_BEEF)));
+        ItemStack carriedBeef = CookRules.carry(starred(Items.BEEF, 1, 4), new ItemStack(Items.COOKED_BEEF));
+        // ... but it never gets the ★★★★ buff: it counts as ★★★ (x1.75), not x2
+        boolean carried = !CookSeal.isPending(carriedBeef) && FloraFareStars.isTransformed(carriedBeef)
+            && FloraFareStars.power(4, 0, true) == 1.75 && Math.abs(FloraFareStars.power(4, 60, false) - 2.6) < 1e-9;
         boolean seal = previewPending && pendingBread == 4 && won == 2 && fourBread == 2 && threeBread == 2 && lostOk && carried && shares;
         ok &= seal;
         out.add("legendary bread: preview awaits seal " + previewPending + ", shift-click " + pendingBread + " awaiting, good seal → "

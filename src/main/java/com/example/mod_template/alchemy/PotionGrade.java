@@ -91,17 +91,31 @@ public enum PotionGrade {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(flag, true));
     }
 
-    /** The heal multiplier a healing potion carries (its grade, «Цілюще джерело», a concentrate); 1 when none. */
+    /** The most all production multipliers of a healing potion (grade, «Цілюще джерело», «Польовий лікар», essence) may give together. */
+    public static final float MAX_POTENCY = 1.4f;
+
+    /** The heal multiplier a healing potion carries (its grade, «Цілюще джерело», «Польовий лікар», essence), at most {@link #MAX_POTENCY}; 1 when none. */
     public static float potency(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null || data.isEmpty() || !data.copyTag().contains(POTENCY)) {
             return 1f;
         }
-        return data.copyTag().getFloat(POTENCY);
+        return Math.min(MAX_POTENCY, data.copyTag().getFloat(POTENCY));
+    }
+
+    /** The potency a brew starts with: the grade's heal times «Цілюще джерело» and «Польовий лікар», capped at {@link #MAX_POTENCY}. */
+    public static float brewPotency(float gradeHeal, int spring, int medic) {
+        return Math.min(MAX_POTENCY, gradeHeal * (1f + 0.2f * spring + 0.1f * medic));
+    }
+
+    /** The share of max HP a healing potion heals (before potion sickness): its base share x potency (capped), at most 100%. */
+    public static float healShare(float base, float potency) {
+        return Math.min(1f, base * Math.min(MAX_POTENCY, potency));
     }
 
     public static void setPotency(ItemStack stack, float potency) {
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putFloat(POTENCY, potency));
+        float capped = Math.min(MAX_POTENCY, potency);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putFloat(POTENCY, capped));
     }
 
     /** The duration multiplier a brewed drink carries; 1 when none. */
