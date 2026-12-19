@@ -34,6 +34,15 @@
     "emi": [
       "net.ledok.potions_ld.compat.emi.PotionsLdEmiPlugin",
       "com.example.mod_template.client.compat.emi.EmiUnlocks"
+    ],
+    "jade": [
+      "com.example.mod_template.client.compat.jade.JadeInspect"
+    ],
+    "datarewriter": [
+      "com.example.mod_template.compat.datarewriter.DataRewriterCompat"
+    ],
+    "datarewriter_client": [
+      "com.example.mod_template.client.compat.datarewriter.DataRewriterLayouts"
     ]
   },
   "mixins": [
@@ -51,6 +60,8 @@
     "fabric-api": "*"
   },
   "suggests": {
-    "jewelry": "*"
+    "jewelry": "*",
+    "jade": "*",
+    "datarewriter": "*"
   }
 }

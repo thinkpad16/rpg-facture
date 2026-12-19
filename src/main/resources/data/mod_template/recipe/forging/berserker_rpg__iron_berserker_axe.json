@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "berserker_rpg:iron_berserker_axe"
+      ]
+    }
+  ],
+  "result": "berserker_rpg:iron_berserker_axe",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 5,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
+    }
+  ]
+}

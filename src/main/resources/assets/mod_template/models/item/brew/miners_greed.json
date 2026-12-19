@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mod_template:item/brew/blank",
+    "layer1": "mod_template:item/brew/miners_greed"
+  }
+}

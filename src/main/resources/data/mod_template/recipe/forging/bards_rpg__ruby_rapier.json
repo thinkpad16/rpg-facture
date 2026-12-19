@@ -1,0 +1,39 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "bards_rpg:ruby_rapier"
+      ]
+    }
+  ],
+  "result": "bards_rpg:ruby_rapier",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 60,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    },
+    {
+      "item": "minecraft:note_block",
+      "count": 1
+    }
+  ]
+}

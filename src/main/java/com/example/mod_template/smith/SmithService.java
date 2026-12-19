@@ -72,13 +72,31 @@ public final class SmithService {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendBook(handler.getPlayer()));
     }
 
-    /** Drops every crafting and smithing recipe whose result is forged on the anvil. */
+    /** The recipes were changed while the game runs: the old ones of forged pieces out again, the book to everyone. */
+    static void afterRecipesChanged(MinecraftServer server) {
+        removeOldRecipes(server, true);
+        server.getPlayerList().getPlayers().forEach(SmithService::sendBook);
+    }
+
+    /**
+     * Reserve forged equipment and ore smelting for their respective profession stations. A recipe a server's admin
+     * added or replaced with DataRewriter stays: they meant it to be there.
+     */
     static void removeOldRecipes(MinecraftServer server, boolean resend) {
         List<RecipeHolder<?>> kept = new ArrayList<>();
         int removed = 0;
+        int smelting = 0;
         for (RecipeHolder<?> h : server.getRecipeManager().getRecipes()) {
+            if (com.example.mod_template.compat.RecipeRewrites.added(h.id())) {
+                kept.add(h);
+                continue;
+            }
             RecipeType<?> type = h.value().getType();
             ItemStack out = h.value().getResultItem(server.registryAccess());
+            if (com.example.mod_template.mining.crucible.CrucibleRecipes.replaces(h.value(), out)) {
+                smelting++;
+                continue;
+            }
             if ((type == RecipeType.CRAFTING || type == RecipeType.SMITHING) && !out.isEmpty()
                 && (ForgingRecipes.SERVER.isForged(out.getItem()) || ForgingRecipes.JEWEL_SERVER.isForged(out.getItem()))) {
                 removed++;
@@ -86,13 +104,14 @@ public final class SmithService {
             }
             kept.add(h);
         }
-        if (removed > 0) {
+        if (removed + smelting > 0) {
             server.getRecipeManager().replaceRecipes(kept);
             if (resend) {
                 server.getPlayerList().broadcastAll(new ClientboundUpdateRecipesPacket(server.getRecipeManager().getOrderedRecipes()));
             }
         }
         ModTemplate.LOGGER.info("Forging: {} crafting and smithing recipes of forged pieces taken out", removed);
+        ModTemplate.LOGGER.info("Mining: {} smelting and blasting recipes replaced by the crucible", smelting);
     }
 
     static void sendBook(ServerPlayer player) {

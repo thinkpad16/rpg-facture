@@ -29,9 +29,17 @@ public final class CrucibleRecipes {
     private CrucibleRecipes() {
     }
 
-    /** Returns every smeltable raw ore → ingot entry (5 RPG tiers + 3 vanilla metals) for EMI and gameplay. */
+    /** One shared catalog for raw metals and Silk Touch ore blocks, initialized after item registration. */
     public static List<Entry> all() {
-        List<Entry> list = new ArrayList<>(8);
+        return Catalog.ENTRIES;
+    }
+
+    private static final class Catalog {
+        static final List<Entry> ENTRIES = buildEntries();
+    }
+
+    private static List<Entry> buildEntries() {
+        List<Entry> list = new ArrayList<>(15);
         list.add(new Entry(ModItems.rawFor(RpgOreTier.SUNBRASS), ModItems.ingotFor(RpgOreTier.SUNBRASS),
             RpgOreTier.SUNBRASS, 120, 35, 0xFFB830));
         list.add(new Entry(ModItems.rawFor(RpgOreTier.GLACITE), ModItems.ingotFor(RpgOreTier.GLACITE),
@@ -42,10 +50,30 @@ public final class CrucibleRecipes {
             RpgOreTier.ASTRALITE, 165, 110, 0xB858FF));
         list.add(new Entry(ModItems.rawFor(RpgOreTier.DRACONITE), ModItems.ingotFor(RpgOreTier.DRACONITE),
             RpgOreTier.DRACONITE, 180, 145, 0xFF3E26));
-        list.add(new Entry(Items.RAW_COPPER, Items.COPPER_INGOT, null, 100, 22, 0xF2843C));
-        list.add(new Entry(Items.RAW_IRON, Items.IRON_INGOT, null, 110, 28, 0xFF9642));
-        list.add(new Entry(Items.RAW_GOLD, Items.GOLD_INGOT, null, 110, 34, 0xFFDA48));
-        return list;
+        addMetal(list, Items.COPPER_INGOT, 100, 22, 0xF2843C,
+            Items.RAW_COPPER, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE);
+        addMetal(list, Items.IRON_INGOT, 110, 28, 0xFF9642,
+            Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
+        addMetal(list, Items.GOLD_INGOT, 110, 34, 0xFFDA48,
+            Items.RAW_GOLD, Items.GOLD_ORE, Items.DEEPSLATE_GOLD_ORE, Items.NETHER_GOLD_ORE);
+        return List.copyOf(list);
+    }
+
+    private static void addMetal(List<Entry> list, Item ingot, int ticks, int xp, int color, Item... inputs) {
+        for (Item input : inputs) list.add(new Entry(input, ingot, null, ticks, xp, color));
+    }
+
+    /** Only replace furnace routes that have a matching crucible conversion. */
+    public static boolean replaces(net.minecraft.world.item.crafting.Recipe<?> recipe, ItemStack result) {
+        var type = recipe.getType();
+        if (type != net.minecraft.world.item.crafting.RecipeType.SMELTING
+            && type != net.minecraft.world.item.crafting.RecipeType.BLASTING) return false;
+        if (result.isEmpty() || recipe.getIngredients().size() != 1) return false;
+        var input = recipe.getIngredients().get(0);
+        for (Entry entry : all()) {
+            if (result.is(entry.ingot()) && input.test(new ItemStack(entry.raw()))) return true;
+        }
+        return false;
     }
 
     @Nullable

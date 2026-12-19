@@ -1,0 +1,39 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "bards_rpg:unique_rapier_0"
+      ]
+    }
+  ],
+  "result": "bards_rpg:unique_rapier_0",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 85,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

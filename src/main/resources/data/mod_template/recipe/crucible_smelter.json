@@ -7,8 +7,8 @@
     "DDD"
   ],
   "key": {
-    "I": { "item": "minecraft:iron_ingot" },
-    "B": { "item": "minecraft:blast_furnace" },
+    "I": { "item": "minecraft:raw_iron" },
+    "B": { "item": "minecraft:furnace" },
     "D": { "item": "minecraft:deepslate_bricks" }
   },
   "result": {

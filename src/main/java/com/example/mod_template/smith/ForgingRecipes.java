@@ -33,6 +33,13 @@ public final class ForgingRecipes {
         private volatile Map<Item, ForgingRecipe> byResult = Map.of();
         private volatile List<ForgingRecipe> all = List.of();
         private volatile List<String> json = List.of();
+        /**
+         * From the old folders ({@code data/<ns>/forging/}, {@code jewelcraft/}), which data packs may still use: a file
+         * there with a built-in recipe's path ({@code forging/x.json}) still replaces it, as it always did.
+         */
+        private volatile Map<ResourceLocation, String> folder = Map.of();
+        /** From the game's recipes ({@link BookRecipe}): the built-in ones and what data packs and DataRewriter add. */
+        private volatile Map<ResourceLocation, String> recipes = Map.of();
 
         public Book(String name) {
             this.name = name;
@@ -85,17 +92,44 @@ public final class ForgingRecipes {
             return out;
         }
 
+        /** The recipes of the old folder, read by its reload listener. */
+        public void loadFolder(Map<ResourceLocation, String> sources) {
+            folder = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(sources));
+            load(merged());
+        }
+
+        /** The recipes of the game's recipe manager, after every load and every live change of recipes. */
+        public void loadRecipes(Map<ResourceLocation, String> sources) {
+            recipes = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(sources));
+            load(merged());
+        }
+
+        private Map<ResourceLocation, String> merged() {
+            Map<ResourceLocation, String> out = new LinkedHashMap<>(recipes);
+            out.putAll(folder);
+            return out;
+        }
+
         public void load(Map<ResourceLocation, String> sources) {
             Map<Item, ForgingRecipe> map = new LinkedHashMap<>();
             List<String> raw = new ArrayList<>();
             int skipped = 0;
+            int disabled = 0;
             for (Map.Entry<ResourceLocation, String> e : sources.entrySet()) {
                 try {
                     JsonObject obj = JsonParser.parseString(e.getValue()).getAsJsonObject();
+                    if (!normalize(obj)) {
+                        disabled++;
+                        continue;
+                    }
                     obj.addProperty("_id", e.getKey().toString());
                     ForgingRecipe r = ForgingRecipe.parse(e.getKey(), obj);
                     if (r == null) {
                         skipped++;
+                        continue;
+                    }
+                    if (com.example.mod_template.compat.RecipeRewrites.disabled(r.result())) {
+                        disabled++;
                         continue;
                     }
                     map.put(r.result(), r);
@@ -143,7 +177,12 @@ public final class ForgingRecipes {
             byResult = map;
             all = List.copyOf(list);
             json = List.copyOf(raw);
-            ModTemplate.LOGGER.info("{}: {} recipes ({} for mods not installed)", name, list.size(), skipped);
+            if (disabled > 0) {
+                ModTemplate.LOGGER.info("{}: {} recipes ({} for mods not installed, {} of disabled items)", name, list.size(),
+                    skipped, disabled);
+            } else {
+                ModTemplate.LOGGER.info("{}: {} recipes ({} for mods not installed)", name, list.size(), skipped);
+            }
         }
 
         /** Loads what the server sent. */
@@ -399,6 +438,103 @@ public final class ForgingRecipes {
         return taken;
     }
 
+    /**
+     * Puts a recipe written another way into the book's own shape: a result or base as {@code {"id": ...}}, a metal as a
+     * plain id, parts as plain ids, {@code {"tag": ...}} or {@code {"ingredient": {...}, "count": n}} (as recipe
+     * editors write them). Items DataRewriter took out of the game are swapped for their replacement; false when one
+     * has none, so the recipe is dropped as DataRewriter drops such recipes.
+     */
+    static boolean normalize(JsonObject obj) {
+        obj.remove("type");
+        for (String key : List.copyOf(obj.keySet())) {
+            if (key.startsWith("fabric:") || key.startsWith("neoforge:")) {
+                obj.remove(key);
+            }
+        }
+        if (obj.get("result") instanceof JsonObject res) {
+            obj.addProperty("result", idOf(res));
+        }
+        if (obj.get("base") instanceof JsonObject base) {
+            obj.addProperty("base", idOf(base));
+        }
+        com.google.gson.JsonElement metalEl = obj.get("metal");
+        if (metalEl != null && metalEl.isJsonPrimitive()) {
+            JsonObject metal = new JsonObject();
+            metal.addProperty("item", metalEl.getAsString());
+            metal.addProperty("count", 1);
+            obj.add("metal", metal);
+        } else if (metalEl instanceof JsonObject metal && !metal.has("item")) {
+            metal.addProperty("item", idOf(metal));
+        }
+        if (obj.get("parts") instanceof com.google.gson.JsonArray parts) {
+            com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+            for (com.google.gson.JsonElement e : parts) {
+                JsonObject p = new JsonObject();
+                if (e.isJsonPrimitive()) {
+                    p.addProperty("item", e.getAsString());
+                    p.addProperty("count", 1);
+                } else if (e instanceof JsonObject o) {
+                    JsonObject ing = o.get("ingredient") instanceof JsonObject i ? i : o;
+                    String key = ing.has("tag") ? "#" + ing.get("tag").getAsString() : idOf(ing);
+                    if (key.isEmpty()) {
+                        continue;
+                    }
+                    p.addProperty("item", key);
+                    p.addProperty("count", o.has("count") ? o.get("count").getAsInt() : 1);
+                } else {
+                    continue;
+                }
+                out.add(p);
+            }
+            obj.add("parts", out);
+        }
+        // DataRewriter's disabled items
+        if (!com.example.mod_template.compat.RecipeRewrites.active()) {
+            return true;
+        }
+        if (obj.get("metal") instanceof JsonObject metal && !swap(metal, "item")) {
+            return false;
+        }
+        if (obj.has("base") && !swap(obj, "base")) {
+            return false;
+        }
+        if (obj.get("parts") instanceof com.google.gson.JsonArray parts) {
+            for (com.google.gson.JsonElement e : parts) {
+                if (e instanceof JsonObject p && !swap(p, "item")) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static String idOf(JsonObject o) {
+        com.google.gson.JsonElement id = o.has("id") ? o.get("id") : o.get("item");
+        return id != null && id.isJsonPrimitive() ? id.getAsString() : "";
+    }
+
+    /** Swaps a disabled item for its replacement; false when it has none. */
+    private static boolean swap(JsonObject o, String key) {
+        String id = o.has(key) ? o.get(key).getAsString() : "";
+        if (id.isEmpty() || id.startsWith("#")) {
+            return true;
+        }
+        ResourceLocation loc = ResourceLocation.tryParse(id);
+        if (loc == null || !BuiltInRegistries.ITEM.containsKey(loc)) {
+            return true;
+        }
+        Item item = BuiltInRegistries.ITEM.get(loc);
+        if (!com.example.mod_template.compat.RecipeRewrites.disabled(item)) {
+            return true;
+        }
+        Item to = com.example.mod_template.compat.RecipeRewrites.replacement(item);
+        if (to == null) {
+            return false;
+        }
+        o.addProperty(key, BuiltInRegistries.ITEM.getKey(to).toString());
+        return true;
+    }
+
     /** The reload listener for {@code data/<ns>/forging/*.json}. */
     public static SimpleSynchronousResourceReloadListener listener() {
         return listener("forging", SERVER);
@@ -428,7 +564,7 @@ public final class ForgingRecipes {
                         ModTemplate.LOGGER.warn("Could not read forging recipe {}", e.getKey(), ex);
                     }
                 }
-                book.load(sources);
+                book.loadFolder(sources);
             }
         };
     }

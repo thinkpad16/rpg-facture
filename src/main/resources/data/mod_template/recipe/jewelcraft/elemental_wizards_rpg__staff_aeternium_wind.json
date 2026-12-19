@@ -1,0 +1,29 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "elemental_wizards_rpg:staff_aeternium_wind",
+        "elemental_wizards_rpg:staff_netherite_wind"
+      ]
+    }
+  ],
+  "result": "elemental_wizards_rpg:staff_aeternium_wind",
+  "kind": "staff",
+  "tier": 5,
+  "level": 65,
+  "strikes": 6,
+  "base": "elemental_wizards_rpg:staff_netherite_wind",
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

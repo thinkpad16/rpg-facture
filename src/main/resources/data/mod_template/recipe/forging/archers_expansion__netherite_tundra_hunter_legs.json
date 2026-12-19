@@ -1,0 +1,36 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "archers_expansion:netherite_tundra_hunter_legs",
+        "mrpg_lib:polar_bear_fur"
+      ]
+    }
+  ],
+  "result": "archers_expansion:netherite_tundra_hunter_legs",
+  "kind": "armor",
+  "tier": 4,
+  "level": 45,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "mrpg_lib:polar_bear_fur",
+      "count": 2
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

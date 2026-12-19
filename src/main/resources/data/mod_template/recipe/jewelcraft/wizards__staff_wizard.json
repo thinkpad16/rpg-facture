@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "wizards:staff_wizard"
+      ]
+    }
+  ],
+  "result": "wizards:staff_wizard",
+  "kind": "staff",
+  "tier": 1,
+  "level": 5,
+  "strikes": 3,
+  "metal": {
+    "item": "minecraft:stick",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:quartz",
+      "count": 1
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

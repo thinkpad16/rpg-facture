@@ -1,0 +1,36 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "berserker_rpg:northling_legs",
+        "mrpg_lib:polar_bear_fur"
+      ]
+    }
+  ],
+  "result": "berserker_rpg:northling_legs",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 9,
+  "metal": {
+    "item": "minecraft:chain",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "mrpg_lib:polar_bear_fur",
+      "count": 2
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
+    }
+  ]
+}

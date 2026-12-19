@@ -28,7 +28,12 @@ public final class ClientJewelcraft {
     public static void register() {
         ItemTooltipCallback.EVENT.register(ClientJewelcraft::offenseLine);
         ClientPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.Book.TYPE,
-            (payload, context) -> ForgingRecipes.JEWEL_CLIENT.loadJson(payload.recipes()));
+            (payload, context) -> {
+                ForgingRecipes.JEWEL_CLIENT.loadJson(payload.recipes());
+                if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")) {
+                    com.example.mod_template.client.compat.emi.EmiUnlocks.reload();
+                }
+            });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ForgingRecipes.JEWEL_CLIENT.loadJson(List.of()));
         ClientPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.Open.TYPE,
             (payload, context) -> context.client().setScreen(new JewelcraftScreen(payload.pos())));

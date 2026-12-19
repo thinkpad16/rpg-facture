@@ -1,0 +1,39 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "wizards:staff_arcane"
+      ]
+    }
+  ],
+  "result": "wizards:staff_arcane",
+  "kind": "staff",
+  "tier": 2,
+  "level": 20,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    },
+    {
+      "item": "minecraft:ender_pearl",
+      "count": 1
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

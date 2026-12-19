@@ -6,14 +6,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 /**
- * The four grades of a brew (as every craft has four): murky, plain, clear, perfect. A plain brew carries nothing, so
- * plain potions stack with the ones any machine makes.
+ * The four grades of a brew (as every craft has four), shown as stars like every profession's: murky ★, plain ★★,
+ * clear ★★★, perfect ★★★★, in the same colours (white, green, blue, gold). Whatever the alchemy table brews carries its
+ * grade, plain included; a potion from anywhere else carries none and shows no stars.
  */
 public enum PotionGrade {
-    MURKY(0, "murky", ChatFormatting.GRAY, 0.75f, 0.8f),
-    PLAIN(1, "plain", ChatFormatting.WHITE, 1f, 1f),
+    MURKY(0, "murky", ChatFormatting.WHITE, 0.75f, 0.8f),
+    PLAIN(1, "plain", ChatFormatting.GREEN, 1f, 1f),
     CLEAR(2, "clear", ChatFormatting.AQUA, 1.3f, 1.2f),
-    PERFECT(3, "perfect", ChatFormatting.LIGHT_PURPLE, 1.6f, 1.4f);
+    PERFECT(3, "perfect", ChatFormatting.GOLD, 1.6f, 1.4f);
 
     public static final String KEY = "PotionQuality";
     public static final String CONCENTRATE = "mod_template_concentrate";
@@ -62,6 +63,16 @@ public enum PotionGrade {
         return "quality.mod_template.potion." + id;
     }
 
+    /** Number of stars, 1..4. */
+    public int stars() {
+        return level + 1;
+    }
+
+    /** "★★☆☆": the stars earned, the rest hollow. */
+    public String starText() {
+        return "★".repeat(stars()) + "☆".repeat(4 - stars());
+    }
+
     public static PotionGrade of(int level) {
         return values()[Math.max(0, Math.min(3, level))];
     }
@@ -75,11 +86,26 @@ public enum PotionGrade {
     }
 
     public static void write(ItemStack stack, PotionGrade grade) {
-        if (grade == PLAIN) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(KEY));
-        } else {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(KEY, grade.level));
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(KEY, grade.level));
+    }
+
+    /** Whether the stack carries a grade (it came from the alchemy table). */
+    public static boolean graded(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data != null && !data.isEmpty() && data.contains(KEY);
+    }
+
+    /**
+     * Whether an alchemist brewed it: it carries a grade, or (brewed before plain brews carried theirs) a brew's marks.
+     * Such a stack shows its stars; one without a grade is plain, ★★.
+     */
+    public static boolean brewed(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || data.isEmpty()) {
+            return false;
         }
+        return data.contains(KEY) || data.contains(DRINK_TIME) || data.contains(DRINK_AMP) || data.contains(POTENCY)
+            || data.contains(ESSENCE) || data.contains(CONCENTRATE);
     }
 
     public static boolean has(ItemStack stack, String flag) {

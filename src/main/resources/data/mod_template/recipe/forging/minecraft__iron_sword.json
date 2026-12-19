@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:forging",
+  "result": "minecraft:iron_sword",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 0,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    }
+  ]
+}

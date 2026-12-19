@@ -71,6 +71,9 @@ public final class SlotQuality {
         if (data.contains(com.example.mod_template.mining.OreQuality.KEY)) {
             return com.example.mod_template.mining.OreQuality.read(stack).level() + 1;
         }
+        if (com.example.mod_template.alchemy.PotionGrade.brewed(stack)) {
+            return com.example.mod_template.alchemy.PotionGrade.read(stack).stars();
+        }
         return 0;
     }
 }

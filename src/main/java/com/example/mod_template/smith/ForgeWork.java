@@ -1754,7 +1754,7 @@ public final class ForgeWork {
                 "message.mod_template.forge.first_craft",
                 recipe.result().getDescription().copy().withStyle(net.minecraft.ChatFormatting.GOLD),
                 xp, mastery.totalUnique(), total).withStyle(net.minecraft.ChatFormatting.YELLOW));
-        } else if (mastery.recentMatches() >= 2) {
+        } else if (mastery.recentMatches() == 2) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                 "message.mod_template.forge.repeat_hint").withStyle(net.minecraft.ChatFormatting.GRAY));
         }

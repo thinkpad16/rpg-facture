@@ -576,7 +576,7 @@ public class ProfessionScreen extends Screen {
             PerkBranch cls = pr.chosenClass();
             if (cls != null) {
                 lines.add(Component.literal("Клас: " + className(p, ProfessionTrees.get(p).classFor(cls)).getString()
-                    + " (" + TalentRules.classSide(cls).plural + " очки)").withStyle(ChatFormatting.GRAY));
+                    ).withStyle(ChatFormatting.GRAY));
             }
             lines.add(Component.literal("Очки: " + pr.free() + "/" + pr.earned()).withStyle(ChatFormatting.GRAY));
             if (hasLearnable(p)) {
@@ -617,13 +617,16 @@ public class ProfessionScreen extends Screen {
         if (pointsRect != null && pointsRect.contains(mouseX, mouseY)) {
             List<Component> lines = new ArrayList<>();
             ProfessionProgress cur = currentProgress();
-            lines.add(Component.literal("Очки талантів — окремі для кожної професії").withStyle(ChatFormatting.GOLD));
-            lines.add(Component.literal("Вільно " + cur.free() + " · зароблено " + cur.earned() + " з "
-                + TalentRules.POOL_CAP).withStyle(ChatFormatting.AQUA));
-            lines.add(Component.literal("Ліве крило, праве крило й Основи платяться з одного запасу цієї професії.")
-                .withStyle(ChatFormatting.GRAY));
-            lines.add(Component.literal("Інша професія ці очки не чіпає — і не додає тобі своїх.")
-                .withStyle(ChatFormatting.GREEN));
+            lines.add(Component.translatable("ui.mod_template.profession.points_available", cur.free(), cur.earned())
+                .withStyle(ChatFormatting.GOLD));
+            int next = cur.level() + 1;
+            while (next <= Profession.MAX_LEVEL && TalentRules.pointsForLevel(next) <= cur.earned()) next++;
+            lines.add((next <= Profession.MAX_LEVEL
+                ? Component.translatable("ui.mod_template.profession.next_point", next)
+                : Component.translatable("ui.mod_template.profession.points_max", TalentRules.POOL_CAP))
+                .withStyle(ChatFormatting.AQUA));
+            lines.add(Component.translatable("ui.mod_template.profession.points_shared").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("ui.mod_template.profession.points_separate").withStyle(ChatFormatting.GREEN));
             g.renderComponentTooltip(font, lines, mouseX, mouseY);
             return;
         }
@@ -640,7 +643,9 @@ public class ProfessionScreen extends Screen {
         } else if (toolHelp.contains(mouseX, mouseY)) {
             tooltip(g, "Довідка: позначки та клавіші", "F1 · M — менше анімацій", mouseX, mouseY);
         } else if (forgetButton != null && forgetButton.contains(mouseX, mouseY)) {
-            tooltip(g, "Забути професію, щоб узяти іншу", "−25 % рівня · підтвердження", mouseX, mouseY);
+            tooltip(g, "Забути професію, щоб узяти іншу",
+                Component.translatable("ui.mod_template.profession.return_level", returnLevel(currentProgress())).getString(),
+                mouseX, mouseY);
         } else if (applyButton != null && applyButton.contains(mouseX, mouseY)) {
             tooltip(g, "Підтвердити розподілені очки", "Ctrl+Enter", mouseX, mouseY);
         } else if (cancelButton != null && cancelButton.contains(mouseX, mouseY)) {
@@ -664,10 +669,14 @@ public class ProfessionScreen extends Screen {
     private String nextUnlockHint(ProfessionProgress pr) {
         for (int level : floorLevels) {
             if (level > pr.level()) {
-                return "Наступний поверх відкриється на " + level + " рівні";
+                return Component.translatable("ui.mod_template.profession.next_row", level).getString();
             }
         }
-        return "Усі поверхи відкрито";
+        return Component.translatable("ui.mod_template.profession.all_rows").getString();
+    }
+
+    private static int returnLevel(ProfessionProgress pr) {
+        return Math.max(1, PlayerProfessions.keptAfterForget(pr.level()));
     }
 
     // ------------------------------------------------------------------ header
@@ -772,19 +781,18 @@ public class ProfessionScreen extends Screen {
         g.drawString(font, left, towerX + 2, y + 1, GOLD, true);
         // this profession's own talent budget
         int freeP = pr.free();
-        String num = "Очки: " + freeP + "/" + pr.earned();
-        int rw = 10 + font.width(num);
+        String num = "Очки: " + freeP + " з " + pr.earned();
+        int rw = font.width(num);
         int px = towerX + towerW - 2 - rw;
         pointsRect = new Rect(px - 3, y - 2, px + rw + 3, y + 11);
         float glowP = (Mth.sin(t * 4f) + 1f) / 2f;
         // the budget is underlined red when the hovered (else selected) perk cannot be paid
         Node payer = hoverNode != null ? hoverNode : selected != null && selected.kind == Kind.PERK ? selected : null;
         boolean broke = payer != null && stateOf(payer) == State.NO_POINTS;
-        drawPoolIcon(g, PerkSide.LEFT, px, y + 1);
-        int numCol = freeP > 0 ? mix(poolColor(PerkSide.LEFT), 0xFFFFFFFF, glowP * 0.35f) : TEXT_DIM;
-        g.drawString(font, num, px + 10, y + 1, numCol, true);
+        int numCol = freeP > 0 ? mix(LEFT_POOL, 0xFFFFFFFF, glowP * 0.35f) : TEXT_DIM;
+        g.drawString(font, num, px, y + 1, numCol, true);
         if (broke) {
-            g.fill(px - 1, y + 10, px + 10 + font.width(num) + 1, y + 11, 0xFFD05A4A);
+            g.fill(px - 1, y + 10, px + font.width(num) + 1, y + 11, 0xFFD05A4A);
         }
 
         // toolbar: search, summary, class comparison, names, help
@@ -882,6 +890,9 @@ public class ProfessionScreen extends Screen {
         }
         String xpText = pr.level() >= Profession.MAX_LEVEL ? "МАКСИМУМ"
             : formatNumber(pr.xp()) + " / " + formatNumber(pr.xpNeeded());
+        if (font.width(xpText) >= bx1 - bx0 - 4) {
+            xpText = (int) (frac * 100) + "%";
+        }
         if (font.width(xpText) < bx1 - bx0 - 4) {
             g.drawString(font, xpText, (bx0 + bx1 - font.width(xpText)) / 2, by0 + 1, 0xFFFFF4DA, true);
         }
@@ -975,8 +986,6 @@ public class ProfessionScreen extends Screen {
             drawPixels(g, STAR, cx - w / 2 - 10, y, GOLD);
             drawPixels(g, STAR, cx + w / 2 + 3, y, GOLD);
         }
-        PerkSide side = TalentRules.classSide(branch);
-        drawPoolIcon(g, side, side == PerkSide.LEFT ? x0 + 4 : x1 - 12, y);
         if (highlight) {
             g.fill(x0 + 8, y + 8, x1 - 8, y + 10, withAlpha(cls.color(), 0xC0));
         }
@@ -1775,12 +1784,11 @@ public class ProfessionScreen extends Screen {
             g.fill(bx, by, bx + tw, by + 8, 0xFF4A4038);
             g.drawString(font, lv, bx + 2, by, 0xFFD8C8A8, false);
         } else if (st == State.NO_POINTS) {
-            PerkSide side = pr.payingSide(n.perk);
             int bx = right - 4;
             int by = top - 2;
             g.fill(bx - 1, by - 1, bx + 8, by + 8, OUTLINE);
             g.fill(bx, by, bx + 7, by + 7, 0xFF3A322C);
-            drawPixels(g, side == PerkSide.RIGHT ? SUN : MOON, bx, by, 0xFF7A6E62);
+            g.fill(bx + 1, by + 3, bx + 6, by + 4, 0xFF9A8E82);
         } else if (st == State.MAXED) {
             for (int i = 0; i < 3; i++) {
                 float phase = (t * 0.8f + i / 3f) % 1f;
@@ -2713,7 +2721,7 @@ public class ProfessionScreen extends Screen {
                 closed ? 0xFFB8AC9C : 0xFFFFF4DA, true);
             String tag = chosen == branch ? (pr.committedClass() == null ? "заплановано" : "твій клас")
                 : closed ? "чужий: " + TalentRules.OFF_CLASS_COST + " очки, до " + TalentRules.OFF_CLASS_MAX_LEVEL + " рів."
-                : TalentRules.classSide(branch).plural + " очки";
+                : "1 очко за ранг";
             if (!tag.isEmpty()) {
                 g.drawString(font, tag, cx1 - 4 - font.width(tag), yy + 4, chosen == branch ? GOLD : 0xFFD8A090, true);
             }
@@ -2725,8 +2733,6 @@ public class ProfessionScreen extends Screen {
                 g.drawString(font, Language.getInstance().getVisualOrder(desc.get(i)), cx0, yy, INK_SOFT, false);
                 yy += 9;
             }
-            // which pool this class spends, and whether other professions already lean on it
-            drawPoolIcon(g, TalentRules.classSide(branch), cx0, yy + 1);
             Status advice = chosen == null ? classAdvice(branch)
                 : new Status("Очки цієї професії · вільно " + pr.free(), INK_SOFT, false);
             List<FormattedText> adv = wrap(font, Component.literal(advice.text()), colWidth - 12);
@@ -2823,19 +2829,18 @@ public class ProfessionScreen extends Screen {
             "можна вивчити просто зараз",
             "заплановано — ще не підтверджено",
             "ранги: вивчені · заплановані · наступний",
-            "потрібен вищий рівень професії",
-            null, // (was: the other class is closed — both classes are open now)
+            "замок — не вистачає рівня професії",
+            "очки: 1 за ~3,3 рівня, 30 на 100-му рівні",
             "золота лінія — межа твого рівня",
             "твій поверх (C — перейти)",
             "талант опановано повністю",
-            null, // (was: off-class price)
-            "дороговказ «або» — розвилка: з двох талантів лише один",
-            "ланцюги — на розвилці ти обрав інший шлях",
-            "місяць — ліві очки: ліве крило й ліві Основи",
-            "сонце — праві очки: праве крило й праві Основи",
+            "другий клас коштує " + TalentRules.OFF_CLASS_COST + " очки за ранг (до " + TalentRules.OFF_CLASS_MAX_LEVEL + " рівня)",
+            "«або» — розвилка: з двох талантів можна взяти лише один",
+            "ланцюги — на розвилці ти обрав інший талант",
+            "зірка — клас обирається на " + ProfessionTree.CLASS_CHOICE_LEVEL + " рівні",
             "сіра цифра — наступний ранг відкриється на цьому рівні",
-            "сірий місяць/сонце — бракує очок цього боку",
-            "згаслий смолоскип — на поверсі горить інший бік",
+            "сіра позначка — не вистачає вільних очок",
+            "згаслий смолоскип — на цьому поверсі обрано іншу гілку (одну з двох)",
         };
         List<Integer> shown = new ArrayList<>();
         for (int i = 0; i < texts.length; i++) {
@@ -2917,7 +2922,7 @@ public class ProfessionScreen extends Screen {
                     g.fill(px + 1, y + 4, px + 3, y + 6, colors[i]);
                 }
             }
-            case 3, 4 -> {
+            case 3 -> {
                 g.fill(x + 1, y, x + 8, y + 9, OUTLINE);
                 drawPixels(g, LOCK, x + 2, y + 1, index == 3 ? 0xFF9A9288 : 0xFFB0574A);
             }
@@ -2941,8 +2946,8 @@ public class ProfessionScreen extends Screen {
                 g.drawString(font, "або", x + 3, y + 1, 0xFFFFF0C8, false);
             }
             case 10 -> drawChains(g, x + 8, y + 4, 8, t);
-            case 11 -> drawPoolIcon(g, PerkSide.LEFT, x + 2, y + 1);
-            case 12 -> drawPoolIcon(g, PerkSide.RIGHT, x + 2, y + 1);
+            case 4 -> drawCostCoin(g, x, y, 1, true);
+            case 11 -> drawPixels(g, STAR, x + 1, y, GOLD);
             case 13 -> {
                 g.fill(x, y, x + 13, y + 9, OUTLINE);
                 g.fill(x + 1, y + 1, x + 12, y + 8, 0xFF4A4038);
@@ -2951,7 +2956,7 @@ public class ProfessionScreen extends Screen {
             case 14 -> {
                 g.fill(x, y, x + 9, y + 9, OUTLINE);
                 g.fill(x + 1, y + 1, x + 8, y + 8, 0xFF3A322C);
-                drawPixels(g, MOON, x + 1, y + 1, 0xFF7A6E62);
+                g.fill(x + 2, y + 4, x + 7, y + 5, 0xFF9A8E82);
             }
             case 15 -> {
                 g.fill(x + 5, y - 1, x + 10, y + 10, OUTLINE);
@@ -3386,7 +3391,17 @@ public class ProfessionScreen extends Screen {
         g.fill(0, 0, width, height, argb(Math.round(150 * p), 0, 0, 0));
 
         int w = Math.min(360, width - 30);
-        int h = 32 + d.lines.size() * 11 + 28 + (d.check != null ? 16 : 0);
+        if (d.check != null && d.wrapWidth != w) {
+            d.wrapped.clear();
+            for (Component line : d.lines) {
+                d.wrapped.addAll(wrap(font, line, w - 28));
+            }
+            d.checkLines = wrap(font, Component.literal(d.check), w - 46);
+            d.wrapWidth = w;
+        }
+        List<? extends FormattedText> body = d.check == null ? d.lines : d.wrapped;
+        int checkHeight = Math.max(12, d.checkLines.size() * 10);
+        int h = 32 + body.size() * 11 + 28 + (d.check != null ? checkHeight + 4 : 0);
         int x0 = (width - w) / 2;
         int y0 = (height - h) / 2 + Math.round((1f - p) * 14f);
         int x1 = x0 + w;
@@ -3398,21 +3413,23 @@ public class ProfessionScreen extends Screen {
         Component title = Component.literal(d.title).withStyle(ChatFormatting.BOLD);
         g.drawString(font, title, (x0 + x1 - font.width(title)) / 2, y0 + 8, INK, false);
         g.fill(x0 + 14, y0 + 19, x1 - 14, y0 + 20, 0x405A3A1A);
-        for (int i = 0; i < d.lines.size(); i++) {
-            FormattedText line = font.substrByWidth(d.lines.get(i), w - 28);
+        for (int i = 0; i < body.size(); i++) {
+            FormattedText line = font.substrByWidth(body.get(i), w - 28);
             g.drawString(font, Language.getInstance().getVisualOrder(line), x0 + 14, y0 + 25 + i * 11, INK, false);
         }
         if (d.check != null) {
-            int cy = y1 - 40;
+            int cy = y1 - 28 - checkHeight;
             int cx = x0 + 14;
-            d.checkRect = new Rect(cx, cy, cx + 12 + 6 + font.width(d.check), cy + 12);
+            d.checkRect = new Rect(cx, cy, Math.min(x1 - 14, cx + 18 + font.width(d.check)), cy + checkHeight);
             boolean hov = d.checkRect.contains(mouseX, mouseY);
             g.fill(cx, cy, cx + 12, cy + 12, hov ? 0xFF8A6A40 : 0xFF5A4630);
             g.fill(cx + 1, cy + 1, cx + 11, cy + 11, 0xFFF3E6C4);
             if (d.checked) {
                 g.drawString(font, "\u2714", cx + 2, cy + 2, INK_RED, false);
             }
-            g.drawString(font, d.check, cx + 18, cy + 2, INK, false);
+            for (int i = 0; i < d.checkLines.size(); i++) {
+                g.drawString(font, Language.getInstance().getVisualOrder(d.checkLines.get(i)), cx + 18, cy + 2 + i * 10, INK, false);
+            }
         }
         int bw = 0;
         for (DialogButton b : d.buttons) {
@@ -3488,14 +3505,14 @@ public class ProfessionScreen extends Screen {
             String note;
             int color;
             if (pr.sideClosed(currentTree(), n.perk)) {
-                note = " Поверх: світло горить на іншому боці (" + sideRivalNames(n.perk, true) + "), тут темно.";
+                note = " Поверх: ти вже обрав іншу гілку (" + sideRivalNames(n.perk, true) + "), ця закрита.";
                 color = INK_RED;
             } else if (lightsSide(n.perk, pr)) {
-                note = " Поверх: лівий або правий бік. Вивчиш це — бік загориться, а " + sideRivalNames(n.perk, false)
-                    + " згасне назавжди.";
+                note = " Поверх: з двох гілок (" + sideWord(PerkSide.LEFT) + " чи " + sideWord(PerkSide.RIGHT)
+                    + ") можна взяти лише одну. Вивчиш це — " + sideRivalNames(n.perk, false) + " закриється назавжди.";
                 color = INK_AMBER;
             } else {
-                note = " Поверх: цей бік горить, " + sideRivalNames(n.perk, false) + " у темряві.";
+                note = " Поверх: ти обрав цю гілку, тому " + sideRivalNames(n.perk, false) + " закрито.";
                 color = INK_AMBER;
             }
             out.append(Component.literal(note).withStyle(s -> s.withColor(color & 0xFFFFFF).withItalic(true)));
@@ -3555,9 +3572,11 @@ public class ProfessionScreen extends Screen {
             PerkBranch chosen = pr.chosenClass();
             if (chosen != null) {
                 return new Status("Твій клас: " + className(tr.profession(), tr.classFor(chosen)).getString()
-                    + " · " + TalentRules.classSide(chosen).plural + " очки", GOLD_DARK, false);
+                    + " · вільно очок: " + pr.free() + " з " + pr.earned(), GOLD_DARK, false);
             }
-            return new Status("Обидва класи відкриті: на кожному поверсі запалюй лівий або правий бік", INK_SOFT, false);
+            return new Status("Клас обирається на " + ProfessionTree.CLASS_CHOICE_LEVEL + " рівні: «"
+                + className(tr.profession(), tr.classA()).getString() + "» або «"
+                + className(tr.profession(), tr.classB()).getString() + "». Другий клас теж можна, але дорожче", INK_SOFT, false);
         }
         if (n.kind == Kind.CLASS_A || n.kind == Kind.CLASS_B) {
             PerkBranch branch = n.kind == Kind.CLASS_A ? PerkBranch.CLASS_A : PerkBranch.CLASS_B;
@@ -3586,13 +3605,13 @@ public class ProfessionScreen extends Screen {
         }
         if (st == State.LOCKED_SIDE) {
             return pr.sideSwappable(tr, perk)
-                ? new Status("Запланований інший бік (" + sideRivalNames(perk, true) + ") · ЛКМ — запалити цей", INK_AMBER, false)
-                : new Status("Цей бік згас: на " + perk.unlockLevel() + "-му поверсі ти обрав " + sideRivalNames(perk, true),
+                ? new Status("Заплановано іншу гілку (" + sideRivalNames(perk, true) + ") · ЛКМ — обрати цю натомість", INK_AMBER, false)
+                : new Status("Гілку закрито: на " + perk.unlockLevel() + "-му поверсі ти обрав " + sideRivalNames(perk, true),
                     INK_RED, false);
         }
         if (st == State.AVAILABLE && rival == null && rank == 0 && lightsSide(perk, pr)) {
-            return new Status("» ЛКМ — запалити " + sideWord(TalentRules.side(perk)) + " бік поверху · "
-                + sideRivalNames(perk, false) + " згасне", INK_GREEN, true);
+            return new Status("» ЛКМ — обрати гілку " + sideWord(TalentRules.side(perk)) + " на цьому поверсі · "
+                + sideRivalNames(perk, false) + " закриється", INK_GREEN, true);
         }
         if (st == State.AVAILABLE && rival != null && rank == 0) {
             return new Status("» Розвилка: ЛКМ — порівняти з «" + perkName(rival) + "» і обрати шлях", INK_GREEN, true);
@@ -3620,8 +3639,7 @@ public class ProfessionScreen extends Screen {
                 Status advice = classAdvice(perk.branch());
                 yield advice.color() == INK_RED
                     ? new Status("» ЛКМ — обрати «" + cls + "» · " + advice.text(), INK_AMBER, true)
-                    : new Status("» ЛКМ — обрати «" + cls + "» (" + TalentRules.classSide(perk.branch()).plural
-                        + " очки) · V — порівняти", INK_GREEN, true);
+                    : new Status("» ЛКМ — обрати клас «" + cls + "» · V — порівняти", INK_GREEN, true);
             }
             case NO_POINTS -> new Status("Немає вільних очок цієї професії"
                 + undo, INK_SOFT, false);
@@ -3639,7 +3657,7 @@ public class ProfessionScreen extends Screen {
                 INK_RED, false);
             case NEEDS_CLASS -> new Status("Спершу обери клас «" + cls + "» на 20-му поверсі", INK_RED, false);
             case LOCKED_FORK -> new Status("На цій розвилці обрано інший шлях", INK_RED, false);
-            case LOCKED_SIDE -> new Status("Цей бік поверху згас", INK_RED, false);
+            case LOCKED_SIDE -> new Status("На цьому поверсі обрано іншу гілку", INK_RED, false);
             case NOT_CHOSEN -> notChosenStatus();
             case INFO -> new Status("", INK, false);
         };
@@ -3813,8 +3831,14 @@ public class ProfessionScreen extends Screen {
         return true;
     }
 
-    private static String sideWord(PerkSide side) {
-        return side == PerkSide.LEFT ? "лівий" : side == PerkSide.RIGHT ? "правий" : "середній";
+    /** Plain name of the floor branch on this side: the class path that owns those columns, e.g. «Зброяр». */
+    private String sideWord(PerkSide side) {
+        ProfessionTree tr = currentTree();
+        return switch (side) {
+            case LEFT -> "«" + className(tr.profession(), tr.classA()).getString() + "»";
+            case RIGHT -> "«" + className(tr.profession(), tr.classB()).getString() + "»";
+            default -> "Основи";
+        };
     }
 
     private static String floorName(ProfessionPerk perk) {
@@ -3918,24 +3942,20 @@ public class ProfessionScreen extends Screen {
         PerkBranch cls = pr.committedClass();
         lines.add(Component.literal("Рівень " + pr.level() + (cls == null ? "" : " · клас " + className(prof, tr.classFor(cls)).getString())
             + " · вивчено рангів: " + ranks));
-        int keeps = PlayerProfessions.keptAfterForget(pr.level());
+        int keeps = returnLevel(pr);
         long total = PlayerProfessions.cumulativeXp(pr.level(), pr.xp());
         long kept = PlayerProfessions.cumulativeXp(keeps, 0);
-        int keptPct = total <= 0 ? 100 : (int) Math.round(kept * 100.0 / total);
-        lines.add(Component.literal("⚠ Рівень " + pr.level() + " → " + keeps + ": зберігається " + keptPct
-            + " % накопиченого досвіду (втрачається " + (100 - keptPct) + " %)")
+        long lost = Math.max(0, total - kept);
+        int lostPct = total <= 0 ? 0 : (int) Math.round(lost * 100.0 / total);
+        lines.add(Component.translatable("ui.mod_template.profession.forget_loss", pr.level(), keeps, formatNumber(lost), lostPct)
             .withStyle(s -> s.withColor(INK_RED & 0xFFFFFF).withBold(true)));
-        lines.add(Component.literal("Зберігається " + keeps + " з " + pr.level() + " рівнів (75 %, округлення вниз); "
-            + "незавершений досвід до наступного рівня згорає.")
-            .withStyle(s -> s.withColor(INK_RED & 0xFFFFFF)));
-        lines.add(Component.literal("Таланти цієї професії скинуто: повернуться " + PerkSide.plain(pr.committedSpent())
-            + " · звільниться місце для іншої професії"));
-        lines.add(Component.literal("Якщо колись повернешся до неї — почнеш з рівня " + Math.max(1, keeps) + "."));
+        lines.add(Component.translatable("ui.mod_template.profession.forget_reset"));
+        lines.add(Component.translatable("ui.mod_template.profession.return_level", keeps));
         if (pr.pendingCount() > 0) {
             lines.add(Component.literal("Заплановані зміни теж буде скасовано.").withStyle(s -> s.withColor(INK_SOFT & 0xFFFFFF)));
         }
         openDialog("Забути професію «" + professionName(prof).getString() + "»?", lines, List.of(
-            new DialogButton("ОК", 0xFF6A2A20, () -> {
+            new DialogButton(Component.translatable("ui.mod_template.profession.forget_confirm").getString(), 0xFF6A2A20, () -> {
                 dialog = null;
                 pr.abandon();
                 playUi(SoundEvents.ANVIL_DESTROY, 0.8f, 0.4f);
@@ -3944,7 +3964,7 @@ public class ProfessionScreen extends Screen {
             }),
             new DialogButton("Скасувати", 0xFF5A4630, () -> dialog = null)
         ));
-        dialog.check = "Я розумію, що втрачу 25 % рівня, клас і таланти";
+        dialog.check = Component.translatable("ui.mod_template.profession.forget_check").getString();
         dialog.gated = 0;
         dialog.enterIndex = -1; // a destructive choice never fires on Enter
     }
@@ -3987,21 +4007,7 @@ public class ProfessionScreen extends Screen {
 
     // ------------------------------------------------------------------ shared point pools
 
-    private static int poolColor(PerkSide side) {
-        return side == PerkSide.RIGHT ? RIGHT_POOL : LEFT_POOL;
-    }
-
-    private static int poolInk(PerkSide side) {
-        return side == PerkSide.RIGHT ? INK_SUN : INK_MOON;
-    }
-
-    private void drawPoolIcon(GuiGraphics g, PerkSide side, int x, int y) {
-        String[] art = side == PerkSide.RIGHT ? SUN : MOON;
-        drawPixels(g, art, x + 1, y + 1, OUTLINE);
-        drawPixels(g, art, x, y, poolColor(side));
-    }
-
-    /** "ліві очки" / "праві очки" / "очки з більшого запасу" for the pool that pays this perk. */
+    /** Which points pay this perk: one shared budget per profession. */
     private String payLabel(ProfessionPerk perk, ProfessionProgress pr) {
         return "очки цієї професії";
     }
@@ -4114,11 +4120,10 @@ public class ProfessionScreen extends Screen {
             playUi(SoundEvents.PLAYER_LEVELUP, 1.5f, 0.35f);
             if (lighting) {
                 playUi(SoundEvents.FLINTANDSTEEL_USE, 1f, 0.7f);
-                toast("Запалено " + sideWord(TalentRules.side(n.perk)) + " бік " + floorName(n.perk)
-                    + ", " + sideWord(TalentRules.side(n.perk).opposite()) + " згас", INK_AMBER);
+                toast("Обрано гілку " + sideWord(TalentRules.side(n.perk)) + " на " + floorName(n.perk)
+                    + ", " + sideWord(TalentRules.side(n.perk).opposite()) + " закрито", INK_AMBER);
             } else if (centerBeforeClass) {
-                toast(nodeName(n).getString() + ": оплачено " + (paidFrom == PerkSide.RIGHT ? "правими" : "лівими")
-                    + " очками (їх було більше)", INK_BLUE);
+                toast(nodeName(n).getString() + ": −" + PerkSide.plain(count), INK_BLUE);
             } else if (isOffClass(n.perk, pr)) {
                 toast("Чужий клас: −" + PerkSide.plain(TalentRules.OFF_CLASS_COST) + " · " + nodeName(n).getString(), INK_BLUE);
             } else if (count > 1) {
@@ -4158,7 +4163,7 @@ public class ProfessionScreen extends Screen {
             });
             n.shakeAt = Util.getMillis();
             playUi(SoundEvents.CHAIN_HIT, 0.8f, 0.6f);
-            toast(st == State.NO_POINTS ? "Не вистачає очок, бік не змінено"
+            toast(st == State.NO_POINTS ? "Не вистачає очок, гілку не змінено"
                 : statusOf(n, st, pr).text(), INK_RED);
             return;
         }
@@ -4167,7 +4172,7 @@ public class ProfessionScreen extends Screen {
         spawnBurst(n, BLUE);
         playUi(SoundEvents.FLINTANDSTEEL_USE, 1f, 0.7f);
         playUi(SoundEvents.FIRE_EXTINGUISH, 1.4f, 0.25f);
-        toast("Світло перенесено: горить " + sideWord(TalentRules.side(n.perk)) + " бік " + floorName(n.perk),
+        toast("Гілку змінено: тепер " + sideWord(TalentRules.side(n.perk)) + " на " + floorName(n.perk),
             INK_AMBER);
     }
 
@@ -4224,8 +4229,8 @@ public class ProfessionScreen extends Screen {
             ProfessionPerk rival = rivalOf(p);
             if (!tr.sideRivals(p).isEmpty() && !p.classChoice() && litFloors.add(p.unlockLevel())
                 && !committedOnSide(p, pr)) {
-                forkWarnings.add(Component.literal("Поверх " + p.unlockLevel() + ": горітиме «" + perkName(p) + "», "
-                    + sideRivalNames(p, false) + " згасне назавжди").withStyle(s -> s.withColor(INK_RED & 0xFFFFFF)));
+                forkWarnings.add(Component.literal("Поверх " + p.unlockLevel() + ": береш «" + perkName(p) + "», "
+                    + sideRivalNames(p, false) + " закриється назавжди").withStyle(s -> s.withColor(INK_RED & 0xFFFFFF)));
             }
             if (rival != null && pr.committedRank(p) == 0) {
                 forkWarnings.add(Component.literal("Розвилка: «" + perkName(p) + "» назавжди закриє «" + perkName(rival) + "»")
@@ -5024,6 +5029,9 @@ public class ProfessionScreen extends Screen {
     private static final class Dialog {
         final String title;
         final List<Component> lines;
+        final List<FormattedText> wrapped = new ArrayList<>();
+        List<FormattedText> checkLines = List.of();
+        int wrapWidth;
         final List<DialogButton> buttons;
         final long openedAt;
         final List<Rect> rects = new ArrayList<>();

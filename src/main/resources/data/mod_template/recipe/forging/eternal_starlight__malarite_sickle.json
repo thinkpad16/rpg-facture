@@ -1,0 +1,36 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:malarite",
+        "eternal_starlight:malarite_sickle"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:malarite_sickle",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 20,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:malarite",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:slime_ball",
+      "count": 1
+    }
+  ]
+}

@@ -33,7 +33,8 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The jeweler's own pieces, made at the table from a list ({@code data/<ns>/jewelcraft/*.json}): the RPG Series' wands
+ * The jeweler's own pieces, made at the table from a list (recipes of type {@code mod_template:jewelcraft}, in
+ * {@code data/<ns>/recipe/jewelcraft/}, and the old folder {@code data/<ns>/jewelcraft/*.json}): the RPG Series' wands
  * and staves (Wizards, Elemental Wizards, Paladins, their Loot n Explore boss staves), the bards' lutes and lyres, the
  * Jewelry mod's rings and necklaces. Each is engraved in the «Гравіювання» game; its grade gives the piece its stars
  * (1–4, stronger stats, as a smith's), its level (the maker's, by the game), and a staff's focus gem sits in its socket.
@@ -59,7 +60,7 @@ public final class Jewelcraft {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendBook(handler.getPlayer()));
     }
 
-    static void sendBook(ServerPlayer player) {
+    public static void sendBook(ServerPlayer player) {
         if (ServerPlayNetworking.canSend(player, JewelcraftPayloads.Book.TYPE)) {
             ServerPlayNetworking.send(player, new JewelcraftPayloads.Book(ForgingRecipes.JEWEL_SERVER.json()));
         }

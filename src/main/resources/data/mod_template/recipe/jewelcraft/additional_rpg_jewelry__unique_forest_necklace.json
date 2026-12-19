@@ -1,0 +1,44 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:unique_forest_necklace",
+        "jewelry:jade"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:unique_forest_necklace",
+  "kind": "necklace",
+  "tier": 5,
+  "level": 77,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "jewelry:jade",
+      "count": 2
+    },
+    {
+      "item": "mod_template:verdantite_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:spore_blossom",
+      "count": 1
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

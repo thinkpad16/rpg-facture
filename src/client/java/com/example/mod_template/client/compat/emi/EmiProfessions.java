@@ -76,6 +76,7 @@ public final class EmiProfessions {
     }
 
     public static void register(EmiRegistry registry) {
+        EmiJewelcraft.register(registry);
         CARDS.clear();
         registry.addCategory(GUIDES_CATEGORY);
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(SeedSelection.TABLE));
@@ -285,8 +286,7 @@ public final class EmiProfessions {
                 rows.add(row);
                 y += StepRow.ROW_H + 1;
             }
-            TipStrip tip = new TipStrip(4, y + 2, innerW, guide.accentRgb,
-                Component.translatable("emi.mod_template.prof." + guide.key + ".tip"));
+            TipStrip tip = new TipStrip(4, y + 2, innerW, guide);
             int barY = 117;
             int navY = barY + 2;
 
@@ -304,7 +304,8 @@ public final class EmiProfessions {
             if (prev != null) {
                 Guide p = prev;
                 var btn = new EmiForgeWidgets.NavButtonWidget(4, navY, 48, 14,
-                    Component.translatable("emi.mod_template.nav.prev"), () -> guideRecipe(p), null);
+                    Component.literal("← ").append(Component.translatable("emi.mod_template.prof." + p.key + ".nav.short")),
+                    () -> guideRecipe(p), null);
                 w.add(btn);
                 leftEdge = 4 + btn.width();
             }
@@ -312,7 +313,8 @@ public final class EmiProfessions {
             if (next != null) {
                 Guide n = next;
                 var btn = EmiForgeWidgets.NavButtonWidget.rightAligned(width - 4, navY, 48, 14,
-                    Component.translatable("emi.mod_template.nav.next"), () -> guideRecipe(n), null);
+                    Component.translatable("emi.mod_template.prof." + n.key + ".nav.short").append(" →"),
+                    () -> guideRecipe(n), null);
                 w.add(btn);
                 rightEdge = width - 4 - btn.width();
             }
@@ -335,6 +337,7 @@ public final class EmiProfessions {
         private final Step step;
         private final Component keyText;
         private final Component rawText;
+        private final Component action;
         private final int keyW;
 
         StepRow(int x, int y, int width, int num, Step step) {
@@ -342,7 +345,9 @@ public final class EmiProfessions {
             this.num = num;
             this.step = step;
             this.keyText = Component.translatable("emi.mod_template.key." + step.keyId());
-            this.rawText = Component.translatable("emi.mod_template.prof." + step.guideKey() + ".s" + step.idx());
+            String key = "emi.mod_template.prof." + step.guideKey() + ".s" + step.idx();
+            this.rawText = Component.translatable(key);
+            this.action = Component.translatable(key + ".short");
             this.keyW = EmiForgeWidgets.keycapWidth(font, keyText);
             this.bounds = new Bounds(x, y, width, ROW_H);
         }
@@ -368,15 +373,15 @@ public final class EmiProfessions {
 
             int tx = kx + keyW + 5;
             int availW = Math.max(70, w - (tx - x) - 5);
-            int rw = Math.max(1, font.width(rawText));
+            int rw = Math.max(1, font.width(action));
             float sc = Math.min(1.0f, availW / (float) rw);
             if (sc >= 0.995f) {
-                g.drawString(font, rawText, tx, y + (h - 7) / 2, EmiForgeWidgets.COL_TEXT, false);
+                g.drawString(font, action, tx, y + (h - 7) / 2, EmiForgeWidgets.COL_TEXT, false);
             } else {
                 g.pose().pushPose();
                 g.pose().translate(tx, y + (h - 7f * sc) / 2f, 0f);
                 g.pose().scale(sc, sc, 1f);
-                g.drawString(font, rawText, 0, 0, EmiForgeWidgets.COL_TEXT, false);
+                g.drawString(font, action, 0, 0, EmiForgeWidgets.COL_TEXT, false);
                 g.pose().popPose();
             }
         }
@@ -398,9 +403,13 @@ public final class EmiProfessions {
         private final int accentRgb;
         private final Component rawText;
 
-        TipStrip(int x, int y, int width, int accentRgb, Component text) {
-            this.accentRgb = accentRgb;
-            this.rawText = text;
+        private final Component hint;
+
+        TipStrip(int x, int y, int width, Guide guide) {
+            this.accentRgb = guide.accentRgb;
+            String key = "emi.mod_template.prof." + guide.key + ".tip";
+            this.rawText = Component.translatable(key);
+            this.hint = Component.translatable(key + ".short");
             this.bounds = new Bounds(x, y, width, HEIGHT);
         }
 
@@ -418,12 +427,12 @@ public final class EmiProfessions {
             g.fill(x, y + h - 1, x + w, y + h, 0xFF100A06);
             g.fill(x, y, x + 3, y + h, 0xFF000000 | accentRgb);
             int availW = Math.max(70, w - 12);
-            int rw = Math.max(1, font.width(rawText));
-            float sc = Math.min(0.92f, availW / (float) rw);
+            int rw = Math.max(1, font.width(hint));
+            float sc = Math.min(1f, availW / (float) rw);
             g.pose().pushPose();
             g.pose().translate(x + 7f, y + (h - 7f * sc) / 2f, 0f);
             g.pose().scale(sc, sc, 1f);
-            g.drawString(font, rawText, 0, 0, 0xFFF2E6D0, false);
+            g.drawString(font, hint, 0, 0, 0xFFF2E6D0, false);
             g.pose().popPose();
         }
 

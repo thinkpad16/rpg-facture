@@ -4,6 +4,9 @@ import com.example.mod_template.farmer.CropQuality;
 import com.example.mod_template.net.ForgePayloads;
 import com.example.mod_template.smith.AnvilWork;
 import com.example.mod_template.smith.ForgeWork;
+import com.example.mod_template.smith.ForgeStagePlan;
+import com.example.mod_template.forge.ForgeMetalLogic;
+import com.example.mod_template.forge.ForgeTongsItem;
 import com.example.mod_template.smith.ForgingRecipe;
 import com.example.mod_template.smith.ForgingRecipes;
 import com.example.mod_template.unlock.Unlocks;
@@ -164,6 +167,7 @@ public final class ClientSmith {
                     lines.add(1, Component.translatable("tooltip.mod_template.maker", maker).withStyle(ChatFormatting.GRAY));
                 }
                 addLines(stack, lines);
+                guideHint(stack, lines);
             }
         });
     }
@@ -196,6 +200,35 @@ public final class ClientSmith {
                 .append(creative && Unlocks.level(mc.player, com.example.mod_template.profession.Profession.BLACKSMITH) < r.level()
                     ? Component.translatable("tooltip.mod_template.unlock.creative").withStyle(ChatFormatting.DARK_GRAY)
                     : Component.empty()));
+        }
+    }
+
+    private static void guideHint(ItemStack stack, java.util.List<Component> lines) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        long now = mc.level.getGameTime();
+        boolean tongs = stack.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(stack);
+        ItemStack blank = tongs ? ForgeTongsItem.getHeldMetal(stack, mc.level.registryAccess()) : stack;
+        if (!ForgeWork.isBlank(blank) || ForgeWork.isRuined(blank)) return;
+        ForgingRecipe recipe = ForgeWork.recipeOf(ForgeWork.read(blank), ForgingRecipes.CLIENT);
+        if (recipe == null) return;
+        if (!com.example.mod_template.unlock.Unlocks.canForge(mc.player, recipe.result())) {
+            lines.add(Component.translatable("emi.mod_template.path.locked", recipe.level()).withStyle(ChatFormatting.RED));
+            return;
+        }
+        float temp = tongs ? ForgeTongsItem.getHeldTemperature(stack, now) : ForgeMetalLogic.readStackTemperature(blank, now);
+        var step = ForgeStagePlan.current(blank, temp);
+        var steps = ForgeStagePlan.stepsFor(recipe, ForgingRecipes.CLIENT);
+        int idx = steps.indexOf(step);
+        if (idx >= 0) {
+            lines.add(Component.translatable("tooltip.mod_template.forge_blank.step", idx + 1, steps.size(),
+                Component.translatable("emi.mod_template.path.step." + step.key + ".name"),
+                Component.translatable("emi.mod_template.path.step." + step.key + ".do")).withStyle(ChatFormatting.GREEN));
+        }
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")) {
+            lines.add(Component.translatable("tooltip.mod_template.forge_blank.emi_hint",
+                com.example.mod_template.client.profession.ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
+                .withStyle(ChatFormatting.YELLOW));
         }
     }
 }

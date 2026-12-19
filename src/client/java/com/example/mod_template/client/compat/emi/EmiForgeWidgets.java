@@ -699,4 +699,19 @@ final class EmiForgeWidgets {
             return false;
         }
     }
+
+    static void addActions(WidgetHolder w, int width, int y, String group, int count) {
+        for (int i = 1; i <= count; i++) {
+            int step = i;
+            Component label = Component.translatable("emi.mod_template." + group + ".how." + i);
+            w.addDrawable(3, y + (i - 1) * 14, width - 6, 13, (g, mx, my, delta) -> {
+                Font font = Minecraft.getInstance().font;
+                g.fill(0, 0, width - 6, 13, step % 2 == 0 ? 0x28A37A52 : 0x50FFFFFF);
+                g.fill(0, 0, 13, 13, 0xFF604222);
+                g.drawCenteredString(font, Integer.toString(step), 6, 2, 0xFFFFFFFF);
+                float scale = Math.min(1f, (width - 25f) / Math.max(1, font.width(label)));
+                drawTinyCentered(g, font, label, (width + 7) / 2f, 6 - 4 * scale, 0xFF352312, scale, false);
+            });
+        }
+    }
 }

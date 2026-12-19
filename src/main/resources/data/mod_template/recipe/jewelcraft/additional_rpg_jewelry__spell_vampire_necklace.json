@@ -1,0 +1,49 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:spell_vampire_necklace",
+        "jewelry:ruby",
+        "jewelry:tanzanite"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:spell_vampire_necklace",
+  "kind": "necklace",
+  "tier": 5,
+  "level": 87,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "jewelry:ruby",
+      "count": 1
+    },
+    {
+      "item": "jewelry:tanzanite",
+      "count": 1
+    },
+    {
+      "item": "mod_template:astralite_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:wither_rose",
+      "count": 1
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

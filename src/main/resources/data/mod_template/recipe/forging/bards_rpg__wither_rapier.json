@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "bards_rpg:wither_rapier",
+        "loot_n_explore:wither_spine"
+      ]
+    }
+  ],
+  "result": "bards_rpg:wither_rapier",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 85,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "loot_n_explore:wither_spine",
+      "count": 1
+    },
+    {
+      "item": "minecraft:coal",
+      "count": 2
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "mod_template:forging",
+  "result": "minecraft:shield",
+  "kind": "shield",
+  "tier": 2,
+  "level": 0,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:oak_planks",
+      "count": 3
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
+}

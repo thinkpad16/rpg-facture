@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "bards_rpg:elder_guardian_lyre",
+        "bards_rpg:netherite_lyre",
+        "loot_n_explore:elder_guardian_eye",
+        "loot_n_explore:guardian_upgrade_smithing_template"
+      ]
+    }
+  ],
+  "result": "bards_rpg:elder_guardian_lyre",
+  "kind": "instrument",
+  "tier": 5,
+  "level": 80,
+  "strikes": 7,
+  "base": "bards_rpg:netherite_lyre",
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "loot_n_explore:guardian_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:elder_guardian_eye",
+      "count": 1
+    }
+  ]
+}

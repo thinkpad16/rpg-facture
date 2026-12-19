@@ -9,7 +9,7 @@ description: >-
 # Mod Assets, Lang Parity & EMI UI Standards
 
 ## 1. One-Command Validator
-Run after any edit to `uk_ua.json`, `en_us.json`, `client/compat/emi/*.java`, or `data/mod_template/forging/*.json`:
+Run after any edit to `uk_ua.json`, `en_us.json`, `client/compat/emi/*.java`, or `data/mod_template/recipe/forging/*.json`:
 ```powershell
 python .agents/skills/mod-assets-and-emi/scripts/validate_mod.py
 ```

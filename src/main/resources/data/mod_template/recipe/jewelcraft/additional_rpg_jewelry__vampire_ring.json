@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:vampire_ring",
+        "jewelry:ruby"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:vampire_ring",
+  "kind": "ring",
+  "tier": 5,
+  "level": 80,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "jewelry:ruby",
+      "count": 2
+    },
+    {
+      "item": "mod_template:draconite_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:fermented_spider_eye",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

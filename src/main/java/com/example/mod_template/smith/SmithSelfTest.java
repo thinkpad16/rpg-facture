@@ -115,10 +115,25 @@ public final class SmithSelfTest {
         try {
             int recipes = ForgingRecipes.SERVER.all().size();
             out.add(recipes + " forging recipes");
+            // both books come from the game's recipes (types mod_template:forging / jewelcraft), so recipe tools see them
+            int jewels = ForgingRecipes.JEWEL_SERVER.all().size();
+            int typed = level.getRecipeManager().getAllRecipesFor(BookRecipe.FORGING).size();
+            int typedJewels = level.getRecipeManager().getAllRecipesFor(BookRecipe.JEWELCRAFT).size();
+            out.add(jewels + " jewelcraft recipes, " + typed + "+" + typedJewels + " as recipes of the game"
+                + (com.example.mod_template.compat.RecipeRewrites.active() ? " (DataRewriter on)" : ""));
+            if (typed == 0 || typedJewels == 0 || recipes == 0 || jewels == 0) {
+                ok = false;
+                out.add("FAIL: the books are not filled from the recipe types");
+            }
+            Item unique = item("jewelry:unique_fire_ring");
+            if (unique != Items.AIR && !ForgingRecipes.JEWEL_SERVER.isForged(unique)) {
+                ok = false;
+                out.add("FAIL: the unique jewels are not the jeweler's");
+            }
             Item claymore = item("paladins:iron_claymore");
             if (claymore == Items.AIR) {
                 out.add("no RPG mods loaded: only the book checked");
-                return String.join("; ", out) + (recipes >= 0 ? " (ok)" : " (FAIL)");
+                return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
             }
             int oldLeft = 0;
             for (RecipeHolder<?> h : level.getRecipeManager().getRecipes()) {
@@ -478,6 +493,10 @@ public final class SmithSelfTest {
                         player.gameMode.useItemOn(player, level, resetCoal, InteractionHand.MAIN_HAND, topHit);
                         boolean topShiftReset = hearth.flame() == ForgeFlame.COAL && resetCoal.getCount() == 1;
                         player.setShiftKeyDown(false);
+                        hearth.infuseFlame(ForgeFlame.BLAZE);
+                        boolean magmaSet = hearth.flame() == ForgeFlame.BLAZE;
+                        player.gameMode.useItemOn(player, level, resetCoal, InteractionHand.MAIN_HAND, topHit);
+                        boolean plainReset = magmaSet && hearth.flame() == ForgeFlame.COAL && resetCoal.getCount() == 1;
                         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                         player.setPos(prevX, prevY, prevZ);
 
@@ -645,10 +664,10 @@ public final class SmithSelfTest {
                                 && afterTemp >= ForgeWork.QUENCH_MIN_C && bareGuarded;
                             clearAnvil(anvil);
                         }
-                        boolean splitOk = coalTopBlocked && soulBotBlocked && soulTopNoFreeCoal && coalBotKeptSoul && topShiftReset;
+                        boolean splitOk = coalTopBlocked && soulBotBlocked && soulTopNoFreeCoal && coalBotKeptSoul && topShiftReset && plainReset;
                         soulReheatOk = splitOk && enteredSoul && midQuenchDone && extOk && startedC2 && progressedC2 && legacyRecovered && dragonTemperOk;
                         soulDetail = "splitOk=" + splitOk + " (cTop=" + coalTopBlocked + ",sBot=" + soulBotBlocked
-                            + ",noFree=" + soulTopNoFreeCoal + ",cBotKeep=" + coalBotKeptSoul + ",tRst=" + topShiftReset + ")"
+                            + ",noFree=" + soulTopNoFreeCoal + ",cBotKeep=" + coalBotKeptSoul + ",tRst=" + topShiftReset + ",magmaReset=" + plainReset + ")"
                             + ", midQ=" + midQuenchDone
                             + ", enteredSoul=" + enteredSoul + ", ticks=" + ticksUsed
                             + ", extTemp=" + (ext == null ? "null" : Math.round(ext.tempC())) + "/" + soulMin

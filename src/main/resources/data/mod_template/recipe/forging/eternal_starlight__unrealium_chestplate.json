@@ -1,0 +1,36 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:unrealium_chestplate",
+        "eternal_starlight:unrealium_ingot"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:unrealium_chestplate",
+  "kind": "armor",
+  "tier": 5,
+  "level": 70,
+  "strikes": 12,
+  "metal": {
+    "item": "eternal_starlight:unrealium_ingot",
+    "count": 6
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:ender_pearl",
+      "count": 1
+    }
+  ]
+}

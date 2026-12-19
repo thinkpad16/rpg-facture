@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "lne_archers:wither_bow",
+        "loot_n_explore:wither_spine"
+      ]
+    }
+  ],
+  "result": "lne_archers:wither_bow",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 85,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:wither_spine",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "berserker_rpg:unique_sword_1"
+      ]
+    }
+  ],
+  "result": "berserker_rpg:unique_sword_1",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 85,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:crying_obsidian",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bone",
+      "count": 2
+    }
+  ]
+}

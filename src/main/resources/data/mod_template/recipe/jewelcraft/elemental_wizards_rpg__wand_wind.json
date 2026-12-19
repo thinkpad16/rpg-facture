@@ -1,0 +1,27 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "elemental_wizards_rpg:wand_wind"
+      ]
+    }
+  ],
+  "result": "elemental_wizards_rpg:wand_wind",
+  "kind": "wand",
+  "tier": 2,
+  "level": 10,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:phantom_membrane",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "lne_rogues:wither_sickle",
+        "loot_n_explore:wither_spine"
+      ]
+    }
+  ],
+  "result": "lne_rogues:wither_sickle",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 85,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 2
+    },
+    {
+      "item": "loot_n_explore:wither_spine",
+      "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
+    }
+  ]
+}

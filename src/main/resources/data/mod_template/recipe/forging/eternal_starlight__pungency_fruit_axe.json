@@ -1,0 +1,28 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:malarite",
+        "eternal_starlight:pungency_fruit_axe"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:pungency_fruit_axe",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 30,
+  "strikes": 8,
+  "metal": {
+    "item": "eternal_starlight:malarite",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "mod_template:forging",
+  "result": "minecraft:golden_helmet",
+  "kind": "armor",
+  "tier": 2,
+  "level": 5,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 5
+  },
+  "parts": []
+}

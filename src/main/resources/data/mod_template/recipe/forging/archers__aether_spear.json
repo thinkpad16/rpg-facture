@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "archers:aether_spear"
+      ]
+    }
+  ],
+  "result": "archers:aether_spear",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 70,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 2
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

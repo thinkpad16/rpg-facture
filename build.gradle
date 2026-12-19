@@ -81,6 +81,15 @@ dependencies {
         modLocalRuntime fileTree(dir: 'libs/florafare', include: '*.jar')
     }
 
+    // Jade (block tooltips at the top of the screen) and DataRewriter (recipe/loot rewriting with an in-game editor),
+    // both from the pack's mods folder, copied to libs/compat. Compile-only: the classes that use them load only
+    // through their entrypoints ("jade", "datarewriter", "datarewriter_client"), so without them nothing changes.
+    def compatJars = fileTree(dir: 'libs/compat', include: '*.jar')
+    modCompileOnly compatJars
+    if (project.hasProperty('devMods')) {
+        modLocalRuntime compatJars
+    }
+
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.3"
 }

@@ -1,5 +1,7 @@
 package net.ledok.potions_ld.compat.emi;
 
+import com.example.mod_template.client.compat.emi.PotionBrewingEmiRecipe;
+
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;

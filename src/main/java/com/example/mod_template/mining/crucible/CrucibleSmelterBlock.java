@@ -110,6 +110,9 @@ public final class CrucibleSmelterBlock extends HorizontalDirectionalBlock imple
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        if (player instanceof ServerPlayer sp && !canOperate(sp)) {
+            return ItemInteractionResult.SUCCESS;
+        }
         // 1. Add Fuel (Coal, Charcoal, Blaze Rod, Coal Block, Lava Bucket)
         int fuel = CrucibleRecipes.fuelTicks(stack);
         if (fuel > 0) {
@@ -198,6 +201,9 @@ public final class CrucibleSmelterBlock extends HorizontalDirectionalBlock imple
         if (!(player instanceof ServerPlayer sp)) {
             return InteractionResult.PASS;
         }
+        if (!canOperate(sp)) {
+            return InteractionResult.SUCCESS;
+        }
         if (be.isMolten()) {
             startPour(sp, pos, be);
             return InteractionResult.SUCCESS;
@@ -229,6 +235,13 @@ public final class CrucibleSmelterBlock extends HorizontalDirectionalBlock imple
         sp.displayClientMessage(Component.translatable("message.mod_template.crucible.empty_hint")
             .withStyle(ChatFormatting.GRAY), true);
         return InteractionResult.SUCCESS;
+    }
+
+    private static boolean canOperate(ServerPlayer player) {
+        if (CrucibleSmelterBlockEntity.canSmelt(player)) return true;
+        player.displayClientMessage(Component.translatable("message.mod_template.crucible.not_miner")
+            .withStyle(ChatFormatting.RED), true);
+        return false;
     }
 
     private static void startPour(ServerPlayer sp, BlockPos pos, CrucibleSmelterBlockEntity be) {

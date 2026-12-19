@@ -222,6 +222,8 @@ public final class EmiForgeJump {
             if (slot >= 0) {
                 ItemStack selected = hearth.workpiece(slot);
                 if (ForgeWork.isBlank(selected)) {
+                    EmiRecipe path = EmiForgePath.forBlank(selected, hottest, level.getGameTime());
+                    if (path != null) return path;
                     EmiRecipe next = pendingStage(selected, hottest);
                     if (next != null) {
                         return next;
@@ -246,6 +248,8 @@ public final class EmiForgeJump {
         if (level.getBlockEntity(pos) instanceof QuenchBarrelBlockEntity barrel && barrel.hasItem()) {
             ItemStack st = barrel.storedItem();
             if (ForgeWork.isBlank(st)) {
+                EmiRecipe path = EmiForgePath.forBlank(st, barrel.itemTempC(), now);
+                if (path != null) return path;
                 EmiRecipe next = pendingStage(st, barrel.itemTempC());
                 return next != null ? next : resolveStack(st, level, now);
             }
@@ -274,6 +278,8 @@ public final class EmiForgeJump {
 
         // 1. Live Forge Blank: detect exact current forging stage!
         if (ForgeWork.isBlank(stack)) {
+            EmiRecipe path = EmiForgePath.forBlank(stack, temp, now);
+            if (path != null) return path;
             ForgeWork.Work w = ForgeWork.read(stack);
             EmiRecipe next = pendingStage(stack, temp);
             if (next != null) {

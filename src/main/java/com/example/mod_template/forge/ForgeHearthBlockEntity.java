@@ -76,7 +76,7 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
             if (be.flame != ForgeFlame.COAL) {
                 be.flameTicks = Math.max(0, be.flameTicks - 1);
                 if (be.flameTicks <= 0) {
-                    be.flame = ForgeFlame.COAL;
+                    be.resetCoalBed();
                     dirty = true;
                     be.syncToClients();
                 }
@@ -553,9 +553,7 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
             if (flame == ForgeFlame.COAL) {
                 return false;
             }
-            flame = ForgeFlame.COAL;
-            flameTicks = 0;
-            hearthTempC = Math.min(hearthTempC, ForgeMetalLogic.MAX_BLAST_TEMP_C);
+            resetCoalBed();
             setChanged();
             syncToClients();
             return true;
@@ -571,6 +569,13 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
         setChanged();
         syncToClients();
         return true;
+    }
+
+    private void resetCoalBed() {
+        flame = ForgeFlame.COAL;
+        flameTicks = 0;
+        hearthTempC = Math.min(hearthTempC, ForgeMetalLogic.MAX_BLAST_TEMP_C);
+        java.util.Arrays.fill(readyCued, false);
     }
 
     public ItemStack workpiece(int slot) {

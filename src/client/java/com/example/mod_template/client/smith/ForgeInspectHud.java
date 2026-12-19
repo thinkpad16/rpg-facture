@@ -103,12 +103,7 @@ public final class ForgeInspectHud {
 
     public static boolean render(GuiGraphics g, float partial) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) {
-            return false;
-        }
-        if (ForgeSession.current() != null || SeatSession.current() != null
-            || SmithWorldSession.current() != null
-            || com.example.mod_template.client.mining.MinerWorldSession.current() != null) {
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui || busy()) {
             return false;
         }
         Level level = mc.level;
@@ -117,26 +112,9 @@ public final class ForgeInspectHud {
         ItemStack main = mc.player.getMainHandItem();
         ItemStack off = mc.player.getOffhandItem();
 
-        Card card = null;
-        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-            && mc.player.getEyePosition().distanceToSqr(hit.getLocation()) <= 14.44) {
-            BlockPos pos = hit.getBlockPos();
-            BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof ForgeHearthBlock) {
-                card = inspectHearth(level, pos, state, main, ticks);
-            } else if (state.getBlock() instanceof ForgeAnvilBlock) {
-                card = inspectAnvil(mc, level, pos, state, main, now, ticks);
-            } else if (state.getBlock() instanceof QuenchBarrelBlock) {
-                ItemStack barrelHeld = main.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(main) ? main
-                    : off.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(off) ? off : main;
-                card = inspectBarrel(level, pos, state, barrelHeld, now, partial, ticks);
-            } else if (state.getBlock() instanceof ForgeToolRackBlock) {
-                card = inspectToolRack(level, pos, state, main);
-            } else if (state.getBlock() instanceof IngotPileBlock) {
-                card = inspectIngotPile(level, pos, now);
-            } else if (state.is(Blocks.GRINDSTONE)) {
-                card = inspectGrindstone(ForgeWork.needsSharpen(main) ? main : ForgeWork.needsSharpen(off) ? off : main);
-            }
+        Card card = mc.hitResult instanceof BlockHitResult hit ? blockCard(mc, hit, partial) : null;
+        if (card != null && com.example.mod_template.client.inspect.InspectEmbed.embedded()) {
+            return true; // drawn inside Jade's tooltip
         }
         if (card == null) {
             ItemStack tongs = main.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(main) ? main
@@ -154,6 +132,60 @@ public final class ForgeInspectHud {
             return true;
         }
         return false;
+    }
+
+    /** A forging minigame or a station's seat has the screen: no cards then. */
+    private static boolean busy() {
+        return ForgeSession.current() != null || SeatSession.current() != null
+            || SmithWorldSession.current() != null
+            || com.example.mod_template.client.mining.MinerWorldSession.current() != null;
+    }
+
+    /** The smith's card of the block hit, laid out for Jade's tooltip; null when it has none. */
+    @Nullable
+    public static com.example.mod_template.client.inspect.InspectPanel blockPanel(BlockHitResult hit, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || busy()) {
+            return null;
+        }
+        Card card = blockCard(mc, hit, partial);
+        if (card == null) {
+            return null;
+        }
+        boolean title = !card.title.getString().equals(mc.level.getBlockState(hit.getBlockPos()).getBlock().getName().getString());
+        int[] size = measure(mc.font, card, null, true, title);
+        return new com.example.mod_template.client.inspect.InspectPanel(size[0], size[1], (g, x, y) -> drawAt(g, mc.font, card,
+            null, (int) (mc.level.getGameTime() & 0x7FFFFFFF), x, y, size[0], size[1], true, title));
+    }
+
+    @Nullable
+    private static Card blockCard(Minecraft mc, BlockHitResult hit, float partial) {
+        if (hit.getType() != HitResult.Type.BLOCK || mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > 14.44) {
+            return null;
+        }
+        Level level = mc.level;
+        long now = level.getGameTime();
+        int ticks = (int) (now & 0x7FFFFFFF);
+        ItemStack main = mc.player.getMainHandItem();
+        ItemStack off = mc.player.getOffhandItem();
+        BlockPos pos = hit.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof ForgeHearthBlock) {
+            return inspectHearth(level, pos, state, main, ticks);
+        } else if (state.getBlock() instanceof ForgeAnvilBlock) {
+            return inspectAnvil(mc, level, pos, state, main, now, ticks);
+        } else if (state.getBlock() instanceof QuenchBarrelBlock) {
+            ItemStack barrelHeld = main.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(main) ? main
+                : off.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(off) ? off : main;
+            return inspectBarrel(level, pos, state, barrelHeld, now, partial, ticks);
+        } else if (state.getBlock() instanceof ForgeToolRackBlock) {
+            return inspectToolRack(level, pos, state, main);
+        } else if (state.getBlock() instanceof IngotPileBlock) {
+            return inspectIngotPile(level, pos, now);
+        } else if (state.is(Blocks.GRINDSTONE)) {
+            return inspectGrindstone(ForgeWork.needsSharpen(main) ? main : ForgeWork.needsSharpen(off) ? off : main);
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- hearth
@@ -904,12 +936,29 @@ public final class ForgeInspectHud {
 
     private static void drawCard(GuiGraphics g, Font font, Card card, @Nullable Component emiHint, int ticks) {
         int sw = g.guiWidth();
-        int padX = 7;
-        int iconArea = 22;
-        int headerW = iconArea + font.width(card.title)
-            + (card.badge.getString().isEmpty() ? 0 : font.width(card.badge) + 14) + padX * 2;
-        int minCardW = card.stageStep >= 0 ? 260 : 216;
-        int w = Math.max(minCardW, headerW);
+        int[] size = measure(font, card, emiHint, false, true);
+        int w = size[0];
+        int totalH = size[1];
+        int top = com.example.mod_template.client.inspect.InspectEmbed.top();
+        // Fit the whole plaque, including long localized rows, at large GUI scales.
+        float scale = Math.min(1f, Math.min((sw - 16f) / w, (g.guiHeight() - 35f - top) / (totalH + 7)));
+        g.pose().pushPose();
+        g.pose().scale(scale, scale, 1f);
+        int x0 = Math.round((sw / scale - w) / 2f);
+        int y0 = Math.round(top / scale);
+        drawAt(g, font, card, emiHint, ticks, x0, y0, w, totalH, false, true);
+        g.pose().popPose();
+    }
+
+    /**
+     * The card's size: {w, h}. Embedded (inside Jade's tooltip) it has no plaque, socket or margins of its own, and
+     * the title only when it is not the block's own name, which the tooltip already shows.
+     */
+    private static int[] measure(Font font, Card card, @Nullable Component emiHint, boolean embedded, boolean title) {
+        int padX = embedded ? 0 : 7;
+        int badgeW = card.badge.getString().isEmpty() ? 0 : font.width(card.badge) + (embedded ? 10 : 14);
+        int headerW = (embedded ? 0 : 22) + (title ? font.width(card.title) : 0) + badgeW + padX * 2;
+        int w = Math.max(embedded ? (card.stageStep >= 0 ? 220 : 140) : card.stageStep >= 0 ? 260 : 216, headerW);
         for (Row r : card.rows) {
             int lw = font.width(r.left());
             int rw = r.right().getString().isEmpty() ? 0 : font.width(r.right()) + 12;
@@ -919,42 +968,53 @@ public final class ForgeInspectHud {
         if (emiHint != null) {
             w = Math.max(w, font.width(emiHint) + padX * 2);
         }
-
-        // Compute dynamic height cleanly
-        int totalH = 26; // header + socket + divider
+        int h = embedded ? (title || badgeW > 0 ? 14 : 0) : 26; // header (+ socket) + divider
         if (card.stageStep >= 0) {
-            totalH += 16;
+            h += embedded ? 15 : 16;
         }
         if (card.cycleRoad != null) {
-            totalH += 14;
+            h += 14;
         }
         for (Row r : card.rows) {
-            totalH += r.bar() != null ? 21 : 12;
+            h += r.bar() != null ? 21 : 12;
         }
         if (emiHint != null) {
-            totalH += 14;
+            h += 14;
         }
-        totalH += 3;
+        h += embedded ? -2 : 3;
+        return new int[]{w, h};
+    }
 
-        // Fit the whole plaque, including long localized rows, at large GUI scales.
-        float scale = Math.min(1f, Math.min((sw - 16f) / w, (g.guiHeight() - 42f) / (totalH + 7)));
-        g.pose().pushPose();
-        g.pose().scale(scale, scale, 1f);
-        int x0 = Math.round((sw / scale - w) / 2f);
-        int y0 = 7;
-        ForgeUi.drawPlaque(g, x0, y0, w, totalH, card.theme, card.accent);
-        ForgeUi.drawItemSocket(g, x0 + 6, y0 + 5, card.icon, card.theme);
-
-        int tx = x0 + 28;
-        g.drawString(font, card.title, tx, y0 + 9, card.titleCol, true);
-        if (!card.badge.getString().isEmpty()) {
-            int bw = font.width(card.badge);
-            g.drawString(font, card.badge, x0 + w - padX - bw, y0 + 9, card.badgeCol, true);
+    private static void drawAt(GuiGraphics g, Font font, Card card, @Nullable Component emiHint, int ticks,
+                               int x0, int y0, int w, int totalH, boolean embedded, boolean title) {
+        int padX = embedded ? 0 : 7;
+        int y;
+        if (embedded) {
+            boolean badge = !card.badge.getString().isEmpty();
+            if (title) {
+                g.drawString(font, card.title, x0, y0 + 1, card.titleCol, true);
+            }
+            if (badge) {
+                int bw = font.width(card.badge);
+                g.drawString(font, card.badge, title ? x0 + w - bw : x0, y0 + 1, card.badgeCol, true);
+            }
+            y = y0;
+            if (title || badge) {
+                g.fill(x0, y0 + 11, x0 + w, y0 + 12, 0x40FFFFFF);
+                y += 14;
+            }
+        } else {
+            ForgeUi.drawPlaque(g, x0, y0, w, totalH, card.theme, card.accent);
+            ForgeUi.drawItemSocket(g, x0 + 6, y0 + 5, card.icon, card.theme);
+            g.drawString(font, card.title, x0 + 28, y0 + 9, card.titleCol, true);
+            if (!card.badge.getString().isEmpty()) {
+                int bw = font.width(card.badge);
+                g.drawString(font, card.badge, x0 + w - padX - bw, y0 + 9, card.badgeCol, true);
+            }
+            y = y0 + 25;
+            ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
+            y += 3;
         }
-
-        int y = y0 + 25;
-        ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
-        y += 3;
 
         if (card.stageStep >= 0) {
             ForgeUi.drawStageStrip(g, font, x0 + padX, y, w - padX * 2, card.stageStep, ticks);
@@ -994,7 +1054,6 @@ public final class ForgeInspectHud {
             ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
             g.drawString(font, emiHint, x0 + padX, y + 3, 0xFFDAB464, false);
         }
-        g.pose().popPose();
     }
 
     private static ItemStack displayIconFor(ItemStack stack) {

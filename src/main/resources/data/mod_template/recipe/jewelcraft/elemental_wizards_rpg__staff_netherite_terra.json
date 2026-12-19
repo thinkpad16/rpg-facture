@@ -1,0 +1,29 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "elemental_wizards_rpg:staff_netherite_terra",
+        "elemental_wizards_rpg:staff_terra"
+      ]
+    }
+  ],
+  "result": "elemental_wizards_rpg:staff_netherite_terra",
+  "kind": "staff",
+  "tier": 4,
+  "level": 50,
+  "strikes": 5,
+  "base": "elemental_wizards_rpg:staff_terra",
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "armory_rpgs:deathmantle_armor_feet"
+      ]
+    }
+  ],
+  "result": "armory_rpgs:deathmantle_armor_feet",
+  "kind": "armor",
+  "tier": 5,
+  "level": 80,
+  "strikes": 10,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:phantom_membrane",
+      "count": 1
+    }
+  ]
+}

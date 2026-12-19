@@ -1,0 +1,44 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:unique_rage_necklace",
+        "jewelry:ruby"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:unique_rage_necklace",
+  "kind": "necklace",
+  "tier": 5,
+  "level": 79,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "jewelry:ruby",
+      "count": 2
+    },
+    {
+      "item": "mod_template:draconite_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bone_block",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

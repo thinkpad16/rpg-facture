@@ -52,9 +52,9 @@ public final class ClientAlchemy {
             int color = AlchemyContent.powderColor(e.getKey());
             ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 ? FastColor.ARGB32.opaque(color) : -1, e.getValue());
         }
-        ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 ? 0xFF4E9A2C : -1, AlchemyContent.POISON_OIL);
-        ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 ? 0xFFF07A18 : -1, AlchemyContent.FIRE_OIL);
         ItemTooltipCallback.EVENT.register(ClientAlchemy::tooltip);
+        BrewLooks.register();
+        AlchemyClientCheck.register();
     }
 
     private static void tooltip(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.TooltipFlag flag,
@@ -62,16 +62,22 @@ public final class ClientAlchemy {
         if (lines.isEmpty()) {
             return;
         }
+        // another mod's drink: its effect lines as drinking it really gives them (before our lines move them down)
+        DrinkTooltip.fix(stack, context, lines);
         PotionGrade grade = PotionGrade.read(stack);
         boolean concentrate = PotionGrade.has(stack, PotionGrade.CONCENTRATE);
-        if (grade != PotionGrade.PLAIN) {
-            lines.add(1, Component.translatable(grade.translationKey()).withStyle(grade.color()));
+        if (PotionGrade.brewed(stack)) {
+            // its stars, as every profession shows them: «★★☆☆ Звичайне»
+            lines.add(1, Component.literal(grade.starText() + " ").withStyle(ChatFormatting.GOLD)
+                .append(Component.translatable(grade.translationKey()).withStyle(grade.color())));
         }
         float drink = PotionGrade.drinkTime(stack);
-        if (drink != 1f && !stack.has(net.minecraft.core.component.DataComponents.POTION_CONTENTS)) {
-            int amp = PotionGrade.drinkAmp(stack);
+        int amp = PotionGrade.drinkAmp(stack);
+        if ((drink != 1f || amp > 0) && !stack.has(net.minecraft.core.component.DataComponents.POTION_CONTENTS)
+            && !(stack.getItem() instanceof WeaponOil)) {
+            int pct = Math.round((drink - 1f) * 100);
             lines.add(Math.min(2, lines.size()), Component.translatable(amp > 0 ? "tooltip.mod_template.drink.brewed_strong"
-                : "tooltip.mod_template.drink.brewed", Math.round(drink * 100)).withStyle(ChatFormatting.DARK_AQUA));
+                : "tooltip.mod_template.drink.brewed", (pct >= 0 ? "+" : "") + pct).withStyle(ChatFormatting.DARK_AQUA));
         }
         int essence = PotionGrade.essence(stack);
         if (essence > 0) {
@@ -108,8 +114,9 @@ public final class ClientAlchemy {
         }
         CompoundTag coat = WeaponOil.coat(stack);
         if (coat != null) {
-            lines.add(1, Component.translatable("tooltip.mod_template.oil.coat." + (coat.getInt("kind") == WeaponOil.POISON ? "poison" : "fire"),
-                coat.getInt("hits")).withStyle(coat.getInt("kind") == WeaponOil.POISON ? ChatFormatting.DARK_GREEN : ChatFormatting.GOLD));
+            int kind = coat.getInt("kind");
+            lines.add(1, Component.translatable("tooltip.mod_template.oil.coat." + WeaponOil.id(kind), coat.getInt("hits"))
+                .withStyle(WeaponOil.color(kind)));
         }
         String hint = stack.is(AlchemyContent.MORTAR.asItem()) ? "mortar" : stack.is(AlchemyContent.ALEMBIC.asItem()) ? "alembic"
             : stack.is(AlchemyContent.CIRCLE.asItem()) ? "transmutation_circle"

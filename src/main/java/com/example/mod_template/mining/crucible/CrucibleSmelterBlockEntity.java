@@ -183,8 +183,12 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         return out;
     }
 
+    static boolean canSmelt(ServerPlayer player) {
+        return player.isCreative() || ProfessionXp.practises(player, Profession.MINER);
+    }
+
     public boolean tryLockPour(ServerPlayer player, long now) {
-        if (!molten || oreStack.isEmpty()) {
+        if (!molten || oreStack.isEmpty() || !canSmelt(player)) {
             return false;
         }
         if (activePourer != null && !activePourer.equals(player.getUUID()) && now < pourLockedUntil) {
@@ -211,8 +215,9 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
      * Returns the forged ingot stack (empty if cancelled).
      */
     public ItemStack finishPour(ServerPlayer player, int grade) {
+        if (!isLockedBy(player, player.level().getGameTime())) return ItemStack.EMPTY;
         releasePourLock(player);
-        if (grade <= 0 || !molten || oreStack.isEmpty()) {
+        if (grade <= 0 || !canSmelt(player)) {
             return ItemStack.EMPTY;
         }
         CrucibleRecipes.Entry entry = CrucibleRecipes.forRaw(oreStack);

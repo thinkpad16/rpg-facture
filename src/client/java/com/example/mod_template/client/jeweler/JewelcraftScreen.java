@@ -27,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class JewelcraftScreen extends Screen {
 
-    private static final String[] TABS = {"all", "wand", "staff", "instrument", "ring", "necklace"};
+    private static final String[] TABS = {"all", "wand", "staff", "instrument", "ring", "necklace", "crown"};
     private static final int COLS = 8;
     private static final int ROWS = 5;
     private static final int CELL = 23;

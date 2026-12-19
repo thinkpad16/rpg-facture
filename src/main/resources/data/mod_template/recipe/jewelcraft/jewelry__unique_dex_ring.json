@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "jewelry:jade",
+        "jewelry:unique_dex_ring"
+      ]
+    }
+  ],
+  "result": "jewelry:unique_dex_ring",
+  "kind": "ring",
+  "tier": 5,
+  "level": 70,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "jewelry:jade",
+      "count": 2
+    },
+    {
+      "item": "mod_template:verdantite_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:rabbit_foot",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

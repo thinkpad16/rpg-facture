@@ -46,32 +46,8 @@ final class ChartArt {
     static final int OUTLINE = 0xFF140E0A;
 
     // ------------------------------------------------------------------ pixel art
-    /** Left talent pool: silver crescent moon. */
+    /** Colour of the free-points counter. */
     static final int LEFT_POOL = 0xFFA8CCF4;
-    /** Right talent pool: golden sun. */
-    static final int RIGHT_POOL = 0xFFF4B23C;
-    static final int INK_MOON = 0xFF2E5486;
-    static final int INK_SUN = 0xFF9A5208;
-
-    static final String[] MOON = {
-        "..###..",
-        ".##....",
-        "##.....",
-        "##.....",
-        "##.....",
-        ".##....",
-        "..###..",
-    };
-
-    static final String[] SUN = {
-        "#..#..#",
-        ".#####.",
-        ".#####.",
-        "#######",
-        ".#####.",
-        ".#####.",
-        "#..#..#",
-    };
 
     static final String[] STAR = {
         "...#...",

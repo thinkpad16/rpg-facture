@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "elemental_wizards_rpg:staff_aqua"
+      ]
+    }
+  ],
+  "result": "elemental_wizards_rpg:staff_aqua",
+  "kind": "staff",
+  "tier": 2,
+  "level": 25,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "#mrpg_lib:coral_plants",
+      "count": 2
+    },
+    {
+      "item": "minecraft:prismarine_crystals",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

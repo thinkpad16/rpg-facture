@@ -254,12 +254,12 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         float v0 = 0.0f;
         float vScale = 1.0f;
         if (flame == ForgeFlame.BLAZE) {
-            // Vanilla magma.png is 16x48 (3 vertical animation frames); tile strictly within the active frame slice.
-            int frame = lit ? (((int) (now * 0.14f)) % 3) : 0;
+            // Vanilla magma.png is 16x48 (3 vertical animation frames); always the first frame, so the bed stays still
+            // like the other flame beds (cycling frames made it shimmer hard).
             vScale = 1.0f / 3.0f;
-            v0 = frame * vScale;
+            v0 = 0.0f;
         }
-        float pulse = lit ? (0.90f + 0.10f * Mth.sin(now * 0.22f) * Mth.sin(now * 0.09f + 0.8f)) : 1.0f;
+        float pulse = lit && flame != ForgeFlame.BLAZE ? (0.90f + 0.10f * Mth.sin(now * 0.22f) * Mth.sin(now * 0.09f + 0.8f)) : 1.0f;
         float br;
         float bg;
         float bb;
@@ -314,7 +314,7 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
                     baseA = 0.10f;
                 }
             }
-            float breath = 0.86f + 0.14f * Mth.sin(now * 0.19f) + 0.10f * be.airflow();
+            float breath = flame == ForgeFlame.BLAZE ? 0.86f : 0.86f + 0.14f * Mth.sin(now * 0.19f) + 0.10f * be.airflow();
             VertexConsumer glowVc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
             PoseStack.Pose pose = poseStack.last();
             drawGlowTop(pose, glowVc, 5.00f, 27.00f, 4.00f, 24.02f, 18.935f, gr, gg, gb, Mth.clamp(baseA * 0.80f * breath, 0f, 0.28f));

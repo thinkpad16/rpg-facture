@@ -54,13 +54,11 @@ public final class ForgeBlankItem extends Item {
         if (ForgeWork.needsSharpen(stack)) {
             tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.sharpen").withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.sharpen_how").withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.emi_hint").withStyle(ChatFormatting.YELLOW));
             return;
         }
         if (ForgeWork.needsOil(stack)) {
             tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.oil").withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.oil_how").withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.emi_hint").withStyle(ChatFormatting.YELLOW));
             return;
         }
         if (ForgeWork.isBare(stack)) {
@@ -76,7 +74,6 @@ public final class ForgeBlankItem extends Item {
             }
             tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.fit", list).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.fit_how").withStyle(ChatFormatting.DARK_GRAY));
-            tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.emi_hint").withStyle(ChatFormatting.YELLOW));
             return;
         }
         tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.strikes", w.done(), w.strikes()).withStyle(ChatFormatting.GOLD));
@@ -117,6 +114,5 @@ public final class ForgeBlankItem extends Item {
         String howKey = stage >= 3 ? "tooltip.mod_template.forge_blank.ruined_how"
             : w.done() >= w.strikes() ? "tooltip.mod_template.forge_blank.forged" : "tooltip.mod_template.forge_blank.how";
         tooltip.add(Component.translatable(howKey).withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("tooltip.mod_template.forge_blank.emi_hint").withStyle(ChatFormatting.YELLOW));
     }
 }

@@ -1,0 +1,50 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "jewelry:citrine",
+        "jewelry:tanzanite",
+        "jewelry:topaz",
+        "jewelry:unique_spell_necklace"
+      ]
+    }
+  ],
+  "result": "jewelry:unique_spell_necklace",
+  "kind": "necklace",
+  "tier": 5,
+  "level": 87,
+  "strikes": 7,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "jewelry:topaz",
+      "count": 1
+    },
+    {
+      "item": "jewelry:citrine",
+      "count": 1
+    },
+    {
+      "item": "jewelry:tanzanite",
+      "count": 1
+    },
+    {
+      "item": "mod_template:astralite_ingot",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

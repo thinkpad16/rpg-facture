@@ -1,0 +1,32 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "jewelry:citrine",
+        "jewelry:citrine_necklace"
+      ]
+    }
+  ],
+  "result": "jewelry:citrine_necklace",
+  "kind": "necklace",
+  "tier": 2,
+  "level": 35,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 1
+    },
+    {
+      "item": "jewelry:citrine",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:forging",
+  "result": "minecraft:diamond_helmet",
+  "kind": "armor",
+  "tier": 3,
+  "level": 25,
+  "strikes": 9,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:diamond",
+      "count": 3
+    }
+  ]
+}

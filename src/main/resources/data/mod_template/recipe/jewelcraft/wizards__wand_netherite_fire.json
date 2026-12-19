@@ -1,0 +1,29 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "wizards:wand_fire",
+        "wizards:wand_netherite_fire"
+      ]
+    }
+  ],
+  "result": "wizards:wand_netherite_fire",
+  "kind": "wand",
+  "tier": 4,
+  "level": 45,
+  "strikes": 5,
+  "base": "wizards:wand_fire",
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:netherite_upgrade_smithing_template",
+      "count": 1
+    }
+  ]
+}

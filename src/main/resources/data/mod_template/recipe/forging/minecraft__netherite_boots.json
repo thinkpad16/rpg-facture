@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:forging",
+  "result": "minecraft:netherite_boots",
+  "kind": "armor",
+  "tier": 4,
+  "level": 50,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ]
+}

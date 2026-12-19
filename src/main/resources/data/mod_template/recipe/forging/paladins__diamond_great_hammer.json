@@ -1,0 +1,39 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "paladins:diamond_great_hammer"
+      ]
+    }
+  ],
+  "result": "paladins:diamond_great_hammer",
+  "kind": "weapon",
+  "tier": 3,
+  "level": 25,
+  "strikes": 9,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 3
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
+    }
+  ]
+}

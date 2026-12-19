@@ -1,0 +1,13 @@
+{
+  "type": "mod_template:forging",
+  "result": "minecraft:chainmail_leggings",
+  "kind": "armor",
+  "tier": 2,
+  "level": 0,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:chain",
+    "count": 7
+  },
+  "parts": []
+}

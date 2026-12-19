@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:unique_rage_ring",
+        "jewelry:ruby"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:unique_rage_ring",
+  "kind": "ring",
+  "tier": 5,
+  "level": 74,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "jewelry:ruby",
+      "count": 2
+    },
+    {
+      "item": "mod_template:draconite_ingot",
+      "count": 1
+    },
+    {
+      "item": "minecraft:bone_block",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:blue_starlight_crystal_shard",
+        "eternal_starlight:crystal_crossbow",
+        "eternal_starlight:golem_steel_ingot"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:crystal_crossbow",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 50,
+  "strikes": 10,
+  "metal": {
+    "item": "eternal_starlight:golem_steel_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:tripwire_hook",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:blue_starlight_crystal_shard",
+      "count": 2
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

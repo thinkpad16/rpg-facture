@@ -4,14 +4,12 @@ import com.example.mod_template.ModTemplate;
 import com.example.mod_template.gather.GatherKind;
 import java.util.EnumMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -31,6 +29,11 @@ public final class AlchemyContent {
 
     public static WeaponOil POISON_OIL;
     public static WeaponOil FIRE_OIL;
+    public static WeaponOil FROST_OIL;
+    public static WeaponOil WEAKNESS_OIL;
+    public static WeaponOil BLESSED_OIL;
+    /** Every weapon oil, in the order of their kinds. */
+    private static java.util.List<WeaponOil> oils = java.util.List.of();
     public static Item PHILOSOPHERS_STONE;
     public static AlchemyStationBlock MORTAR;
     public static AlchemyStationBlock ALEMBIC;
@@ -50,10 +53,12 @@ public final class AlchemyContent {
         powder(GatherKind.REED, "reed_powder", 0xDCCB7A);
         powder(GatherKind.RESIN, "resin_powder", 0xE58B1C);
         powder(GatherKind.BAMBOO, "bamboo_powder", 0xA4CF5C);
-        POISON_OIL = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("poison_oil"),
-            new WeaponOil(WeaponOil.POISON, new Item.Properties().stacksTo(16)));
-        FIRE_OIL = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("fire_oil"),
-            new WeaponOil(WeaponOil.FIRE, new Item.Properties().stacksTo(16)));
+        POISON_OIL = oil("poison_oil", WeaponOil.POISON);
+        FIRE_OIL = oil("fire_oil", WeaponOil.FIRE);
+        FROST_OIL = oil("frost_oil", WeaponOil.FROST);
+        WEAKNESS_OIL = oil("weakness_oil", WeaponOil.WEAKNESS);
+        BLESSED_OIL = oil("blessed_oil", WeaponOil.BLESSED);
+        oils = java.util.List.of(POISON_OIL, FIRE_OIL, FROST_OIL, WEAKNESS_OIL, BLESSED_OIL);
         PHILOSOPHERS_STONE = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("philosophers_stone"),
             new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()) {
                 @Override
@@ -79,21 +84,22 @@ public final class AlchemyContent {
                 entries.accept(ALEMBIC);
                 entries.accept(CIRCLE);
                 POWDERS.values().forEach(entries::accept);
-                entries.accept(POISON_OIL);
-                entries.accept(FIRE_OIL);
+                oils.forEach(entries::accept);
                 entries.accept(PHILOSOPHERS_STONE);
                 for (var potion : ProfessionEffects.allPotions()) {
                     entries.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(
                         net.minecraft.world.item.Items.POTION, potion));
                 }
             });
-        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (!level.isClientSide) {
-                WeaponOil.struck(player, entity);
-            }
-            return InteractionResult.PASS;
-        });
         AlchemistData.ATTACHMENT.identifier();
+    }
+
+    private static WeaponOil oil(String id, int kind) {
+        return Registry.register(BuiltInRegistries.ITEM, ModTemplate.id(id), new WeaponOil(kind, new Item.Properties().stacksTo(16)));
+    }
+
+    public static java.util.List<WeaponOil> oils() {
+        return oils;
     }
 
     private static void powder(GatherKind kind, String id, int color) {

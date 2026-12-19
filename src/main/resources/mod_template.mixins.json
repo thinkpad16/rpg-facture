@@ -58,6 +58,7 @@
     "MinerHandMixin",
     "BrewedDrinkMixin",
     "SmithCombatMixin",
+    "WeaponOilMixin",
     "SmithShotMixin",
     "SmithShieldMixin",
     "SmithUnbreakableMixin"

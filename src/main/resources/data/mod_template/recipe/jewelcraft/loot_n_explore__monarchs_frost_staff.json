@@ -1,0 +1,43 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "loot_n_explore:cryotic_block",
+        "loot_n_explore:frozen_soul",
+        "loot_n_explore:glaze_rod",
+        "loot_n_explore:monarchs_crown",
+        "loot_n_explore:monarchs_frost_staff"
+      ]
+    }
+  ],
+  "result": "loot_n_explore:monarchs_frost_staff",
+  "kind": "staff",
+  "tier": 5,
+  "level": 80,
+  "strikes": 7,
+  "metal": {
+    "item": "mod_template:astralite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "loot_n_explore:cryotic_block",
+      "count": 2
+    },
+    {
+      "item": "loot_n_explore:monarchs_crown",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:glaze_rod",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    }
+  ]
+}

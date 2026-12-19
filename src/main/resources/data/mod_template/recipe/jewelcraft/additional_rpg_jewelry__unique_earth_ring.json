@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:malachite",
+        "additional_rpg_jewelry:unique_earth_ring"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:unique_earth_ring",
+  "kind": "ring",
+  "tier": 5,
+  "level": 74,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "additional_rpg_jewelry:malachite",
+      "count": 2
+    },
+    {
+      "item": "mod_template:verdantite_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:crying_obsidian",
+      "count": 2
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

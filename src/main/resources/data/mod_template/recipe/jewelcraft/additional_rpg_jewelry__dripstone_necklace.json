@@ -1,0 +1,27 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:dripstone_necklace"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:dripstone_necklace",
+  "kind": "necklace",
+  "tier": 1,
+  "level": 5,
+  "strikes": 3,
+  "metal": {
+    "item": "minecraft:pointed_dripstone",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "wizards:staff_netherite_frost",
+        "wizards:staff_smaragdant_frost"
+      ]
+    }
+  ],
+  "result": "wizards:staff_smaragdant_frost",
+  "kind": "staff",
+  "tier": 5,
+  "level": 65,
+  "strikes": 6,
+  "base": "wizards:staff_netherite_frost",
+  "metal": {
+    "item": "mod_template:verdantite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    }
+  ]
+}

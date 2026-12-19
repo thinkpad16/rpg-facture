@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[4]
 UK_PATH = ROOT / "src/main/resources/assets/mod_template/lang/uk_ua.json"
 EN_PATH = ROOT / "src/main/resources/assets/mod_template/lang/en_us.json"
 EMI_DIR = ROOT / "src/client/java/com/example/mod_template/client/compat/emi"
-FORGING_DIR = ROOT / "src/main/resources/data/mod_template/forging"
+FORGING_DIR = ROOT / "src/main/resources/data/mod_template/recipe/forging"
 
 errors: list[str] = []
 

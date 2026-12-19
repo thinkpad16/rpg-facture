@@ -478,7 +478,7 @@ final class EmiForgeScenes {
             ItemStack blank = new ItemStack(ModItems.FORGE_BLANK);
 
             if (f == 0) {
-                // Step 1: Light Hearth (coal bottom + flint) & heat ingots until >= 460°C
+                // Use the same threshold as the server for the example ingot.
                 EmiForgeWidgets.drawGlowDisc(g, left, cy + 4, 24, 0xFF7A20, 0.72f + 0.28f * Mth.sin(t * 10f));
                 EmiForgeWidgets.drawMiniItem(g, hearth, left, cy + 8, 1.55f);
                 float drop = Math.min(1f, t * 2.2f);
@@ -488,15 +488,17 @@ final class EmiForgeScenes {
                 EmiForgeWidgets.drawPillTag(g, font, left, cy + 20, Component.translatable("emi.mod_template.dia.hearth_coal"), 0xFFFF8828, 0xFFFFE29A);
 
                 int bx = mid - 18, by = cy + 2, bw = 152;
-                int curC = Math.round(Mth.lerp(t, 20, 540));
-                g.drawString(font, curC + "°C", bx, by - 12, curC >= 460 ? 0xFF7CE87A : 0xFFFFC060, true);
-                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.weld_min"),
-                    bx + bw - 34, by - 10, curC >= 460 ? 0xFF7CE87A : 0xFFD8CCB8, 0.82f, true);
+                int min = com.example.mod_template.smith.ForgeWork.minWeldTempC(
+                    com.example.mod_template.forge.ForgeMetalLogic.profileFor(ingot));
+                int curC = Math.round(Mth.lerp(t, 20, min + 100));
+                g.drawString(font, curC + "°C", bx, by - 12, curC >= min ? 0xFF7CE87A : 0xFFFFC060, true);
+                EmiForgeWidgets.drawTinyCentered(g, font, Component.translatable("emi.mod_template.dia.weld_min", min),
+                    bx + bw - 34, by - 10, curC >= min ? 0xFF7CE87A : 0xFFD8CCB8, 0.82f, true);
                 g.fill(bx, by, bx + bw, by + 8, 0xFF281E18);
-                g.fill(bx, by, bx + Math.round(bw * t), by + 8, curC >= 460 ? 0xFFFF9828 : 0xFFB83818);
-                int markX = bx + Math.round(bw * 0.82f);
+                g.fill(bx, by, bx + Math.round(bw * t), by + 8, curC >= min ? 0xFFFF9828 : 0xFFB83818);
+                int markX = bx + Math.round(bw * (min - 20f) / (min + 80f));
                 g.fill(markX, by - 3, markX + 2, by + 11, 0xFF7CE87A);
-                if (curC >= 460) {
+                if (curC >= min) {
                     EmiForgeWidgets.drawPillTag(g, font, bx + bw / 2, by + 14,
                         Component.translatable("emi.mod_template.dia.hot_ready"), 0xFF56D860, 0xFF98FF9A);
                 } else {
@@ -522,7 +524,7 @@ final class EmiForgeScenes {
                 EmiForgeWidgets.drawPillTag(g, font, mid, cy + 19,
                     Component.translatable("emi.mod_template.dia.tongs_only"), 0xFFE45440, 0xFFFFB0A0);
             } else if (f == 2) {
-                // Step 3: Cold parts (stick/leather/gems) go right onto anvil by hand; Shift+RMB hammer changes recipe
+                // Step 3: Show the two routes converging on the same anvil.
                 EmiForgeWidgets.drawMiniItem(g, anvil, left + 26, cy + 9, 1.55f);
                 EmiForgeWidgets.drawGlowDisc(g, left + 16, cy - 2, 9, 0xFF8020, 0.7f);
                 EmiForgeWidgets.drawMiniItem(g, ingot, left + 16, cy - 3, 0.82f);
@@ -534,8 +536,10 @@ final class EmiForgeScenes {
                 EmiForgeWidgets.drawPillTag(g, font, left + 26, cy + 21,
                     Component.translatable("emi.mod_template.dia.cold_ok"), 0xFF4EC8EC, 0xFFB8F0FF);
 
-                // Right callout: change recipe plan
-                EmiForgeWidgets.drawMiniItem(g, hammer, right - 12, cy - 6, 1.15f);
+                // These parts bypass the hearth.
+                EmiForgeWidgets.drawMiniItem(g, stick, right - 22, cy - 6, 1f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.LEATHER), right, cy - 6, 1f);
+                EmiForgeWidgets.drawArrowAnim(g, right - 36, cy - 4, left + 52, t, 0xFF4EC8EC);
                 EmiForgeWidgets.drawPillTag(g, font, right - 12, cy + 12,
                     Component.translatable("emi.mod_template.dia.switch_plan"), 0xFFE8B442, 0xFFFFEAAC);
             } else {

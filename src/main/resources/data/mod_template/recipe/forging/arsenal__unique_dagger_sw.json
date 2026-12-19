@@ -1,0 +1,39 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "arsenal:unique_dagger_sw"
+      ]
+    }
+  ],
+  "result": "arsenal:unique_dagger_sw",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 90,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 2
+    },
+    {
+      "item": "minecraft:obsidian",
+      "count": 1
+    }
+  ]
+}

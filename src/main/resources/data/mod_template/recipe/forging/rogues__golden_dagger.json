@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "rogues:golden_dagger"
+      ]
+    }
+  ],
+  "result": "rogues:golden_dagger",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 5,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "minecraft:rabbit_hide",
+      "count": 2
+    }
+  ]
+}

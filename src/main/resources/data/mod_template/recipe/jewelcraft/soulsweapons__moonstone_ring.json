@@ -1,0 +1,28 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "soulsweapons:arkenstone",
+        "soulsweapons:moonstone_ring"
+      ]
+    }
+  ],
+  "result": "soulsweapons:moonstone_ring",
+  "kind": "ring",
+  "tier": 3,
+  "level": 40,
+  "strikes": 5,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "soulsweapons:arkenstone",
+      "count": 1
+    }
+  ]
+}

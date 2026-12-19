@@ -1,0 +1,27 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "paladins:holy_wand"
+      ]
+    }
+  ],
+  "result": "paladins:holy_wand",
+  "kind": "wand",
+  "tier": 2,
+  "level": 10,
+  "strikes": 4,
+  "metal": {
+    "item": "minecraft:gold_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 1
+    }
+  ]
+}

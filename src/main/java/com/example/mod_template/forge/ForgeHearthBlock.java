@@ -493,8 +493,8 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        // 1c. Shift+RMB with Coal/Charcoal on the upper firepot resets an elemental bed back to plain coal flame
-        if (player.isShiftKeyDown() && part.isUpperHearth()
+        // 1c. Coal/Charcoal on the upper firepot (with or without Shift) resets an elemental bed back to plain coal flame
+        if (part.isUpperHearth()
             && (stack.is(Items.COAL) || stack.is(Items.CHARCOAL))
             && hearth.flame() != ForgeFlame.COAL) {
             if (!level.isClientSide && hearth.infuseFlame(ForgeFlame.COAL)) {

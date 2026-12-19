@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:forging",
+  "result": "minecraft:netherite_axe",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 9,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    }
+  ]
+}

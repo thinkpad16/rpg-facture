@@ -1,0 +1,27 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "farmersdelight:iron_knife"
+      ]
+    }
+  ],
+  "result": "farmersdelight:iron_knife",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 0,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    }
+  ]
+}

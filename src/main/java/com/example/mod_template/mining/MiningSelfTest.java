@@ -1,6 +1,7 @@
 package com.example.mod_template.mining;
 
 import com.example.mod_template.ore.RpgOreTier;
+import com.example.mod_template.mining.crucible.CrucibleRecipes;
 import com.example.mod_template.profession.PlayerProfessions;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionService;
@@ -56,6 +57,15 @@ public final class MiningSelfTest {
             && Math.abs(com.example.mod_template.smith.Alloys.starsOf(new ItemStack(Items.IRON_INGOT)) - 1f) < 1e-4f;
         ok &= grades && furnace;
         out.add("grades " + grades + ", stars/furnace cap " + furnace);
+
+        var routes = CrucibleRecipes.all();
+        boolean smelting = routes.size() == 15 && routes.stream().map(CrucibleRecipes.Entry::raw).distinct().count() == 15
+            && routes.stream().map(CrucibleRecipes.Entry::ingot).distinct().count() == 8
+            && routes.stream().allMatch(entry -> CrucibleRecipes.forRaw(new ItemStack(entry.raw())) == entry)
+            && level.getRecipeManager().getRecipes().stream().noneMatch(holder ->
+                CrucibleRecipes.replaces(holder.value(), holder.value().getResultItem(level.registryAccess())));
+        ok &= smelting;
+        out.add("crucible ore routes and furnace exclusivity " + (smelting ? "ok" : "FAIL"));
 
         // Strict anti-legendary-on-miss + «Серце Гори»:
         // 1) 10 sloppy veins (misses >= 1) must NEVER grant ★★★★ PURE ore or gem, even with allowPure=true & heart_of_mountain!
@@ -148,7 +158,8 @@ public final class MiningSelfTest {
                 boolean becameMolten = cbe.isMolten();
                 boolean locked = cbe.tryLockPour(player, level.getGameTime());
                 ItemStack cancelled = cbe.finishPour(player, 0);
-                boolean cancelKeptMolten = cancelled.isEmpty() && cbe.isMolten() && cbe.oreStack().getCount() == 4;
+                boolean cancelKeptMolten = cancelled.isEmpty() && cbe.finishPour(player, 3).isEmpty()
+                    && cbe.isMolten() && cbe.oreStack().getCount() == 4;
                 cbe.tryLockPour(player, level.getGameTime());
                 int batchesBefore = MinerData.of(player).smeltedBatches();
                 ItemStack poured = cbe.finishPour(player, 3);

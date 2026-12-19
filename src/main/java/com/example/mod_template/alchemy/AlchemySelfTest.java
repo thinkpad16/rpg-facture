@@ -51,7 +51,9 @@ public final class AlchemySelfTest {
         boolean ok = true;
 
         boolean levels = Alchemy.recipeLevel(net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/swiftness")) == 5
-            && Alchemy.openingAt(5) == 1 + lne("apple_juice") && Alchemy.openingAt(50) == 2 + lne("enchanted_ale") + lne("inferno_chilli_oil");
+            && Alchemy.openingAt(5) == 1 + lne("apple_juice") && Alchemy.openingAt(50) == 2 + lne("enchanted_ale") + lne("inferno_chilli_oil")
+            && oilLevel("poison_oil") == 25 && oilLevel("fire_oil") == 45 && oilLevel("weakness_oil") == 55
+            && oilLevel("frost_oil") == 75 && oilLevel("blessed_oil") == 85;
         ok &= levels;
         out.add("levels " + levels);
 
@@ -110,7 +112,8 @@ public final class AlchemySelfTest {
         PotionContents pc = brewed.get(DataComponents.POTION_CONTENTS);
         int duration = pc == null || !pc.hasEffects() ? 0 : pc.getAllEffects().iterator().next().getDuration();
         boolean tableOk = stir && brewed.getCount() >= 3 && PotionGrade.read(brewed) == PotionGrade.PERFECT
-            && duration > 3600 * 1.6f && brewed.getMaxStackSize() == 16;
+            && duration > 3600 * 1.6f && brewed.getMaxStackSize() == 16 && PotionGrade.graded(brewed)
+            && PotionGrade.read(brewed).starText().equals("★★★★");
         ok &= tableOk;
         boolean essenceKept = table.getItem(3).isEmpty() && PotionGrade.essence(brewed) == 20;
         ItemStack boosted = brewed.copy();
@@ -127,8 +130,23 @@ public final class AlchemySelfTest {
 
         // unstirred batch: plain at best
         boolean plain = Alchemy.batchGrade(3, -1, Alchemy.Brewer.NONE, level.random) == PotionGrade.PLAIN;
-        ok &= plain;
-        out.add("unstirred plain " + plain);
+        // a real unstirred batch of ungraded powders: every potion carries ★★ (the slot star and the tooltip line read it)
+        table.setItem(4, ItemStack.EMPTY);
+        table.setItem(0, new ItemStack(AlchemyContent.powder(GatherKind.REED), 2));
+        table.setItem(1, new ItemStack(Items.NETHER_WART));
+        table.setItem(2, new ItemStack(Items.GLASS_BOTTLE, 3));
+        table.setItem(3, ItemStack.EMPTY);
+        table.createMenu(0, player.getInventory(), player);
+        for (int i = 0; i < 600 && table.getItem(4).isEmpty(); i++) {
+            AlchemyTableBlockEntity.tick(level, tp, level.getBlockState(tp), table);
+        }
+        ItemStack plainBrew = table.getItem(4).copy();
+        table.setItem(4, ItemStack.EMPTY);
+        boolean plainStars = !plainBrew.isEmpty() && PotionGrade.graded(plainBrew) && PotionGrade.brewed(plainBrew)
+            && PotionGrade.read(plainBrew) == PotionGrade.PLAIN && PotionGrade.read(plainBrew).stars() == 2;
+        ok &= plain && plainStars;
+        out.add("unstirred plain " + plain + ", table batch " + (plainBrew.isEmpty() ? "none" : PotionGrade.read(plainBrew).starText())
+            + (plainStars ? " ok" : " FAIL"));
 
         // alembic: two of those potions → a concentrate a level stronger
         BlockPos ap = pos.offset(6, 0, 0);
@@ -290,6 +308,46 @@ public final class AlchemySelfTest {
         out.add("perks: poison " + poisonTicks + " ticks, drink " + drink + " ticks, oil " + (coat == null ? 0 : coat.getInt("hits"))
             + " blows" + (perksOk ? " ok" : " FAIL"));
 
+        // every oil does its own thing on a real blow (the hook is LivingEntity.hurt, so BetterCombat swings count too)
+        player.removeAllEffects();
+        StringBuilder oilReport = new StringBuilder();
+        boolean oilsOk = AlchemyContent.oils().size() == 5;
+        for (net.minecraft.world.item.Item oilItem : AlchemyContent.oils()) {
+            int oilKind = ((WeaponOil) oilItem).kind();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(oilItem));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
+            oilItem.use(level, player, InteractionHand.MAIN_HAND);
+            player.setItemInHand(InteractionHand.MAIN_HAND, player.getOffhandItem());
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            var oiledCoat = WeaponOil.coat(player.getMainHandItem());
+            var victimType = oilKind == WeaponOil.BLESSED ? net.minecraft.world.entity.EntityType.ZOMBIE : net.minecraft.world.entity.EntityType.PIG;
+            net.minecraft.world.entity.LivingEntity victim = victimType.create(level);
+            boolean struck = false;
+            if (victim != null && oiledCoat != null) {
+                victim.moveTo(pos.getX() + 8.5, pos.getY(), pos.getZ() + 1.5, 0, 0);
+                level.addFreshEntity(victim);
+                float healthBefore = victim.getHealth();
+                int blowsBefore = oiledCoat.getInt("hits");
+                victim.hurt(level.damageSources().playerAttack(player), 2f);
+                float dealtDamage = healthBefore - victim.getHealth();
+                var coatLeft = WeaponOil.coat(player.getMainHandItem());
+                boolean acted = switch (oilKind) {
+                    case WeaponOil.POISON -> victim.hasEffect(MobEffects.POISON);
+                    case WeaponOil.FIRE -> victim.getRemainingFireTicks() > 0;
+                    case WeaponOil.FROST -> victim.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                    case WeaponOil.WEAKNESS -> victim.hasEffect(MobEffects.WEAKNESS);
+                    default -> dealtDamage > 2.2f;
+                };
+                struck = acted && coatLeft != null && coatLeft.getInt("hits") == blowsBefore - 1 && coatLeft.getInt("kind") == oilKind;
+                victim.discard();
+            }
+            oilsOk &= struck;
+            oilReport.append(WeaponOil.id(oilKind)).append(struck ? " ok " : " FAIL ");
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        ok &= oilsOk;
+        out.add("oils: " + oilReport.toString().trim() + (oilsOk ? " (ok)" : " (FAIL)"));
+
         player.getInventory().clearContent();
         // every brewing stand mix is a table recipe too: 3 water bottles + nether wart → 3 awkward potions
         var brews = VanillaBrews.all(level);
@@ -320,16 +378,25 @@ public final class AlchemySelfTest {
             BrewedDrinks.end();
             int strong = player.getActiveEffects().stream().filter(e -> !e.getEffect().getRegisteredName().startsWith("potions_ld:")).mapToInt(net.minecraft.world.effect.MobEffectInstance::getDuration).max().orElse(0);
             player.removeAllEffects();
+            // what the tooltip draws (BrewedDrinks.brewedEffects) is what the drink really gives
+            int promisedPlain = BrewedDrinks.drinkEffects(new ItemStack(juice.get())).stream().mapToInt(MobEffectInstance::getDuration).max().orElse(-1);
+            int promised = BrewedDrinks.brewedEffects(lneBrewed).stream().mapToInt(MobEffectInstance::getDuration).max().orElse(-1);
             boolean lneDrink = recipe && lnePlain > 0 && Math.abs(strong - lnePlain * 1.6) <= 2 && Alchemy.recipeLevel(
-                net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/lne/apple_juice")) == 5;
+                net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/lne/apple_juice")) == 5
+                && promisedPlain == lnePlain && promised == strong && PotionGrade.read(lneBrewed).stars() == 4;
             ok &= lneDrink;
-            out.add("lne drink: recipe " + recipe + ", " + lnePlain + " -> " + strong + (lneDrink ? " ok" : " FAIL"));
+            out.add("lne drink: recipe " + recipe + ", " + lnePlain + " -> " + strong + ", tooltip " + promisedPlain + " -> " + promised
+                + (lneDrink ? " ok" : " FAIL"));
         } else {
             out.add("lne drink: no loot_n_explore");
         }
 
         player.setGameMode(mode);
         return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
+    }
+
+    private static int oilLevel(String oil) {
+        return Alchemy.recipeLevel(com.example.mod_template.ModTemplate.id("alchemy/" + oil));
     }
 
     private static int amplifier(ItemStack stack) {

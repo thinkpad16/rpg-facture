@@ -130,9 +130,38 @@ public final class ProfessionInspectHud {
         if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) {
             return;
         }
-        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
-            || mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > 20.25) {
-            return;
+        Card card = mc.hitResult instanceof BlockHitResult hit ? blockCard(mc, hit) : null;
+        if (card == null || com.example.mod_template.client.inspect.InspectEmbed.embedded()) {
+            return; // nothing here, or drawn inside Jade's tooltip
+        }
+        Component emiHint = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")
+            ? Component.translatable("hud.mod_template.inspect.emi_hint",
+                ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
+            : null;
+        drawCard(g, mc.font, card, emiHint);
+    }
+
+    /** The profession card of the block hit, laid out for Jade's tooltip; null when it has none. */
+    @Nullable
+    public static com.example.mod_template.client.inspect.InspectPanel blockPanel(BlockHitResult hit, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) {
+            return null;
+        }
+        Card card = blockCard(mc, hit);
+        if (card == null) {
+            return null;
+        }
+        boolean title = !card.title.getString().equals(mc.level.getBlockState(hit.getBlockPos()).getBlock().getName().getString());
+        int[] size = measure(mc.font, card, null, true, title);
+        return new com.example.mod_template.client.inspect.InspectPanel(size[0], size[1],
+            (g, x, y) -> drawAt(g, mc.font, card, null, x, y, size[0], size[1], true, title));
+    }
+
+    @Nullable
+    private static Card blockCard(Minecraft mc, BlockHitResult hit) {
+        if (hit.getType() != HitResult.Type.BLOCK || mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > 20.25) {
+            return null;
         }
         Level level = mc.level;
         BlockPos pos = hit.getBlockPos();
@@ -167,14 +196,7 @@ public final class ProfessionInspectHud {
                 card = inspectCrop(level, pos, state);
             }
         }
-
-        if (card != null) {
-            Component emiHint = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")
-                ? Component.translatable("hud.mod_template.inspect.emi_hint",
-                    ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
-                : null;
-            drawCard(g, mc.font, card, emiHint);
-        }
+        return card;
     }
 
     // ---------------------------------------------------------------- jeweler
@@ -749,12 +771,21 @@ public final class ProfessionInspectHud {
     // ---------------------------------------------------------------- drawing
 
     private static void drawCard(GuiGraphics g, Font font, Card card, @Nullable Component emiHint) {
-        int sw = g.guiWidth();
-        int padX = 7;
-        int iconArea = 22;
-        int headerW = iconArea + font.width(card.title)
-            + (card.badge.getString().isEmpty() ? 0 : font.width(card.badge) + 14) + padX * 2;
-        int w = Math.max(210, headerW);
+        int[] size = measure(font, card, emiHint, false, true);
+        int w = Math.min(size[0], Math.max(210, g.guiWidth() - 20));
+        int x0 = g.guiWidth() / 2 - w / 2;
+        drawAt(g, font, card, emiHint, x0, com.example.mod_template.client.inspect.InspectEmbed.top(), w, size[1], false, true);
+    }
+
+    /**
+     * The card's size: {w, h}. Embedded (inside Jade's tooltip) it has no plaque, socket or margins of its own, and
+     * the title only when it is not the block's own name, which the tooltip already shows.
+     */
+    private static int[] measure(Font font, Card card, @Nullable Component emiHint, boolean embedded, boolean title) {
+        int padX = embedded ? 0 : 7;
+        int badgeW = card.badge.getString().isEmpty() ? 0 : font.width(card.badge) + (embedded ? 10 : 14);
+        int headerW = (embedded ? 0 : 22) + (title ? font.width(card.title) : 0) + badgeW + padX * 2;
+        int w = Math.max(embedded ? 140 : 210, headerW);
         for (Row r : card.rows) {
             int lw = font.width(r.left());
             int rw = r.right().getString().isEmpty() ? 0 : font.width(r.right()) + 12;
@@ -764,32 +795,47 @@ public final class ProfessionInspectHud {
         if (emiHint != null) {
             w = Math.max(w, font.width(emiHint) + padX * 2);
         }
-        w = Math.min(w, Math.max(210, sw - 20));
-
-        int totalH = 27;
+        int h = embedded ? (title || badgeW > 0 ? 14 : 0) : 27;
         for (Row r : card.rows) {
-            totalH += r.bar() != null ? 19 : 12;
+            h += r.bar() != null ? 19 : 12;
         }
         if (emiHint != null) {
-            totalH += 14;
+            h += 14;
         }
-        totalH += 3;
+        h += embedded ? -2 : 3;
+        return new int[]{w, h};
+    }
 
-        int x0 = sw / 2 - w / 2;
-        int y0 = 7;
-        ForgeUi.drawPlaque(g, x0, y0, w, totalH, card.theme, card.accent);
-        ForgeUi.drawItemSocket(g, x0 + 6, y0 + 5, card.icon, card.theme);
-
-        int tx = x0 + 28;
-        g.drawString(font, card.title, tx, y0 + 9, card.titleCol, true);
-        if (!card.badge.getString().isEmpty()) {
-            int bw = font.width(card.badge);
-            g.drawString(font, card.badge, x0 + w - padX - bw, y0 + 9, card.badgeCol, true);
+    private static void drawAt(GuiGraphics g, Font font, Card card, @Nullable Component emiHint,
+                               int x0, int y0, int w, int totalH, boolean embedded, boolean title) {
+        int padX = embedded ? 0 : 7;
+        int y;
+        if (embedded) {
+            boolean badge = !card.badge.getString().isEmpty();
+            if (title) {
+                g.drawString(font, card.title, x0, y0 + 1, card.titleCol, true);
+            }
+            if (badge) {
+                int bw = font.width(card.badge);
+                g.drawString(font, card.badge, title ? x0 + w - bw : x0, y0 + 1, card.badgeCol, true);
+            }
+            y = y0;
+            if (title || badge) {
+                g.fill(x0, y0 + 11, x0 + w, y0 + 12, 0x40FFFFFF);
+                y += 14;
+            }
+        } else {
+            ForgeUi.drawPlaque(g, x0, y0, w, totalH, card.theme, card.accent);
+            ForgeUi.drawItemSocket(g, x0 + 6, y0 + 5, card.icon, card.theme);
+            g.drawString(font, card.title, x0 + 28, y0 + 9, card.titleCol, true);
+            if (!card.badge.getString().isEmpty()) {
+                int bw = font.width(card.badge);
+                g.drawString(font, card.badge, x0 + w - padX - bw, y0 + 9, card.badgeCol, true);
+            }
+            y = y0 + 25;
+            ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
+            y += 3;
         }
-
-        int y = y0 + 25;
-        ForgeUi.drawDivider(g, x0 + 5, y, w - 10, card.theme);
-        y += 3;
 
         for (Row r : card.rows) {
             g.drawString(font, r.left(), x0 + padX, y, r.leftCol(), true);

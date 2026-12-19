@@ -1,0 +1,41 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:bow_of_blood",
+        "eternal_starlight:tooth_of_hunger",
+        "eternal_starlight:unrealium_ingot"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:bow_of_blood",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 75,
+  "strikes": 12,
+  "metal": {
+    "item": "eternal_starlight:unrealium_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:tooth_of_hunger",
+      "count": 2
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    }
+  ]
+}

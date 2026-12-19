@@ -26,11 +26,16 @@ public final class EmiUnlocks implements EmiPlugin {
     public void register(EmiRegistry registry) {
         EmiForging.register(registry);
         EmiMining.register(registry);
+        EmiMortar.register(registry);
         EmiProfessions.register(registry);
         registry.removeRecipes(EmiUnlocks::locked);
     }
 
     private static boolean locked(EmiRecipe recipe) {
+        // A drink can also be food. Its brewing level is independent of the cook's unlocks.
+        if (recipe instanceof PotionBrewingEmiRecipe || recipe instanceof EmiJewelcraft || recipe instanceof EmiMortar) {
+            return false;
+        }
         ResourceLocation category;
         try {
             category = recipe.getCategory().getId();

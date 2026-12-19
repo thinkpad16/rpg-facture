@@ -104,6 +104,7 @@ public final class EmiMining {
     }
 
     public static void register(EmiRegistry registry) {
+        EmiDrying.register(registry);
         CRUCIBLE_BY_ITEM.clear();
         VEIN_BY_TIER.clear();
         firstCrucible = null;
@@ -241,13 +242,16 @@ public final class EmiMining {
                 Component.translatable("emi.mod_template.mining.crucible.stars_tip_2").withStyle(ChatFormatting.GRAY)
             ));
 
-            // Compact 1-line mechanics note + Vanilla furnace cap reminder (y = 90..114)
+            // Compact mechanics note (y = 90..114)
             EmiForgeWidgets.addWrappedText(w,
                 Component.translatable("emi.mod_template.mining.crucible.note"),
                 8, 90, CARD_W - 16, EmiForgeWidgets.COL_TEXT, 9);
 
             // Bottom quick-jump bar (y = 117..131)
             EmiForgeWidgets.addSectionRule(w, 114, CARD_W);
+            var level = Component.translatable("emi.mod_template.mining.crucible.level", Math.max(1, entry.requiredMinerLevel()));
+            w.addDrawable(101, 117, 72, 14, (g, mx, my, d) ->
+                g.drawCenteredString(Minecraft.getInstance().font, level, 36, 3, 0xFFFFDC86));
             if (entry.tier() != null) {
                 RpgOreTier t = entry.tier();
                 w.add(new EmiForgeWidgets.NavButtonWidget(6, 117, 94, 14,

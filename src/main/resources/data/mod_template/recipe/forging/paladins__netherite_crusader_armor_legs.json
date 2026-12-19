@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "paladins:netherite_crusader_armor_legs"
+      ]
+    }
+  ],
+  "result": "paladins:netherite_crusader_armor_legs",
+  "kind": "armor",
+  "tier": 4,
+  "level": 45,
+  "strikes": 10,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 2
+    }
+  ]
+}

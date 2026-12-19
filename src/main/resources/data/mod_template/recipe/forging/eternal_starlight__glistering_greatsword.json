@@ -1,0 +1,41 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:aethersent_ingot",
+        "eternal_starlight:blossom_of_stars",
+        "eternal_starlight:glistering_greatsword"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:glistering_greatsword",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 80,
+  "strikes": 12,
+  "metal": {
+    "item": "eternal_starlight:aethersent_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 2
+    },
+    {
+      "item": "eternal_starlight:blossom_of_stars",
+      "count": 2
+    },
+    {
+      "item": "minecraft:glowstone_dust",
+      "count": 2
+    }
+  ]
+}

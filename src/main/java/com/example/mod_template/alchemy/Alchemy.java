@@ -48,12 +48,13 @@ public final class Alchemy {
         level(40, "mod_template:alchemy/strength");
         level(45, "mod_template:alchemy/fire_oil");
         level(50, "mod_template:alchemy/long_night_vision", "mod_template:alchemy/long_swiftness");
-        level(55, "potions_ld:healing_potion_4");
+        level(55, "potions_ld:healing_potion_4", "mod_template:alchemy/weakness_oil");
         level(60, "mod_template:alchemy/long_water_breathing");
         level(65, "mod_template:alchemy/long_fire_resistance");
         level(70, "potions_ld:healing_potion_5");
-        level(75, "mod_template:alchemy/long_regeneration");
+        level(75, "mod_template:alchemy/long_regeneration", "mod_template:alchemy/frost_oil");
         level(80, "mod_template:alchemy/long_strength");
+        level(85, "mod_template:alchemy/blessed_oil");
         level(90, "potions_ld:healing_potion_6");
         // the Loot n Explore drinks of the RPG Series (only when that mod is there: their recipes are conditional)
         level(5, "mod_template:alchemy/lne/apple_juice");
@@ -261,7 +262,8 @@ public final class Alchemy {
 
     /**
      * An essence from the brew: the potion lasts longer (a healing potion heals more, another mod's drink gives its
-     * effect longer) by {@link #essencePercent}. It never touches the grade, which the powders cap.
+     * effect longer, a weapon oil's effect lasts longer on what it strikes) by {@link #essencePercent}. It never touches
+     * the grade, which the powders cap.
      */
     public static void applyEssence(ItemStack stack, int tier) {
         int pct = essencePercent(tier);
@@ -269,7 +271,9 @@ public final class Alchemy {
             return;
         }
         float k = 1f + pct / 100f;
-        if (stack.getItem() instanceof PercentageHealItem) {
+        if (stack.getItem() instanceof WeaponOil) {
+            // the oil reads its essence when it coats a blade (WeaponOil.effectTicks)
+        } else if (stack.getItem() instanceof PercentageHealItem) {
             PotionGrade.setPotency(stack, PotionGrade.potency(stack) * k);
         } else if (!stack.has(DataComponents.POTION_CONTENTS)) {
             float time = PotionGrade.drinkTime(stack) * k;
@@ -326,15 +330,18 @@ public final class Alchemy {
     }
 
     /**
-     * Writes the brew into a finished potion: its grade, and the brewer's perks. A vanilla potion gets its effects
-     * written out (longer by grade and «Печать Зіллєвара», a level stronger with «Міцний настій»), keeping its name and
-     * colour; a healing potion of Potions_LD gets its heal strength («Цілюще джерело») and «Польовий лікар».
+     * Writes the brew into a finished potion: its grade (its stars, plain included), and the brewer's perks. A vanilla
+     * potion gets its effects written out (longer by grade and «Печать Зіллєвара», a level stronger with «Міцний
+     * настій»), keeping its name and colour; a healing potion of Potions_LD gets its heal strength («Цілюще джерело») and
+     * «Польовий лікар»; a weapon oil only its grade, which sets how strong and how long it works.
      */
     public static void bake(ItemStack stack, PotionGrade grade, Brewer brewer, RandomSource random) {
         float duration = grade.duration() * (1f + 0.15f * brewer.seal());
         // «Міцне варіння» works only with a clear or perfect batch, and never more than one level over the recipe
         int amp = brewer.strong() > 0 && grade.level() >= PotionGrade.CLEAR.level() && random.nextInt(100) < 10 * brewer.strong() ? 1 : 0;
-        if (stack.getItem() instanceof PercentageHealItem) {
+        if (stack.getItem() instanceof WeaponOil) {
+            // an oil is not drunk: its grade is all it carries
+        } else if (stack.getItem() instanceof PercentageHealItem) {
             PotionGrade.setPotency(stack, PotionGrade.brewPotency(grade.heal(), brewer.spring(), brewer.medic()));
             if (brewer.medic() > 0) {
                 PotionGrade.flag(stack, PotionGrade.CLEANSE);
@@ -347,6 +354,7 @@ public final class Alchemy {
                 t.putFloat(PotionGrade.DRINK_TIME, time);
                 if (strong > 0) {
                     t.putInt(PotionGrade.DRINK_AMP, strong);
+                    t.putBoolean(PotionGrade.AMP_BOOST, true);
                 }
             });
         } else {
@@ -383,6 +391,21 @@ public final class Alchemy {
             stack.set(DataComponents.ITEM_NAME, name);
         }
         stack.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(pc.getColor()), out));
+    }
+
+    /**
+     * Another mod's drink made a level stronger (a concentrate of it): it gives its effects one level up when drunk, at
+     * most one level over the recipe in all (as {@link #rewrite} keeps a potion).
+     */
+    public static void raiseDrink(ItemStack stack) {
+        if (stack.has(DataComponents.POTION_CONTENTS) || stack.getItem() instanceof WeaponOil
+            || stack.getItem() instanceof PercentageHealItem || PotionGrade.ampBoosted(stack) || PotionGrade.drinkAmp(stack) > 0) {
+            return;
+        }
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> {
+            t.putInt(PotionGrade.DRINK_AMP, 1);
+            t.putBoolean(PotionGrade.AMP_BOOST, true);
+        });
     }
 
     // ---------------------------------------------------------------- perks used while playing

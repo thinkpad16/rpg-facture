@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "lne_archers:ender_dragon_heavy_crossbow",
+        "loot_n_explore:ender_dragon_scales"
+      ]
+    }
+  ],
+  "result": "lne_archers:ender_dragon_heavy_crossbow",
+  "kind": "weapon",
+  "tier": 5,
+  "level": 90,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 4
+  },
+  "parts": [
+    {
+      "item": "minecraft:string",
+      "count": 2
+    },
+    {
+      "item": "minecraft:tripwire_hook",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    },
+    {
+      "item": "minecraft:feather",
+      "count": 1
+    }
+  ]
+}

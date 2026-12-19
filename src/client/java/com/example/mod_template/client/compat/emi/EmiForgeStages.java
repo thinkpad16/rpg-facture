@@ -359,12 +359,12 @@ final class EmiForgeStages {
     }
 
     /** Computes shifted {@code {minForge, maxForge, overheat}} °C for {@code profile} on a given {@link ForgeFlame}. */
-    private static int[] shiftedWindow(ForgeMetalLogic.MetalProfile profile, ForgeFlame flame) {
+    static int[] shiftedWindow(ForgeMetalLogic.MetalProfile profile, ForgeFlame flame) {
         int off = ForgeWork.flameTempOffset(flame);
         int ceil = Math.round(flame.maxBlastTempC()) - 15;
         int over = Math.min(ceil, profile.overheatTempC() + off);
-        int max = Math.min(over - 45, profile.maxForgeTempC() + off);
-        int min = Math.min(max - 140, Math.max(450, profile.minForgeTempC() + off));
+        int max = Math.min(over - 55, profile.maxForgeTempC() + off);
+        int min = Math.min(max - 200, Math.max(450, profile.minForgeTempC() + off - 25));
         return new int[]{min, max, over};
     }
 

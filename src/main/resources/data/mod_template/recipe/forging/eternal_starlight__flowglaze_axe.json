@@ -1,0 +1,32 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:flowglaze_axe",
+        "eternal_starlight:glacite_shard"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:flowglaze_axe",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 45,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:glacite_shard",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:prismarine_crystals",
+      "count": 1
+    }
+  ]
+}

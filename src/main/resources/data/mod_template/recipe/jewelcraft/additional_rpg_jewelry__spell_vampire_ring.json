@@ -1,0 +1,45 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "additional_rpg_jewelry:spell_vampire_ring",
+        "jewelry:ruby",
+        "jewelry:tanzanite"
+      ]
+    }
+  ],
+  "result": "additional_rpg_jewelry:spell_vampire_ring",
+  "kind": "ring",
+  "tier": 5,
+  "level": 82,
+  "strikes": 6,
+  "metal": {
+    "item": "minecraft:netherite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "jewelry:ruby",
+      "count": 1
+    },
+    {
+      "item": "jewelry:tanzanite",
+      "count": 1
+    },
+    {
+      "item": "mod_template:astralite_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:wither_rose",
+      "count": 1
+    },
+    {
+      "item": "#mod_template:cut_gems",
+      "count": 1
+    }
+  ]
+}

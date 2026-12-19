@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "lne_wizards:glacial_staff_frost",
+        "loot_n_explore:frostmonarch_upgrade_smithing_template",
+        "loot_n_explore:frozen_soul",
+        "wizards:staff_netherite_frost"
+      ]
+    }
+  ],
+  "result": "lne_wizards:glacial_staff_frost",
+  "kind": "staff",
+  "tier": 5,
+  "level": 75,
+  "strikes": 7,
+  "base": "wizards:staff_netherite_frost",
+  "metal": {
+    "item": "mod_template:glacite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "loot_n_explore:frostmonarch_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:frozen_soul",
+      "count": 1
+    }
+  ]
+}

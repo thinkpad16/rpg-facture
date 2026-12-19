@@ -1,0 +1,32 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:starlit_diamond",
+        "eternal_starlight:starlit_diamond_axe"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:starlit_diamond_axe",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 55,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:starlit_diamond",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ]
+}

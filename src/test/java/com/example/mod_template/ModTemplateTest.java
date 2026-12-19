@@ -2595,8 +2595,11 @@ class ModTemplateTest {
 
         // 6. Validate all forging recipe JSON files on disk: well-formed, no duplicate results, ZERO ingredient collisions,
         // ZERO smithing templates/upgrades, ZERO base upgrade chains, and strict tier -> RPG alloy progression!
-        java.nio.file.Path forgingDir = java.nio.file.Path.of("src/main/resources/data/mod_template/forging");
+        java.nio.file.Path forgingDir = java.nio.file.Path.of("src/main/resources/data/mod_template/recipe/forging");
         assertTrue(java.nio.file.Files.isDirectory(forgingDir), "Missing forging recipe directory");
+        assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/data/mod_template/forging")),
+            "Built-in forging recipes belong in recipe/forging (the old folder is for third-party data packs)");
+        assertBookRecipes(forgingDir, "mod_template:forging");
         java.util.Set<String> seenResults = new java.util.HashSet<>();
         java.util.Map<String, String> seenSignatures = new java.util.HashMap<>();
         java.util.Set<String> plainMetals = java.util.Set.of(
@@ -2659,6 +2662,43 @@ class ModTemplateTest {
         }) {
             assertTrue(seenResults.contains(expected), "Missing expected forging recipe for " + expected);
         }
+
+        // 6b. Jewelcraft recipes: real recipes of their own type, unique results, every unique jewel of the pack
+        // (Jewelry, Additional RPG Jewelry) made with a cut gem so its stars follow the gem; relics stay out.
+        java.nio.file.Path jewelDir = java.nio.file.Path.of("src/main/resources/data/mod_template/recipe/jewelcraft");
+        assertBookRecipes(jewelDir, "mod_template:jewelcraft");
+        java.util.Set<String> jewelResults = new java.util.HashSet<>();
+        try (var stream = java.nio.file.Files.list(jewelDir)) {
+            for (java.nio.file.Path p : stream.filter(f -> f.toString().endsWith(".json")).toList()) {
+                JsonObject r = JsonParser.parseString(java.nio.file.Files.readString(p, java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                String res = r.get("result").getAsString();
+                assertTrue(jewelResults.add(res), "Duplicate jewelcraft result: " + res);
+                assertFalse(seenResults.contains(res), "Made both by the smith and the jeweler: " + res);
+                assertFalse(res.startsWith("relics:") || res.startsWith("morerelics:") || res.contains("figurine"),
+                    "Relics are not the jeweler's: " + res);
+                assertFalse(res.startsWith("witcher_rpg:") || r.toString().contains("witcher_rpg:"),
+                    "witcher_rpg is not in the pack: " + p.getFileName());
+                String kind = r.get("kind").getAsString();
+                assertTrue(java.util.Set.of("wand", "staff", "instrument", "ring", "necklace", "crown").contains(kind),
+                    "Invalid jewelcraft kind in " + p.getFileName() + ": " + kind);
+                int parts = r.has("parts") ? r.getAsJsonArray("parts").size() : 0;
+                assertTrue(parts <= 6, "More parts than the editor and the table show in " + p.getFileName());
+                if (res.contains(":unique_") || res.contains("vampire_")) {
+                    assertTrue(r.toString().contains("#mod_template:cut_gems"), "A unique jewel needs a cut gem: " + res);
+                    assertEquals(5, r.get("tier").getAsInt(), "Unique jewels are tier 5: " + res);
+                }
+            }
+        }
+        for (String expected : new String[] {
+            "jewelry:unique_fire_ring", "jewelry:unique_tank_necklace", "additional_rpg_jewelry:vampire_ring",
+            "additional_rpg_jewelry:unique_witcher_necklace", "additional_rpg_jewelry:steel_jade_ring",
+            "aquamirae:abyssal_tiara", "friendsandfoes:wildfire_crown", "soulsweapons:moonstone_ring"
+        }) {
+            assertTrue(jewelResults.contains(expected), "Missing expected jewelcraft recipe for " + expected);
+        }
+        assertEquals(36, jewelResults.stream().filter(s -> s.contains(":unique_") || s.contains("vampire_")).count(),
+            "Every unique jewel of Jewelry and Additional RPG Jewelry");
 
         // 7. Unified Material + Minigame Quality Law across professions (non-blue materials NEVER produce Blue ★★★!)
         assertEquals(net.minecraft.ChatFormatting.AQUA, com.example.mod_template.mining.OreQuality.SELECT.color());
@@ -2852,6 +2892,178 @@ class ModTemplateTest {
         assertEquals(RpgOreTier.DRACONITE, com.example.mod_template.mining.crystal.CrystalCaveMobs.tierForDepth(-48));
         for (RpgOreTier expected : RpgOreTier.values()) {
             assertEquals(expected, com.example.mod_template.mining.crystal.CrystalCaveMobs.nextEggTier("junit_cycle"));
+        }
+    }
+
+    /**
+     * Every recipe of a profession's book is a real recipe of its type, and loads only when the items of other mods it
+     * names are in the game (so a pack without one of them loads without errors).
+     */
+    private static void assertBookRecipes(java.nio.file.Path dir, String type) throws java.io.IOException {
+        java.util.Set<String> own = java.util.Set.of("minecraft", "mod_template", "c");
+        try (var stream = java.nio.file.Files.list(dir)) {
+            for (java.nio.file.Path p : stream.filter(f -> f.toString().endsWith(".json")).toList()) {
+                JsonObject r = JsonParser.parseString(java.nio.file.Files.readString(p, java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+                assertEquals(type, r.get("type").getAsString(), "Recipe type of " + p.getFileName());
+                java.util.Set<String> foreign = new java.util.TreeSet<>();
+                java.util.List<String> ids = new java.util.ArrayList<>();
+                ids.add(r.get("result").getAsString());
+                ids.add(r.getAsJsonObject("metal").get("item").getAsString());
+                if (r.has("base")) {
+                    ids.add(r.get("base").getAsString());
+                }
+                if (r.has("parts")) {
+                    r.getAsJsonArray("parts").forEach(e -> ids.add(e.getAsJsonObject().get("item").getAsString()));
+                }
+                for (String id : ids) {
+                    if (!id.startsWith("#") && !own.contains(id.substring(0, id.indexOf(':')))) {
+                        foreign.add(id);
+                    }
+                }
+                java.util.Set<String> conditioned = new java.util.TreeSet<>();
+                if (r.has("fabric:load_conditions")) {
+                    for (var c : r.getAsJsonArray("fabric:load_conditions")) {
+                        JsonObject co = c.getAsJsonObject();
+                        assertEquals("fabric:registry_contains", co.get("condition").getAsString(), "Condition in " + p.getFileName());
+                        co.getAsJsonArray("values").forEach(v -> conditioned.add(v.getAsString()));
+                    }
+                }
+                assertTrue(conditioned.containsAll(foreign), "Items of other mods without a load condition in "
+                    + p.getFileName() + ": " + foreign);
+            }
+        }
+    }
+
+    @Test
+    void alchemistOilsStarsDrinkTimesAndBrewArtAreConsistent() throws Exception {
+        // five oils, each with its own effect; the oil's grade, «Бойові масла» and a poison groove add blows
+        String[] oils = {"poison", "fire", "frost", "weakness", "blessed"};
+        for (int k = 0; k < oils.length; k++) {
+            assertEquals(oils[k], com.example.mod_template.alchemy.WeaponOil.id(k));
+        }
+        assertEquals("mod_template_oil", com.example.mod_template.alchemy.WeaponOil.KEY);
+        assertEquals("mod_template_forge_oil", com.example.mod_template.smith.SmithOil.KEY);
+        assertEquals(8, com.example.mod_template.alchemy.WeaponOil.hits(0, 0, 0));
+        assertEquals(8, com.example.mod_template.alchemy.WeaponOil.hits(1, 0, 0));
+        assertEquals(12, com.example.mod_template.alchemy.WeaponOil.hits(3, 0, 0));
+        assertEquals(19, com.example.mod_template.alchemy.WeaponOil.hits(3, 2, 1));
+        for (int k = com.example.mod_template.alchemy.WeaponOil.POISON; k <= com.example.mod_template.alchemy.WeaponOil.WEAKNESS; k++) {
+            assertTrue(com.example.mod_template.alchemy.WeaponOil.seconds(k, 0) > 0, oils[k]);
+            for (int g = 1; g < 4; g++) {
+                assertTrue(com.example.mod_template.alchemy.WeaponOil.seconds(k, g) > com.example.mod_template.alchemy.WeaponOil.seconds(k, g - 1),
+                    oils[k] + " grade " + g);
+            }
+        }
+        for (int g = 1; g < 4; g++) {
+            assertTrue(com.example.mod_template.alchemy.WeaponOil.blessedPercent(g) > com.example.mod_template.alchemy.WeaponOil.blessedPercent(g - 1));
+        }
+        int poison = com.example.mod_template.alchemy.WeaponOil.POISON;
+        int frost = com.example.mod_template.alchemy.WeaponOil.FROST;
+        assertEquals(com.example.mod_template.alchemy.WeaponOil.seconds(poison, 1) * 20,
+            com.example.mod_template.alchemy.WeaponOil.effectTicks(poison, 1, 0, 0));
+        assertEquals(Math.round(com.example.mod_template.alchemy.WeaponOil.seconds(poison, 3) * 20 * 1.3f * 1.2f),
+            com.example.mod_template.alchemy.WeaponOil.effectTicks(poison, 3, 2, 20));
+        // «Отруйник» lengthens poison only; an essence lengthens every oil
+        assertEquals(com.example.mod_template.alchemy.WeaponOil.seconds(frost, 2) * 20,
+            com.example.mod_template.alchemy.WeaponOil.effectTicks(frost, 2, 3, 0));
+        assertEquals(Math.round(com.example.mod_template.alchemy.WeaponOil.seconds(frost, 2) * 20 * 1.1f),
+            com.example.mod_template.alchemy.WeaponOil.effectTicks(frost, 2, 0, 10));
+        assertEquals(25, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/poison_oil"));
+        assertEquals(45, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/fire_oil"));
+        assertEquals(55, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/weakness_oil"));
+        assertEquals(75, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/frost_oil"));
+        assertEquals(85, com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/blessed_oil"));
+
+        // stars of a brew: ★ murky .. ★★★★ perfect, coloured like the other professions' qualities
+        var grades = com.example.mod_template.alchemy.PotionGrade.values();
+        String[] stars = {"★☆☆☆", "★★☆☆", "★★★☆", "★★★★"};
+        net.minecraft.ChatFormatting[] colors = {net.minecraft.ChatFormatting.WHITE, net.minecraft.ChatFormatting.GREEN,
+            net.minecraft.ChatFormatting.AQUA, net.minecraft.ChatFormatting.GOLD};
+        assertEquals(4, grades.length);
+        for (int i = 0; i < 4; i++) {
+            assertEquals(i + 1, grades[i].stars());
+            assertEquals(stars[i], grades[i].starText());
+            assertEquals(colors[i], grades[i].color());
+        }
+
+        // a drink lasts what its tooltip says: Loot n Explore's quality q is (q + 1) minutes, our share on top
+        assertEquals(4800, com.example.mod_template.alchemy.BrewedDrinks.lneTicks(3));
+        assertEquals(1200, com.example.mod_template.alchemy.BrewedDrinks.lneTicks(0));
+        assertEquals(5520, com.example.mod_template.alchemy.BrewedDrinks.scaledTicks(4800, 1.15f));
+        assertEquals(20, com.example.mod_template.alchemy.BrewedDrinks.scaledTicks(10, 0.5f));
+        assertEquals(1, com.example.mod_template.alchemy.BrewedDrinks.scaledAmplifier(0, 1));
+        assertEquals(4, com.example.mod_template.alchemy.BrewedDrinks.scaledAmplifier(3, 5));
+
+        // three new oil recipes fit the 4-slot table; every oil and brew has its own 16x16 art and model
+        for (String oil : new String[]{"frost_oil", "weakness_oil", "blessed_oil"}) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/data/mod_template/recipe/alchemy/" + oil + ".json")) {
+                assertNotNull(in, "Missing oil recipe " + oil);
+                JsonObject r = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                assertEquals("potions_ld:potion_brewing", r.get("type").getAsString());
+                assertTrue(r.getAsJsonArray("ingredients").size() <= 4, oil);
+                assertEquals("mod_template:" + oil, r.getAsJsonObject("result").get("item").getAsString());
+            }
+        }
+        java.util.List<String> art = new java.util.ArrayList<>();
+        for (String oil : oils) {
+            String model = "/assets/mod_template/models/item/" + oil + "_oil.json";
+            try (var in = ModTemplateTest.class.getResourceAsStream(model)) {
+                assertNotNull(in, "Missing model " + model);
+                JsonObject m = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                assertEquals("mod_template:item/" + oil + "_oil", m.getAsJsonObject("textures").get("layer0").getAsString());
+            }
+            art.add("/assets/mod_template/textures/item/" + oil + "_oil.png");
+        }
+        for (String look : new String[]{"smiths_precision", "thermal_hold", "scorch_ward", "craftsmen_insight", "miners_focus",
+            "miners_greed", "herbalists_sight", "harvest_blessing", "jewelers_eye", "chefs_palate", "alchemists_clarity",
+            "grand_blacksmith_elixir", "grand_gatherer_elixir", "grand_artisan_elixir"}) {
+            String model = "/assets/mod_template/models/item/brew/" + look + ".json";
+            try (var in = ModTemplateTest.class.getResourceAsStream(model)) {
+                assertNotNull(in, "Missing model " + model);
+                JsonObject t = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject()
+                    .getAsJsonObject("textures");
+                // layer 0 is the one vanilla tints with the potion's colour: it stays blank, the flask is layer 1
+                assertEquals("mod_template:item/brew/blank", t.get("layer0").getAsString());
+                assertEquals("mod_template:item/brew/" + look, t.get("layer1").getAsString());
+            }
+            art.add("/assets/mod_template/textures/item/brew/" + look + ".png");
+        }
+        java.util.Set<Integer> distinct = new java.util.HashSet<>();
+        for (String p : art) {
+            try (var in = ModTemplateTest.class.getResourceAsStream(p)) {
+                assertNotNull(in, "Missing texture: " + p);
+                var img = javax.imageio.ImageIO.read(in);
+                assertNotNull(img, "Unreadable PNG: " + p);
+                assertEquals(16, img.getWidth(), p);
+                assertEquals(16, img.getHeight(), p);
+                distinct.add(java.util.Arrays.hashCode(img.getRGB(0, 0, 16, 16, null, 0, 16)));
+            }
+        }
+        assertEquals(art.size(), distinct.size(), "Every oil and brew has art of its own");
+        try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/textures/item/brew/blank.png")) {
+            assertNotNull(in);
+            var img = javax.imageio.ImageIO.read(in);
+            for (int x = 0; x < img.getWidth(); x++) {
+                for (int y = 0; y < img.getHeight(); y++) {
+                    assertEquals(0, img.getRGB(x, y) >>> 24, "blank.png must be fully transparent");
+                }
+            }
+        }
+        // the vanilla potion model is wrapped in code, never replaced (Soulslike Weaponry ships its own potion.json)
+        assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/assets/minecraft/models/item/potion.json")));
+
+        // names and lines of every oil in both languages
+        for (String lang : new String[]{"uk_ua", "en_us"}) {
+            try (var in = ModTemplateTest.class.getResourceAsStream("/assets/mod_template/lang/" + lang + ".json")) {
+                JsonObject l = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                for (String oil : oils) {
+                    assertTrue(l.has("item.mod_template." + oil + "_oil"), lang + " " + oil);
+                    assertTrue(l.has("tooltip.mod_template.oil." + oil), lang + " " + oil);
+                    assertTrue(l.has("tooltip.mod_template.oil.coat." + oil), lang + " " + oil);
+                }
+                assertTrue(l.has("tooltip.mod_template.oil.hits"), lang);
+            }
         }
     }
 }

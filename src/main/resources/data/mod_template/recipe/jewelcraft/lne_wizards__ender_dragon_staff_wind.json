@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "elemental_wizards_rpg:staff_netherite_wind",
+        "lne_wizards:ender_dragon_staff_wind",
+        "loot_n_explore:dragon_upgrade_smithing_template",
+        "loot_n_explore:ender_dragon_scales"
+      ]
+    }
+  ],
+  "result": "lne_wizards:ender_dragon_staff_wind",
+  "kind": "staff",
+  "tier": 5,
+  "level": 90,
+  "strikes": 7,
+  "base": "elemental_wizards_rpg:staff_netherite_wind",
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 1
+  },
+  "parts": [
+    {
+      "item": "loot_n_explore:dragon_upgrade_smithing_template",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    }
+  ]
+}

@@ -35,6 +35,8 @@ public class ModTemplate implements ModInitializer {
         ModBlockEntities.init();
         com.example.mod_template.registry.ModEntities.init();
         ModItems.init();
+        // the books from the game's recipes: before every profession's own handlers of the same events
+        com.example.mod_template.smith.RecipeBooks.init();
         com.example.mod_template.farmer.FarmerContent.init();
         com.example.mod_template.farmer.FarmerSupplies.init();
         com.example.mod_template.farmer.SeedSelection.init();

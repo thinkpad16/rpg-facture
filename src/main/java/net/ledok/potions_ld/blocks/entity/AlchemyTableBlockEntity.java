@@ -539,6 +539,9 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             if (who.twice() > 0 && entity.level.random.nextInt(100) < 15 * who.twice()) {
                 outputAmount++;
             }
+        } else {
+            // an unstirred plain batch: nothing baked in, but it carries its stars (★★) like every brew of the table
+            com.example.mod_template.alchemy.PotionGrade.write(resultItem, grade);
         }
         if (entity.essenceTier >= 0) {
             com.example.mod_template.alchemy.Alchemy.applyEssence(resultItem, entity.essenceTier);

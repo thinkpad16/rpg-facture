@@ -1,0 +1,22 @@
+{
+  "type": "mod_template:jewelcraft",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "jewelry:iron_ring"
+      ]
+    }
+  ],
+  "result": "jewelry:iron_ring",
+  "kind": "ring",
+  "tier": 1,
+  "level": 0,
+  "strikes": 3,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 4
+  },
+  "parts": []
+}

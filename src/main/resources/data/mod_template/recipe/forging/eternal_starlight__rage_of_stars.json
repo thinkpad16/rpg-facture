@@ -1,0 +1,33 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "eternal_starlight:aethersent_ingot",
+        "eternal_starlight:rage_of_stars",
+        "eternal_starlight:starcore"
+      ]
+    }
+  ],
+  "result": "eternal_starlight:rage_of_stars",
+  "kind": "weapon",
+  "tier": 4,
+  "level": 40,
+  "strikes": 9,
+  "metal": {
+    "item": "eternal_starlight:aethersent_ingot",
+    "count": 3
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 1
+    },
+    {
+      "item": "eternal_starlight:starcore",
+      "count": 1
+    }
+  ]
+}

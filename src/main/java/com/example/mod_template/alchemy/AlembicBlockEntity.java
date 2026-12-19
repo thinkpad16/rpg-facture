@@ -106,9 +106,13 @@ public final class AlembicBlockEntity extends StationBlockEntity {
         return pair(items.get(0), items.get(1));
     }
 
-    /** Two like potions of a clear or perfect batch, not yet a concentrate (a plain or murky batch cannot be concentrated). */
+    /**
+     * Two like potions of a clear or perfect batch, not yet a concentrate (a plain or murky batch cannot be concentrated;
+     * nor can a weapon oil, which is not drunk).
+     */
     public static boolean pair(ItemStack a, ItemStack b) {
-        return !a.isEmpty() && ItemStack.isSameItemSameComponents(a, b) && !PotionGrade.has(a, PotionGrade.CONCENTRATE)
+        return !a.isEmpty() && !(a.getItem() instanceof WeaponOil) && ItemStack.isSameItemSameComponents(a, b)
+            && !PotionGrade.has(a, PotionGrade.CONCENTRATE)
             && PotionGrade.read(a).level() >= PotionGrade.CLEAR.level()
             && !(a.getItem() instanceof PercentageHealItem heal && !heal.canConcentrate());
     }
@@ -217,8 +221,11 @@ public final class AlembicBlockEntity extends StationBlockEntity {
     public static void concentrate(ItemStack out, int grade, net.minecraft.util.RandomSource random) {
         if (out.getItem() instanceof PercentageHealItem) {
             // no multiplier: baseHeal() reads the CONCENTRATE flag set below
-        } else {
+        } else if (out.has(DataComponents.POTION_CONTENTS)) {
             Alchemy.rewrite(out, 1f, 1);
+        } else {
+            // another mod's drink (Loot n Explore): it gives its effects a level stronger when drunk
+            Alchemy.raiseDrink(out);
         }
         PotionGrade.flag(out, PotionGrade.CONCENTRATE);
         int q = PotionGrade.read(out).level();

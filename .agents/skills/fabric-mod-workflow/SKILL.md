@@ -11,6 +11,11 @@ description: >-
 All commands run in Windows PowerShell 5.1 from `c:\Users\pasec\IdeaProjects\fabric-mod-template` using JDK 21.
 
 ## 1. Compile + JUnit Tests
+Prefer the noise-filtered wrapper (runs `validate_mod.py` + `gradlew.bat build` with JDK 21 and suppresses repetitive compiler warning spam):
+```powershell
+python .agents/skills/token-smart-dev/scripts/code_lookup.py build
+```
+Raw fallback if full compiler output is needed:
 ```powershell
 $env:JAVA_HOME = 'C:\Users\pasec\.gradle\jdks\eclipse_adoptium-21-amd64-windows.2'; .\gradlew.bat build --console=plain
 ```

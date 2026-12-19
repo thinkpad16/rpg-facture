@@ -1,0 +1,40 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "lne_paladins:ender_dragon_shield",
+        "loot_n_explore:ender_dragon_scales"
+      ]
+    }
+  ],
+  "result": "lne_paladins:ender_dragon_shield",
+  "kind": "shield",
+  "tier": 5,
+  "level": 90,
+  "strikes": 12,
+  "metal": {
+    "item": "mod_template:draconite_ingot",
+    "count": 2
+  },
+  "parts": [
+    {
+      "item": "minecraft:oak_planks",
+      "count": 3
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    },
+    {
+      "item": "loot_n_explore:ender_dragon_scales",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 1
+    }
+  ]
+}
