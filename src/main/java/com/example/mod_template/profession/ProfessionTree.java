@@ -19,19 +19,6 @@ public record ProfessionTree(
         return branch == PerkBranch.CLASS_B ? classB : classA;
     }
 
-    /** The other side of a fork, or null when the perk is not part of one. */
-    public ProfessionPerk forkRival(ProfessionPerk perk) {
-        if (!perk.isFork()) {
-            return null;
-        }
-        for (ProfessionPerk other : perks) {
-            if (other.fork().equals(perk.fork()) && !other.id().equals(perk.id())) {
-                return other;
-            }
-        }
-        return null;
-    }
-
     /**
      * Perks on the other side of the same floor (left columns vs right columns). On a floor that has perks on
      * both sides the player lights one side: learning there closes the other side of that floor for good.

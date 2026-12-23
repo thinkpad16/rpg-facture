@@ -78,8 +78,13 @@ public final class SeedSelectionTableBlock extends Block {
 
     private static void breed(ServerPlayer farmer, BlockPos pos, ItemStack stack, SeedSelection.Variety choice) {
         int cap = ceiling(Unlocks.effectiveLevel(farmer, Profession.FARMER));
-        if (cap == 0 || FarmerRules.isFakePlayer(farmer) || !Unlocks.canPlant(farmer, stack.getItem())) {
+        if (!farmer.mayBuild() || cap == 0 || FarmerRules.isFakePlayer(farmer) || !Unlocks.canPlant(farmer, stack.getItem())) {
             warn(farmer, "locked");
+            return;
+        }
+        if (SeedBreeding.table(farmer, pos, stack, choice)) return;
+        if (Unlocks.effectiveLevel(farmer, Profession.FARMER) < 10) {
+            farmer.displayClientMessage(SeedBreeding.text("level", 10), true);
             return;
         }
         if (!SeedSelection.plantable(stack) || stack.getCount() < 3) {
@@ -94,7 +99,7 @@ public final class SeedSelectionTableBlock extends Block {
             return;
         }
         int current = SeedSelection.quality(stack);
-        int target = Math.min(cap, Math.max(current + 1, Math.max(CropQuality.readFromStack(stack).level(), donor)));
+        int target = Math.min(cap, Math.max(Math.min(2, current + 1), Math.max(CropQuality.readFromStack(stack).level(), donor)));
         if (current > target || (current == target && SeedSelection.variety(stack) == choice)) {
             warn(farmer, "limit");
             return;

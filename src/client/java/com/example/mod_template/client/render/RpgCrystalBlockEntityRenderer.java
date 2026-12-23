@@ -66,17 +66,9 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
             return;
         }
 
-        // Untouched wild crystals stay calm from afar (and 1:1 indistinguishable from disguised Crystal Spiders!)
-        float vis = 1.0f;
+        // Keep untouched wild crystals 100% pure (zero black bands, and 1:1 indistinguishable from disguised Crystal Spiders!)
         if (!be.isActive() && be.strikesDone() == 0) {
-            double dist = Math.sqrt(camDistSqr);
-            if (dist >= 6.8) {
-                return;
-            }
-            vis = Mth.clamp((float) ((6.8 - dist) / 2.2), 0.0f, 1.0f);
-            if (vis <= 0.03f) {
-                return;
-            }
+            return;
         }
 
         RpgOreTier tier = be.getTier();
@@ -114,6 +106,7 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
         poseStack.translate(-0.5, -0.5, -0.5);
 
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+        VertexConsumer glowVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
 
         // ------------------------------------------------------------------
         // Layer 1: Progress cracks illuminating side spires for each landed strike!
@@ -124,12 +117,13 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
                 ? 0xE8FF3030
                 : legend ? 0xF0FFE666 : 0xE0FFF4C8;
             for (int i = 1; i < all.length && i <= strikesDone; i++) {
-                drawProgressCrack(poseStack, vc, all[i], fade(progCol, vis));
+                drawProgressCrack(poseStack, glowVc, all[i], progCol);
             }
         }
 
         // ------------------------------------------------------------------
-        // Layer 2: High-contrast harmonic target zone + gliding luminous ring on MAIN spire!
+        // Layer 2: Non-overlapping harmonic target zone + gliding luminous ring on MAIN spire!
+        // All vertical strips are strictly disjoint so translucent sorting can never draw a dark rim over a bright ring.
         // ------------------------------------------------------------------
         Spire main = RpgCrystalGeometry.MAIN;
         float x0 = main.x0() / 16f, x1 = main.x1() / 16f;
@@ -141,76 +135,73 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
 
         Matrix4f mat = poseStack.last().pose();
 
-        // A) Crisp dark vertical guide channel etched down center of all 4 faces (high contrast on EVERY ore color!)
-        int trackCol = missRatio > 0f
-            ? lerpColor(0xD0120B1C, 0xFFE62828, missRatio * 0.85f)
-            : 0xCC120B1C;
-        trackCol = fade(trackCol, active ? 1.0f : vis * 0.80f);
-        float trackHw = 0.028f;
-        wrapBandCenter(vc, mat, cx, cz, x0, x1, z0, z1, trackHw, yMin, yMax, 0.005f, trackCol, LightTexture.FULL_BRIGHT);
-
-        // B) Marked Target Fracture Zone (framed by crisp dark obsidian upper/lower borders so it NEVER blends into the crystal!)
         float zoneLo = main.yForCursor(Math.max(0.02f, target - goodHalf));
         float zoneHi = main.yForCursor(Math.min(0.98f, target + goodHalf));
         float perfLo = main.yForCursor(Math.max(0.02f, target - perfHalf));
         float perfHi = main.yForCursor(Math.min(0.98f, target + perfHalf));
+        float borderT = 0.008f;
 
+        // A) Subtle vertical guide channel ONLY outside the target zone (zero overlap with zone quads!)
+        int trackCol = missRatio > 0f
+            ? lerpColor(0x661C1428, 0xDCE62828, missRatio * 0.85f)
+            : 0x661C1428;
+        float trackHw = 0.016f;
+        wrapBandCenter(vc, mat, cx, cz, x0, x1, z0, z1, trackHw, yMin, zoneLo - borderT, 0.0045f, trackCol, LightTexture.FULL_BRIGHT);
+        wrapBandCenter(vc, mat, cx, cz, x0, x1, z0, z1, trackHw, zoneHi + borderT, yMax, 0.0045f, trackCol, LightTexture.FULL_BRIGHT);
+
+        // B) Target Fracture Zone split into non-overlapping lower fill / bright core / upper fill + thin framing rims
         int zoneFill;
         if (missRatio > 0f) {
-            zoneFill = withAlpha(0xFFDD2424, 175);
+            zoneFill = withAlpha(0xFFDD2424, 155);
         } else if (inPerfect) {
-            zoneFill = withAlpha(0xFFFFE854, 210);
+            zoneFill = withAlpha(0xFFFFE854, 175);
         } else if (inGood) {
-            zoneFill = withAlpha(0xFF56F090, 180);
+            zoneFill = withAlpha(0xFF56F090, 150);
         } else if (legend) {
-            zoneFill = withAlpha(0xFFD99818, 125);
+            zoneFill = withAlpha(0xFFD99818, 115);
         } else {
-            zoneFill = withAlpha(0xFF1A1424, active ? 135 : 95);
+            zoneFill = withAlpha(0xFF221A30, 96);
         }
-        zoneFill = fade(zoneFill, vis);
 
         int perfCoreCol = missRatio > 0f
-            ? 0xFFFF4444
-            : inPerfect ? 0xFFFFFFFF
-            : inGood ? 0xFFCCFFE0
-            : legend ? 0xFFFFE866 : 0xFFE8C858;
-        perfCoreCol = fade(withAlpha(perfCoreCol, active ? 215 : 145), vis);
+            ? 0xE8FF4444
+            : inPerfect ? 0xF8FFFFFF
+            : inGood ? 0xE8CCFFE0
+            : legend ? 0xE8FFE866 : 0xD8F2D678;
 
-        int rimCol = fade(missRatio > 0f ? 0xFFAA1010 : 0xF0100A18, vis);
+        int rimCol = missRatio > 0f ? 0xD8AA1010 : 0xB8181224;
 
-        float pad = 0.004f;
-        // Zone translucent body + crisp dark upper & lower boundary lines
-        wrapFullBand(vc, mat, x0 + pad, x1 - pad, z0 + pad, z1 - pad, zoneLo, zoneHi, 0.0068f, zoneFill);
-        wrapFullBand(vc, mat, x0, x1, z0, z1, zoneLo - 0.012f, zoneLo, 0.0076f, rimCol);
-        wrapFullBand(vc, mat, x0, x1, z0, z1, zoneHi, zoneHi + 0.012f, 0.0076f, rimCol);
-        // Bright golden center core strip inside the target zone
-        wrapFullBand(vc, mat, x0 + 0.018f, x1 - 0.018f, z0 + 0.018f, z1 - 0.018f, perfLo, perfHi, 0.0078f, perfCoreCol);
+        wrapFullBand(vc, mat, x0, x1, z0, z1, zoneLo - borderT, zoneLo, 0.0062f, rimCol);
+        wrapFullBand(vc, mat, x0, x1, z0, z1, zoneLo, perfLo, 0.0058f, zoneFill);
+        wrapFullBand(glowVc, mat, x0, x1, z0, z1, perfLo, perfHi, 0.0066f, perfCoreCol);
+        wrapFullBand(vc, mat, x0, x1, z0, z1, perfHi, zoneHi, 0.0058f, zoneFill);
+        wrapFullBand(vc, mat, x0, x1, z0, z1, zoneHi, zoneHi + borderT, 0.0062f, rimCol);
 
-        // C) Gliding Harmonic Ring (crisp dark-rimmed pure white-gold band sliding smoothly along MAIN!)
+        // C) Gliding Luminous Harmonic Ring — thin top/bottom rims NEVER overlap the glowing white-gold center strip!
         float ringY = main.yForCursor(cursor);
-        float ringH = (inPerfect ? 0.032f : 0.024f) + pulse * 0.004f + flash * 0.010f;
+        float ringH = (inPerfect ? 0.028f : 0.022f) + pulse * 0.003f + flash * 0.008f;
         float rLo = Math.max(yMin, ringY - ringH);
         float rHi = Math.min(yMax, ringY + ringH);
-        int ringRim = fade(0xF0100A18, vis);
-        int ringCol = fade(
-            missRatio > 0f ? 0xFFFF4040
-                : inPerfect ? 0xFFFFFFFF
-                : inGood ? 0xFFD8FFE6
-                : legend ? 0xFFFFF08A : 0xFFFFF8DC,
-            vis);
-        // Dark contrast edge around the slider ring so it pops starkly even against pale Glacite / Sunbrass!
-        wrapFullBand(vc, mat, x0 - 0.004f, x1 + 0.004f, z0 - 0.004f, z1 + 0.004f, rLo - 0.011f, rHi + 0.011f, 0.0092f, ringRim);
-        wrapFullBand(vc, mat, x0 - 0.002f, x1 + 0.002f, z0 - 0.002f, z1 + 0.002f, rLo, rHi, 0.0106f, ringCol);
+        float ringRimT = 0.007f;
+        int ringRim = 0xC41A1226;
+        int ringCol = missRatio > 0f ? 0xFAFF4040
+            : inPerfect ? 0xFFFFFFFF
+            : inGood ? 0xFAEEFFF4
+            : legend ? 0xFAFFF08A : 0xFAFFFDF0;
+        float ringEps = 0.0112f;
+        wrapFullBand(vc, mat, x0, x1, z0, z1, rLo - ringRimT, rLo, ringEps, ringRim);
+        wrapFullBand(glowVc, mat, x0, x1, z0, z1, rLo, rHi, ringEps, ringCol);
+        wrapFullBand(vc, mat, x0, x1, z0, z1, rHi, rHi + ringRimT, ringEps, ringRim);
 
         // D) Unmistakable Alignment Flash Brackets: snap right onto the crystal the instant it's time to click!
         if (inGood) {
-            int brCol = inPerfect ? 0xFFFFF275 : 0xEEFFFFFF;
-            float brEps = 0.0125f;
-            float brT = 0.022f;
-            float bTop = Math.min(yMax + 0.015f, zoneHi + 0.028f);
-            float bBot = Math.max(yMin - 0.015f, zoneLo - 0.028f);
-            wrapFullBand(vc, mat, x0 - 0.008f, x1 + 0.008f, z0 - 0.008f, z1 + 0.008f, bTop - brT, bTop, brEps, brCol);
-            wrapFullBand(vc, mat, x0 - 0.008f, x1 + 0.008f, z0 - 0.008f, z1 + 0.008f, bBot, bBot + brT, brEps, brCol);
+            int brCol = inPerfect ? 0xFFFFF275 : 0xF0FFFFFF;
+            float brEps = 0.0145f;
+            float brT = 0.018f;
+            float bTop = Math.min(yMax + 0.014f, zoneHi + 0.024f);
+            float bBot = Math.max(yMin - 0.014f, zoneLo - 0.024f);
+            wrapFullBand(glowVc, mat, x0, x1, z0, z1, bTop - brT, bTop, brEps, brCol);
+            wrapFullBand(glowVc, mat, x0, x1, z0, z1, bBot, bBot + brT, brEps, brCol);
         }
 
         poseStack.popPose();
@@ -241,13 +232,14 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
         quadX(vc, mat, cz - hw, cz + hw, y0, y1, x1 + eps, true,  argb, light);
     }
 
+    /** Wraps cleanly around all 4 spire faces, expanded by {@code eps} at corners so there is never a corner gap. */
     private static void wrapFullBand(VertexConsumer vc, Matrix4f mat,
                                      float x0, float x1, float z0, float z1,
                                      float y0, float y1, float eps, int argb) {
-        quadZ(vc, mat, x0, x1, y0, y1, z0 - eps, false, argb, LightTexture.FULL_BRIGHT);
-        quadZ(vc, mat, x0, x1, y0, y1, z1 + eps, true,  argb, LightTexture.FULL_BRIGHT);
-        quadX(vc, mat, z0, z1, y0, y1, x0 - eps, false, argb, LightTexture.FULL_BRIGHT);
-        quadX(vc, mat, z0, z1, y0, y1, x1 + eps, true,  argb, LightTexture.FULL_BRIGHT);
+        quadZ(vc, mat, x0 - eps, x1 + eps, y0, y1, z0 - eps, false, argb, LightTexture.FULL_BRIGHT);
+        quadZ(vc, mat, x0 - eps, x1 + eps, y0, y1, z1 + eps, true,  argb, LightTexture.FULL_BRIGHT);
+        quadX(vc, mat, z0 - eps, z1 + eps, y0, y1, x0 - eps, false, argb, LightTexture.FULL_BRIGHT);
+        quadX(vc, mat, z0 - eps, z1 + eps, y0, y1, x1 + eps, true,  argb, LightTexture.FULL_BRIGHT);
     }
 
     private static void quadZ(VertexConsumer vc, Matrix4f mat, float x0, float x1, float y0, float y1,
@@ -308,10 +300,5 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
 
     private static int withAlpha(int argb, int alpha) {
         return ((Mth.clamp(alpha, 0, 255)) << 24) | (argb & 0x00FFFFFF);
-    }
-
-    private static int fade(int argb, float factor) {
-        int a = Math.round(((argb >>> 24) & 0xFF) * Mth.clamp(factor, 0f, 1f));
-        return (a << 24) | (argb & 0x00FFFFFF);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.mod_template.ore;
 
+import com.example.mod_template.mining.VeinMobBudget;
 import com.example.mod_template.config.OreGlobalSettings;
 import com.example.mod_template.config.OreSettingsManager;
 import com.example.mod_template.config.OreTierSettings;
@@ -104,6 +105,7 @@ public class RpgOreBlockEntity extends BlockEntity {
         public int combo;
         public int perfectHits;
         public int misses;
+        final VeinMobBudget echoBudget = new VeinMobBudget();
         public int idleTicks;
         public int strikeCooldownTicks;
         public int flashTicks;
@@ -169,6 +171,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             tag.putInt("Combo", combo);
             tag.putInt("PerfectHits", perfectHits);
             tag.putInt("Misses", misses);
+            echoBudget.save(tag);
             tag.putInt("IdleTicks", idleTicks);
             tag.putInt("FlashTicks", flashTicks);
             tag.putInt("MissFlashTicks", missFlashTicks);
@@ -198,6 +201,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             combo = tag.getInt("Combo");
             perfectHits = tag.getInt("PerfectHits");
             misses = tag.getInt("Misses");
+            echoBudget.load(tag);
             idleTicks = tag.getInt("IdleTicks");
             flashTicks = tag.getInt("FlashTicks");
             missFlashTicks = tag.getInt("MissFlashTicks");
@@ -692,6 +696,7 @@ public class RpgOreBlockEntity extends BlockEntity {
 
         boolean wasActive = false;
         int inheritedMisses = 0;
+        int echoSlots = VeinMobBudget.LIMIT;
         int inheritedRespawnTicks = 0;
         int inheritedRespawnDuration = 0;
 
@@ -705,6 +710,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                         wasActive = true;
                     }
                     inheritedMisses = Math.max(inheritedMisses, oldState.misses);
+                    echoSlots = Math.min(echoSlots, oldState.echoBudget.remaining());
                     if (oldState.respawnTicks > inheritedRespawnTicks) {
                         inheritedRespawnTicks = oldState.respawnTicks;
                         inheritedRespawnDuration = oldState.respawnDuration;
@@ -715,7 +721,7 @@ public class RpgOreBlockEntity extends BlockEntity {
         }
 
         // 2. Discover every surviving connected sub-vein touching any removed face (post-removal world state!)
-        Map<SurfaceNode, VeinCluster> survivingByController = new HashMap<>();
+        Map<SurfaceNode, VeinCluster> survivingByController = new java.util.TreeMap<>();
         for (Direction removedFace : removedFaces) {
             SurfaceNode removedNode = new SurfaceNode(brokenPos, removedFace);
             OreFaceBasis basis = OreFaceBasis.of(removedFace);
@@ -744,6 +750,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                             wasActive = true;
                         }
                         inheritedMisses = Math.max(inheritedMisses, st.misses);
+                        echoSlots = Math.min(echoSlots, st.echoBudget.remaining());
                         if (st.respawnTicks > inheritedRespawnTicks) {
                             inheritedRespawnTicks = st.respawnTicks;
                             inheritedRespawnDuration = st.respawnDuration;
@@ -761,6 +768,7 @@ public class RpgOreBlockEntity extends BlockEntity {
         // 4. Clean stale states from non-controllers and propagate disruption/damage/cooldown to surviving controllers
         int penalty = OreSettingsManager.global().midgameBreakPenaltyMisses();
         int nextMisses = wasActive ? inheritedMisses + penalty : inheritedMisses;
+        int fragment = 0;
         for (VeinCluster sub : survivingByController.values()) {
             SurfaceNode ctrl = sub.controller();
             for (SurfaceNode node : sub.nodes()) {
@@ -769,6 +777,9 @@ public class RpgOreBlockEntity extends BlockEntity {
                 }
             }
             if (level.getBlockEntity(ctrl.pos()) instanceof RpgOreBlockEntity ctrlBe) {
+                if (echoSlots < VeinMobBudget.LIMIT || survivingByController.size() > 1) {
+                    ctrlBe.getOrCreateState(ctrl.facing()).echoBudget.inherit(echoSlots, survivingByController.size(), fragment++);
+                }
                 if (wasActive) {
                     VeinState vs = ctrlBe.getOrCreateState(ctrl.facing());
                     vs.resetActiveProgressPreserveMisses();
@@ -964,7 +975,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                 vs.missFlashTicks = 9;
                 com.example.mod_template.gather.GameWords.say(player, "miss_spark", vs.legendStrikesDone, Math.max(1, vs.legendStrikesTotal));
                 serverLevel.playSound(null, soundPos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.75f, 0.9f);
-                com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(serverLevel, soundPos, tier, player, vs.misses);
+                com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(serverLevel, soundPos, tier, player, vs.misses, vs.echoBudget);
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.mining.legend_lost")
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
                 com.example.mod_template.mining.Mining.begin(player);
@@ -1116,7 +1127,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                 hitWorld.x, hitWorld.y, hitWorld.z, 6, 0.07, 0.07, 0.07, 0.02
             );
             serverLevel.playSound(null, soundPos, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 0.75f, 0.65f);
-            com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(serverLevel, soundPos, tier, player, vs.misses);
+            com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(serverLevel, soundPos, tier, player, vs.misses, vs.echoBudget);
 
             setChanged();
             syncToClients();

@@ -1,7 +1,6 @@
 package com.example.mod_template;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.example.mod_template.profession.PerkBranch;
@@ -30,26 +29,15 @@ class ProfessionTreesTest {
     }
 
     @Test
-    void forksArePairsSideBySideInOneWing() {
-        int total = 0;
+    void oneSideOfAFloorHoldsOnePerk() {
+        // no either/or forks inside a wing: a floor has at most one perk on the left, one in the middle, one on the right
         for (ProfessionTree tree : ProfessionTrees.all()) {
+            java.util.Set<String> spots = new java.util.HashSet<>();
             for (ProfessionPerk perk : tree.perks()) {
-                if (!perk.isFork()) {
-                    continue;
-                }
-                total++;
-                ProfessionPerk rival = tree.forkRival(perk);
-                assertNotNull(rival, perk.id());
-                assertEquals(perk, tree.forkRival(rival), perk.id());
-                assertEquals(perk.branch(), rival.branch(), perk.id());
-                assertTrue(perk.branch() != PerkBranch.CORE, perk.id());
-                assertEquals(perk.unlockLevel(), rival.unlockLevel(), perk.id());
-                assertEquals(1, Math.abs(perk.column() - rival.column()), perk.id());
-                assertTrue(perk.column() <= 1 == rival.column() <= 1, perk.id() + " rival in another wing");
+                assertTrue(spots.add(perk.unlockLevel() + ":" + TalentRules.side(perk)),
+                    tree.profession() + " two perks on one side of floor " + perk.unlockLevel() + ": " + perk.id());
             }
         }
-        assertEquals(0, total % 2);
-        assertTrue(total > 0);
     }
 
     @Test

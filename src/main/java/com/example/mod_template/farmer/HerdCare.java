@@ -70,6 +70,10 @@ public final class HerdCare {
                     - target.level().getGameTime() + 19) / 20)), true);
             return true;
         }
+        if (!feed.isEmpty() && target.isFood(feed) && SeedBreeding.read(feed) != null) {
+            farmer.displayClientMessage(Component.translatable("ranch.mod_template.seed"), true);
+            return true;
+        }
         if (feed.isEmpty() || !target.isFood(feed) || feed.isDamageableItem() || feed.getItem().hasCraftingRemainingItem()) {
             return false;
         }
@@ -80,11 +84,13 @@ public final class HerdCare {
                 && a.distanceToSqr(farmer) <= radius * radius && a.isFood(feed) && farmer.hasLineOfSight(a));
         nearby.sort(Comparator.comparingDouble(a -> a.distanceToSqr(target)));
         int count = 0;
+        Animal lastFed = null;
         for (Animal animal : nearby) {
             if (feed.isEmpty() || count >= (drover ? 16 : 8)) {
                 break;
             }
             fed(farmer, animal, feed);
+            lastFed = animal;
             feed.consume(1, farmer);
             count++;
         }
@@ -92,13 +98,14 @@ public final class HerdCare {
             farmer.serverLevel().playSound(null, target.blockPosition(), SoundEvents.GENERIC_EAT,
                 SoundSource.NEUTRAL, 0.6f, 1.1f);
         }
-        farmer.displayClientMessage(Component.translatable(count == 0 ? "ranch.mod_template.full" :
-            "ranch.mod_template.fed", count, describe(target)), true);
+        farmer.displayClientMessage(lastFed == null ? Component.translatable("ranch.mod_template.full", describe(target)) :
+            Component.translatable("ranch.mod_template.fed", count, describe(lastFed)), true);
         return true;
     }
 
     private static Component describe(Animal animal) {
         int amount = care(animal);
+        if (amount == 1) return Component.translatable("ranch.mod_template.plain", (remaining(animal) + 1199) / 1200);
         return amount == 0 ? Component.translatable("ranch.mod_template.hungry")
             : Component.translatable("ranch.mod_template.food", (remaining(animal) + 1199) / 1200,
                 "★".repeat(Math.max(0, Math.min(4, amount - 1))));

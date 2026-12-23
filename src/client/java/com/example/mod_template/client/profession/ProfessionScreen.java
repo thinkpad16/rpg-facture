@@ -127,11 +127,6 @@ public class ProfessionScreen extends Screen {
     // dialog / toast
     @Nullable
     private Dialog dialog;
-    /** Open "fork of paths" window: both sides of a fork side by side. */
-    @Nullable
-    private ForkChoice forkChoice;
-    /** Screen rects of the "або" plaques drawn this frame (click / hover targets). */
-    private final List<ForkPlaque> forkPlaques = new ArrayList<>();
     private String toastText = "";
     private int toastColor = INK;
     private long toastAt = -10_000L;
@@ -166,8 +161,17 @@ public class ProfessionScreen extends Screen {
     private Rect toolNames = Rect.EMPTY;
     private Rect toolCompare = Rect.EMPTY;
     private Rect toolUnlocks = Rect.EMPTY;
-    /** The dish or crop under the mouse in the «Відкриття» panel (its tooltip is drawn last). */
+    /** The item under the mouse in the «Відкриття» panel (its tooltip is drawn last). */
     private net.minecraft.world.item.ItemStack panelHover = net.minecraft.world.item.ItemStack.EMPTY;
+    @Nullable
+    private ProfessionUnlocks.Entry panelHoverEntry;
+    private int panelHoverLevel;
+    /** The level plaques drawn this frame (hover: what the floor opens; click: the full list there). */
+    private final List<PlaqueHit> plaqueHits = new ArrayList<>();
+    /** When the «Відкриття» panel opens from a plaque: the level to scroll to, or -1. */
+    private int unlockFocus = -1;
+    /** Dev screenshots: the floor whose plaque card is shown without the mouse, or -1. */
+    private int benchCardRow = -1;
     private Rect toolHelp = Rect.EMPTY;
 
     // ------------------------------------------------------------------ layout (computed in init)
@@ -312,7 +316,12 @@ public class ProfessionScreen extends Screen {
         boolean classPending = false;
         for (Profession p : pendingIn) {
             ProfessionProgress pr = progressFor(p);
-            lines.add(Component.literal("  • " + professionName(p).getString() + ": " + pr.pendingCount() + " змін"));
+            int count = pr.pendingCount();
+            int mod10 = count % 10;
+            int mod100 = count % 100;
+            String word = (mod10 == 1 && mod100 != 11) ? "зміна"
+                : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) ? "зміни" : "змін";
+            lines.add(Component.literal("  • " + professionName(p).getString() + ": " + count + " " + word));
             classPending |= pr.committedClass() == null && pr.chosenClass() != null;
         }
         if (classPending) {
@@ -437,28 +446,13 @@ public class ProfessionScreen extends Screen {
     void benchHoverFirstChoice(boolean hover) {
         ProfessionProgress pr = currentProgress();
         for (Node n : nodes) {
-            if (n.kind == Kind.PERK && stateOf(n) == State.AVAILABLE && lightsSide(n.perk, pr) && rivalOf(n.perk) == null) {
+            if (n.kind == Kind.PERK && stateOf(n) == State.AVAILABLE && lightsSide(n.perk, pr)) {
                 scroll = scrollTarget = clampScroll((n.row - 1.2f) * floorH);
                 benchHover = hover ? n : null;
                 hoverSince = 0L;
                 return;
             }
         }
-    }
-
-    /** Dev screenshots: hover the first open fork perk. */
-    void benchHoverFork() {
-        ProfessionProgress pr = currentProgress();
-        for (Node n : nodes) {
-            ProfessionPerk rival = n.kind == Kind.PERK ? rivalOf(n.perk) : null;
-            if (rival != null && stateOf(n) == State.AVAILABLE && pr.rank(n.perk) == 0 && pr.rank(rival) == 0) {
-                scroll = scrollTarget = clampScroll((n.row - 1.2f) * floorH);
-                benchHover = n;
-                hoverSince = 0L;
-                return;
-            }
-        }
-        benchHover = null;
     }
 
     /** Dev benchmark: jump the view to a floor. */
@@ -530,9 +524,6 @@ public class ProfessionScreen extends Screen {
         drawToast(g, now);
         ProfessionBench.lap(9);
 
-        if (forkChoice != null) {
-            drawForkChoice(g, now, mouseX, mouseY, t);
-        }
         if (dialog != null) {
             drawDialog(g, now, mouseX, mouseY);
         }
@@ -557,6 +548,10 @@ public class ProfessionScreen extends Screen {
     }
 
     private void drawTooltips(GuiGraphics g, int mouseX, int mouseY) {
+        if (!panelHover.isEmpty()) {
+            renderUnlockTooltip(g, panelHover, panelHoverEntry, panelHoverLevel, mouseX, mouseY);
+            return;
+        }
         int tab = tabAt(mouseX, mouseY);
         if (tab >= 0) {
             Profession p = trees.get(tab).profession();
@@ -569,7 +564,7 @@ public class ProfessionScreen extends Screen {
                     ? "Вільних місць: " + ProfessionProgress.freeSlots() + " з " + TalentRules.MAX_PROFESSIONS + " — можна обрати"
                     : "Місць немає: " + professionList(ProfessionProgress.chosenProfessions())).withStyle(ChatFormatting.GRAY));
                 lines.add(Component.literal("Клавіша " + (tab + 1) + " · колесо — гортати професії").withStyle(ChatFormatting.DARK_GRAY));
-                g.renderComponentTooltip(font, lines, mouseX, mouseY);
+                renderElevatedTooltip(g, lines, mouseX, mouseY);
                 return;
             }
             lines.add(Component.literal("Рівень " + pr.level() + " / " + Profession.MAX_LEVEL).withStyle(ChatFormatting.GRAY));
@@ -585,31 +580,18 @@ public class ProfessionScreen extends Screen {
             if (pr.pendingCount() > 0) {
                 lines.add(Component.literal("Незастосованих змін: " + pr.pendingCount()).withStyle(ChatFormatting.AQUA));
             }
-            int forks = 0;
-            int decided = 0;
-            ProfessionTree ptree = ProfessionTrees.get(p);
-            for (ProfessionPerk perk : ptree.perks()) {
-                if (perk.isFork() && perk.fork().equals(perk.id())) {
-                    forks++;
-                    ProfessionPerk rival = ptree.forkRival(perk);
-                    if (pr.rank(perk) > 0 || (rival != null && pr.rank(rival) > 0)) {
-                        decided++;
-                    }
-                }
-            }
-            if (forks > 0) {
-                lines.add(Component.literal("Розвилок пройдено: " + decided + " з " + forks).withStyle(ChatFormatting.GOLD));
-            }
             lines.add(Component.literal("Клавіша " + (tab + 1) + " · колесо — гортати професії").withStyle(ChatFormatting.DARK_GRAY));
-            g.renderComponentTooltip(font, lines, mouseX, mouseY);
+            renderElevatedTooltip(g, lines, mouseX, mouseY);
             return;
         }
-        if (inViewport(mouseX, mouseY) && panel == Panel.NONE && !summaryOpen) {
-            for (ForkPlaque fp : forkPlaques) {
-                if (fp.rect().contains(mouseX, mouseY)) {
-                    ProfessionPerk rival = rivalOf(fp.first());
-                    tooltip(g, "Розвилка: «" + perkName(fp.first()) + "» або «" + (rival == null ? "?" : perkName(rival)) + "»",
-                        "ЛКМ або X — порівняти й обрати шлях", mouseX, mouseY);
+        if (benchCardRow >= 0 && panel == Panel.NONE) {
+            drawLevelCard(g, benchCardRow, gridLeft - 6, rowY(benchCardRow) + 10);
+            return;
+        }
+        if (panel == Panel.NONE && !summaryOpen) {
+            for (PlaqueHit hit : plaqueHits) {
+                if (hit.rect().contains(mouseX, mouseY)) {
+                    drawLevelCard(g, hit.row(), mouseX, mouseY);
                     return;
                 }
             }
@@ -627,7 +609,7 @@ public class ProfessionScreen extends Screen {
                 .withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("ui.mod_template.profession.points_shared").withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("ui.mod_template.profession.points_separate").withStyle(ChatFormatting.GREEN));
-            g.renderComponentTooltip(font, lines, mouseX, mouseY);
+            renderElevatedTooltip(g, lines, mouseX, mouseY);
             return;
         }
         if (toolSearch.contains(mouseX, mouseY)) {
@@ -637,7 +619,8 @@ public class ProfessionScreen extends Screen {
         } else if (toolNames.contains(mouseX, mouseY)) {
             tooltip(g, "Показати назви на схемі", "H", mouseX, mouseY);
         } else if (toolUnlocks.contains(mouseX, mouseY)) {
-            tooltip(g, "Відкриття: що дає кожен рівень (страви, рослини)", "U", mouseX, mouseY);
+            tooltip(g, Component.translatable("ui.mod_template.unlocks.tool").getString(),
+                Component.translatable("ui.mod_template.unlocks.tool_hint").getString(), mouseX, mouseY);
         } else if (toolCompare.contains(mouseX, mouseY)) {
             tooltip(g, "Порівняти обидва класи", "V", mouseX, mouseY);
         } else if (toolHelp.contains(mouseX, mouseY)) {
@@ -660,10 +643,18 @@ public class ProfessionScreen extends Screen {
     }
 
     private void tooltip(GuiGraphics g, String title, String sub, int mouseX, int mouseY) {
-        g.renderComponentTooltip(font, List.of(
+        renderElevatedTooltip(g, List.of(
             Component.literal(title).withStyle(ChatFormatting.GOLD),
             Component.literal(sub).withStyle(ChatFormatting.GRAY)
         ), mouseX, mouseY);
+    }
+
+    /** Renders tooltips above the unlocks/summary panels (Z=350), their rendered items (Z=500), and lock overlays (Z=520). */
+    private void renderElevatedTooltip(GuiGraphics g, List<Component> lines, int mouseX, int mouseY) {
+        g.pose().pushPose();
+        g.pose().translate(0f, 0f, 260f);
+        g.renderComponentTooltip(font, lines, mouseX, mouseY);
+        g.pose().popPose();
     }
 
     private String nextUnlockHint(ProfessionProgress pr) {
@@ -1037,7 +1028,7 @@ public class ProfessionScreen extends Screen {
         g.fill(vx0, viewTop, vx1, viewBottom, 0xFF1A1714);
 
         ProfessionProgress pr = currentProgress();
-        forkPlaques.clear();
+        plaqueHits.clear();
         int rows = floorLevels.size();
         int scrollPx = Math.round(scroll);
         int firstRow = Math.max(0, scrollPx / floorH);
@@ -1083,9 +1074,6 @@ public class ProfessionScreen extends Screen {
         for (Node n : nodes) {
             if (n.row >= firstRow && n.row <= lastRow) {
                 drawNodeOverlay(g, n, t, pr);
-                if (n.kind == Kind.PERK && n.perk.isFork() && n.perk.fork().equals(n.perk.id())) {
-                    drawForkPlaque(g, n.perk, n.row, t, pr);
-                }
             }
         }
         drawSparks(g, now);
@@ -1201,6 +1189,7 @@ public class ProfessionScreen extends Screen {
         } else {
             centeredNoShadow(g, String.valueOf(level), (px0 + px1) / 2, py0 + 2, reached ? GOLD : TEXT_DIM);
         }
+        drawUnlockTag(g, r, px0, px1, py1, y0, y1, pr);
 
         if (r == 0) {
             drawCrestHall(g, y0, y1, wallTop, wallBottom, t, pr);
@@ -1313,30 +1302,20 @@ public class ProfessionScreen extends Screen {
         int lightY = wallTop + (wallBottom - wallTop) / 3;
         float lt = calm ? 0f : t;
         if (r > 0) {
-            ProfessionPerk forkA = forkOnRow(r, PerkBranch.CLASS_A);
-            ProfessionPerk forkB = forkOnRow(r, PerkBranch.CLASS_B);
-            if (forkA != null) {
-                signpost(g, forkPostX(forkA), wallTop, wallBottom, forkA, pr, reached);
-            } else if (themeA != null) {
+            if (themeA != null) {
                 themeA.paintLight(g, gridLeft + colW, lightY, wallTop, t, seed, lightA, calm);
             } else {
                 torch(g, gridLeft + colW, lightY, lt, seed, lightA);
             }
-            if (forkB != null) {
-                signpost(g, forkPostX(forkB), wallTop, wallBottom, forkB, pr, reached);
-            } else if (themeB != null) {
+            if (themeB != null) {
                 themeB.paintLight(g, gridLeft + 4 * colW, lightY, wallTop, t, seed + 7, lightB, calm);
             } else {
                 torch(g, gridLeft + 4 * colW, lightY, lt, seed + 7, lightB);
             }
             // a floor waiting for its choice: both cold lights glow like embers, asking to be lit
             if (embers) {
-                if (forkA == null) {
-                    ember(g, gridLeft + colW, lightY, t, seed);
-                }
-                if (forkB == null) {
-                    ember(g, gridLeft + 4 * colW, lightY, t, seed + 7);
-                }
+                ember(g, gridLeft + colW, lightY, t, seed);
+                ember(g, gridLeft + 4 * colW, lightY, t, seed + 7);
             }
         }
         if (!reached && hash(seed, 3, 1) % 3 == 0) {
@@ -1360,53 +1339,6 @@ public class ProfessionScreen extends Screen {
         if (!reached) {
             g.fill(stairLeft, y0, gridRight, y1, 0x78080605);
         }
-    }
-
-    /**
-     * Crossroads signpost between the two sides of a fork: a post with one board pointing to each perk.
-     * Once a side is taken its board is gilded and the other one hangs broken.
-     */
-    private void signpost(GuiGraphics g, int x, int wallTop, int wallBottom, ProfessionPerk first, ProfessionProgress pr,
-                          boolean reached) {
-        ProfessionPerk rival = rivalOf(first);
-        Node a = nodeOf(first);
-        if (rival == null || a == null) {
-            return;
-        }
-        boolean firstLeft = nodeCenterX(a) < x;
-        boolean takenFirst = pr.rank(first) > 0;
-        boolean takenRival = pr.rank(rival) > 0;
-        int len = Mth.clamp(colW / 2 - 20, 6, 12);
-        int top = wallTop + 6;
-        // post
-        g.fill(x - 2, top, x + 2, wallBottom, 0xFF4A3220);
-        g.fill(x - 2, top, x - 1, wallBottom, 0xFF6B4A2A);
-        g.fill(x - 3, top - 2, x + 3, top, 0xFF3A2616);
-        // boards: the upper one points left, the lower one right
-        for (int k = 0; k < 2; k++) {
-            boolean left = k == 0;
-            boolean towardsFirst = left == firstLeft;
-            boolean taken = towardsFirst ? takenFirst : takenRival;
-            boolean rejected = towardsFirst ? takenRival : takenFirst;
-            int by = top + 2 + k * 7;
-            int body = taken ? 0xFFB8862E : rejected ? 0xFF3A2C22 : reached ? 0xFF8A6238 : 0xFF5A4430;
-            int light = taken ? 0xFFF0C860 : rejected ? 0xFF4A3A2C : 0xFFA87A48;
-            int dir = left ? -1 : 1;
-            int x0 = left ? x - len : x - 3;
-            int x1 = left ? x + 3 : x + len;
-            int drop = rejected ? 2 : 0;
-            g.fill(x0, by + drop, x1, by + 5 + drop, OUTLINE);
-            g.fill(x0 + 1, by + 1 + drop, x1 - 1, by + 4 + drop, body);
-            g.fill(x0 + 1, by + 1 + drop, x1 - 1, by + 2 + drop, light);
-            int tip = left ? x0 : x1 - 1;
-            g.fill(tip + dir, by + 1 + drop, tip + dir + 1, by + 4 + drop, OUTLINE);
-            g.fill(tip + 2 * dir, by + 2 + drop, tip + 2 * dir + 1, by + 3 + drop, OUTLINE);
-            if (rejected) {
-                int cxk = (x0 + x1) / 2;
-                g.fill(cxk, by + drop, cxk + 1, by + 5 + drop, 0xFF1A120C); // crack
-            }
-        }
-        g.fill(x - 4, wallBottom - 2, x + 4, wallBottom, 0xFF5A524A);
     }
 
     /**
@@ -1558,9 +1490,9 @@ public class ProfessionScreen extends Screen {
         return ProfessionUiPrefs.calm;
     }
 
-    /** A dialog or the fork window is open: the chart underneath ignores input. */
+    /** A dialog is open: the chart underneath ignores input. */
     private boolean modal() {
-        return dialog != null || forkChoice != null;
+        return dialog != null;
     }
 
     /** Stone lintel over a class wing on the class-choice floor, with a keystone in the class colour. */
@@ -1734,25 +1666,19 @@ public class ProfessionScreen extends Screen {
         int right = cx + n.iconHalf;
         boolean classLocked = st == State.LOCKED_CLASS || isClassLocked(n, pr);
 
-        // previews of what the hovered perk would close: the other side of its floor, the other side of its fork
+        // previews of what the hovered perk would close: the other side of its floor
         Node hv = hoverNode;
         if (hv != null && hv != n && n.kind == Kind.PERK && hv.row == n.row && stateOf(hv) == State.AVAILABLE) {
             PerkSide lit = previewSide(n.row, pr);
             boolean sideGoesDark = lit != null && TalentRules.side(n.perk) == lit.opposite();
-            boolean forkCloses = pr.rank(hv.perk) == 0 && n.perk == rivalOf(hv.perk) && pr.rank(n.perk) == 0;
-            if (sideGoesDark || forkCloses) {
+            if (sideGoesDark) {
                 int half = n.iconHalf + 2;
                 int cy = Math.round(n.iconCy);
                 g.fill(cx - half, cy - half, cx + half, cy + half, previewDark(t));
-                if (forkCloses) {
-                    drawChains(g, cx, cy, n.iconHalf, t);
-                }
             }
         }
 
-        if (st == State.LOCKED_FORK) {
-            drawChains(g, cx, Math.round(n.iconCy), n.iconHalf, t);
-        } else if (st == State.LOCKED_SIDE) {
+        if (st == State.LOCKED_SIDE) {
             // a dead torch: this side of the floor went dark
             int lx = right - 3;
             int ly = top - 1;
@@ -1801,7 +1727,7 @@ public class ProfessionScreen extends Screen {
                 g.fill(sx, sy - 1, sx + 1, sy + 2, c);
             }
         }
-        if (n.kind == Kind.PERK && isOffClass(n.perk, pr) && st != State.LOCKED_CLASS && st != State.LOCKED_FORK && st != State.LOCKED_SIDE && pr.rank(n.perk) < pr.maxRank(n.perk)) {
+        if (n.kind == Kind.PERK && isOffClass(n.perk, pr) && st != State.LOCKED_CLASS && st != State.LOCKED_SIDE && pr.rank(n.perk) < pr.maxRank(n.perk)) {
             drawCostCoin(g, cx - n.iconHalf - 3, Math.round(n.iconCy) + n.iconHalf - 7, TalentRules.OFF_CLASS_COST,
                 st == State.AVAILABLE);
         }
@@ -1825,92 +1751,28 @@ public class ProfessionScreen extends Screen {
             g.drawString(font, tag, cx - w / 2, py, 0xFFD89080, false);
         }
 
-        // name plates (always for the selected perk, for all with H)
-        if (n.row > 0 && (ProfessionUiPrefs.showNames || n == selected)) {
-            String name = font.plainSubstrByWidth(nodeName(n).getString(), colW - 10);
-            int w = font.width(name);
-            int py = y0 + 4;
-            boolean dim = st == State.LOCKED_LEVEL || st == State.LOCKED_FORK || st == State.LOCKED_SIDE || classLocked;
-            g.fill(cx - w / 2 - 3, py - 1, cx + w / 2 + 3, py + 9, n == selected ? 0xE0201410 : 0xB0201410);
-            g.drawString(font, name, cx - w / 2, py, n == selected ? GOLD : dim ? TEXT_DIM : TEXT_LIGHT, false);
-        }
-
-        if (selected != null && selected != n && selected.kind == Kind.PERK && n.kind == Kind.PERK
-            && selected.perk.isFork() && selected.perk.fork().equals(n.perk.fork())) {
-            int half = Math.min(colW / 2 - 3, 24);
-            int c = forkClosed(n.perk, pr) ? 0xFF8A4A3A : 0xFFC08A3A;
-            brackets(g, cx - half, y0 + 6, cx + half, plankTop + PLANK_H - 2, 5, c);
-        }
+        // selection / search brackets sit around the icon & pedestal, drawn underneath any name plate
+        boolean showName = n.row > 0 && (ProfessionUiPrefs.showNames || n == selected);
         boolean match = searchActive && !query.isEmpty() && matches.contains(n);
         int half = Math.min(colW / 2 - 3, n.kind == Kind.PERK ? 24 : 26);
         if (n == selected || match) {
             float pulse = (Mth.sin(t * 5f) + 1f) / 2f;
             int off = Math.round(pulse * 2f);
             int c = n == selected ? mix(GOLD, 0xFFFFF1C4, pulse) : mix(0xFF3A9AC8, CYAN, pulse);
-            brackets(g, cx - half - off, y0 + 5 - off, cx + half + off, plankTop + PLANK_H - 1 + off, 7, c);
+            int topY = showName
+                ? Math.min(y0 + 15 - off, Math.round(n.iconCy) - n.iconHalf - 3 - off)
+                : y0 + 5 - off;
+            brackets(g, cx - half - off, topY, cx + half + off, plankTop + PLANK_H - 1 + off, 7, c);
         }
-    }
 
-    /** Rusty chains crossed over a perk whose fork went the other way, held by a padlock. */
-    private void drawChains(GuiGraphics g, int cx, int cy, int half, float t) {
-        int h = half - 2;
-        for (int d = -1; d <= 1; d += 2) {
-            for (int i = -h, k = 0; i <= h; i += 3, k++) {
-                int x = cx + i;
-                int y = cy + d * i;
-                g.fill(x - 2, y - 2, x + 2, y + 2, OUTLINE);
-                g.fill(x - 1, y - 1, x + 1, y + 1, k % 2 == 0 ? 0xFFA09A92 : 0xFF5E5850);
-            }
-        }
-        drawPixels(g, PADLOCK, cx - 3, cy - 3, OUTLINE);
-        drawPixels(g, PADLOCK, cx - 4, cy - 4, 0xFFB08A3A);
-        g.fill(cx - 3, cy - 4, cx - 2, cy - 3, 0xFFE0C070);
-    }
-
-    /**
-     * A hanging "або" plaque between the two sides of a fork. Before the choice it glows when the fork is
-     * open to the player; after it the plaque turns gold and an arrow points down the chosen path.
-     */
-    private void drawForkPlaque(GuiGraphics g, ProfessionPerk first, int row, float t, ProfessionProgress pr) {
-        ProfessionPerk rival = rivalOf(first);
-        Node a = nodeOf(first);
-        Node b = rival == null ? null : nodeOf(rival);
-        if (a == null || b == null) {
-            return;
-        }
-        int ax = nodeCenterX(a);
-        int bx = nodeCenterX(b);
-        int mx = forkPostX(first);
-        int plankTop = rowY(row) + floorH - PLANK_H;
-        int y = plankTop - 15;
-        boolean takenA = pr.rank(first) > 0;
-        boolean takenB = pr.rank(rival) > 0;
-        boolean open = !takenA && !takenB && (stateOf(a) == State.AVAILABLE || stateOf(b) == State.AVAILABLE);
-        String text = "або";
-        int w = font.width(text) + 6;
-        int x0 = mx - w / 2;
-        if (y + 11 > viewTop && y - 4 < viewBottom) {
-            forkPlaques.add(new ForkPlaque(new Rect(x0 - 3, Math.max(viewTop, y - 5), x0 + w + 3, Math.min(viewBottom, y + 13)), first));
-        }
-        // chains it hangs on
-        g.fill(x0 + 2, y - 4, x0 + 3, y, 0xFF6A625A);
-        g.fill(x0 + w - 3, y - 4, x0 + w - 2, y, 0xFF6A625A);
-        g.fill(x0 - 1, y - 1, x0 + w + 1, y + 11, OUTLINE);
-        if (takenA || takenB) {
-            g.fill(x0, y, x0 + w, y + 10, 0xFF8A6A2A);
-            g.fill(x0, y, x0 + w, y + 1, GOLD);
-            boolean left = (takenA ? ax : bx) < mx;
-            int tip = left ? x0 - 5 : x0 + w + 4;
-            int dir = left ? 1 : -1;
-            for (int i = 0; i < 4; i++) {
-                g.fill(tip + dir * i, y + 5 - i, tip + dir * i + 1, y + 6 + i, GOLD);
-            }
-            g.drawString(font, text, x0 + 3, y + 1, 0xFFFFF0C8, false);
-        } else {
-            float pulse = open && !calm() ? (Mth.sin(t * 4f) + 1f) / 2f : 0f;
-            g.fill(x0, y, x0 + w, y + 10, mix(0xFF5B3E22, 0xFF8A5A22, pulse));
-            g.fill(x0, y, x0 + w, y + 1, open ? mix(0xFF9A6418, GOLD, pulse) : WOOD_LIGHT);
-            g.drawString(font, text, x0 + 3, y + 1, open ? mix(0xFFE8D8B0, 0xFFFFF4C0, pulse) : 0xFFC8B89A, false);
+        // name plates (always for the selected perk, for all with H) — drawn last so brackets never slash text
+        if (showName) {
+            String name = font.plainSubstrByWidth(nodeName(n).getString(), colW - 10);
+            int w = font.width(name);
+            int py = y0 + 3;
+            boolean dim = st == State.LOCKED_LEVEL || st == State.LOCKED_SIDE || classLocked;
+            g.fill(cx - w / 2 - 3, py - 1, cx + w / 2 + 3, py + 9, n == selected ? 0xE8201410 : 0xB8201410);
+            g.drawString(font, name, cx - w / 2, py, n == selected ? GOLD : dim ? TEXT_DIM : TEXT_LIGHT, false);
         }
     }
 
@@ -2012,9 +1874,6 @@ public class ProfessionScreen extends Screen {
         }
         if (st == State.LOCKED_LEVEL || st == State.NOT_CHOSEN) {
             return new float[] {0.28f, 0.27f, 0.3f};
-        }
-        if (st == State.LOCKED_FORK) {
-            return new float[] {0.34f, 0.31f, 0.38f};
         }
         if (st == State.LOCKED_SIDE) {
             return new float[] {0.3f, 0.29f, 0.3f};
@@ -2282,9 +2141,6 @@ public class ProfessionScreen extends Screen {
             hints.add(new String[] {"Ctrl+Enter", "застосувати"});
             hints.add(new String[] {"Ctrl+Z", "відмінити"});
         }
-        if (selected != null && selected.kind == Kind.PERK && selected.perk.isFork()) {
-            hints.add(new String[] {"X", "розвилка"});
-        }
         hints.add(new String[] {"ЛКМ", "вивчити"});
         hints.add(new String[] {"ПКМ", "скасувати"});
         hints.add(new String[] {"F1", "довідка"});
@@ -2506,6 +2362,7 @@ public class ProfessionScreen extends Screen {
         legendOk = Rect.EMPTY;
         panelLinks.clear();
         panelHover = net.minecraft.world.item.ItemStack.EMPTY;
+        panelHoverEntry = null;
         if (p <= 0.001f) {
             return;
         }
@@ -2565,9 +2422,6 @@ public class ProfessionScreen extends Screen {
             g.fill(x1 - 6, ty, x1 - 4, ty + thumbH, INK_SOFT);
         }
         g.pose().popPose();
-        if (!panelHover.isEmpty()) {
-            g.renderTooltip(font, panelHover, mouseX, mouseY);
-        }
     }
 
     // ------------------------------------------------------------------ unlocks: what each level opens
@@ -2578,70 +2432,56 @@ public class ProfessionScreen extends Screen {
                             int clipTop, int clipBottom) {
         Profession prof = currentTree().profession();
         ProfessionProgress pr = currentProgress();
-        boolean cook = prof == Profession.COOK;
-        java.util.Map<net.minecraft.resources.ResourceLocation, Integer> table = cook
-            ? com.example.mod_template.unlock.Unlocks.CLIENT.dishes
-            : prof == Profession.FARMER ? com.example.mod_template.unlock.Unlocks.CLIENT.crops : java.util.Map.of();
+        java.util.NavigableMap<Integer, List<ProfessionUnlocks.Entry>> groups = ProfessionUnlocks.of(prof);
         int pad = 12;
         int width = x1 - x0 - 2 * pad - 6;
         int yy = y;
-        if (table.isEmpty()) {
-            String text = cook || prof == Profession.FARMER
-                ? "Список ще не прийшов від сервера — зайди у світ ще раз."
-                : "У цієї професії нічого не відкривається за рівнями. Відкриття мають Фермер (рослини, які можна садити)"
-                + " і Кухар (страви, які можна готувати).";
-            return drawWrapped(g, text, x0 + pad, yy, width, INK_SOFT) + 4;
+        if (groups.isEmpty()) {
+            unlockFocus = -1;
+            String key = ProfessionUnlocks.waiting(prof) ? "ui.mod_template.unlocks.waiting" : "ui.mod_template.unlocks.none";
+            return drawWrapped(g, lang(key), x0 + pad, yy, width, INK_SOFT) + 4;
         }
         int level = pr.isChosen() ? pr.level() : 0;
-        String intro = cook
-            ? "Страви відкриваються щоп'ять рівнів: що слабший баф, то раніше. Закриту страву не приготуєш — "
-            + "її рецепта в тебе просто немає (ні у верстаті, ні в EMI), а казан чи піч її не зварять."
-            : "Рослини відкриваються щоп'ять рівнів: що цінніші страви з урожаю, то пізніше. Закриту рослину не посадиш, "
-            + "а дикий урожай з неї — без зірок.";
-        yy += drawWrapped(g, intro, x0 + pad, yy, width, INK_SOFT) + 3;
+        yy += drawWrapped(g, lang("ui.mod_template.unlocks.intro." + prof.id()), x0 + pad, yy, width, INK_SOFT) + 3;
 
-        java.util.TreeMap<Integer, java.util.List<net.minecraft.world.item.ItemStack>> groups = new java.util.TreeMap<>();
-        for (java.util.Map.Entry<net.minecraft.resources.ResourceLocation, Integer> e : table.entrySet()) {
-            net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(e.getKey());
-            if (item != net.minecraft.world.item.Items.AIR) {
-                groups.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(new net.minecraft.world.item.ItemStack(item));
-            }
-        }
         int open = 0;
         int total = 0;
-        for (java.util.Map.Entry<Integer, java.util.List<net.minecraft.world.item.ItemStack>> e : groups.entrySet()) {
+        for (java.util.Map.Entry<Integer, List<ProfessionUnlocks.Entry>> e : groups.entrySet()) {
             total += e.getValue().size();
             open += e.getKey() <= level ? e.getValue().size() : 0;
-            e.getValue().sort(java.util.Comparator.comparing(st -> st.getHoverName().getString()));
         }
-        String summary = (pr.isChosen() ? "Твій рівень " + level : "Професію не обрано — тобі доступне лише відкрите всім")
-            + " · відкрито " + open + " з " + total;
-        g.drawString(font, summary, x0 + pad, yy, INK_AMBER, false);
+        String summary = pr.isChosen() ? lang("ui.mod_template.unlocks.summary", level, open, total)
+            : lang("ui.mod_template.unlocks.summary_none", open, total);
+        g.drawString(font, font.plainSubstrByWidth(summary, width), x0 + pad, yy, INK_AMBER, false);
         yy += 13;
 
         Integer next = groups.higherKey(level);
         int cols = Math.max(1, width / UNLOCK_CELL);
-        for (java.util.Map.Entry<Integer, java.util.List<net.minecraft.world.item.ItemStack>> e : groups.entrySet()) {
+        for (java.util.Map.Entry<Integer, List<ProfessionUnlocks.Entry>> e : groups.entrySet()) {
             int at = e.getKey();
+            if (unlockFocus >= 0 && at >= unlockFocus) {
+                panelScroll = Math.max(0f, yy - y - 4); // opened from a floor's plaque: that level on top
+                unlockFocus = -1;
+            }
             boolean reached = at <= level;
             boolean isNext = next != null && at == next;
-            java.util.List<net.minecraft.world.item.ItemStack> items = e.getValue();
+            List<ProfessionUnlocks.Entry> items = e.getValue();
             if (yy + 14 > clipTop && yy < clipBottom) {
                 if (isNext) {
                     g.fill(x0 + pad, yy - 2, x1 - pad - 6, yy - 1, GOLD); // the edge of what you can do now
                 }
-                String badge = at == 0 ? "усім" : String.valueOf(at);
+                String badge = at == 0 ? lang("ui.mod_template.unlocks.badge_everyone") : String.valueOf(at);
                 int bw = Math.max(19, font.width(badge) + 6);
                 g.fill(x0 + pad, yy, x0 + pad + bw, yy + 10, reached ? 0xFF4E7A34 : isNext ? GOLD_DARK : 0xFF8A7A62);
                 g.drawString(font, badge, x0 + pad + (bw - font.width(badge)) / 2, yy + 1, 0xFFFFF4DA, false);
-                String label = at == 0 ? "Доступно кожному гравцеві, навіть без професії" : "Рівень " + at;
+                Component label = Component.literal(at == 0 ? lang("ui.mod_template.unlocks.group.everyone")
+                    : lang("ui.mod_template.unlocks.group.level", at)).withStyle(ChatFormatting.BOLD);
                 int lx = x0 + pad + bw + 5;
-                g.drawString(font, Component.literal(label).withStyle(ChatFormatting.BOLD), lx, yy + 1, reached ? INK : INK_FADED, false);
-                String count = items.size() + " " + plural(items.size(), cook ? new String[] {"страва", "страви", "страв"}
-                    : new String[] {"рослина", "рослини", "рослин"});
-                g.drawString(font, count, lx + font.width(Component.literal(label).withStyle(ChatFormatting.BOLD)) + 6, yy + 1,
+                g.drawString(font, label, lx, yy + 1, reached ? INK : INK_FADED, false);
+                g.drawString(font, lang("ui.mod_template.unlocks.group.count", items.size()), lx + font.width(label) + 6, yy + 1,
                     INK_FADED, false);
-                String state = reached ? "відкрито ✔" : isNext ? "наступне · ще " + (at - level) + " рів." : "ще " + (at - level) + " рів.";
+                String state = reached ? lang("ui.mod_template.unlocks.group.open")
+                    : lang(isNext ? "ui.mod_template.unlocks.group.next" : "ui.mod_template.unlocks.group.later", at - level);
                 g.drawString(font, state, x1 - pad - 6 - font.width(state), yy + 1,
                     reached ? 0xFF3E6A28 : isNext ? GOLD_DARK : INK_FADED, false);
             }
@@ -2654,21 +2494,233 @@ public class ProfessionScreen extends Screen {
                 }
                 boolean hot = interactive && mouseX >= cx && mouseX < cx + UNLOCK_CELL - 1 && mouseY >= cy
                     && mouseY < cy + UNLOCK_CELL - 1 && mouseY >= clipTop && mouseY < clipBottom;
-                g.fill(cx, cy, cx + UNLOCK_CELL - 1, cy + UNLOCK_CELL - 1, hot ? 0x60B8862E : reached ? 0x30FFF4DA : 0x225A3A1A);
-                g.renderItem(items.get(i), cx + 1, cy + 1);
-                if (!reached) {
-                    g.pose().pushPose();
-                    g.pose().translate(0f, 0f, 250f);
-                    g.fill(cx, cy, cx + UNLOCK_CELL - 1, cy + UNLOCK_CELL - 1, 0x99D8C8A4); // faded: not open yet
-                    g.pose().popPose();
-                }
+                unlockCell(g, items.get(i).icon(), cx, cy, reached, hot);
                 if (hot) {
-                    panelHover = items.get(i);
+                    panelHover = items.get(i).icon();
+                    panelHoverEntry = items.get(i);
+                    panelHoverLevel = at;
                 }
             }
             yy += ((items.size() + cols - 1) / cols) * UNLOCK_CELL + 7;
         }
+        unlockFocus = -1;
         return yy - y;
+    }
+
+    /** One item of the unlock lists: open ones on a light square, closed ones faded with a padlock. */
+    private void unlockCell(GuiGraphics g, net.minecraft.world.item.ItemStack icon, int cx, int cy, boolean open, boolean hot) {
+        int s = UNLOCK_CELL - 1;
+        g.fill(cx, cy, cx + s, cy + s, hot ? 0x60B8862E : open ? 0x30FFF4DA : 0x225A3A1A);
+        g.renderItem(icon, cx + 1, cy + 1);
+        if (!open) {
+            g.pose().pushPose();
+            g.pose().translate(0f, 0f, 170f);
+            g.fill(cx, cy, cx + s, cy + s, 0x99D8C8A4); // faded: not open yet
+            g.fill(cx + s - 7, cy + s - 9, cx + s, cy + s, 0xCCD8C8A4);
+            drawPixels(g, LOCK, cx + s - 6, cy + s - 8, INK_RED);
+            g.pose().popPose();
+        }
+    }
+
+    /** The levels a floor stands for: from just above the floor before it up to its own (the hall: level 0). */
+    private int[] floorRange(int row) {
+        if (row <= 0 || row >= floorLevels.size()) {
+            return new int[] {0, 0};
+        }
+        return new int[] {floorLevels.get(row - 1), floorLevels.get(row)};
+    }
+
+    /**
+     * The little note hanging under a floor's level plaque: how many things open on this floor (green once all
+     * of them are open to the player). The whole stairwell cell of the floor is the hover / click target.
+     */
+    private void drawUnlockTag(GuiGraphics g, int row, int px0, int px1, int py1, int y0, int y1, ProfessionProgress pr) {
+        int hy0 = Math.max(viewTop, y0);
+        int hy1 = Math.min(viewBottom, y1);
+        if (hy1 > hy0) {
+            plaqueHits.add(new PlaqueHit(new Rect(stairLeft, hy0, gridLeft, hy1), row));
+        }
+        int[] range = floorRange(row);
+        int count = ProfessionUnlocks.count(ProfessionUnlocks.between(currentTree().profession(), range[0], range[1]));
+        if (count == 0) {
+            return;
+        }
+        boolean open = range[1] == 0 || pr.isChosen() && pr.level() >= range[1];
+        String text = "+" + count;
+        int tw = font.width(text);
+        int cx = (px0 + px1) / 2;
+        int tx0 = cx - tw / 2 - 3;
+        int tx1 = tx0 + tw + 5;
+        int ty0 = py1 + 4;
+        int ty1 = ty0 + 11;
+        g.fill(tx0 + 2, py1 + 1, tx0 + 3, ty0 - 1, 0xFF2A1E14); // the two strings it hangs on
+        g.fill(tx1 - 3, py1 + 1, tx1 - 2, ty0 - 1, 0xFF2A1E14);
+        g.fill(tx0 - 1, ty0 - 1, tx1 + 1, ty1 + 1, OUTLINE);
+        g.fill(tx0, ty0, tx1, ty1, open ? 0xFFD6E4A8 : PARCHMENT);
+        g.fill(tx0, ty1 - 1, tx1, ty1, open ? 0xFFA2B878 : PARCHMENT_DARK);
+        g.drawString(font, text, tx0 + 3, ty0 + 2, open ? INK_GREEN : INK_SOFT, false);
+    }
+
+    /** Opens the «Відкриття» panel scrolled to what this floor opens. */
+    private void openUnlocksAt(int row) {
+        int[] range = floorRange(row);
+        java.util.NavigableMap<Integer, List<ProfessionUnlocks.Entry>> here =
+            ProfessionUnlocks.between(currentTree().profession(), range[0], range[1]);
+        if (panel != Panel.UNLOCKS) {
+            openPanel(Panel.UNLOCKS);
+        }
+        unlockFocus = here.isEmpty() ? range[1] : here.firstKey();
+    }
+
+    private static final int CARD_COLS = 9;
+    private static final int CARD_ROWS = 4;
+
+    /** Hover card of a floor's plaque: what its levels open, item by item, closed ones faded. */
+    private void drawLevelCard(GuiGraphics g, int row, int mouseX, int mouseY) {
+        Profession prof = currentTree().profession();
+        ProfessionProgress pr = currentProgress();
+        int level = pr.isChosen() ? pr.level() : 0;
+        int[] range = floorRange(row);
+        java.util.NavigableMap<Integer, List<ProfessionUnlocks.Entry>> here = ProfessionUnlocks.between(prof, range[0], range[1]);
+        String head = range[1] == 0 ? lang("ui.mod_template.unlocks.card.everyone")
+            : range[1] - range[0] <= 1 ? lang("ui.mod_template.unlocks.card.level", range[1])
+            : lang("ui.mod_template.unlocks.card.levels", range[0] + 1, range[1]);
+        Component title = Component.literal(head + " · " + professionName(prof).getString()).withStyle(ChatFormatting.BOLD);
+        if (here.isEmpty()) {
+            String sub = lang(ProfessionUnlocks.waiting(prof) ? "ui.mod_template.unlocks.waiting" : "ui.mod_template.unlocks.card.nothing");
+            g.renderComponentTooltip(font, List.of(title.copy().withStyle(ChatFormatting.GOLD),
+                Component.literal(sub).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            return;
+        }
+        int total = ProfessionUnlocks.count(here);
+        int cols = Math.min(CARD_COLS, Math.max(4, here.values().stream().mapToInt(List::size).max().orElse(1)));
+        boolean headers = here.size() > 1 || range[1] - range[0] > 1;
+        // lay the card out first: level headers and rows of icons, at most CARD_ROWS rows of icons in all
+        List<int[]> lines = new ArrayList<>(); // {level, firstIndex (-1 = header)}
+        int iconRows = 0;
+        int shown = 0;
+        for (java.util.Map.Entry<Integer, List<ProfessionUnlocks.Entry>> e : here.entrySet()) {
+            if (iconRows >= CARD_ROWS) {
+                break;
+            }
+            if (headers) {
+                lines.add(new int[] {e.getKey(), -1});
+            }
+            for (int i = 0; i < e.getValue().size() && iconRows < CARD_ROWS; i += cols) {
+                lines.add(new int[] {e.getKey(), i});
+                iconRows++;
+                shown += Math.min(cols, e.getValue().size() - i);
+            }
+        }
+        String sub = lang("ui.mod_template.unlocks.card.count", total);
+        String more = shown < total ? lang("ui.mod_template.unlocks.card.more", total - shown) : "";
+        String click = lang("ui.mod_template.unlocks.card.click");
+        int inner = Math.max(cols * UNLOCK_CELL, Math.max(font.width(title), Math.max(font.width(sub), font.width(click))));
+        int w = inner + 12;
+        int h = 6 + 11 + 11 + 3;
+        for (int[] l : lines) {
+            h += l[1] < 0 ? 11 : UNLOCK_CELL;
+        }
+        h += (more.isEmpty() ? 0 : 10) + 13;
+        int x = mouseX + 14;
+        if (x + w > width - 4) {
+            x = Math.max(4, mouseX - 14 - w);
+        }
+        int y = Mth.clamp(mouseY - 14, 4, Math.max(4, height - h - 4));
+
+        g.pose().pushPose();
+        g.pose().translate(0f, 0f, 420f);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, OUTLINE);
+        parchment(g, x, y, x + w, y + h, 31 + row);
+        g.drawString(font, title, x + 6, y + 6, INK, false);
+        g.drawString(font, sub, x + 6, y + 17, INK_SOFT, false);
+        g.fill(x + 5, y + 28, x + w - 5, y + 29, 0x405A3A1A);
+        int yy = y + 31;
+        for (int[] l : lines) {
+            int at = l[0];
+            boolean open = at <= level;
+            if (l[1] < 0) {
+                String text = at == 0 ? lang("ui.mod_template.unlocks.badge_everyone") : lang("ui.mod_template.unlocks.group.level", at);
+                g.drawString(font, text, x + 6, yy + 1, open ? INK_GREEN : INK_FADED, false);
+                yy += 11;
+                continue;
+            }
+            List<ProfessionUnlocks.Entry> items = here.get(at);
+            for (int i = l[1]; i < Math.min(items.size(), l[1] + cols); i++) {
+                unlockCell(g, items.get(i).icon(), x + 6 + (i - l[1]) * UNLOCK_CELL, yy, open, false);
+            }
+            yy += UNLOCK_CELL;
+        }
+        if (!more.isEmpty()) {
+            g.drawString(font, more, x + 6, yy + 1, INK_SOFT, false);
+            yy += 10;
+        }
+        g.drawString(font, click, x + 6, yy + 3, INK_FADED, false);
+        g.pose().popPose();
+    }
+
+    /** An item of the unlock lists: its own tooltip, then what it is for and from which level it opens. */
+    private void renderUnlockTooltip(GuiGraphics g, net.minecraft.world.item.ItemStack stack, @Nullable ProfessionUnlocks.Entry entry,
+                                     int at, int mouseX, int mouseY) {
+        Profession prof = currentTree().profession();
+        List<Component> lines = new ArrayList<>();
+        boolean named = entry != null && !entry.name().getString().equals(stack.getHoverName().getString());
+        if (named) {
+            lines.add(entry.name().copy().withStyle(ChatFormatting.WHITE));
+        } else {
+            lines.addAll(Screen.getTooltipFromItem(Minecraft.getInstance(), stack));
+        }
+        if (entry != null && entry.note() != null) {
+            lines.add(entry.note().copy().withStyle(ChatFormatting.GRAY));
+        }
+        // the cook's and the farmer's items already say it in their own tooltip (ClientUnlocks)
+        if (named || prof != Profession.COOK && prof != Profession.FARMER) {
+            ProfessionProgress pr = currentProgress();
+            int level = pr.isChosen() ? pr.level() : 0;
+            if (at <= 0) {
+                lines.add(Component.translatable("ui.mod_template.unlocks.state.everyone").withStyle(ChatFormatting.DARK_GRAY));
+            } else if (level >= at) {
+                lines.add(Component.translatable("ui.mod_template.unlocks.state.open", at).withStyle(ChatFormatting.DARK_GREEN));
+            } else {
+                lines.add(Component.translatable("ui.mod_template.unlocks.state.locked", at).withStyle(ChatFormatting.RED));
+            }
+        }
+        renderElevatedTooltip(g, lines, mouseX, mouseY);
+    }
+
+    private static String lang(String key, Object... args) {
+        return Component.translatable(key, args).getString();
+    }
+
+    /** Dev screenshots: the hover card of the floor that holds this level. */
+    void benchUnlockCard(int level) {
+        benchCardRow = rowFor(level);
+        scroll = scrollTarget = clampScroll((benchCardRow - 1.2f) * floorH);
+    }
+
+    /** Dev screenshots: show another profession's chart. */
+    void benchProfession(Profession p) {
+        closePanel();
+        for (int i = 0; i < trees.size(); i++) {
+            if (trees.get(i).profession() == p) {
+                loadProfession(i);
+            }
+        }
+    }
+
+    /** Dev screenshots: the «Відкриття» panel opened at the floor that holds this level. */
+    void benchOpenUnlocks(int level) {
+        benchCardRow = -1;
+        openUnlocksAt(rowFor(level));
+    }
+
+    private int rowFor(int level) {
+        for (int r = 1; r < floorLevels.size(); r++) {
+            if (floorLevels.get(r) >= level) {
+                return r;
+            }
+        }
+        return 0;
     }
 
     /** Draws text wrapped to the width; returns the height used. */
@@ -2759,15 +2811,12 @@ public class ProfessionScreen extends Screen {
                         g.fill(cx0 - 2, yy, cx1 + 2, yy + rowH - 1, 0x266B4A20);
                     }
                     boolean reached = perk.unlockLevel() <= pr.level();
-                    boolean rivalSide = perk.isFork() && !perk.fork().equals(perk.id());
-                    boolean chained = forkClosed(perk, pr);
-                    String lvl = rivalSide ? "або" : String.valueOf(perk.unlockLevel());
-                    int bw = Math.max(17, font.width("або") + 4);
-                    g.fill(cx0, yy + 2, cx0 + bw, yy + 12, perk.isFork() ? (reached ? 0xFF8A5A22 : 0xFF7A6A52)
-                        : reached ? 0xFF4E7A34 : 0xFF8A7A62);
+                    String lvl = String.valueOf(perk.unlockLevel());
+                    int bw = 19;
+                    g.fill(cx0, yy + 2, cx0 + bw, yy + 12, reached ? 0xFF4E7A34 : 0xFF8A7A62);
                     g.drawString(font, lvl, cx0 + (bw - font.width(lvl)) / 2 + 1, yy + 3, 0xFFFFF4DA, false);
                     int rank = pr.rank(perk);
-                    boolean perkClosed = (closed && !TalentRules.offClassAllowed(perk)) || chained;
+                    boolean perkClosed = closed && !TalentRules.offClassAllowed(perk);
                     renderIcon(g, perk.icon(), PerkIcons.texture(PerkIcons.path(prof.id(), perk.id())), cx0 + bw + 9f, yy + 8f,
                         0.75f, 0f, perkClosed ? new float[] {0.45f, 0.4f, 0.4f} : null);
                     if (closed && !perkClosed) {
@@ -2808,12 +2857,11 @@ public class ProfessionScreen extends Screen {
         {"WASD / стрілки", "ходити схемою"},
         {"Q / E · 1–6", "інша професія"},
         {"N", "наступний доступний"},
-        {"X", "розвилка: порівняти шляхи"},
         {"C", "мій поверх"},
         {"F або /", "пошук талантів"},
         {"I", "мої таланти"},
         {"V", "порівняти класи"},
-        {"U", "відкриття: страви й рослини за рівнями"},
+        {"U", "відкриття: що дає кожен рівень"},
         {"H", "назви на схемі"},
         {"M", "менше анімацій"},
         {"PgUp / PgDn", "гортати поверхи"},
@@ -2835,8 +2883,8 @@ public class ProfessionScreen extends Screen {
             "твій поверх (C — перейти)",
             "талант опановано повністю",
             "другий клас коштує " + TalentRules.OFF_CLASS_COST + " очки за ранг (до " + TalentRules.OFF_CLASS_MAX_LEVEL + " рівня)",
-            "«або» — розвилка: з двох талантів можна взяти лише один",
-            "ланцюги — на розвилці ти обрав інший талант",
+            null, // (free slot)
+            null, // (free slot)
             "зірка — клас обирається на " + ProfessionTree.CLASS_CHOICE_LEVEL + " рівні",
             "сіра цифра — наступний ранг відкриється на цьому рівні",
             "сіра позначка — не вистачає вільних очок",
@@ -2938,14 +2986,6 @@ public class ProfessionScreen extends Screen {
                 }
             }
             case 8 -> drawCostCoin(g, x, y, TalentRules.OFF_CLASS_COST, true);
-            case 9 -> {
-                int w = font.width("або") + 6;
-                g.fill(x - 1, y - 1, x + w + 1, y + 10, OUTLINE);
-                g.fill(x, y, x + w, y + 9, mix(0xFF5B3E22, 0xFF8A5A22, (Mth.sin(t * 4f) + 1f) / 2f));
-                g.fill(x, y, x + w, y + 1, GOLD_DARK);
-                g.drawString(font, "або", x + 3, y + 1, 0xFFFFF0C8, false);
-            }
-            case 10 -> drawChains(g, x + 8, y + 4, 8, t);
             case 4 -> drawCostCoin(g, x, y, 1, true);
             case 11 -> drawPixels(g, STAR, x + 1, y, GOLD);
             case 13 -> {
@@ -3035,351 +3075,6 @@ public class ProfessionScreen extends Screen {
         playUi(SoundEvents.BOOK_PAGE_TURN, 0.8f, 0.7f);
     }
 
-    // ------------------------------------------------------------------ fork window
-
-    /** Opens the "fork of paths" window for the fork this perk belongs to, focused on this perk. */
-    private void openForkChoice(ProfessionPerk perk) {
-        ProfessionPerk rival = rivalOf(perk);
-        Node a = nodeOf(perk);
-        Node b = rival == null ? null : nodeOf(rival);
-        if (a == null || b == null) {
-            return;
-        }
-        boolean perkLeft = nodeCenterX(a) < nodeCenterX(b);
-        forkChoice = new ForkChoice(perkLeft ? perk : rival, perkLeft ? rival : perk, perkLeft ? 0 : 1, Util.getMillis());
-        select(a, true);
-        playUi(SoundEvents.BOOK_PAGE_TURN, 0.7f, 0.8f);
-    }
-
-    private ForkSide forkSide(ProfessionPerk perk, ProfessionProgress pr) {
-        ProfessionPerk rival = rivalOf(perk);
-        if (pr.committedRank(perk) > 0) {
-            return ForkSide.MINE;
-        }
-        if (pr.pendingRank(perk) > 0) {
-            return ForkSide.PLANNED;
-        }
-        if (rival != null && pr.committedRank(rival) > 0) {
-            return ForkSide.CLOSED;
-        }
-        if (rival != null && pr.pendingRank(rival) > 0) {
-            int refund = pr.pendingRank(rival) * pr.costOf(rival);
-            boolean ok = pr.level() >= perk.unlockLevel() && pr.freeFor(perk) + refund >= pr.costOf(perk);
-            return ok ? ForkSide.SWAP : ForkSide.BLOCKED;
-        }
-        Node n = nodeOf(perk);
-        return n != null && stateOf(n) == State.AVAILABLE ? ForkSide.CHOOSE : ForkSide.BLOCKED;
-    }
-
-    /** Why a fork side cannot be chosen right now. */
-    private String forkBlockedReason(ProfessionPerk perk, ProfessionProgress pr) {
-        ProfessionPerk rival = rivalOf(perk);
-        if (rival != null && pr.pendingRank(rival) > 0) {
-            return "Не вистачить очок, щоб замінити";
-        }
-        Node n = nodeOf(perk);
-        if (n == null) {
-            return "";
-        }
-        State st = stateOf(n);
-        if (st == State.NO_POINTS) {
-            return "Потрібно " + PerkSide.plain(pr.costOf(perk)) + ", вільних " + pr.freeFor(perk);
-        }
-        return statusOf(n, st, pr).text().replace(" · ПКМ — скасувати", "");
-    }
-
-    /** Learns one side of a fork; a side only planned so far is swapped out first. */
-    private void chooseFork(ProfessionPerk perk) {
-        ProfessionProgress pr = currentProgress();
-        ProfessionPerk rival = rivalOf(perk);
-        Node n = nodeOf(perk);
-        if (rival == null || n == null) {
-            return;
-        }
-        boolean swapped = false;
-        if (pr.committedRank(rival) == 0) {
-            while (pr.pendingRank(rival) > 0 && pr.unlearn(rival)) {
-                swapped = true;
-            }
-        }
-        if (stateOf(n) != State.AVAILABLE) {
-            n.shakeAt = Util.getMillis();
-            playUi(SoundEvents.CHAIN_HIT, 0.8f, 0.6f);
-            toast(forkBlockedReason(perk, pr), INK_RED);
-            return;
-        }
-        pr.learn(perk);
-        forkChoice = null;
-        long now = Util.getMillis();
-        select(n, true);
-        selectedAt = now;
-        spawnBurst(n, BLUE);
-        playUi(SoundEvents.PLAYER_LEVELUP, 1.5f, 0.35f);
-        playUi(SoundEvents.CHAIN_PLACE, 0.7f, 0.9f);
-        Node other = nodeOf(rival);
-        if (other != null) {
-            other.shakeAt = now;
-            spawnBurst(other, 0xFF5E5850);
-        }
-        toast((swapped ? "Передумав: тепер «" : "Шлях обрано: «") + perkName(perk) + "» · «" + perkName(rival)
-            + "» закуто", INK_AMBER);
-    }
-
-    private void forkAction(int side) {
-        ForkChoice fc = forkChoice;
-        if (fc == null) {
-            return;
-        }
-        ProfessionPerk perk = fc.sides[side];
-        switch (forkSide(perk, currentProgress())) {
-            case CHOOSE, SWAP -> chooseFork(perk);
-            case PLANNED -> {
-                forkChoice = null;
-                playUi(SoundEvents.BOOK_PAGE_TURN, 1.2f, 0.7f);
-            }
-            default -> {
-                playUi(SoundEvents.CHAIN_HIT, 0.8f, 0.6f);
-                String reason = forkSide(perk, currentProgress()) == ForkSide.BLOCKED
-                    ? forkBlockedReason(perk, currentProgress()) : "";
-                if (!reason.isEmpty()) {
-                    toast(reason, INK_RED);
-                }
-            }
-        }
-    }
-
-    private void forkChoiceKey(int keyCode) {
-        ForkChoice fc = forkChoice;
-        switch (keyCode) {
-            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_A -> focusForkSide(0);
-            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_D -> focusForkSide(1);
-            case GLFW.GLFW_KEY_TAB -> focusForkSide(1 - fc.focus);
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> forkAction(fc.focus);
-            case GLFW.GLFW_KEY_ESCAPE, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_BACKSPACE -> {
-                forkChoice = null;
-                playUi(SoundEvents.BOOK_PAGE_TURN, 1.2f, 0.7f);
-            }
-            default -> {
-            }
-        }
-    }
-
-    private void focusForkSide(int side) {
-        ForkChoice fc = forkChoice;
-        if (fc != null && fc.focus != side) {
-            fc.focus = side;
-            playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1.9f, 0.15f);
-            Node n = nodeOf(fc.sides[side]);
-            if (n != null) {
-                select(n, false);
-            }
-        }
-    }
-
-    private void forkChoiceClick(double mouseX, double mouseY, int button) {
-        ForkChoice fc = forkChoice;
-        if (fc.back.contains(mouseX, mouseY) || button == 1) {
-            forkChoice = null;
-            playUi(SoundEvents.BOOK_PAGE_TURN, 1.2f, 0.7f);
-            return;
-        }
-        for (int side = 0; side < 2; side++) {
-            if (fc.buttons[side].contains(mouseX, mouseY)) {
-                playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 0.5f);
-                forkAction(side);
-                return;
-            }
-            if (fc.cards[side].contains(mouseX, mouseY)) {
-                focusForkSide(side);
-                return;
-            }
-        }
-    }
-
-    /**
-     * The fork window: two parchment cards (one per path) with the perk, its ranks and the full description,
-     * a hanging "або" plaque between them and one button per side. The chosen side gets gold, the closed one
-     * chains; a side that is only planned can still be swapped for the other one.
-     */
-    private void drawForkChoice(GuiGraphics g, long now, int mouseX, int mouseY, float t) {
-        ForkChoice fc = forkChoice;
-        ProfessionProgress pr = currentProgress();
-        ProfessionTree tr = currentTree();
-        boolean hover = dialog == null;
-        float p = easeOutCubic(clamp01((now - fc.openedAt) / 200f));
-        g.pose().pushPose();
-        g.pose().translate(0f, 0f, 650f);
-        g.fill(0, 0, width, height, argb(Math.round(160 * p), 0, 0, 0));
-
-        int w = Math.min(460, width - 24);
-        int gap = 34;
-        int cardW = (w - 28 - gap) / 2;
-        int descLines = Mth.clamp((height - 210) / 10, 2, 8);
-        int cardH = 70 + descLines * 10 + 34;
-        int h = 34 + cardH + 30;
-        int x0 = (width - w) / 2;
-        int y0 = Math.max(4, (height - h) / 2) + Math.round((1f - p) * 14f);
-        int x1 = x0 + w;
-        int y1 = y0 + h;
-        g.fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, 0xA0000000);
-        parchment(g, x0, y0, x1, y1, 5);
-        roll(g, x0 - 6, y0 - 3, y1 + 3);
-        roll(g, x1 - 3, y0 - 3, y1 + 3);
-
-        Component title = Component.literal("Розвилка шляхів · рівень " + fc.sides[0].unlockLevel()).withStyle(ChatFormatting.BOLD);
-        g.drawString(font, title, (x0 + x1 - font.width(title)) / 2, y0 + 7, INK, false);
-        boolean decided = pr.rank(fc.sides[0]) > 0 || pr.rank(fc.sides[1]) > 0;
-        boolean final_ = pr.committedRank(fc.sides[0]) > 0 || pr.committedRank(fc.sides[1]) > 0;
-        String sub = final_ ? "Шлях обрано — інша стежка заросла назавжди"
-            : decided ? "Вибір заплановано — до підтвердження ще можна передумати"
-            : "Обери один шлях — другий закриється назавжди";
-        sub = font.plainSubstrByWidth(sub, w - 28);
-        g.drawString(font, sub, (x0 + x1 - font.width(sub)) / 2, y0 + 18, final_ ? GOLD_DARK : INK_SOFT, false);
-        g.fill(x0 + 14, y0 + 29, x1 - 14, y0 + 30, 0x405A3A1A);
-
-        float pulse = (Mth.sin(t * 5f) + 1f) / 2f;
-        int cy0 = y0 + 35;
-        int cy1 = cy0 + cardH;
-        for (int side = 0; side < 2; side++) {
-            ProfessionPerk perk = fc.sides[side];
-            ForkSide fs = forkSide(perk, pr);
-            int cx0 = x0 + 14 + side * (cardW + gap);
-            int cx1 = cx0 + cardW;
-            fc.cards[side] = new Rect(cx0, cy0, cx1, cy1);
-            boolean focus = fc.focus == side;
-            boolean closed = fs == ForkSide.CLOSED;
-            int classColor = 0xFF000000 | tr.classFor(perk.branch()).color();
-
-            g.fill(cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1, 0x505A3A1A);
-            g.fill(cx0, cy0, cx1, cy1, closed ? 0x30000000 : fs == ForkSide.MINE ? 0x30E8B84A : focus ? 0x28FFF4C0 : 0x12000000);
-            g.fill(cx0, cy0, cx1, cy0 + 2, scaleColor(classColor, closed ? 0.4f : 0.8f));
-
-            int mid = (cx0 + cx1) / 2;
-            int by = cy0 + 7;
-            g.fill(mid - 18, by, mid + 18, by + 36, 0xFF6B4A28);
-            g.fill(mid - 16, by + 2, mid + 16, by + 34, closed ? 0xFFA89878 : 0xFFD8C08C);
-            g.fill(mid - 16, by + 2, mid + 16, by + 3, 0xFFB89C68);
-            if (fs == ForkSide.MINE || fs == ForkSide.PLANNED) {
-                glow(g, mid, by + 18, fs == ForkSide.MINE ? 0xFFD070 : 0x6FB6FF, 0x18);
-            }
-            renderIcon(g, perk.icon(), PerkIcons.texture(PerkIcons.path(tr.profession().id(), perk.id())), mid, by + 18f, 2f,
-                focus && !closed && !calm() ? Mth.sin(t * 2f) * 3f : 0f, closed ? new float[] {0.34f, 0.31f, 0.38f} : null);
-            if (closed) {
-                drawChains(g, mid, by + 18, 16, t);
-            }
-
-            MutableComponent name = Component.literal(perkName(perk)).withStyle(ChatFormatting.BOLD);
-            FormattedText nameFit = font.substrByWidth(name, cardW - 6);
-            int nw = font.width(nameFit);
-            g.drawString(font, Language.getInstance().getVisualOrder(nameFit), mid - nw / 2, cy0 + 47, closed ? INK_FADED : INK, false);
-            StringBuilder ranks = new StringBuilder();
-            int[] levels = perk.rankLevels();
-            for (int i = 0; i < levels.length; i++) {
-                ranks.append(i == 0 ? "" : " · ").append(roman(i + 1)).append(" — ").append(levels[i]);
-            }
-            String rankLine = font.plainSubstrByWidth("Ранги: " + ranks + " рів.", cardW - 6);
-            g.drawString(font, rankLine, mid - font.width(rankLine) / 2, cy0 + 58, INK_FADED, false);
-
-            List<FormattedText> desc = wrap(font, rankedDescription(
-                Component.translatableWithFallback(perk.descKey(), perk.description()).getString(), pr.rank(perk)), cardW - 8);
-            for (int i = 0; i < Math.min(descLines, desc.size()); i++) {
-                FormattedText line = desc.get(i);
-                if (i == descLines - 1 && desc.size() > descLines) {
-                    line = FormattedText.of(font.plainSubstrByWidth(line.getString(), cardW - 8 - font.width("…")) + "…");
-                }
-                g.drawString(font, Language.getInstance().getVisualOrder(line), cx0 + 4, cy0 + 70 + i * 10,
-                    closed ? INK_FADED : INK, false);
-            }
-
-            // status line + button
-            String status;
-            int statusColor;
-            String label = null;
-            int body = 0;
-            switch (fs) {
-                case MINE -> {
-                    status = "Твій шлях · ранг " + roman(Math.max(1, pr.rank(perk)));
-                    statusColor = GOLD_DARK;
-                }
-                case PLANNED -> {
-                    status = "Заплановано — ще можна передумати";
-                    statusColor = INK_BLUE;
-                    label = "Залишити";
-                    body = 0xFF2C5E9A;
-                }
-                case CLOSED -> {
-                    status = "Закрито: обрано інший шлях";
-                    statusColor = INK_RED;
-                }
-                case SWAP -> {
-                    status = "Замінить запланований «" + perkName(fc.sides[1 - side]) + "»";
-                    statusColor = INK_AMBER;
-                    label = "Обрати замість";
-                    body = 0xFF8A5A22;
-                }
-                case CHOOSE -> {
-                    boolean off = isOffClass(perk, pr);
-                    status = (off ? "Чужий клас · ранг за " : "Ранг I за ") + PerkSide.plain(pr.costOf(perk));
-                    statusColor = off ? INK_AMBER : INK_GREEN;
-                    label = "Обрати цей шлях";
-                    body = 0xFF3E6B2A;
-                }
-                default -> {
-                    status = forkBlockedReason(perk, pr);
-                    statusColor = INK_RED;
-                }
-            }
-            status = font.plainSubstrByWidth(status, cardW - 6);
-            int sy = cy1 - (label != null ? 30 : 16);
-            g.drawString(font, status, mid - font.width(status) / 2, sy, statusColor, false);
-            if (label != null) {
-                int bwi = Math.min(cardW - 8, font.width(label) + 22);
-                Rect r = new Rect(mid - bwi / 2, cy1 - 19, mid + bwi / 2, cy1 - 4);
-                fc.buttons[side] = r;
-                boolean hot = hover && (r.contains(mouseX, mouseY) || (focus && !calm() && pulse > 0.75f));
-                woodButton(g, r.x0, r.y0, r.x1, r.y1, body, hot);
-                g.drawString(font, label, mid - font.width(label) / 2, r.y0 + 4, 0xFFFFF4DA, true);
-            } else {
-                fc.buttons[side] = Rect.EMPTY;
-            }
-            if (focus) {
-                int c = mix(GOLD, 0xFFFFF1C4, pulse);
-                int off = calm() ? 0 : Math.round(pulse * 2f);
-                brackets(g, cx0 - 3 - off, cy0 - 3 - off, cx1 + 3 + off, cy1 + 3 + off, 8, c);
-            }
-        }
-
-        // the crossroads between the cards
-        int mx = x0 + 14 + cardW + gap / 2;
-        g.fill(mx, cy0 + 4, mx + 1, cy1 - 4, 0x505A3A1A);
-        String or = "або";
-        int ow = font.width(or) + 8;
-        int oy = (cy0 + cy1) / 2 - 6;
-        int chosenSide = pr.rank(fc.sides[0]) > 0 ? 0 : pr.rank(fc.sides[1]) > 0 ? 1 : -1;
-        g.fill(mx - ow / 2 - 1, oy - 1, mx + ow / 2 + 1, oy + 12, OUTLINE);
-        g.fill(mx - ow / 2, oy, mx + ow / 2, oy + 11, chosenSide >= 0 ? 0xFF8A6A2A : mix(0xFF5B3E22, 0xFF8A5A22, calm() ? 0f : pulse));
-        g.fill(mx - ow / 2, oy, mx + ow / 2, oy + 1, chosenSide >= 0 ? GOLD : GOLD_DARK);
-        g.drawString(font, or, mx - font.width(or) / 2, oy + 2, 0xFFFFF0C8, false);
-        if (chosenSide >= 0) {
-            int dir = chosenSide == 0 ? -1 : 1;
-            int tip = mx + dir * (ow / 2 + 3);
-            for (int i = 0; i < 4; i++) {
-                g.fill(tip + dir * i, oy + 5 - i, tip + dir * i + 1, oy + 6 + i, GOLD);
-            }
-        }
-
-        // footer
-        String back = "Назад";
-        int bw = font.width(back) + 18;
-        fc.back = new Rect(x1 - 14 - bw, y1 - 22, x1 - 14, y1 - 7);
-        woodButton(g, fc.back.x0, fc.back.y0, fc.back.x1, fc.back.y1, 0xFF5A4630, hover && fc.back.contains(mouseX, mouseY));
-        g.drawString(font, back, fc.back.x0 + 9, fc.back.y0 + 4, 0xFFFFF4DA, true);
-        String hint = font.plainSubstrByWidth("←/→ — шлях · Enter — обрати · Esc — назад · вільних: " + freeBoth(),
-            fc.back.x0 - x0 - 24);
-        g.drawString(font, hint, x0 + 14, y1 - 18, INK_FADED, false);
-        g.pose().popPose();
-    }
-
     private void drawDialog(GuiGraphics g, long now, int mouseX, int mouseY) {
         Dialog d = dialog;
         if (d == null) {
@@ -3401,7 +3096,7 @@ public class ProfessionScreen extends Screen {
         }
         List<? extends FormattedText> body = d.check == null ? d.lines : d.wrapped;
         int checkHeight = Math.max(12, d.checkLines.size() * 10);
-        int h = 32 + body.size() * 11 + 28 + (d.check != null ? checkHeight + 4 : 0);
+        int h = 32 + body.size() * 11 + 39 + (d.check != null ? checkHeight + 6 : 0);
         int x0 = (width - w) / 2;
         int y0 = (height - h) / 2 + Math.round((1f - p) * 14f);
         int x1 = x0 + w;
@@ -3418,7 +3113,7 @@ public class ProfessionScreen extends Screen {
             g.drawString(font, Language.getInstance().getVisualOrder(line), x0 + 14, y0 + 25 + i * 11, INK, false);
         }
         if (d.check != null) {
-            int cy = y1 - 28 - checkHeight;
+            int cy = y1 - 39 - checkHeight;
             int cx = x0 + 14;
             d.checkRect = new Rect(cx, cy, Math.min(x1 - 14, cx + 18 + font.width(d.check)), cy + checkHeight);
             boolean hov = d.checkRect.contains(mouseX, mouseY);
@@ -3436,7 +3131,7 @@ public class ProfessionScreen extends Screen {
             bw += font.width(b.label) + 18 + 8;
         }
         int bx = (x0 + x1 - bw + 8) / 2;
-        int by = y1 - 22;
+        int by = y1 - 33;
         d.rects.clear();
         for (int i = 0; i < d.buttons.size(); i++) {
             DialogButton b = d.buttons.get(i);
@@ -3485,22 +3180,6 @@ public class ProfessionScreen extends Screen {
             return Component.literal(text);
         }
         MutableComponent out = rankedDescription(text, pr.rank(n.perk));
-        ProfessionPerk rival = rivalOf(n.perk);
-        if (rival != null) {
-            String note;
-            int color;
-            if (pr.rank(rival) > 0) {
-                note = " Розвилка: ти пішов шляхом «" + perkName(rival) + "», ця стежка заросла.";
-                color = INK_RED;
-            } else if (pr.rank(n.perk) > 0) {
-                note = " Розвилка: це твій шлях, «" + perkName(rival) + "» закуто в ланцюги.";
-                color = INK_AMBER;
-            } else {
-                note = " Розвилка: обравши цей шлях, назавжди закриєш «" + perkName(rival) + "».";
-                color = INK_AMBER;
-            }
-            out.append(Component.literal(note).withStyle(s -> s.withColor(color & 0xFFFFFF).withItalic(true)));
-        }
         if (!currentTree().sideRivals(n.perk).isEmpty()) {
             String note;
             int color;
@@ -3535,9 +3214,6 @@ public class ProfessionScreen extends Screen {
                         .append(" · ").append(TalentRules.OFF_CLASS_COST).append(" очки за ранг");
                 } else {
                     sb.append("Клас: ").append(className(tr.profession(), tr.classFor(n.perk.branch())).getString());
-                }
-                if (n.perk.isFork()) {
-                    sb.append(" · розвилка");
                 }
                 if (!n.perk.classChoice()) {
                     sb.append(" · ").append(payLabel(n.perk, pr));
@@ -3597,24 +3273,15 @@ public class ProfessionScreen extends Screen {
             : className(tr.profession(), tr.classFor(perk.branch())).getString();
         int rank = pr.rank(perk);
         String undo = pr.pendingRank(perk) > 0 ? " · ПКМ — скасувати" : "";
-        ProfessionPerk rival = rivalOf(perk);
-        if (st == State.LOCKED_FORK && rival != null) {
-            return pr.pendingRank(rival) > 0
-                ? new Status("Заплановано «" + perkName(rival) + "» · ЛКМ — передумати", INK_AMBER, false)
-                : new Status("Шлях закрито: ти обрав «" + perkName(rival) + "»", INK_RED, false);
-        }
         if (st == State.LOCKED_SIDE) {
             return pr.sideSwappable(tr, perk)
                 ? new Status("Заплановано іншу гілку (" + sideRivalNames(perk, true) + ") · ЛКМ — обрати цю натомість", INK_AMBER, false)
                 : new Status("Гілку закрито: на " + perk.unlockLevel() + "-му поверсі ти обрав " + sideRivalNames(perk, true),
                     INK_RED, false);
         }
-        if (st == State.AVAILABLE && rival == null && rank == 0 && lightsSide(perk, pr)) {
+        if (st == State.AVAILABLE && rank == 0 && lightsSide(perk, pr)) {
             return new Status("» ЛКМ — обрати гілку " + sideWord(TalentRules.side(perk)) + " на цьому поверсі · "
                 + sideRivalNames(perk, false) + " закриється", INK_GREEN, true);
-        }
-        if (st == State.AVAILABLE && rival != null && rank == 0) {
-            return new Status("» Розвилка: ЛКМ — порівняти з «" + perkName(rival) + "» і обрати шлях", INK_GREEN, true);
         }
         if (isOffClass(perk, pr)) {
             int cost = TalentRules.OFF_CLASS_COST;
@@ -3656,7 +3323,6 @@ public class ProfessionScreen extends Screen {
                 : "Вершина класу «" + cls + "» — лише для нього (чужий клас до " + TalentRules.OFF_CLASS_MAX_LEVEL + " рівня)",
                 INK_RED, false);
             case NEEDS_CLASS -> new Status("Спершу обери клас «" + cls + "» на 20-му поверсі", INK_RED, false);
-            case LOCKED_FORK -> new Status("На цій розвилці обрано інший шлях", INK_RED, false);
             case LOCKED_SIDE -> new Status("На цьому поверсі обрано іншу гілку", INK_RED, false);
             case NOT_CHOSEN -> notChosenStatus();
             case INFO -> new Status("", INK, false);
@@ -3704,10 +3370,7 @@ public class ProfessionScreen extends Screen {
             return State.NOT_CHOSEN;
         }
         int level = pr.level();
-        // both classes are open: only forks, the lit side of a floor and the level close a perk
-        if (forkClosed(p, pr)) {
-            return State.LOCKED_FORK;
-        }
+        // both classes are open: only the lit side of a floor and the level close a perk
         if (pr.sideClosed(currentTree(), p)) {
             return State.LOCKED_SIDE;
         }
@@ -3726,18 +3389,6 @@ public class ProfessionScreen extends Screen {
 
     private static boolean isOffClass(ProfessionPerk perk, ProfessionProgress pr) {
         return TalentRules.isOffClass(perk, pr.chosenClass());
-    }
-
-    /** The other side of the fork this perk belongs to, or null. */
-    @Nullable
-    private ProfessionPerk rivalOf(ProfessionPerk perk) {
-        return currentTree().forkRival(perk);
-    }
-
-    /** True when the other side of this perk's fork is learned (or planned): this path is closed. */
-    private boolean forkClosed(ProfessionPerk perk, ProfessionProgress pr) {
-        ProfessionPerk rival = rivalOf(perk);
-        return rival != null && pr.rank(rival) > 0;
     }
 
     /** The side the hovered perk would light on this floor, or null when hovering does not decide the floor. */
@@ -3843,23 +3494,6 @@ public class ProfessionScreen extends Screen {
 
     private static String floorName(ProfessionPerk perk) {
         return perk.unlockLevel() + "-го поверху";
-    }
-
-    /** X of the crossroads post of a fork: the seam between the two columns of its wing. */
-    private int forkPostX(ProfessionPerk perk) {
-        return gridLeft + (perk.branch() == PerkBranch.CLASS_B ? 4 : 1) * colW;
-    }
-
-    /** The fork perk of this class on this floor (the first side), or null when the floor has no fork there. */
-    @Nullable
-    private ProfessionPerk forkOnRow(int row, PerkBranch branch) {
-        for (Node n : nodes) {
-            if (n.kind == Kind.PERK && n.row == row && n.perk.branch() == branch && n.perk.isFork()
-                && n.perk.fork().equals(n.perk.id())) {
-                return n.perk;
-            }
-        }
-        return null;
     }
 
     @Nullable
@@ -4100,10 +3734,6 @@ public class ProfessionScreen extends Screen {
             playUi(SoundEvents.PLAYER_LEVELUP, 1.1f, 0.4f);
             toast("Клас «" + className(currentTree().profession(), currentTree().classFor(n.perk.branch())).getString()
                 + "» заплановано — підтвердь зміни", INK_BLUE);
-        } else if (st == State.AVAILABLE && rivalOf(n.perk) != null && pr.rank(n.perk) == 0) {
-            openForkChoice(n.perk);
-        } else if (st == State.LOCKED_FORK && forkSide(n.perk, pr) == ForkSide.SWAP) {
-            openForkChoice(n.perk);
         } else if (st == State.LOCKED_SIDE && pr.sideSwappable(currentTree(), n.perk)) {
             swapSide(n);
         } else if (st == State.AVAILABLE) {
@@ -4183,11 +3813,7 @@ public class ProfessionScreen extends Screen {
         if (currentProgress().unlearn(n.perk)) {
             selectedAt = Util.getMillis();
             playUi(SoundEvents.BOOK_PAGE_TURN, 1.4f, 0.7f);
-            ProfessionPerk rival = rivalOf(n.perk);
-            if (rival != null && currentProgress().rank(n.perk) == 0) {
-                playUi(SoundEvents.CHAIN_BREAK, 1.2f, 0.6f);
-                toast("Розвилка знову відкрита: «" + perkName(n.perk) + "» або «" + perkName(rival) + "»", INK_SOFT);
-            } else if (lightsSide(n.perk, currentProgress())) {
+            if (lightsSide(n.perk, currentProgress())) {
                 playUi(SoundEvents.FIRE_EXTINGUISH, 1.3f, 0.25f);
                 toast("Обидва боки " + floorName(n.perk) + " знову вільні", INK_SOFT);
             } else {
@@ -4221,20 +3847,15 @@ public class ProfessionScreen extends Screen {
             grouped.merge(p, 1, Integer::sum);
         }
         List<Component> lines = new ArrayList<>();
-        List<Component> forkWarnings = new ArrayList<>();
+        List<Component> closeWarnings = new ArrayList<>();
         int shown = 0;
         Set<Integer> litFloors = new HashSet<>();
         for (Map.Entry<ProfessionPerk, Integer> e : grouped.entrySet()) {
             ProfessionPerk p = e.getKey();
-            ProfessionPerk rival = rivalOf(p);
             if (!tr.sideRivals(p).isEmpty() && !p.classChoice() && litFloors.add(p.unlockLevel())
                 && !committedOnSide(p, pr)) {
-                forkWarnings.add(Component.literal("Поверх " + p.unlockLevel() + ": береш «" + perkName(p) + "», "
+                closeWarnings.add(Component.literal("Поверх " + p.unlockLevel() + ": береш «" + perkName(p) + "», "
                     + sideRivalNames(p, false) + " закриється назавжди").withStyle(s -> s.withColor(INK_RED & 0xFFFFFF)));
-            }
-            if (rival != null && pr.committedRank(p) == 0) {
-                forkWarnings.add(Component.literal("Розвилка: «" + perkName(p) + "» назавжди закриє «" + perkName(rival) + "»")
-                    .withStyle(s -> s.withColor(INK_RED & 0xFFFFFF).withBold(true)));
             }
             if (p.classChoice()) {
                 lines.add(0, Component.literal("Клас «" + className(tr.profession(), tr.classFor(p.branch())).getString()
@@ -4250,8 +3871,8 @@ public class ProfessionScreen extends Screen {
             lines.add(Component.literal("…і ще " + (shown - 6)));
         }
         boolean hasClassLine = !lines.isEmpty() && lines.get(0).getString().startsWith("Клас «");
-        lines.addAll(hasClassLine ? 1 : 0, forkWarnings);
-        boolean forkChosen = !forkWarnings.isEmpty();
+        lines.addAll(hasClassLine ? 1 : 0, closeWarnings);
+        boolean pathChosen = !closeWarnings.isEmpty();
         lines.add(Component.literal("Витрата: " + PerkSide.plain(pr.pendingCost())
             + " · залишиться: " + freeBoth()).withStyle(s -> s.withColor(INK_SOFT & 0xFFFFFF)));
         openDialog("Підтвердити зміни · " + professionName(tr.profession()).getString(), lines, List.of(
@@ -4265,10 +3886,10 @@ public class ProfessionScreen extends Screen {
                 boolean classChosen = pr.committedClass() == null && pr.chosenClass() != null;
                 pr.commit();
                 playUi(classChosen ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP, 1.2f, 0.5f);
-                if (forkChosen) {
+                if (pathChosen) {
                     playUi(SoundEvents.ANVIL_LAND, 0.8f, 0.25f);
                 }
-                toast(classChosen ? "Новий шлях обрано!" : forkChosen ? "Шлях обрано — назад дороги немає" : "Таланти вивчено!",
+                toast(classChosen ? "Новий шлях обрано!" : pathChosen ? "Шлях обрано — назад дороги немає" : "Таланти вивчено!",
                     INK_GREEN);
             }),
             new DialogButton("Назад", 0xFF5A4630, () -> dialog = null)
@@ -4431,10 +4052,6 @@ public class ProfessionScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (dialog == null && forkChoice != null) {
-            forkChoiceClick(mouseX, mouseY, button);
-            return true;
-        }
         if (dialog != null) {
             if (dialog.check != null && dialog.checkRect.contains(mouseX, mouseY)) {
                 dialog.checked = !dialog.checked;
@@ -4529,10 +4146,10 @@ public class ProfessionScreen extends Screen {
             askChooseProfession();
             return true;
         }
-        if (button == 0 && inViewport(mouseX, mouseY)) {
-            for (ForkPlaque fp : forkPlaques) {
-                if (fp.rect().contains(mouseX, mouseY)) {
-                    openForkChoice(fp.first());
+        if (button == 0 && panel == Panel.NONE && !summaryOpen) {
+            for (PlaqueHit hit : plaqueHits) {
+                if (hit.rect().contains(mouseX, mouseY)) {
+                    openUnlocksAt(hit.row());
                     return true;
                 }
             }
@@ -4667,10 +4284,6 @@ public class ProfessionScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (dialog == null && forkChoice != null) {
-            forkChoiceKey(keyCode);
-            return true;
-        }
         if (dialog != null) {
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
                 if (dialog.enterIndex >= 0) {
@@ -4792,13 +4405,6 @@ public class ProfessionScreen extends Screen {
             }
             case GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_SLASH -> openSearch(true);
             case GLFW.GLFW_KEY_N -> jumpToAvailable();
-            case GLFW.GLFW_KEY_X -> {
-                if (selected != null && selected.kind == Kind.PERK && selected.perk.isFork()) {
-                    openForkChoice(selected.perk);
-                } else {
-                    toast("X — порівняти шляхи на розвилці (обери талант із табличкою «або»)", INK_SOFT);
-                }
-            }
             case GLFW.GLFW_KEY_I -> toggleSummary();
             case GLFW.GLFW_KEY_H -> toggleNames();
             case GLFW.GLFW_KEY_C -> jumpToMyFloor();
@@ -4981,7 +4587,7 @@ public class ProfessionScreen extends Screen {
 
     private enum Kind { PROFESSION, CLASS_A, CLASS_B, PERK }
 
-    private enum State { INFO, NOT_CHOSEN, LOCKED_LEVEL, LOCKED_CLASS, LOCKED_FORK, LOCKED_SIDE, NEEDS_CLASS, CHOOSE_CLASS, AVAILABLE, NO_POINTS, WAITING, MAXED }
+    private enum State { INFO, NOT_CHOSEN, LOCKED_LEVEL, LOCKED_CLASS, LOCKED_SIDE, NEEDS_CLASS, CHOOSE_CLASS, AVAILABLE, NO_POINTS, WAITING, MAXED }
 
     private record Status(String text, int color, boolean pulse) {
     }
@@ -5005,25 +4611,8 @@ public class ProfessionScreen extends Screen {
     private record DialogButton(String label, int color, Runnable action) {
     }
 
-    private record ForkPlaque(Rect rect, ProfessionPerk first) {
-    }
-
-    /** How one side of a fork looks to the player right now. */
-    private enum ForkSide { MINE, PLANNED, CLOSED, CHOOSE, SWAP, BLOCKED }
-
-    private static final class ForkChoice {
-        final ProfessionPerk[] sides;
-        int focus;
-        final long openedAt;
-        final Rect[] cards = {Rect.EMPTY, Rect.EMPTY};
-        final Rect[] buttons = {Rect.EMPTY, Rect.EMPTY};
-        Rect back = Rect.EMPTY;
-
-        ForkChoice(ProfessionPerk left, ProfessionPerk right, int focus, long openedAt) {
-            this.sides = new ProfessionPerk[] {left, right};
-            this.focus = focus;
-            this.openedAt = openedAt;
-        }
+    /** A floor's level plaque on the stairs, and the floor it belongs to. */
+    private record PlaqueHit(Rect rect, int row) {
     }
 
     private static final class Dialog {

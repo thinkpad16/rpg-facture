@@ -18,16 +18,15 @@ import java.util.Map;
  *  20    |    A*   |      |   B*      (* = class choice)
  *  25    | A       |      |       B
  *  30    |    A    |      |   B
- *  40    | A (↔A') |      | (B'↔) B   (some classes fork here: one of the two)
+ *  40    | A       |      |       B
  *  50    |    A    |      |   B
  *  60    | A       |  C   |       B
- *  75    | (A'↔) A |      | B (↔B')   (some classes fork here)
+ *  75    |    A    |      |   B
  *  90    | A       |      |       B
  *  100   |    A    |  C   |   B       (capstones + grandmaster)
  * </pre>
- * Every perk has 1..5 ranks, so something new unlocks every 5-15 levels. Some classes have a fork or two
- * (0-2 per class, on purpose not everywhere): the rival is added with {@code or(...)} right after its perk
- * and takes the free column of the same wing.
+ * Every perk has 1..5 ranks, so something new unlocks every 5-15 levels. A wing holds one perk per floor: there
+ * are no either/or forks inside a wing, only the left-or-right choice of a floor.
  */
 public final class ProfessionTrees {
 
@@ -95,8 +94,6 @@ public final class ProfessionTrees {
                 "Книга-гербарій оживає: кожен знайдений вид рослини назавжди дає +1% шансу кращої якості збору (до стелі ярусу).", 30)
             .a("flower_tongue", "minecraft:honeycomb", "Мова квітів",
                 "Лілії та кущі вітальності дають +1/2 додаткові одиниці урожаю.", 40, 70)
-            .or("root_digger", "minecraft:hanging_roots", "Корінщик",
-                "Викопуєш коріння цілком: очерет і мох дають +1/2 додаткові одиниці.", 40, 70)
             .a("night_harvest", "minecraft:glow_berries", "Нічний збір",
                 "Вночі місячні та зоряні рослини (IV ярус і вище) дають на 50% більше урожаю (додається до інших бонусів кількості).", 50)
             .a("dew_freshness", "minecraft:glass_bottle", "Свіжість роси",
@@ -122,8 +119,6 @@ public final class ProfessionTrees {
                 "Шанс 10/20% отримати +1 одиницю будь-якого зібраного ресурсу.", 60, 80)
             .b("grove_keeper", "minecraft:moss_block", "Хранитель угідь",
                 "Поклади поруч з тобою відновлюються на 25/50% швидше для всіх гравців.", 75, 95)
-            .or("lone_wolf", "minecraft:wolf_armor", "Вовк-одинак",
-                "Коли поруч немає інших гравців, поклади дають +20/40% ресурсів.", 75, 95)
             .b("wild_instinct", "minecraft:ender_eye", "Дикий інстинкт",
                 "Після збору 5 секунд позначає частинками рідкісні рослини (ІІІ ярус і вище) у радіусі 24 блоків.", 90)
             .b("lord_of_thickets", "minecraft:mangrove_propagule", "Повелитель Хащ",
@@ -174,8 +169,6 @@ public final class ProfessionTrees {
                 "Біля тебе культури можна садити в темряві (підвал, печера) — вони там приживаються, а поки ти поруч, ростуть на 50/75% швидкості.", 60, 80)
             .a("reapers_sickle", "minecraft:stone_hoe", "Жниварський серп",
                 "Стигла рослина, зрізана мотикою, зачіпає стиглі рослини 3×3/5×5 і одразу пересаджує їх.", 75, 95)
-            .or("royal_bed", "minecraft:golden_hoe", "Королівська грядка",
-                "На плеканій ріллі шанс урожаю ★★★★ у 2/3 рази більший.", 75, 95)
             .a("blessed_grain", "minecraft:bread", "Благословенне зерно",
                 "Урожай культур, які ти знаєш, завжди має щонайменше ★.", 90)
             .a("harvest_lord", "minecraft:pumpkin", "Повелитель Врожаю",
@@ -189,8 +182,6 @@ public final class ProfessionTrees {
                 "Дитинчата з шансом 10/20% народжуються породистими: їхня продукція частіше має ★★★ і ★★★★.", 30, 60)
             .b("sheepdog", "minecraft:bone", "Вівчарський пес",
                 "Поки ти поруч (32 блоки), вирощені тварини отримують від монстрів удвічі менше шкоди.", 40)
-            .or("drover", "minecraft:lead", "Погонич",
-                "Тварини йдуть за їжею в твоїй руці з 20 блоків (звичайно — з 10).", 40)
             .b("butcher", "minecraft:beef", "М'ясник",
                 "З тварин падає на 1/2 шматки м'яса та шкіри більше.", 50, 75)
             .b("horse_whisperer", "minecraft:saddle", "Шепіт коням",
@@ -225,7 +216,7 @@ public final class ProfessionTrees {
             .core(2, "crack_split", "minecraft:flint", "Розкол по тріщині",
                 "Шанс 10/20/30% розколоти жилу одним точним ударом.", 10, 35, 70)
             .core(1, "pick_echo", "minecraft:echo_shard", "Відлуння кайла",
-                "Розбитий кайлом камінь на 3 секунди показує крізь стіни руди в радіусі 5 блоків.", 15)
+                "Раз на 15 с розбитий кайлом камінь відгукується легким вогником на найближчій руді в радіусі 5 бл. (2,5 с).", 15)
             .core(3, "careful_tools", "minecraft:grindstone", "Дбайливий інструмент",
                 "Шанс 15/30%, що кайло чи лоток не зноситься від удару, видобутку чи промивання.", 15, 50)
             .core(2, "eternal_veins", "minecraft:blast_furnace", "Майстер тигля",
@@ -247,8 +238,6 @@ public final class ProfessionTrees {
                 "Астралітові та драконітові жили підсвічуються для тебе крізь камінь (16/32 блоки).", 60, 80)
             .a("pure_ore", "minecraft:raw_gold", "Чиста порода",
                 "Кожна сира руда з жили з шансом 15/30% випадає удвічі.", 75, 95)
-            .or("gem_luck", "minecraft:amethyst_shard", "Удача самоцвітів",
-                "Шанс 1/2% знайти самоцвіт, розбиваючи звичайний камінь.", 75, 95)
             .a("diggers_luck", "minecraft:enchanted_book", "Удача копача",
                 "Чари «Удача» на кайлі діють так, ніби вони на 1 рівень вищі.", 90)
             .a("heart_of_mountain", "minecraft:heart_of_the_sea", "Серце Гори",
@@ -312,8 +301,6 @@ public final class ProfessionTrees {
                 "Шанс 10/20% отримати з одного сирого самоцвіту два огранені.", 30, 60)
             .a("brilliant_cut", "minecraft:prismarine_crystals", "Брильянтова огранка",
                 "Shift+ПКМ — огранка «Брильянт»: гра довша й складніша, +3% шансу на легендарний самоцвіт.", 40)
-            .or("cabochon", "minecraft:ender_pearl", "Кабошон",
-                "Shift+ПКМ — огранка «Кабошон»: камінь ніколи не розколюється, гра легша.", 40)
             .a("stone_whisper", "minecraft:echo_shard", "Шепіт каменю",
                 "Чуєш самоцвіти: шахтарські жили підсвічуються крізь камінь у радіусі 16/32 блоків.", 50, 75)
             .a("flawless_eye", "minecraft:ender_eye", "Око без вади",
@@ -339,8 +326,6 @@ public final class ProfessionTrees {
                 "1 ранг: броня й зброя ★★★ можуть мати 2-ге гніздо (зазвичай лише ★★★★; дамаська сталь ★★★ — теж без цього). 2 ранг: кільця й намиста ★★★ теж. Друге гніздо відкриває лише ювелір.", 60, 80)
             .b("soul_binding", "minecraft:soul_lantern", "Прив'язка душі",
                 "Оправлені тобою прикраси (кільця, намиста) лишаються з власником після смерті з шансом 25/50%.", 75, 95)
-            .or("living_metal", "minecraft:netherite_scrap", "Жива оправа",
-                "Shift+ПКМ річчю по столу з іншою річчю в другій руці переносить самоцвіти в порожні гнізда другої; раз/двічі на день.", 75, 95)
             .b("royal_regalia", "minecraft:beacon", "Великий гарнітур",
                 "Твій комплект прикрас діє вже з 2 предметів замість 3.", 90)
             .b("grand_artificer", "minecraft:conduit", "Шедевр",
@@ -385,8 +370,6 @@ public final class ProfessionTrees {
                 "Шанс 15/30%, що ефекти страви будуть на рівень сильнішими.", 30, 60)
             .a("perfect_sear", "minecraft:fire_charge", "Ідеальне обсмаження",
                 "М’ясо й риба якості ★ з печі чи коптильні з шансом 25% отримують ★★.", 40)
-            .or("slow_simmer", "minecraft:cauldron", "Томління",
-                "Бафи страв із казана, які ти зварив, тривають на 50% довше.", 40)
             .a("royal_table", "minecraft:rabbit_stew", "Королівський стіл",
                 "Бафи атрибутів страв ★★★★ на 15/30% сильніші. Бонус додається до бонусу зірок (★★★★ +100% і всі перки сили разом дають до ×2,6, а не множаться). Страва з одного інгредієнта не отримує ★★★★-бафу.", 50, 75)
             .a("taster", "minecraft:spider_eye", "Дегустатор",
@@ -412,8 +395,6 @@ public final class ProfessionTrees {
                 "Бафи напоїв тривають на 25/50% довше.", 60, 80)
             .b("field_kitchen", "minecraft:smoker", "Польова кухня",
                 "Кеги, чайники, преси й бочки Vinery та казан, який ти заклав, працюють на 15/30% швидше.", 75, 95)
-            .or("feast_master", "minecraft:pumpkin_pie", "Майстер бенкету",
-                "Страви на стіл, які ти поставив (бенкети, торти, пироги), дають +1/+2 порції.", 75, 95)
             .b("table_song", "minecraft:jukebox", "Застільна пісня",
                 "Синергії обідів, приготованих тобою, тривають на 25% довше.", 90)
             .b("tavern_legend", "minecraft:bell", "Легенда Таверни",
@@ -458,8 +439,6 @@ public final class ProfessionTrees {
                 "Швидкість атаки викуваної зброї +4/8%.", 30, 60)
             .a("axes_and_hammers", "minecraft:iron_axe", "Сокири й молоти",
                 "Викувані сокири й молоти мають +8% шкоди.", 40)
-            .or("swords_and_spears", "minecraft:iron_sword", "Мечі та списи",
-                "Викувані мечі та списи мають +8% швидкості атаки.", 40)
             .a("poison_groove", "minecraft:fermented_spider_eye", "Кровостік",
                 "Масла алхіміків тримаються на твоїх клинках на 3/6 ударів довше.", 50, 75)
             .a("damascus_steel", "minecraft:chain", "Дамаська сталь",
@@ -479,16 +458,12 @@ public final class ProfessionTrees {
                 "Твій щит з шансом 15/30% не зношується від блокування.", 30, 60)
             .b("fitting", "minecraft:leather_chestplate", "Припасування",
                 "Викувана броня не сповільнює рух.", 40)
-            .or("chainmail", "minecraft:chainmail_chestplate", "Кольчуга",
-                "Викувана броня не заважає плавати: +15% швидкості у воді за кожну частину.", 40)
             .b("armor_field_repair", "minecraft:iron_block", "Ремонт у поході",
                 "Shift+ПКМ по союзнику із залізним злитком лагодить 30% його броні (2/4 рази на годину).", 50, 75)
             .b("fireproof", "minecraft:magma_cream", "Вогнетривкість",
                 "Повний комплект твоєї броні знижує шкоду від вогню на 12/24%.", 60, 80)
             .b("heavy_plate", "minecraft:diamond_chestplate", "Важкі лати",
                 "Повний комплект твоєї броні знижує шкоду від ударів на 6/12%.", 75, 95)
-            .or("scale_armor", "minecraft:turtle_scute", "Лускатий обладунок",
-                "Повний комплект твоєї броні дає шанс 6/12% ухилитися від удару.", 75, 95)
             .b("spikes", "minecraft:cactus", "Шипи",
                 "Повний комплект твоєї броні повертає нападникові 12% шкоди.", 90)
             .b("unbreakable", "minecraft:netherite_chestplate", "Незламний",
@@ -539,8 +514,6 @@ public final class ProfessionTrees {
                 "Усі масла (отруйне, вогняне, морозне, слабкості, освячене) тримаються на зброї на 2/4 удари довше.", 60, 80)
             .a("poisoner", "minecraft:poisonous_potato", "Отруйник",
                 "Отрута з твоїх масел діє на 15/30% довше.", 75, 95)
-            .or("field_medic", "minecraft:golden_apple", "Польовий лікар",
-                "Лікувальні зілля, які ти помішав, знімають отруту, слабкість і сповільнення та лікують на 10/20% більше.", 75, 95)
             .a("immunity", "minecraft:totem_of_undying", "Імунітет",
                 "Тебе не чіпають власні вибухові зілля й отрути.", 90)
             .a("elixir_of_eternity", "minecraft:dragon_breath", "Еліксир Вічності",
@@ -595,40 +568,21 @@ public final class ProfessionTrees {
         }
 
         Builder core(int column, String id, String icon, String name, String desc, int... ranks) {
-            perks.add(new ProfessionPerk(id, profession, PerkBranch.CORE, column, ranks, icon, name, desc, false, ""));
+            perks.add(new ProfessionPerk(id, profession, PerkBranch.CORE, column, ranks, icon, name, desc, false));
             return this;
         }
 
         Builder a(String id, String icon, String name, String desc, int... ranks) {
             int slot = slotA++;
             perks.add(new ProfessionPerk(id, profession, PerkBranch.CLASS_A, CLASS_A_COLUMNS[slot],
-                withSlotLevel(slot, ranks), icon, name, desc, slot == 0, ""));
+                withSlotLevel(slot, ranks), icon, name, desc, slot == 0));
             return this;
         }
 
         Builder b(String id, String icon, String name, String desc, int... ranks) {
             int slot = slotB++;
             perks.add(new ProfessionPerk(id, profession, PerkBranch.CLASS_B, 4 - CLASS_A_COLUMNS[slot],
-                withSlotLevel(slot, ranks), icon, name, desc, slot == 0, ""));
-            return this;
-        }
-
-        /**
-         * Adds a rival to the class perk added just before: same level, the other column of the wing.
-         * The two become a fork — the player learns one of them, never both.
-         */
-        Builder or(String id, String icon, String name, String desc, int... ranks) {
-            ProfessionPerk base = perks.get(perks.size() - 1);
-            if (base.branch() == PerkBranch.CORE || base.classChoice()) {
-                throw new IllegalStateException("A fork needs a class perk before it: " + id);
-            }
-            String group = base.id();
-            perks.set(perks.size() - 1, new ProfessionPerk(base.id(), profession, base.branch(), base.column(),
-                base.rankLevels(), base.icon(), base.name(), base.description(), false, group));
-            int column = base.branch() == PerkBranch.CLASS_A ? 1 - base.column() : 7 - base.column();
-            int[] levels = ranks.clone();
-            levels[0] = base.unlockLevel();
-            perks.add(new ProfessionPerk(id, profession, base.branch(), column, levels, icon, name, desc, false, group));
+                withSlotLevel(slot, ranks), icon, name, desc, slot == 0));
             return this;
         }
 

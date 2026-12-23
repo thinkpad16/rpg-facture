@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 /** The miner on the client: vein outlines seen through stone, and ore grades in tooltips. */
 public final class ClientMining {
 
-    private record Glow(int color, long until) {
+    private record Glow(int color, long started, long until, int style) {
     }
 
     private static final Map<BlockPos, Glow> GLOWS = new HashMap<>();
@@ -43,19 +43,27 @@ public final class ClientMining {
 
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(VeinGlow.Show.TYPE, (payload, context) -> {
-            var level = Minecraft.getInstance().level;
+            Minecraft mc = Minecraft.getInstance();
+            var level = mc.level;
             if (level == null) {
                 return;
             }
-            long until = level.getGameTime() + payload.ticks();
+            long now = level.getGameTime();
+            long until = now + payload.ticks();
             for (int i = 0; i < payload.blocks().size(); i++) {
-                GLOWS.put(payload.blocks().get(i), new Glow(payload.colors().get(i), until));
+                GLOWS.put(payload.blocks().get(i), new Glow(payload.colors().get(i), now, until, payload.style()));
+            }
+            if (payload.style() == VeinGlow.STYLE_WISP && !payload.blocks().isEmpty() && mc.player != null) {
+                mc.player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.28f, 1.55f);
             }
         });
         WorldRenderEvents.LAST.register(ClientMining::render);
         ItemTooltipCallback.EVENT.register(ClientMining::tooltip);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(MinerWorldSession::tick);
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> MinerWorldSession.clear());
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> {
+            GLOWS.clear();
+            MinerWorldSession.clear();
+        });
         net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, dir) -> {
             if (world.isClientSide && MinerWorldSession.isActive()) {
                 if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
@@ -101,52 +109,156 @@ public final class ClientMining {
         }
     }
 
-    /** Coloured outlines, drawn without the depth test so they show through stone, fading out at the end. */
+    /**
+     * Renders ore cues through stone: «Відлуння кайла» draws only a small, soft glowing ember wisp («вогник»),
+     * while high-tier senses draw clear vein outlines with a gentle center glint.
+     */
     private static void render(WorldRenderContext context) {
         var level = Minecraft.getInstance().level;
         if (GLOWS.isEmpty() || level == null) {
             return;
         }
         long now = level.getGameTime();
+        float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+        float time = now + partial;
         Vec3 cam = context.camera().getPosition();
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
-        int n = 0;
+        org.joml.Vector3f left = context.camera().getLeftVector();
+        org.joml.Vector3f up = context.camera().getUpVector();
+
+        // Purge expired glows first and check which render passes are needed (Tesselator allows 1 builder at a time).
+        boolean hasLines = false;
+        boolean hasWisps = false;
         for (Iterator<Map.Entry<BlockPos, Glow>> it = GLOWS.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
-            long left = e.getValue().until() - now;
-            if (left <= 0) {
+            if (e.getValue().until() - now <= 0) {
                 it.remove();
-                continue;
+            } else if (e.getValue().style() == VeinGlow.STYLE_WISP) {
+                hasWisps = true;
+            } else {
+                hasLines = true;
             }
-            float alpha = Math.min(1f, left / 20f) * (0.75f + 0.25f * (float) Math.sin((now + context.tickCounter().getGameTimeDeltaPartialTick(false)) * 0.3));
-            BlockPos p = e.getKey();
-            box(b, (float) (p.getX() - cam.x), (float) (p.getY() - cam.y), (float) (p.getZ() - cam.z), e.getValue().color(), alpha);
-            n++;
         }
-        MeshData mesh = b.build();
-        if (n == 0 || mesh == null) {
-            if (mesh != null) {
-                mesh.close();
-            }
+        if (!hasLines && !hasWisps) {
             return;
         }
-        // the boxes are camera-relative: draw them with the camera's own rotation, whatever the model-view holds here
+
         org.joml.Matrix4fStack view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.identity();
         view.mul(context.positionMatrix());
         RenderSystem.applyModelViewMatrix();
         RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.lineWidth(2.5f);
-        BufferUploader.drawWithShader(mesh);
-        RenderSystem.lineWidth(1f);
+
+        if (hasLines) {
+            BufferBuilder lineBuf = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+            for (var e : GLOWS.entrySet()) {
+                Glow glow = e.getValue();
+                if (glow.style() == VeinGlow.STYLE_WISP) {
+                    continue;
+                }
+                float fade = glowFade(glow, now, partial, time);
+                float alpha = fade * (0.72f + 0.24f * (float) Math.sin(time * 0.28f));
+                BlockPos p = e.getKey();
+                box(lineBuf, (float) (p.getX() - cam.x), (float) (p.getY() - cam.y), (float) (p.getZ() - cam.z), glow.color(), alpha);
+            }
+            MeshData lineMesh = lineBuf.build();
+            if (lineMesh != null) {
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.lineWidth(2.2f);
+                BufferUploader.drawWithShader(lineMesh);
+                RenderSystem.lineWidth(1f);
+            }
+        }
+
+        if (hasWisps) {
+            BufferBuilder wispBuf = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            for (var e : GLOWS.entrySet()) {
+                Glow glow = e.getValue();
+                if (glow.style() != VeinGlow.STYLE_WISP) {
+                    continue;
+                }
+                BlockPos p = e.getKey();
+                float fade = glowFade(glow, now, partial, time);
+                float phase = (p.hashCode() & 63) * 0.25f;
+                float pulse = 0.84f + 0.16f * (float) Math.sin(time * 0.24f + phase);
+                float bob = 0.06f * (float) Math.sin(time * 0.14f + phase);
+                float cx = (float) (p.getX() + 0.5 - cam.x);
+                float cy = (float) (p.getY() + 0.5 + bob - cam.y);
+                float cz = (float) (p.getZ() + 0.5 - cam.z);
+                wisp(wispBuf, cx, cy, cz, left, up, glow.color(), fade * pulse, time + phase);
+            }
+            MeshData wispMesh = wispBuf.build();
+            if (wispMesh != null) {
+                RenderSystem.blendFunc(
+                    com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                    com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+                RenderSystem.disableCull();
+                BufferUploader.drawWithShader(wispMesh);
+                RenderSystem.enableCull();
+                RenderSystem.defaultBlendFunc();
+            }
+        }
+
+        RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
         view.popMatrix();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    private static float glowFade(Glow glow, long now, float partial, float time) {
+        float age = Math.max(0f, time - glow.started());
+        float fadeIn = Math.min(1f, age / 6f);
+        float fadeOut = Math.min(1f, (glow.until() - now - partial) / 18f);
+        return Math.max(0f, Math.min(fadeIn, fadeOut));
+    }
+
+    /** Soft luminous ember wisp («невеличкий вогник»): outer halo + bright spark diamond + warm core + 2 tiny motes. */
+    private static void wisp(BufferBuilder b, float cx, float cy, float cz,
+                             org.joml.Vector3f left, org.joml.Vector3f up, int color, float alpha, float t) {
+        float r = ((color >> 16) & 0xFF) / 255f;
+        float g = ((color >> 8) & 0xFF) / 255f;
+        float bl = (color & 0xFF) / 255f;
+        // Soft radial colored aura (8-slice fan fading cleanly to 0 at edge)
+        radialFan(b, cx, cy, cz, left, up, 0.25f, r, g, bl, 0.40f * alpha, 0.0f);
+        // Bright inner flame glow
+        radialFan(b, cx, cy, cz, left, up, 0.12f,
+            Math.min(1f, r * 0.7f + 0.3f), Math.min(1f, g * 0.7f + 0.3f), Math.min(1f, bl * 0.7f + 0.3f),
+            0.82f * alpha, 0.08f * alpha);
+        // Hot crisp star core
+        radialFan(b, cx, cy, cz, left, up, 0.055f, 1.0f, 0.98f, 0.90f, 0.96f * alpha, 0.25f * alpha);
+        // Two delicate orbiting sparks
+        for (int i = 0; i < 2; i++) {
+            float ang = t * 0.16f + i * 3.14159f;
+            float ox = (float) Math.cos(ang) * 0.13f;
+            float oy = (float) Math.sin(ang * 1.3f) * 0.11f + 0.04f;
+            float mx = cx + left.x * ox + up.x * oy;
+            float my = cy + left.y * ox + up.y * oy;
+            float mz = cz + left.z * ox + up.z * oy;
+            radialFan(b, mx, my, mz, left, up, 0.032f,
+                Math.min(1f, r * 0.5f + 0.5f), Math.min(1f, g * 0.5f + 0.5f), Math.min(1f, bl * 0.5f + 0.5f),
+                0.70f * alpha, 0.0f);
+        }
+    }
+
+    private static void radialFan(BufferBuilder b, float cx, float cy, float cz,
+                                  org.joml.Vector3f left, org.joml.Vector3f up, float radius,
+                                  float r, float g, float bl, float centerA, float edgeA) {
+        final int segs = 8;
+        for (int i = 0; i < segs; i++) {
+            double a0 = (Math.PI * 2.0 * i) / segs;
+            double a1 = (Math.PI * 2.0 * (i + 1)) / segs;
+            float c0 = (float) Math.cos(a0) * radius, s0 = (float) Math.sin(a0) * radius;
+            float c1 = (float) Math.cos(a1) * radius, s1 = (float) Math.sin(a1) * radius;
+            b.addVertex(cx, cy, cz).setColor(r, g, bl, centerA);
+            b.addVertex(cx + left.x * c0 + up.x * s0, cy + left.y * c0 + up.y * s0, cz + left.z * c0 + up.z * s0)
+                .setColor(r, g, bl, edgeA);
+            b.addVertex(cx + left.x * c1 + up.x * s1, cy + left.y * c1 + up.y * s1, cz + left.z * c1 + up.z * s1)
+                .setColor(r, g, bl, edgeA);
+        }
     }
 
     private static void box(BufferBuilder b, float x, float y, float z, int color, float alpha) {

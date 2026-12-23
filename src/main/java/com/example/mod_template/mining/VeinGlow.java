@@ -19,22 +19,32 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Ore the miner can see through stone for a moment: «Відлуння кайла» (ores near a strike), «Драконяче чуття» (astralite
- * and draconite veins), «Серце Гори» (every rare vein). The client draws a coloured outline over each block.
+ * Ore the miner can sense through stone for a moment: «Відлуння кайла» (a subtle glowing wisp on the nearest vein),
+ * «Драконяче чуття» (astralite and draconite veins), «Серце Гори» (every rare vein).
  */
 public final class VeinGlow {
+
+    /** Small soft glowing spark/wisp («вогник») used for «Відлуння кайла» instead of an X-ray wireframe box. */
+    public static final int STYLE_WISP = 0;
+    /** Full vein outline + subtle spark for rare high-tier senses, blessings, and Seismoprobe scans. */
+    public static final int STYLE_VEIN = 1;
+
+    private static final int ECHO_COOLDOWN_TICKS = 300; // 15 seconds between echo pings
+    private static final int ECHO_DURATION_TICKS = 50;  // 2.5 seconds soft wisp linger
+    private static final int ECHO_MAX_WISPS = 2;
 
     private static final Map<UUID, Long> ECHO_AT = new HashMap<>();
 
     private VeinGlow() {
     }
 
-    public record Show(List<BlockPos> blocks, List<Integer> colors, int ticks) implements CustomPacketPayload {
+    public record Show(List<BlockPos> blocks, List<Integer> colors, int ticks, int style) implements CustomPacketPayload {
         public static final Type<Show> TYPE = new Type<>(ModTemplate.id("vein_glow"));
         public static final StreamCodec<ByteBuf, Show> CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(512)), Show::blocks,
             ByteBufCodecs.INT.apply(ByteBufCodecs.list(512)), Show::colors,
-            ByteBufCodecs.VAR_INT, Show::ticks, Show::new);
+            ByteBufCodecs.VAR_INT, Show::ticks,
+            ByteBufCodecs.VAR_INT, Show::style, Show::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -44,6 +54,8 @@ public final class VeinGlow {
 
     static void init() {
         PayloadTypeRegistry.playS2C().register(Show.TYPE, Show.CODEC);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
+            (handler, server) -> ECHO_AT.remove(handler.getPlayer().getUUID()));
     }
 
     static int color(RpgOreBlockEntity be) {
@@ -52,37 +64,92 @@ public final class VeinGlow {
     }
 
     static void send(ServerPlayer player, List<BlockPos> blocks, List<Integer> colors, int ticks) {
-        if (!blocks.isEmpty()) {
+        send(player, blocks, colors, ticks, STYLE_VEIN);
+    }
+
+    static void send(ServerPlayer player, List<BlockPos> blocks, List<Integer> colors, int ticks, int style) {
+        if (!blocks.isEmpty() && ServerPlayNetworking.canSend(player, Show.TYPE)) {
             int n = Math.min(512, blocks.size());
-            ServerPlayNetworking.send(player, new Show(blocks.subList(0, n), colors.subList(0, n), ticks));
+            ServerPlayNetworking.send(player, new Show(blocks.subList(0, n), colors.subList(0, n), ticks, style));
         }
     }
 
-    /** «Відлуння кайла»: a strike on stone shows the ores within 5 blocks for 3 seconds (once in 3 seconds). */
+    private record EchoCandidate(BlockPos pos, int color, int priority, double distSqr) {
+    }
+
+    /**
+     * «Відлуння кайла»: breaking stone rings a subtle wisp («вогник») on up to 2 distinct nearby veins within 5 blocks
+     * for 2.5 seconds, then rests for 15 seconds so tunneling stone-by-stone never becomes an infinite X-ray radar.
+     */
     static void echo(ServerPlayer player, BlockPos at) {
         long now = player.level().getGameTime();
         Long last = ECHO_AT.get(player.getUUID());
-        if (last != null && now - last < 60) {
+        if (last != null && now - last < ECHO_COOLDOWN_TICKS) {
             return;
         }
-        ECHO_AT.put(player.getUUID(), now);
-        List<BlockPos> blocks = new ArrayList<>();
-        List<Integer> colors = new ArrayList<>();
+        List<EchoCandidate> candidates = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-5, -5, -5), at.offset(5, 5, 5))) {
+            if (!player.level().isLoaded(p)) {
+                continue;
+            }
             BlockState s = player.level().getBlockState(p);
+            double d2 = p.distSqr(at);
             if (player.level().getBlockEntity(p) instanceof RpgOreBlockEntity ore) {
-                blocks.add(p.immutable());
-                colors.add(color(ore));
+                candidates.add(new EchoCandidate(p.immutable(), color(ore), 3, d2));
             } else if (s.getBlock() instanceof com.example.mod_template.mining.crystal.RpgCrystalBlock cb) {
-                blocks.add(p.immutable());
-                colors.add(com.example.mod_template.mining.crystal.RpgCrystalBlock.tierColorRgb(cb.getTier()));
+                candidates.add(new EchoCandidate(p.immutable(),
+                    com.example.mod_template.mining.crystal.RpgCrystalBlock.tierColorRgb(cb.getTier()), 3, d2));
             } else if (s.is(ConventionalBlockTags.ORES)) {
-                blocks.add(p.immutable());
-                colors.add(vanillaOreColor(s, player.level(), p));
+                int prio = vanillaOrePriority(s);
+                candidates.add(new EchoCandidate(p.immutable(), vanillaOreColor(s, player.level(), p), prio, d2));
             }
         }
-        addDisguisedSpiders(player, at, 7, blocks, colors);
-        send(player, blocks, colors, 60);
+        var box = new net.minecraft.world.phys.AABB(at).inflate(6);
+        for (var sp : player.level().getEntitiesOfClass(
+            com.example.mod_template.mining.crystal.CrystalSpiderEntity.class, box)) {
+            if (sp.isDisguised()) {
+                BlockPos spPos = sp.blockPosition();
+                candidates.add(new EchoCandidate(spPos, 0xFF3850, 4, spPos.distSqr(at)));
+            }
+        }
+        if (candidates.isEmpty()) {
+            return;
+        }
+        candidates.sort((a, b) -> {
+            int pCmp = Integer.compare(b.priority(), a.priority());
+            return pCmp != 0 ? pCmp : Double.compare(a.distSqr(), b.distSqr());
+        });
+
+        List<BlockPos> blocks = new ArrayList<>(ECHO_MAX_WISPS);
+        List<Integer> colors = new ArrayList<>(ECHO_MAX_WISPS);
+        for (EchoCandidate c : candidates) {
+            boolean sameCluster = false;
+            for (int i = 0; i < blocks.size(); i++) {
+                if (colors.get(i) == c.color() && blocks.get(i).distManhattan(c.pos()) <= 3) {
+                    sameCluster = true;
+                    break;
+                }
+            }
+            if (sameCluster) {
+                continue;
+            }
+            blocks.add(c.pos());
+            colors.add(c.color());
+            if (blocks.size() >= ECHO_MAX_WISPS) {
+                break;
+            }
+        }
+        if (!blocks.isEmpty()) {
+            ECHO_AT.put(player.getUUID(), now);
+            send(player, blocks, colors, ECHO_DURATION_TICKS, STYLE_WISP);
+        }
+    }
+
+    private static int vanillaOrePriority(BlockState state) {
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        if (id.contains("debris") || id.contains("netherite") || id.contains("diamond") || id.contains("emerald")) return 2;
+        if (id.contains("gold") || id.contains("redstone") || id.contains("lapis")) return 1;
+        return 0;
     }
 
     /** Vivid distinct highlight colors for vanilla &amp; modded block ores instead of flat stone gray. */

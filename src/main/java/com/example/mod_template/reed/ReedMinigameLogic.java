@@ -195,22 +195,23 @@ public final class ReedMinigameLogic {
         };
     }
 
+    /** Closest point on the look ray (within {@code [0, maxDist]}) to {@code center} if within {@code radius}, else null. */
     public static Vec3 raySphereHit(Vec3 rayOrigin, Vec3 rayDir, Vec3 center, double radius, double maxDist) {
-        Vec3 oc = rayOrigin.subtract(center);
-        double b = oc.dot(rayDir);
-        double c = oc.lengthSqr() - radius * radius;
-        double disc = b * b - c;
-        if (disc < 0.0) {
+        double dirLenSqr = rayDir.lengthSqr();
+        if (dirLenSqr < 1.0e-12) {
             return null;
         }
-        double t = -b - Math.sqrt(disc);
+        Vec3 dir = Math.abs(dirLenSqr - 1.0) > 1.0e-6 ? rayDir.scale(1.0 / Math.sqrt(dirLenSqr)) : rayDir;
+        Vec3 toCenter = center.subtract(rayOrigin);
+        double t = toCenter.dot(dir);
         if (t < 0.0) {
-            t = -b + Math.sqrt(disc);
+            return toCenter.lengthSqr() <= radius * radius ? rayOrigin : null;
         }
-        if (t < 0.0 || t > maxDist) {
+        if (t > maxDist + radius) {
             return null;
         }
-        return rayOrigin.add(rayDir.scale(t));
+        Vec3 closest = rayOrigin.add(dir.scale(Math.min(t, maxDist)));
+        return closest.distanceToSqr(center) <= radius * radius ? closest : null;
     }
 
     /**

@@ -33,21 +33,19 @@ Confirm `BUILD SUCCESSFUL`. Fix any compiler errors or JUnit failures in `ModTem
 3. Schedule a ~60–70s timer via `schedule` (never busy-wait or `Start-Sleep`), then inspect results:
    ```powershell
    Get-Content "run\mod_template\smith_selftest.txt" -Tail 10
-   Select-String -Path "run\logs\latest.log" -Pattern "Reloaded EMI|mod_template.*ERROR|Exception.*mod_template|Missing texture.*mod_template" | Select-Object -Last 20
+   python tools/context.py log dev --mod
    ```
+   Crash instead? `python tools/context.py crash dev` (or `prism` for the user's game).
    - `smith_selftest.txt` must end with `(ok)`.
    - `latest.log` must contain `[EMI] Reloaded EMI` with 0 `mod_template` errors or missing textures.
 4. Stop ONLY the dev client task via `manage_task` (`kill`) — never kill Prism Launcher!
 
 ## 3. Safe Prism Launcher Deploy
-Check whether `FallenEdenTest` is currently running before deploying (to avoid file lock and never interrupt the user's session):
+The script checks whether `FallenEdenTest` is running and refuses to deploy if it is (it prints `PRISM_OPEN` and exits with code 3):
 ```powershell
-$prism = Get-CimInstance Win32_Process -Filter "Name='javaw.exe' OR Name='java.exe'" | Where-Object { $_.CommandLine -match 'FallenEdenTest' }
-if ($prism) {
-    Write-Output "PRISM_OPEN"
-} else {
-    powershell -ExecutionPolicy Bypass -File .\scripts\deploy-prism.ps1 -SkipBuild
-}
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy-prism.ps1 -SkipBuild
 ```
-- If `PRISM_OPEN`: do NOT kill it; inform the user that the new JAR is built in `build/libs/` and ready once they close Minecraft.
+- If you see `PRISM_OPEN`, do NOT kill the game. Tell the user the new JAR is built in `build/libs/` and ready once they close Minecraft.
+- Claude Code: run it through the Terminal panel, because the app shell virtualizes `%APPDATA%` writes.
+- Prism log / crash triage: `python tools/context.py log prism --mod`, `python tools/context.py crash prism`.
 - Never touch `run/saves/Poligon`.

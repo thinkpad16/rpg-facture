@@ -58,8 +58,9 @@ public final class Pedigree {
         int blood = Math.max(NONE, Math.min(PURE, pedigree));
         int[] c = STAR_CHANCES[blood];
         int fed = Math.max(0, Math.min(5, care));
-        int four = c[3] + (blood == PURE ? 7 : blood == RAISED ? 2 : 0) * fed;
-        int three = c[2] + (blood == PURE ? 40 : blood == RAISED ? 20 : 0) * fed;
+        // Ordinary care can increase the odds, but cannot supply rare materials.
+        int four = fed >= 5 ? c[3] + (blood == PURE ? 7 : blood == RAISED ? 2 : 0) * fed : 0;
+        int three = fed >= 4 ? c[2] + (blood == PURE ? 40 : blood == RAISED ? 20 : 0) * fed : 0;
         int two = c[1] + 150 * fed;
         int r = random.nextInt(10_000);
         if (r < four) {

@@ -6,9 +6,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -88,9 +91,21 @@ public class TendedFarmlandBlock extends FarmBlock {
         entity.causeFallDamage(fallDistance, 1.0f, entity.damageSources().fall());
     }
 
-    /** A bare-handed look at the soil tells how rich it is. */
+    /** Never intercept items: plain right-click with seeds, humus, or tools passes straight to the item. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        return stack.isEmpty()
+            ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+            : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    /** Jade and the HUD already show soil fertility; bare-handed Shift+RMB prints it without ever blocking planting. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty() || !player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide) {
             player.displayClientMessage(Component.translatable("message.mod_template.tended_farmland.look",
                 fertilityName(state.getValue(FERTILITY))), true);

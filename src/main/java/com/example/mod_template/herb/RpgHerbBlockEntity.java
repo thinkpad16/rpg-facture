@@ -214,13 +214,16 @@ public class RpgHerbBlockEntity extends BlockEntity {
         boolean nightOrRain = isNightOrRain();
         Vec3 hitLocal = new Vec3(hitX, hitY, hitZ);
 
-        // Evaluate with a tiny ±1.5-tick network grace window for moving breathing/orbiting herbs!
+        // Evaluate with a tiny 1.5–3 tick network grace window for moving breathing/orbiting herbs on multiplayer servers.
         float nowTicks = currentServerAnimTicks();
         CutOutcome outcome = HerbMinigameLogic.evaluateCut(tier, cutsLanded, herbSeed(), nowTicks, nightOrRain, hitLocal);
         if (outcome == CutOutcome.MISS) {
-            CutOutcome prevCheck = HerbMinigameLogic.evaluateCut(tier, cutsLanded, herbSeed(), Math.max(0.0f, nowTicks - 1.5f), nightOrRain, hitLocal);
-            if (prevCheck == CutOutcome.PERFECT || prevCheck == CutOutcome.GOOD) {
-                outcome = prevCheck;
+            for (float lag : new float[] { 1.5f, 3.0f }) {
+                CutOutcome prevCheck = HerbMinigameLogic.evaluateCut(tier, cutsLanded, herbSeed(), Math.max(0.0f, nowTicks - lag), nightOrRain, hitLocal);
+                if (prevCheck == CutOutcome.PERFECT || prevCheck == CutOutcome.GOOD) {
+                    outcome = prevCheck;
+                    break;
+                }
             }
         }
 

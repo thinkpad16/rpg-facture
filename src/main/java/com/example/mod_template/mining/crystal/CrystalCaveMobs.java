@@ -1,5 +1,6 @@
 package com.example.mod_template.mining.crystal;
 
+import com.example.mod_template.mining.VeinMobBudget;
 import com.example.mod_template.mining.MinerData;
 import com.example.mod_template.mining.Mining;
 import com.example.mod_template.mining.OreQuality;
@@ -106,8 +107,8 @@ public final class CrystalCaveMobs {
      * Returns the number of mobs spawned (0 if cooldown/cap/peaceful/spectator/no valid spot).
      */
     public static int triggerMissEcho(ServerLevel level, BlockPos orePos, RpgOreTier tier,
-                                      ServerPlayer player, int missCount) {
-        if (player.isSpectator() || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
+                                      ServerPlayer player, int missCount, VeinMobBudget budget) {
+        if (budget.remaining() == 0 || player.isSpectator() || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) {
             return 0;
         }
         long now = level.getGameTime();
@@ -133,7 +134,7 @@ public final class CrystalCaveMobs {
         desired = Math.min(desired, MAX_NEARBY_NOISE_MOBS - activeNoise);
 
         int spawned = 0;
-        for (int i = 0; i < desired; i++) {
+        for (int i = 0; i < desired && budget.remaining() > 0; i++) {
             BlockPos spot = findEchoSpot(level, orePos, player.blockPosition(), rnd, 9, 16);
             if (spot == null) {
                 // Connected cave/strip-mine tunnel BFS: guarantees spawning down the actual corridor behind/beside the miner!
@@ -148,6 +149,7 @@ public final class CrystalCaveMobs {
             }
             Mob mob = spawnTierNoiseMob(level, spot, tier, orePos, player, rnd);
             if (mob != null) {
+                budget.spawned();
                 spawned++;
             }
         }

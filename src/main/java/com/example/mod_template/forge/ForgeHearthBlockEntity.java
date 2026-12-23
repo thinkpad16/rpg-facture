@@ -52,6 +52,8 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
 
     private int bellowsAnimTicks;
     private float prevBellowsAnim;
+    private float currentCompression;
+    private float strokeStart;
     private int syncTicker;
 
     public record ExtractedMetal(ItemStack item, float tempC) { }
@@ -294,10 +296,11 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
     }
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, ForgeHearthBlockEntity be) {
-        be.prevBellowsAnim = be.bellowsAnimTicks;
+        be.prevBellowsAnim = be.currentCompression;
         if (be.bellowsAnimTicks > 0) {
             be.bellowsAnimTicks--;
         }
+        be.currentCompression = BellowsMotion.compression(be.bellowsAnimTicks, BELLOWS_ANIM_DURATION, be.strokeStart);
     }
 
     private void updateFirepotHeatStage(Level level, BlockPos originPos, BlockState originState, int stage) {
@@ -588,15 +591,7 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
 
     /** Returns smooth 0..1 bellows compression curve (0 = resting open, 1 = fully squeezed down). */
     public float bellowsCompression(float partialTick) {
-        if (bellowsAnimTicks <= 0 && prevBellowsAnim <= 0.01f) {
-            return 0.0f;
-        }
-        float remaining = Mth.lerp(partialTick, prevBellowsAnim, bellowsAnimTicks);
-        float progress = 1.0f - Mth.clamp(remaining / (float) BELLOWS_ANIM_DURATION, 0.0f, 1.0f);
-        if (progress < 0.38f) {
-            return Mth.sin((progress / 0.38f) * (Mth.PI * 0.5f));
-        }
-        return Mth.cos(((progress - 0.38f) / 0.62f) * (Mth.PI * 0.5f));
+        return Mth.lerp(Mth.clamp(partialTick, 0f, 1f), prevBellowsAnim, currentCompression);
     }
 
     /** Transforms global forge pixel coords (gx in [0..48], gy in [0..48], gz in [0..32]) relative to X0_Y0_Z0 into world coords. */
@@ -668,6 +663,7 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
         }
         int incomingAnim = Math.max(0, tag.getInt("BellowsAnim"));
         if (incomingAnim > bellowsAnimTicks) {
+            strokeStart = currentCompression;
             bellowsAnimTicks = incomingAnim;
         }
 

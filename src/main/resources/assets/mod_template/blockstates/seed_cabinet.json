@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mod_template:block/seed_cabinet",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mod_template:block/seed_cabinet",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mod_template:block/seed_cabinet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mod_template:block/seed_cabinet",
+      "y": 270
+    }
+  }
+}

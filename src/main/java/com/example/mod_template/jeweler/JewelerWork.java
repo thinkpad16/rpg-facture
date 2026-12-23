@@ -70,6 +70,11 @@ public final class JewelerWork {
         return TIER_LEVEL[tier.ordinal()];
     }
 
+    /** The jeweler level each socket opens at: the first socket, the second one (for the unlocks list). */
+    public static int[] socketLevels() {
+        return SOCKET_LEVEL.clone();
+    }
+
     public static int openingAt(int level) {
         int n = GemKind.openingAt(level) + Jewelcraft.openingAt(level);
         for (int l : SOCKET_LEVEL) {

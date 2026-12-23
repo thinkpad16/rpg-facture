@@ -7,8 +7,7 @@ package com.example.mod_template.profession;
  * and of the profession core cost 1 point per rank. Perks of the other class ("чужий клас") can still be
  * learned, but they are expensive and capped: so both classes can be developed, never both to the end.
  *
- * <p>Points are scarce on purpose ({@link #pointsForLevel}), and some classes fork: two perks on one floor
- * of which only one can ever be learned ({@link ProfessionPerk#fork()}).
+ * <p>Points are scarce on purpose ({@link #pointsForLevel}).
  *
  * <p>On every floor that has perks on both sides the player lights one side only: learning a perk on
  * the left closes the right side of that floor for good and the other way round ({@link
@@ -17,7 +16,7 @@ package com.example.mod_template.profession;
  * <p>Every profession has its <b>own single budget</b>: {@link #pointsForLevel} of its own level (30 at level 100).
  * Left wing, right wing and the middle column are all paid from that one budget, and nothing is shared with the
  * other profession: spending, forgetting or levelling Alchemist never changes Blacksmith's points. The left/right
- * sides ({@link PerkSide}) only drive the exclusions (floor side-rivals, forks, off-class cost and caps).
+ * sides ({@link PerkSide}) only drive the exclusions (floor side-rivals, off-class cost and caps).
  */
 public final class TalentRules {
 
@@ -34,7 +33,7 @@ public final class TalentRules {
     /**
      * Total talent points earned at a profession level: 3 per 10 levels, rounded up (30 at level 100).
      * A path that lights its class side on every floor costs 28-30 and fits one pool; what the player gives
-     * up are the other sides, the other fork perks and — with two classes on one side — that pool.
+     * up are the other sides and — with two classes on one side — that pool.
      */
     public static int pointsForLevel(int level) {
         return (Math.max(0, level) * 3 + 9) / 10;
@@ -84,15 +83,13 @@ public final class TalentRules {
     }
 
     /**
-     * Whether the perk belongs to the "natural" path of a class: core or own class, the first side of
-     * every fork, and on floors with a left-or-right choice the side of the class.
+     * Whether the perk belongs to the "natural" path of a class: core or own class, and on floors with a left-or-right choice the side of the class.
      */
     public static boolean onMainPath(ProfessionTree tree, ProfessionPerk perk, PerkBranch branch) {
         boolean mine = perk.branch() == PerkBranch.CORE || perk.branch() == branch;
-        boolean rival = perk.isFork() && !perk.fork().equals(perk.id());
         PerkSide side = side(perk);
         boolean otherSide = side != PerkSide.CENTER && side != classSide(branch) && tree.hasSideChoice(perk.unlockLevel());
-        return mine && !rival && !otherSide;
+        return mine && !otherSide;
     }
 
     /** Points a full main path (see {@link #onMainPath}) would need. */

@@ -273,10 +273,13 @@ public final class MiningSelfTest {
                 if (s.isNoiseSpawned()) { fromCrystalMiss++; s.discard(); }
             }
             com.example.mod_template.mining.crystal.CrystalCaveMobs.clearPlayer(player.getUUID());
+            // With four already spawned, even a guaranteed double wave must stop at five.
+            VeinMobBudget echoBudget = new VeinMobBudget();
+            for (int i = 0; i < 4; i++) echoBudget.spawned();
             int echoSpawned = com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(
-                level, crysPos, RpgOreTier.DRACONITE, player, 1);
+                level, crysPos, RpgOreTier.DRACONITE, player, 2, echoBudget);
             int echoCooldownBlocked = com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(
-                level, crysPos, RpgOreTier.DRACONITE, player, 2);
+                level, crysPos, RpgOreTier.DRACONITE, player, 2, new VeinMobBudget());
             boolean echoFarEnough = true;
             for (var z : level.getEntitiesOfClass(com.example.mod_template.mining.crystal.CrystalZombieEntity.class, echoBox)) {
                 if (z.isNoiseSpawned()) {
@@ -291,8 +294,12 @@ public final class MiningSelfTest {
                 }
             }
             boolean peaceful = level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
-            boolean echoOk = (peaceful || (fromCrystalMiss >= 1 && echoSpawned >= 1))
-                && echoCooldownBlocked == 0 && echoFarEnough;
+            com.example.mod_template.mining.crystal.CrystalCaveMobs.clearPlayer(player.getUUID());
+            int sixth = com.example.mod_template.mining.crystal.CrystalCaveMobs.triggerMissEcho(
+                level, crysPos, RpgOreTier.DRACONITE, player, 2, echoBudget);
+            boolean echoOk = sixth == 0 && (peaceful || (fromCrystalMiss >= 1 && echoSpawned == 1))
+                && echoCooldownBlocked == 0 && echoFarEnough
+                && echoBudget.remaining() == 1 - echoSpawned;
             crystalSpiderOk = wasDisguised && missRegistered && crystalBroken && crystalNoPureAfterMiss
                 && spiderWokeFromCrystal && pickBonusHit && spiderStrong && mobTierScale && echoOk;
             if (!crystalSpiderOk) {

@@ -7,6 +7,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -38,17 +44,24 @@ public final class Satchel extends Item {
     private static Set<Item> gathered;
 
     private final boolean harvest;
+    private final boolean seeds;
 
     public Satchel(Properties properties) {
         this(properties, false);
     }
 
     public Satchel(Properties properties, boolean harvest) {
+        this(properties, harvest, false);
+    }
+
+    public Satchel(Properties properties, boolean harvest, boolean seeds) {
         super(properties);
         this.harvest = harvest;
+        this.seeds = seeds;
     }
 
     private boolean accepts(ItemStack stack) {
+        if (seeds) return com.example.mod_template.farmer.SeedStorage.accepts(stack);
         if (!harvest) return fits(stack);
         if (stack.isEmpty() || stack.getItem() instanceof Satchel || stack.has(DataComponents.CONTAINER)
             || !stack.getItem().canFitInsideContainerItems()) return false;
@@ -107,13 +120,21 @@ public final class Satchel extends Item {
     }
 
     public static ItemStack collect(ServerPlayer player, ItemStack stack, boolean harvest) {
+        return collect(player, stack, harvest, false);
+    }
+
+    public static ItemStack collectSeeds(ServerPlayer player, ItemStack stack) {
+        return collect(player, stack, true, true);
+    }
+
+    private static ItemStack collect(ServerPlayer player, ItemStack stack, boolean harvest, boolean seeds) {
         if (stack.isEmpty() || player.containerMenu instanceof Menu) {
             return stack;
         }
         Inventory inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack bag = inv.getItem(i);
-            if (bag.getItem() instanceof Satchel satchel && satchel.harvest == harvest && satchel.accepts(stack)) {
+            if (bag.getItem() instanceof Satchel satchel && satchel.harvest == harvest && satchel.seeds == seeds && satchel.accepts(stack)) {
                 int before = stack.getCount();
                 NonNullList<ItemStack> items = read(bag);
                 int slots = harvest ? SIZE : rows(player) * 9;
@@ -143,6 +164,37 @@ public final class Satchel extends Item {
         return stack;
     }
 
+    /** Only slot one is ever planted. Never silently switch crops when it runs out. */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        Level world = context.getLevel();
+        var soil = context.getClickedPos();
+        if (!seeds || player == null || !player.isShiftKeyDown() || context.getClickedFace() != Direction.UP
+                || !(world.getBlockState(soil).getBlock() instanceof FarmBlock)) return InteractionResult.PASS;
+        if (world.isClientSide) return InteractionResult.SUCCESS;
+        ItemStack bag = context.getItemInHand();
+        var contents = read(bag);
+        ItemStack seed = contents.getFirst();
+        if (!(seed.getItem() instanceof BlockItem plant) || !com.example.mod_template.farmer.SeedSelection.plantable(seed)) {
+            player.displayClientMessage(Component.translatable("breeding.mod_template.firstSlot"),true);
+            return InteractionResult.FAIL;
+        }
+        if (!player.mayBuild() || player.isSpectator() || !world.isEmptyBlock(soil.above())
+                || !world.mayInteract(player,soil.above()) || !player.mayUseItemAt(soil.above(),Direction.UP,seed)
+                || com.example.mod_template.farmer.FarmerRules.isFakePlayer(player)) return InteractionResult.FAIL;
+        // Placement uses the actual seed stack so level checks, lineage and normal item costs still apply.
+        var hit = new net.minecraft.world.phys.BlockHitResult(context.getClickLocation(),Direction.UP,soil,false);
+        var place = new UseOnContext(world,player,context.getHand(),seed,hit) {};
+        InteractionResult result = plant.place(new BlockPlaceContext(place));
+        if (result.consumesAction()) {
+            write(bag,contents);
+            player.getInventory().setChanged();
+            player.displayClientMessage(Component.translatable("breeding.mod_template.remaining",seed.getCount()),true);
+        }
+        return result;
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack bag = player.getItemInHand(hand);
@@ -158,8 +210,17 @@ public final class Satchel extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> lines, TooltipFlag flag) {
         int n = 0;
-        for (ItemStack s : read(stack)) {
+        var items = read(stack);
+        for (ItemStack s : items) {
             n += s.isEmpty() ? 0 : 1;
+        }
+        if (seeds) {
+            lines.add(Component.translatable("tooltip.mod_template.seed_bag", n, SIZE).withStyle(ChatFormatting.GREEN));
+            ItemStack selected = items.getFirst();
+            lines.add(Component.translatable("breeding.mod_template.quickSow").withStyle(ChatFormatting.GOLD));
+            if (!selected.isEmpty()) lines.add(Component.literal("1 · ").append(selected.getHoverName()).append(" ×" + selected.getCount()));
+            lines.add(Component.translatable("tooltip.mod_template.seed_bag.controls").withStyle(ChatFormatting.GRAY));
+            return;
         }
         if (harvest) {
             lines.add(Component.translatable("tooltip.mod_template.harvest_satchel", n, SIZE).withStyle(ChatFormatting.GREEN));
@@ -217,6 +278,15 @@ public final class Satchel extends Item {
                 slot.index = i;
                 slots.set(i, slot);
             }
+            // Persist each edit as well as closing, including when death drops an open bag.
+            box.addListener(ignored -> saveContents());
+        }
+
+        private void saveContents() {
+            if (bag.isEmpty()) return;
+            NonNullList<ItemStack> contents = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+            for (int i = 0; i < SIZE; i++) contents.set(i, box.getItem(i));
+            write(bag, contents);
         }
 
         private static MenuType<ChestMenu> type(int rows) {
@@ -244,11 +314,7 @@ public final class Satchel extends Item {
         @Override
         public void removed(Player player) {
             super.removed(player);
-            NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-            for (int i = 0; i < SIZE; i++) {
-                items.set(i, box.getItem(i));
-            }
-            write(bag, items);
+            saveContents();
         }
     }
 }

@@ -55,9 +55,13 @@ public final class EmiUnlocks implements EmiPlugin {
     }
 
     /** Builds EMI's recipe list again (the player reached a new step). */
+    public static boolean needsGraftRefresh() {
+        return dev.emi.emi.runtime.EmiReloadManager.isLoaded() && EmiGrafting.stale();
+    }
+
     public static void reload() {
         try {
-            dev.emi.emi.runtime.EmiReloadManager.reloadRecipes();
+            dev.emi.emi.runtime.EmiReloadManager.reload();
         } catch (Throwable t) {
             com.example.mod_template.ModTemplate.LOGGER.debug("EMI reload failed: {}", t.toString());
         }

@@ -241,8 +241,16 @@ class PlayerProfessionsTest {
         }
         assertEquals(0, byPedigree[0][4], "an animal nobody raised never gives four stars");
         assertEquals(0, byPedigree[0][3]);
-        assertEquals(n * 0.0005, byPedigree[1][4], n * 0.0003);
-        assertEquals(n * 0.0015, byPedigree[2][4], n * 0.0005);
+        for (int p = 1; p <= 2; p++) {
+            assertEquals(0, byPedigree[p][3] + byPedigree[p][4]);
+            for (int care = 1; care <= 4; care++) {
+                int best = 0;
+                for (int i = 0; i < 10_000; i++) {
+                    best = Math.max(best, com.example.mod_template.farmer.Pedigree.roll(random, p, care).level());
+                }
+                assertEquals(care == 4 ? 3 : 2, best);
+            }
+        }
         assertEquals(n * 0.005, pampered[4], n * 0.001);
         assertEquals(n * 0.04, pampered[3], n * 0.003);
         assertTrue(byPedigree[2][0] < byPedigree[1][0] && byPedigree[1][0] < byPedigree[0][0], "better blood, fewer plain products");

@@ -12,7 +12,6 @@ package com.example.mod_template.profession;
  * @param name        default (Ukrainian) name
  * @param description default (Ukrainian) description, values per rank written as "5/10/15%"
  * @param classChoice true for the perk that picks the class itself
- * @param fork        fork group id: perks sharing it are mutually exclusive ("" = not a fork)
  */
 public record ProfessionPerk(
     String id,
@@ -23,14 +22,8 @@ public record ProfessionPerk(
     String icon,
     String name,
     String description,
-    boolean classChoice,
-    String fork
+    boolean classChoice
 ) {
-    /** True when this perk is one side of a fork (only one side can ever be learned). */
-    public boolean isFork() {
-        return !fork.isEmpty();
-    }
-
     public int unlockLevel() {
         return rankLevels[0];
     }

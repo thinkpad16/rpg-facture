@@ -8,7 +8,6 @@ import java.util.Map;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.tend1tnuy.florafare.food.FoodBuffData;
-import net.tend1tnuy.florafare.food.FoodBuffManager;
 
 /**
  * How strong FloraFare's food buff of an item is, as one number to sort dishes by. Touched only when FloraFare is
@@ -30,7 +29,8 @@ final class BuffStrength {
         for (Item item : items) {
             FoodBuffData data;
             try {
-                data = FoodBuffManager.getConfig(new ItemStack(item));
+                // FloraFare's own buff: a plain stack is given none (effects start at ★), but the ranking needs the buff
+                data = com.example.mod_template.cook.FloraFareStars.unscaled(new ItemStack(item));
             } catch (RuntimeException e) {
                 continue;
             }

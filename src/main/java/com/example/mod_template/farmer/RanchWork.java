@@ -21,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -113,10 +114,14 @@ public final class RanchWork {
             return;
         }
         PlayerProfessions.Entry e = ProfessionService.get(w.farmer).get(Profession.FARMER);
-        if (w.kind == Kind.SLAUGHTER) {
+        // The loot hook also sees carried inventory and equipped gear. Never multiply a
+        // donkey's cargo, a fox's held stack, pet gear or replacement containers.
+        if (w.kind == Kind.SLAUGHTER && (w.animal instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse
+            || w.animal instanceof net.minecraft.world.entity.animal.Fox)) return;
+        if (w.kind == Kind.SLAUGHTER && meatOrHide(stack)) {
             stack.grow(Math.max(0, Math.min(stack.getMaxStackSize() - stack.getCount(),
                 BUTCHER_EXTRA[clamp(e.rank("butcher"), BUTCHER_EXTRA)])));
-        } else if (w.products == 0 && w.kind == Kind.TEND && stack.getMaxStackSize() > 1
+        } else if (w.products == 0 && w.kind == Kind.TEND && stack.is(net.minecraft.tags.ItemTags.WOOL)
             && w.farmer.getRandom().nextInt(100) < GENTLE_HAND_PERCENT[clamp(e.rank("gentle_hand"), GENTLE_HAND_PERCENT)]) {
             stack.grow(Math.max(0, Math.min(stack.getCount(), stack.getMaxStackSize() - stack.getCount())));
         }
@@ -175,7 +180,11 @@ public final class RanchWork {
                 net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)) {
                 var inst = horse.getAttribute(attr);
                 if (inst != null) {
-                    inst.setBaseValue(inst.getBaseValue() * factor);
+                    // Preserve stronger modded foals without multiplying an inherited bonus every generation.
+                    double ceiling = attr == net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH ? 36.0
+                        : attr == net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH ? 1.2 : 0.405;
+                    double base = inst.getBaseValue();
+                    inst.setBaseValue(Math.max(base, Math.min(ceiling, base * factor)));
                 }
             }
             horse.setHealth(horse.getMaxHealth());
@@ -195,6 +204,13 @@ public final class RanchWork {
         if (pedigree > Pedigree.NONE && !stack.isEmpty() && isProduct(stack) && !CropQuality.isGraded(stack)) {
             CropQuality.writeToStack(stack, Pedigree.roll(animal.getRandom(), pedigree, HerdCare.care(animal)));
         }
+    }
+
+    private static boolean meatOrHide(ItemStack stack) {
+        return stack.is(Items.BEEF) || stack.is(Items.COOKED_BEEF) || stack.is(Items.PORKCHOP)
+            || stack.is(Items.COOKED_PORKCHOP) || stack.is(Items.CHICKEN) || stack.is(Items.COOKED_CHICKEN)
+            || stack.is(Items.MUTTON) || stack.is(Items.COOKED_MUTTON) || stack.is(Items.RABBIT)
+            || stack.is(Items.COOKED_RABBIT) || stack.is(Items.RABBIT_HIDE) || stack.is(Items.LEATHER);
     }
 
     public static boolean isProduct(ItemStack stack) {

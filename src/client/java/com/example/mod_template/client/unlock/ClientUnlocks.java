@@ -33,6 +33,7 @@ public final class ClientUnlocks {
     /** What the recipes were last filtered for: cook step, farmer step, creative, table. */
     private static String filteredFor = "";
     private static int ticks;
+    private static int nextRetry;
 
     private ClientUnlocks() {
     }
@@ -75,11 +76,18 @@ public final class ClientUnlocks {
             + Unlocks.stepOf(level(Profession.BLACKSMITH)) + "/" + System.identityHashCode(Unlocks.CLIENT.forged) + "/"
             + mc.player.getAbilities().instabuild + "/" + System.identityHashCode(Unlocks.CLIENT.dishes);
         if (now.equals(filteredFor)) {
+            // The first asynchronous EMI build can start before profession sync and finish after it.
+            if (EMI && ticks >= nextRetry && !Unlocks.CLIENT.cropBlocks.isEmpty()
+                    && com.example.mod_template.client.compat.emi.EmiUnlocks.needsGraftRefresh()) {
+                nextRetry = ticks + 200;
+                com.example.mod_template.client.compat.emi.EmiUnlocks.reload();
+            }
             return;
         }
         boolean first = filteredFor.isEmpty() && Unlocks.CLIENT.dishes.isEmpty();
         filteredFor = now;
         if (!first && EMI) {
+            nextRetry = ticks + 50;
             com.example.mod_template.client.compat.emi.EmiUnlocks.reload();
         }
     }
@@ -117,6 +125,8 @@ public final class ClientUnlocks {
         }
         Integer plant = Unlocks.CLIENT.plants.get(id);
         if (plant != null) {
+            var seed = com.example.mod_template.farmer.SeedBreeding.read(stack);
+            if (seed != null && seed.stable() && !creative && level(Profession.FARMER) < plant) return;
             lines.add(line("farmer", plant, level(Profession.FARMER), creative));
         }
     }

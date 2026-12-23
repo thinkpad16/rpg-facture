@@ -77,6 +77,8 @@ public final class EmiProfessions {
 
     public static void register(EmiRegistry registry) {
         EmiJewelcraft.register(registry);
+        EmiGrafting.register(registry);
+        EmiFarmer.register(registry);
         CARDS.clear();
         registry.addCategory(GUIDES_CATEGORY);
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(SeedSelection.TABLE));
@@ -207,7 +209,7 @@ public final class EmiProfessions {
         ));
         add(registry, new GuideCard(
             Guide.SELECTION, Guide.FARM, Guide.FARM_COOK, "6/7",
-            List.of(EmiStack.of(SeedSelection.TABLE), EmiStack.of(Items.WHEAT_SEEDS, 3), EmiStack.of(Items.WHEAT)),
+            List.of(EmiStack.of(SeedSelection.TABLE), EmiStack.of(Items.WHEAT_SEEDS, 3)),
             List.of(EmiStack.of(SeedSelection.TABLE)), List.of(EmiStack.of(Items.WHEAT_SEEDS)),
             List.of(new Step("rmb", EmiForgeWidgets.KEY_GREEN, "selection", 0),
                 new Step("rmb", EmiForgeWidgets.KEY_GOLD, "selection", 1),
@@ -317,6 +319,13 @@ public final class EmiProfessions {
                     () -> guideRecipe(n), null);
                 w.add(btn);
                 rightEdge = width - 4 - btn.width();
+            }
+
+            if (guide == Guide.FARM || guide == Guide.SELECTION) {
+                w.add(new EmiForgeWidgets.NavButtonWidget(leftEdge + 4, navY, rightEdge - leftEdge - 8, 14,
+                    Component.translatable("emi.mod_template.farmbook.open"),
+                    () -> EmiFarmer.start(guide == Guide.SELECTION), null));
+                return;
             }
 
             // Center key items / station slots

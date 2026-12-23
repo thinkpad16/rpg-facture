@@ -1,5 +1,6 @@
 package com.example.mod_template.mining.crystal;
 
+import com.example.mod_template.mining.VeinMobBudget;
 import com.example.mod_template.gather.GameWords;
 import com.example.mod_template.mining.MinerData;
 import com.example.mod_template.mining.Mining;
@@ -65,6 +66,7 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
     private int strikesDone;
     private int perfectHits;
     private int misses;
+    private final VeinMobBudget echoBudget = new VeinMobBudget();
     private int combo;
     private float cursorPos = 0.08f;
     private float prevCursorPos = 0.08f;
@@ -339,7 +341,7 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
                 missFlashTicks = 10;
                 GameWords.say(player, "miss_spark", legendStrikesDone, Math.max(1, legendStrikesTotal));
                 sl.playSound(null, worldPosition, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.80f, 0.85f);
-                CrystalCaveMobs.triggerMissEcho(sl, worldPosition, tier, player, misses);
+                CrystalCaveMobs.triggerMissEcho(sl, worldPosition, tier, player, misses, echoBudget);
                 RpgCrystalBlock.wakeNearbySpiders(sl, worldPosition, player);
                 player.displayClientMessage(Component.translatable("message.mod_template.mining.legend_lost")
                     .withStyle(ChatFormatting.YELLOW), true);
@@ -429,7 +431,7 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
                 ringWorld.x, ringWorld.y, ringWorld.z, 8, 0.12, 0.12, 0.12, 0.02);
             sl.playSound(null, worldPosition, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.75f, 0.72f);
 
-            CrystalCaveMobs.triggerMissEcho(sl, worldPosition, tier, player, misses);
+            CrystalCaveMobs.triggerMissEcho(sl, worldPosition, tier, player, misses, echoBudget);
             RpgCrystalBlock.wakeNearbySpiders(sl, worldPosition, player);
 
             setChanged();
@@ -514,6 +516,7 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
         tag.putInt("Strikes", strikesDone);
         tag.putInt("Perfect", perfectHits);
         tag.putInt("Misses", misses);
+        echoBudget.save(tag);
         tag.putInt("Combo", combo);
         tag.putFloat("Cursor", cursorPos);
         tag.putInt("Dir", direction);
@@ -541,6 +544,7 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
         strikesDone = tag.getInt("Strikes");
         perfectHits = tag.getInt("Perfect");
         misses = tag.getInt("Misses");
+        echoBudget.load(tag);
         combo = tag.getInt("Combo");
         cursorPos = tag.contains("Cursor") ? tag.getFloat("Cursor") : 0.08f;
         direction = tag.contains("Dir") ? (tag.getInt("Dir") < 0 ? -1 : 1) : 1;

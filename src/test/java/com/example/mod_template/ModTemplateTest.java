@@ -3066,4 +3066,83 @@ class ModTemplateTest {
             }
         }
     }
+
+    @Test
+    void gathererRaySphereHitMatchesServerEvaluationAcrossAllSevenFamilies() {
+        BlockPos pos = new BlockPos(10, 64, -5);
+        Vec3 origin = Vec3.atLowerCornerOf(pos);
+        Vec3 eye = origin.add(0.5, 1.8, 2.4);
+
+        // 1. Mushroom (SCARLETCAP breathing bloom + BROWNCAP) using client handler's exact hitRadius + 0.04
+        long seed = 12345L;
+        Vec3 scarletLocal = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.SCARLETCAP, 0, seed);
+        Vec3 scarletWorld = origin.add(scarletLocal);
+        Vec3 lookScarlet = scarletWorld.subtract(eye).normalize();
+        Vec3 scarletHit = HerbMinigameLogic.raySphereHit(eye, lookScarlet, scarletWorld, RpgHerbTier.SCARLETCAP.hitRadiusBlocks() + 0.04, 7.5);
+        assertNotNull(scarletHit);
+        assertEquals(0.0, scarletHit.distanceTo(scarletWorld), 1e-6);
+        float openTick = (float) (Math.PI / (2.0 * 0.095));
+        assertEquals(HerbMinigameLogic.CutOutcome.PERFECT,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.SCARLETCAP, 0, seed, openTick, false, scarletHit.subtract(origin)));
+
+        // Off-center aim outside hitRadius (0.26 > 0.24) still registers as a genuine MISS
+        Vec3 missedTarget = scarletWorld.add(0.26, 0.0, 0.0);
+        Vec3 missHit = HerbMinigameLogic.raySphereHit(eye, missedTarget.subtract(eye).normalize(), scarletWorld, RpgHerbTier.SCARLETCAP.hitRadiusBlocks() + 0.04, 7.5);
+        assertNotNull(missHit);
+        assertEquals(HerbMinigameLogic.CutOutcome.MISS,
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.SCARLETCAP, 0, seed, openTick, false, missHit.subtract(origin)));
+
+        // 2. Moss using client handler's hitRadius + 0.04
+        VeinCluster.SurfaceNode mossNode = new VeinCluster.SurfaceNode(pos, Direction.UP);
+        MossCluster moss = new MossCluster(mossNode, RpgMossTier.SYLVAN, false, List.of(mossNode));
+        Vec3 mossTarget = MossMinigameLogic.activeTargetWorld(moss, 0, moss.clusterSeed());
+        Vec3 mossHit = MossMinigameLogic.raySphereHit(eye, mossTarget.subtract(eye).normalize(), mossTarget, RpgMossTier.SYLVAN.hitRadiusBlocks() + 0.04, 7.5);
+        assertNotNull(mossHit);
+        assertEquals(MossMinigameLogic.CutOutcome.PERFECT,
+            MossMinigameLogic.evaluateCut(moss, 0, moss.clusterSeed(), 0f, false, mossHit));
+
+        // 3. Vitality Bush using client handler's hitRadius + 0.04
+        Vec3 vitLocal = net.ledok.potions_ld.vitality.VitalityMinigameLogic.activeTargetLocal(
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_1, 0, seed);
+        Vec3 vitWorld = origin.add(vitLocal);
+        Vec3 vitHit = net.ledok.potions_ld.vitality.VitalityMinigameLogic.raySphereHit(
+            eye, vitWorld.subtract(eye).normalize(), vitWorld,
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_1.hitRadiusBlocks() + 0.04, 7.5);
+        assertNotNull(vitHit);
+        assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.PERFECT,
+            net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_1, 0, seed, 0f, false, vitHit.subtract(origin)));
+
+        // 4. Bamboo from a steep downward angle
+        BambooStalk bamboo = new BambooStalk(pos, 4, RpgBambooTier.JADE, false);
+        Vec3 joint = BambooMinigameLogic.activeJointCenter(bamboo, 0);
+        Vec3 steepEye = joint.add(0.0, 2.2, 0.35);
+        Vec3 bambooHit = BambooMinigameLogic.raySphereHit(steepEye, joint.subtract(steepEye).normalize(), joint,
+            BambooMinigameLogic.RING_RADIUS + RpgBambooTier.JADE.hitRadiusBlocks() * 0.65, 7.5);
+        assertNotNull(bambooHit);
+        assertEquals(BambooMinigameLogic.CutOutcome.PERFECT,
+            BambooMinigameLogic.evaluateCut(bamboo, 0, 0f, false, bambooHit));
+
+        // 5. Reed (Russet Bulrush has radius 0.32 while client raycasts 0.34!)
+        Vec3 bulrush = ReedMinigameLogic.nodeWorldPos(RpgReedTier.RUSSET_BULRUSH, pos, 0, 0, 20f);
+        Vec3 reedHit = ReedMinigameLogic.raySphereHit(eye, bulrush.subtract(eye).normalize(), bulrush, 0.34, 7.5);
+        assertNotNull(reedHit);
+        assertEquals(ReedMinigameLogic.CutOutcome.PERFECT,
+            ReedMinigameLogic.evaluateCut(RpgReedTier.RUSSET_BULRUSH, pos, 0, 0, 20f, false, reedHit));
+
+        // 6. Water Lily (Spatterdock PERFECT requires <= 0.22 while client raycasts 0.34!)
+        Vec3 lily = LilyMinigameLogic.flowerCenterWorld(RpgLilyTier.SPATTERDOCK, pos, Direction.NORTH, 0, 0);
+        Vec3 lilyHit = LilyMinigameLogic.raySphereHit(eye, lily.subtract(eye).normalize(), lily, 0.34, 7.5);
+        assertNotNull(lilyHit);
+        assertEquals(LilyMinigameLogic.CutOutcome.PERFECT,
+            LilyMinigameLogic.evaluateCut(RpgLilyTier.SPATTERDOCK, pos, Direction.NORTH, 0, 0, 18f, false, lilyHit));
+
+        // 7. Resin
+        Vec3 resin = ResinMinigameLogic.pocketCenterWorld(pos, Direction.SOUTH);
+        Vec3 resinHit = ResinMinigameLogic.raySphereHit(eye, resin.subtract(eye).normalize(), resin, 0.36, 7.5);
+        assertNotNull(resinHit);
+        float resinPeak = (float) (Math.PI / (2.0 * 0.072));
+        assertEquals(ResinMinigameLogic.CutOutcome.PERFECT,
+            ResinMinigameLogic.evaluateCut(RpgResinTier.RAW_SAP, pos, Direction.SOUTH, 2.0, 0, resinPeak, false, resinHit));
+    }
 }

@@ -48,6 +48,9 @@ public final class StationHand {
 
     /** Block entities of cooking stations that keep an owner (the player who last put ingredients in). */
     public static boolean isStation(BlockEntity be) {
+        if (be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) {
+            return true;
+        }
         String n = be.getClass().getName();
         return n.contains("CookingPot") || n.contains("Keg") || n.contains("TeaKettle") || n.contains("FermentationBarrel")
             || n.contains("ApplePress") || n.contains("Skillet") || n.contains("Stove") || n.contains("BakingMat");

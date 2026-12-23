@@ -79,6 +79,7 @@ public final class SeedSelection {
     private SeedSelection() {}
 
     public static void init() {
+        SeedBreeding.init();
         ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ModTemplate.id("rpg_farmer")))
             .register(entries -> entries.accept(TABLE_ITEM));
     }
@@ -146,8 +147,25 @@ public final class SeedSelection {
     }
 
     public static void planted(ServerLevel level, BlockPos pos, ItemStack seed) {
+        planted(level,pos,seed,false);
+    }
+
+    public static void planted(ServerLevel level, BlockPos pos, ItemStack seed, boolean singleUse) {
         int value = line(seed);
+        SeedGenome g = SeedBreeding.read(seed);
+        if (singleUse && g != null) {
+            g = g.forOneHarvest();
+            value = 0;
+        }
+        SeedBreeding.store(level, pos, g);
         store(level, pos, grade(value) > 0 ? value : 0);
+    }
+
+    static void finishGeneration(ServerLevel level,BlockPos root,SeedGenome g) {
+        SeedBreeding.store(level,root,g);
+        if (g.stable() && g.targetGrade() > 0) {
+            store(level,root,((Integer.numberOfTrailingZeros(g.traits()) + 1) << 3) | g.targetGrade());
+        }
     }
 
     static void improveBranch(ServerLevel level, BlockPos pos, int grade) {
@@ -155,6 +173,7 @@ public final class SeedSelection {
     }
 
     public static void clear(ServerLevel level, BlockPos pos) {
+        SeedBreeding.store(level, pos, null);
         store(level, pos, 0);
     }
 
@@ -181,7 +200,7 @@ public final class SeedSelection {
 
     public static void inherit(ServerLevel level, BlockPos pos, ItemStack stack) {
         int value = line(level, pos);
-        if (grade(value) > 0 && plantable(stack)) {
+        if (grade(value) > 0 && SeedBreeding.at(level, pos) == null && plantable(stack)) {
             select(stack, type(value), grade(value));
         }
     }
@@ -191,7 +210,7 @@ public final class SeedSelection {
                                       boolean bonemealed, boolean early) {
         int value = line(level, pos);
         int stars = grade(value);
-        if (stars == 0) {
+        if (stars == 0 || SeedBreeding.at(level, pos) != null) {
             return grade;
         }
         inherit(level, pos, drop);

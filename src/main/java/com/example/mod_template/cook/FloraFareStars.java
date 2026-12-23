@@ -16,6 +16,9 @@ import org.jetbrains.annotations.Nullable;
  * tooltip, AppleSkin) through one method; a mixin hands its answer here, so a starred dish shows and gives the stronger
  * buff everywhere, and synergies still see the same food.
  *
+ * <p>Plain food (no stars) gives no effects at all, only its food points: effects start at ★, whoever cooked it and
+ * whatever it was made of ({@link #forStack}).
+ *
  * <p>Per star: the buff lasts 25% longer and its attributes and extra health are 25% stronger. Legendary food (★★★★)
  * lasts twice as long, every buff of it is +100% stronger and its effects one level higher. Food points and saturation
  * +10% per star. The cook's {@link CookBonus} power is added to the star bonus, not multiplied with it (★★★★ with all
@@ -68,6 +71,12 @@ public final class FloraFareStars {
     }
 
     private static final Map<Key, FoodBuffData> CACHE = new ConcurrentHashMap<>();
+    /** FloraFare's buff → the same food with no buff at all (only its food points), for a plain stack. */
+    private static final Map<FoodBuffData, FoodBuffData> PLAIN = new ConcurrentHashMap<>();
+    /** Every buff-less copy {@link #PLAIN} made, so FloraFare still treats it as configured food, not auto-generated. */
+    private static final java.util.Set<FoodBuffData> PLAIN_COPIES = ConcurrentHashMap.newKeySet();
+    /** Set while {@link #unscaled} asks FloraFare: the mixin then hands back FloraFare's own buff, untouched. */
+    private static final ThreadLocal<Boolean> UNSCALED = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private FloraFareStars() {
     }
@@ -77,17 +86,82 @@ public final class FloraFareStars {
         return net.tend1tnuy.florafare.food.FoodBuffManager.getConfig(stack) != null;
     }
 
-    /** The buff for this stack: FloraFare's own for a plain one, a better one for a starred or cooked one. */
+    /** FloraFare's own buff of this item, as its data defines it: not scaled by stars, not taken away from plain food. */
+    @Nullable
+    public static FoodBuffData unscaled(ItemStack stack) {
+        UNSCALED.set(Boolean.TRUE);
+        try {
+            return net.tend1tnuy.florafare.food.FoodBuffManager.getConfig(stack);
+        } finally {
+            UNSCALED.set(Boolean.FALSE);
+        }
+    }
+
+    /**
+     * Plain food (no stars) gives no effects at all, only its food points; effects start at ★. True for a plain stack
+     * whose food has a timed buff in FloraFare's data, i.e. one the player would get with a star (for the tooltip).
+     */
+    public static boolean buffWithheld(ItemStack stack) {
+        if (stack.isEmpty() || CropQuality.isGraded(stack)) {
+            return false;
+        }
+        FoodBuffData base = unscaled(stack);
+        return base != null && withholds(0, base.duration());
+    }
+
+    /** Whether this buff is one {@link #forStack} made for plain food (FloraFare must not count it auto-generated). */
+    public static boolean isWithheld(@Nullable FoodBuffData data) {
+        return data != null && PLAIN_COPIES.contains(data);
+    }
+
+    /** A timed buff (attributes, effects, health), not just food points: FloraFare calls duration 0 "hunger only". */
+    public static boolean givesBuff(FoodBuffData data) {
+        return data.duration() > 0;
+    }
+
+    /**
+     * Whether food with these stars loses its buff of this duration (ticks): plain food with a timed buff does, from ★
+     * it is given (and grows with the stars). Food that is only food points (duration 0) keeps what it has.
+     */
+    public static boolean withholds(int stars, int buffDuration) {
+        return stars <= 0 && buffDuration > 0;
+    }
+
+    /**
+     * The same food with no effects at all: no buff, no attributes, no health, no aftermath; food points, saturation,
+     * priority and "always edible" stay as FloraFare's data has them. Duration 0 is FloraFare's "hunger only".
+     */
+    static FoodBuffData plain(FoodBuffData base) {
+        return new FoodBuffData(base.target(), 0, base.nutrition(), base.saturation(), 0.0, java.util.List.of(),
+            java.util.List.of(), base.priority(), base.alwaysEdible());
+    }
+
+    /**
+     * The buff for this stack. Plain food (no stars) gives no effects at all, only its food points, even when cooked by a
+     * cook: effects start at ★ and grow with the stars. Food that is only food points in FloraFare's data (raw crops,
+     * rotten flesh and its hunger) stays as it is.
+     */
     @Nullable
     public static FoodBuffData forStack(@Nullable FoodBuffData base, ItemStack stack) {
-        if (base == null || stack.isEmpty()) {
+        if (base == null || stack.isEmpty() || UNSCALED.get()) {
             return base;
         }
         int stars = CropQuality.readFromStack(stack).level();
-        CookBonus bonus = CookBonus.read(stack);
-        if (stars == 0 && bonus.isEmpty()) {
-            return base;
+        if (stars == 0) {
+            if (!withholds(stars, base.duration())) {
+                return base;
+            }
+            if (PLAIN.size() > 4096) {
+                PLAIN.clear();
+                PLAIN_COPIES.clear();
+            }
+            return PLAIN.computeIfAbsent(base, b -> {
+                FoodBuffData copy = plain(b);
+                PLAIN_COPIES.add(copy);
+                return copy;
+            });
         }
+        CookBonus bonus = CookBonus.read(stack);
         if (CACHE.size() > 4096) {
             CACHE.clear();
         }

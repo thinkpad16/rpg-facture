@@ -317,7 +317,7 @@ public final class PlayerProfessions {
 
     /**
      * Whether the saved talents of this profession break today's rules: more points spent than earned, or ranks a fresh
-     * validation would refuse (unknown perk, rank cap, level, fork or side rival).
+     * validation would refuse (unknown perk, rank cap, level or side rival).
      */
     public boolean invalidTalents(Profession profession) {
         Entry e = entries.get(profession);
@@ -337,10 +337,6 @@ public final class PlayerProfessions {
             int rank = me.getValue();
             if (perk == null || rank <= 0 || rank > TalentRules.maxRank(perk, null) || e.level < perk.unlockLevel()
                 || perk.levelForRank(rank - 1) > e.level) {
-                return true;
-            }
-            ProfessionPerk rival = tree.forkRival(perk);
-            if (rival != null && e.rank(rival.id()) > 0) {
                 return true;
             }
             for (ProfessionPerk other : tree.sideRivals(perk)) {
@@ -372,7 +368,7 @@ public final class PlayerProfessions {
 
     /**
      * Learns the given ranks in order, exactly as the chart planned them. All or nothing: if any step breaks the
-     * rules (level, fork, closed side, rank cap, points) nothing is learned and the reason is returned.
+     * rules (level, closed side, rank cap, points) nothing is learned and the reason is returned.
      *
      * @return null on success, otherwise a short reason for the log
      */
@@ -415,10 +411,6 @@ public final class PlayerProfessions {
     private String learnOne(ProfessionTree tree, Entry e, ProfessionPerk perk) {
         if (e.level < perk.unlockLevel()) {
             return "level too low";
-        }
-        ProfessionPerk rival = tree.forkRival(perk);
-        if (rival != null && e.rank(rival.id()) > 0) {
-            return "fork rival learned";
         }
         for (ProfessionPerk other : tree.sideRivals(perk)) {
             if (e.rank(other.id()) > 0) {

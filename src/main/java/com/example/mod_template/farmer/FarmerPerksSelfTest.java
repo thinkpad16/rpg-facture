@@ -46,7 +46,7 @@ final class FarmerPerksSelfTest {
 
     private static final String[] PERKS = {"generous_earth", "sowing_calendar", "warm_beds", "beekeeper", "fair_trade",
         "sheepdog", "herd_master", "horse_whisperer", "drover", "animal_healer", "good_soil", "harvest_lord", "seed_stock",
-        "vintner", "crop_rotation", "blessed_grain"};
+        "vintner", "crop_rotation", "blessed_grain", "plough_oath"};
 
     static String run(ServerLevel level, ServerPlayer player, PlayerProfessions data) {
         GameType mode = player.gameMode.getGameModeForPlayer();
@@ -478,6 +478,18 @@ final class FarmerPerksSelfTest {
         data.forceRank(Profession.FARMER, "seed_stock", 0);
         ok &= extraSeeds > 30 && extraSeeds < 95;
         out.add("seed stock II extra seed " + extraSeeds + "/200");
+
+        data.forceRank(Profession.FARMER, "plough_oath", 1);
+        ItemStack full = new ItemStack(Items.WHEAT, 64);
+        CropQuality.writeToStack(full, CropQuality.TWO_STARS);
+        List<ItemStack> split = FarmerPerks.moreHarvest(player, level, player.blockPosition(),
+            CropCatalog.identify(Blocks.WHEAT.defaultBlockState()), List.of(full));
+        boolean stackSafe = split.stream().mapToInt(ItemStack::getCount).sum() == 65
+            && split.stream().allMatch(s -> s.getCount() <= s.getMaxStackSize()
+                && CropQuality.readFromStack(s) == CropQuality.TWO_STARS);
+        ok &= stackSafe;
+        out.add("full stack bonus preserved " + stackSafe);
+        data.forceRank(Profession.FARMER, "plough_oath", 0);
 
         data.forceRank(Profession.FARMER, "crop_rotation", 1);
         CropCatalog.CropInfo carrot = CropCatalog.identify(Blocks.CARROTS.defaultBlockState());

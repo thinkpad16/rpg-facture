@@ -15,6 +15,7 @@ import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 import snownee.jade.api.config.IPluginConfig;
+import snownee.jade.api.config.IWailaConfig;
 import snownee.jade.api.ui.Element;
 
 /**
@@ -35,6 +36,18 @@ public final class JadeInspect implements IWailaPlugin {
         registration.addAfterRenderCallback((box, rect, g, accessor) -> {
             Rect2i r = rect.rect;
             InspectEmbed.markBox(r.getY() + r.getHeight());
+        });
+        InspectEmbed.setExternalActiveCheck(state -> {
+            IWailaConfig cfg = IWailaConfig.get();
+            if (!cfg.getGeneral().shouldDisplayTooltip()
+                || !cfg.getGeneral().getDisplayBlocks()
+                || !cfg.getPlugin().get(UID)) {
+                return false;
+            }
+            if (cfg.getGeneral().getDisplayMode() == IWailaConfig.DisplayMode.HOLD_KEY) {
+                return InspectEmbed.embedded();
+            }
+            return !registration.shouldHide(state);
         });
     }
 

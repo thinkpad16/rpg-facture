@@ -17,7 +17,8 @@ abstract class HarvestPickupMixin {
         target = "Lnet/minecraft/world/entity/player/Inventory;add(Lnet/minecraft/world/item/ItemStack;)Z"))
     private boolean modTemplate$storeHarvest(Inventory inventory, ItemStack stack, Operation<Boolean> original) {
         if (inventory.player instanceof ServerPlayer player && !player.isShiftKeyDown()) {
-            Satchel.collect(player, stack, true);
+            Satchel.collectSeeds(player, stack);
+            if (!stack.isEmpty()) Satchel.collect(player, stack, true);
             if (stack.isEmpty()) return true;
         }
         return original.call(inventory, stack);

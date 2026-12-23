@@ -21,9 +21,19 @@ abstract class SeedPlantMixin {
         }
         BlockPos pos = context.getClickedPos().immutable();
         ItemStack seed = held.copyWithCount(1);
+        var genome = com.example.mod_template.farmer.SeedBreeding.read(seed);
+        boolean singleUse = genome != null && (!(context.getPlayer() instanceof net.minecraft.server.level.ServerPlayer farmer)
+            || !com.example.mod_template.farmer.SeedBreeding.canKeep(farmer,seed));
+        if (singleUse && !genome.stable()) {
+            if (context.getPlayer() != null) context.getPlayer().displayClientMessage(
+                com.example.mod_template.farmer.SeedBreeding.text("locked"),true);
+            return InteractionResult.FAIL;
+        }
         InteractionResult result = original.call(context);
         if (result.consumesAction() && level.getBlockState(pos).is(((BlockItem) seed.getItem()).getBlock())) {
-            SeedSelection.planted(level, pos, seed);
+            SeedSelection.planted(level, pos, seed, singleUse);
+            if (singleUse && context.getPlayer() != null) context.getPlayer().displayClientMessage(
+                com.example.mod_template.farmer.SeedBreeding.text("single"),true);
         }
         return result;
     }

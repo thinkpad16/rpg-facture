@@ -1,0 +1,27 @@
+{
+  "env": {
+    "JAVA_HOME": "C:\\Users\\pasec\\.gradle\\jdks\\eclipse_adoptium-21-amd64-windows.2"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(python tools/context.py *)",
+      "PowerShell(python tools/context.py *)",
+      "Bash(python .agents/skills/mod-assets-and-emi/scripts/validate_mod.py)",
+      "PowerShell(python .agents/skills/mod-assets-and-emi/scripts/validate_mod.py)",
+      "Bash(python .agents/skills/token-smart-dev/scripts/code_lookup.py outline *)",
+      "Bash(python .agents/skills/token-smart-dev/scripts/code_lookup.py find *)",
+      "Bash(python .agents/skills/token-smart-dev/scripts/code_lookup.py files *)",
+      "Bash(python .agents/skills/token-smart-dev/scripts/code_lookup.py lang *)",
+      "PowerShell(python .agents/skills/token-smart-dev/scripts/code_lookup.py outline *)",
+      "PowerShell(python .agents/skills/token-smart-dev/scripts/code_lookup.py find *)",
+      "PowerShell(python .agents/skills/token-smart-dev/scripts/code_lookup.py files *)",
+      "PowerShell(python .agents/skills/token-smart-dev/scripts/code_lookup.py lang *)",
+      "Bash(unzip -l *)",
+      "Bash(unzip -Z1 *)",
+      "Bash(unzip -p *)",
+      "Bash(jar tf *)",
+      "PowerShell(Get-CimInstance *)",
+      "mcp__terminal__read_terminal"
+    ]
+  }
+}

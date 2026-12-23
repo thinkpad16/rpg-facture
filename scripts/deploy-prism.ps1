@@ -38,6 +38,14 @@ if (-not (Test-Path $modsDir)) {
     throw "Prism instance '$InstanceName' not found at $instDir"
 }
 
+# Never touch a running game: the jar is locked and the user's session must not be interrupted.
+$running = Get-CimInstance Win32_Process -Filter "Name='javaw.exe' OR Name='java.exe'" |
+    Where-Object { $_.CommandLine -match [regex]::Escape($InstanceName) }
+if ($running) {
+    Write-Output "PRISM_OPEN: $InstanceName is running (pid $($running.ProcessId -join ',')). Not deployed; built jar: $($jar.Name)"
+    exit 3
+}
+
 Get-ChildItem $modsDir -Filter 'fabric-mod-template-*.jar' -ErrorAction SilentlyContinue | Remove-Item -Force
 Copy-Item $jar.FullName -Destination (Join-Path $modsDir $jar.Name) -Force
 Write-Host "Deployed $($jar.Name) -> $modsDir" -ForegroundColor Green

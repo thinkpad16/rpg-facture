@@ -272,7 +272,7 @@ public final class ProfessionProgress {
     }
 
     /**
-     * Whether one more rank of this perk could be planned right now (level, class, fork and points), without
+     * Whether one more rank of this perk could be planned right now (level, class, side and points), without
      * any UI. Used for badges on other professions' tabs.
      */
     public boolean canLearnNow(ProfessionTree tree, ProfessionPerk perk) {
@@ -280,10 +280,6 @@ public final class ProfessionProgress {
             return false;
         }
         if (level < perk.unlockLevel()) {
-            return false;
-        }
-        ProfessionPerk rival = tree.forkRival(perk);
-        if (rival != null && rank(rival) > 0) {
             return false;
         }
         if (sideClosed(tree, perk)) {

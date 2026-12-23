@@ -24,6 +24,8 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class CropQualityTooltip {
 
+    private static final boolean FLORAFARE = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("florafare");
+
     /** Item → crop rank, as the server sent it. */
     private static volatile Map<ResourceLocation, Integer> tiers = Map.of();
 
@@ -32,6 +34,11 @@ public final class CropQualityTooltip {
 
     public static void register() {
         FarmerOverlay.register();
+        SeedPreviewScreen.register();
+        var labels = new java.util.HashMap<String,String>();
+        ClientPlayNetworking.registerGlobalReceiver(com.example.mod_template.net.CultivarLabels.TYPE,
+            (payload, context) -> labels.putAll(payload.labels()));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> labels.clear());
         ClientPlayNetworking.registerGlobalReceiver(CropTiersPayload.TYPE, (payload, context) -> tiers = payload.tiers());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> tiers = Map.of());
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
@@ -39,11 +46,31 @@ public final class CropQualityTooltip {
                 return;
             }
             SeedSelection.Variety variety = SeedSelection.variety(stack);
-            if (variety != SeedSelection.Variety.PLAIN) {
+            var genome = com.example.mod_template.farmer.SeedBreeding.read(stack);
+            if (genome != null) {
+                String name = labels.get(genome.key());
+                if (genome.stable() && name != null && !name.isEmpty())
+                    lines.add(Component.literal(name).withStyle(ChatFormatting.GOLD));
+                com.example.mod_template.farmer.SeedBreeding.describe(genome, lines);
+                lines.add(Component.translatable("breeding.mod_template.grade", "★".repeat(SeedSelection.quality(stack))).withStyle(ChatFormatting.GRAY));
+                if (genome.stable()) {
+                    int level = Math.max(genome.level(),com.example.mod_template.farmer.SeedGenome.gradeLevel(SeedSelection.quality(stack)));
+                    for (String id : genome.crops()) {
+                        int gate = com.example.mod_template.farmer.GraftCrops.unlockLevel(id,com.example.mod_template.unlock.Unlocks.CLIENT);
+                        if (gate != Integer.MAX_VALUE) level = Math.max(level,gate);
+                    }
+                    lines.add(Component.translatable("breeding.mod_template.tradeHint",level).withStyle(ChatFormatting.YELLOW));
+                }
+            } else if (variety != SeedSelection.Variety.PLAIN) {
                 lines.add(variety.title().copy().append(" " + "★".repeat(SeedSelection.quality(stack))).withStyle(ChatFormatting.GREEN));
                 lines.add(variety.description().copy().withStyle(ChatFormatting.GRAY));
             }
             addCookBonus(stack, lines);
+            // plain food gives no effects at all, only food points: they start at ★ (FloraFareStars)
+            if (FLORAFARE && com.example.mod_template.cook.FloraFareStars.buffWithheld(stack)) {
+                lines.add(Math.min(lines.size(), 1),
+                    Component.translatable("tooltip.mod_template.food.no_stars").withStyle(ChatFormatting.GRAY));
+            }
             // a forged weapon or armour piece has its own line (stars and strength) from ClientSmith
             if (!CropQuality.isGraded(stack) || com.example.mod_template.smith.ForgingRecipes.CLIENT.isForged(stack.getItem())) {
                 return;

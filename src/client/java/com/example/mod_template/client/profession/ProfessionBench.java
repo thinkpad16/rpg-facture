@@ -85,7 +85,22 @@ final class ProfessionBench {
      */
     private static void registerWorld() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (started || client.level == null || client.player == null || ++worldTicks < 100) {
+            if (started || client.level == null || client.player == null) {
+                return;
+            }
+            if (++worldTicks == 40 && shotMode && client.getSingleplayerServer() != null) {
+                // shots: a smith and a jeweler partway up, so the unlock lists show open and closed items
+                var server = client.getSingleplayerServer();
+                String name = client.player.getGameProfile().getName();
+                server.execute(() -> {
+                    for (String cmd : new String[] {"profession choose " + name + " blacksmith",
+                        "profession setlevel " + name + " blacksmith 35", "profession choose " + name + " jeweler",
+                        "profession setlevel " + name + " jeweler 20"}) {
+                        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), cmd);
+                    }
+                });
+            }
+            if (worldTicks < 100) {
                 return;
             }
             started = true;
@@ -115,10 +130,25 @@ final class ProfessionBench {
             screen.benchHoverFirstChoice(true);
         } else if (i == 130) {
             net.minecraft.client.Screenshot.grab(mc.gameDirectory, "chart_hover.png", mc.getMainRenderTarget(), c -> { });
-            screen.benchHoverFork();
+            screen.benchHoverFirstChoice(false);
+            screen.benchUnlockCard(40);
         } else if (i == 170) {
-            net.minecraft.client.Screenshot.grab(mc.gameDirectory, "chart_fork.png", mc.getMainRenderTarget(), c -> { });
-        } else if (i == 200) {
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, "chart_unlock_card.png", mc.getMainRenderTarget(), c -> { });
+            screen.benchOpenUnlocks(40);
+        } else if (i == 220) {
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, "chart_unlocks.png", mc.getMainRenderTarget(), c -> { });
+            screen.benchProfession(com.example.mod_template.profession.Profession.JEWELER);
+            screen.benchUnlockCard(25);
+        } else if (i == 260) {
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, "chart_unlock_card_jeweler.png", mc.getMainRenderTarget(), c -> { });
+            screen.benchOpenUnlocks(25);
+        } else if (i == 310) {
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, "chart_unlocks_jeweler.png", mc.getMainRenderTarget(), c -> { });
+            screen.benchProfession(com.example.mod_template.profession.Profession.MINER);
+            screen.benchOpenUnlocks(1);
+        } else if (i == 350) {
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, "chart_unlocks_miner.png", mc.getMainRenderTarget(), c -> { });
+        } else if (i == 380) {
             active = false;
             mc.options.enableVsync().set(oldVsync);
             mc.options.framerateLimit().set(oldFpsLimit);

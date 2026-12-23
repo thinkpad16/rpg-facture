@@ -491,7 +491,8 @@ public final class CropCatalog {
     /** The state of this crop at its ripest: highest age, fruit hanging. Used by tests and the self-check. */
     public static BlockState ripeState(BlockState state) {
         if (state.getBlock() instanceof CropBlock crop) {
-            state = crop.getStateForAge(crop.getMaxAge());
+            // Use the mod’s own state factory only if its age property has an unrecognised name.
+            if (ageProperty(state) == null) state = crop.getStateForAge(crop.getMaxAge());
         }
         IntegerProperty age = ageProperty(state);
         if (age != null) {
@@ -519,6 +520,18 @@ public final class CropCatalog {
             return 3;
         }
         return 2;
+    }
+
+    /** Advance only to a declared state and preserve facing, support, waterlogging and other mod flags. */
+    static BlockState nextGrowthStage(BlockState state) {
+        IntegerProperty age = ageProperty(state);
+        if (age == null) return state;
+        int now = state.getValue(age);
+        int next = Integer.MAX_VALUE;
+        for (int stage : age.getPossibleValues()) {
+            if (stage > now && stage < next) next = stage;
+        }
+        return next == Integer.MAX_VALUE ? state : state.setValue(age, next);
     }
 
     @Nullable

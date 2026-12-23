@@ -58,17 +58,6 @@ final class ChartArt {
         ".##.##.",
         "##...##",
     };
-    /** Larger padlock for chained (closed fork) perks; the keyhole stays transparent. */
-    static final String[] PADLOCK = {
-        "..###..",
-        ".#...#.",
-        ".#...#.",
-        "#######",
-        "###.###",
-        "###.###",
-        "#######",
-    };
-
     static final String[] LOCK = {
         ".###.",
         "#...#",

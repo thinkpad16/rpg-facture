@@ -14,6 +14,8 @@ import com.example.mod_template.farmer.BonemealMarks;
 import com.example.mod_template.farmer.CropCatalog;
 import com.example.mod_template.farmer.FarmerRules;
 import com.example.mod_template.farmer.SeedSelection;
+import com.example.mod_template.farmer.SeedBreeding;
+import com.example.mod_template.farmer.GraftCrops;
 import com.example.mod_template.farmer.TendedFarmlandBlock;
 import com.example.mod_template.unlock.Unlocks;
 import net.minecraft.world.level.block.FarmBlock;
@@ -127,12 +129,20 @@ public final class ProfessionInspectHud {
 
     public static void render(GuiGraphics g, float partial) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) {
+        if (mc.player == null || mc.level == null || mc.screen != null
+            || mc.options.hideGui || mc.options.keyPlayerList.isDown()) {
             return;
         }
-        Card card = mc.hitResult instanceof BlockHitResult hit ? blockCard(mc, hit) : null;
-        if (card == null || com.example.mod_template.client.inspect.InspectEmbed.embedded()) {
-            return; // nothing here, or drawn inside Jade's tooltip
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+        BlockState hitState = mc.level.getBlockState(hit.getBlockPos());
+        if (com.example.mod_template.client.inspect.InspectEmbed.embedded(hitState)) {
+            return; // drawn inside Jade's tooltip (frame-0 check prevents flicker)
+        }
+        Card card = blockCard(mc, hit);
+        if (card == null) {
+            return;
         }
         Component emiHint = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")
             ? Component.translatable("hud.mod_template.inspect.emi_hint",
@@ -172,7 +182,16 @@ public final class ProfessionInspectHud {
         int ticks = (int) (level.getGameTime() & 0x7FFFFFFF);
 
         Card card = null;
-        if (block instanceof JewelerTableBlock) {
+        if (block == SeedSelection.TABLE) {
+            var choice = com.example.mod_template.farmer.SeedSelectionTableBlock.variety(state);
+            card = new Card(new ItemStack(SeedSelection.TABLE_ITEM), block.getName(), choice.title(),
+                0xffb7e88d, ForgeUi.COL_GOLD);
+            var parent = SeedBreeding.read(main);
+            card.rows.add(new Row(SeedBreeding.text("pickTrait"), ForgeUi.COL_CREAM));
+            String action = main.isEmpty() || !SeedSelection.plantable(main) || (parent == null && main.getCount() < 3) ? "placeThree"
+                : parent != null && !parent.stable() ? "replant" : parent != null && off.isEmpty() ? "addOther" : "review";
+            card.rows.add(new Row(SeedBreeding.text(action), ForgeUi.COL_GREEN));
+        } else if (block instanceof JewelerTableBlock) {
             card = inspectJewelerTable(mc, level, pos, state, main, off);
         } else if (block == AlchemyContent.MORTAR && level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) {
             card = inspectMortar(mortar, main);
@@ -410,45 +429,79 @@ public final class ProfessionInspectHud {
 
     @Nullable
     private static Card inspectCrop(Level level, BlockPos pos, BlockState state) {
-        CropCatalog.CropInfo crop = CropCatalog.identify(state);
-        int required = Unlocks.CLIENT.cropLevel(state.getBlock());
+        boolean isStem = FarmerRules.isStem(state);
+        Block lookupBlock = state.getBlock();
+        BlockState lookupState = state;
+        if (isStem) {
+            if (state.is(net.minecraft.world.level.block.Blocks.MELON_STEM)
+                || state.is(net.minecraft.world.level.block.Blocks.ATTACHED_MELON_STEM)) {
+                lookupBlock = net.minecraft.world.level.block.Blocks.MELON;
+                lookupState = lookupBlock.defaultBlockState();
+            } else if (state.is(net.minecraft.world.level.block.Blocks.PUMPKIN_STEM)
+                || state.is(net.minecraft.world.level.block.Blocks.ATTACHED_PUMPKIN_STEM)) {
+                lookupBlock = net.minecraft.world.level.block.Blocks.PUMPKIN;
+                lookupState = lookupBlock.defaultBlockState();
+            }
+        }
+        CropCatalog.CropInfo crop = CropCatalog.identify(lookupState);
+        int required = Unlocks.CLIENT.cropLevel(lookupBlock);
         // On a dedicated server, only the server has loot tables for some modded bushes.
-        if (crop == null && required < 0) {
+        if (!isStem && crop == null && required < 0) {
             return null;
         }
-        BlockPos root = pos;
-        if (crop != null && crop.kind() == CropCatalog.Kind.FRUIT) {
+        BlockPos root = CropCatalog.plantRoot(level, pos, state);
+        if (!isStem && crop != null && crop.kind() == CropCatalog.Kind.FRUIT) {
             root = FarmerRules.stemOf(level, pos);
             if (root == null) {
                 return null;
             }
         }
-        boolean ripe = CropCatalog.isRipe(state);
+        boolean ripe = state.getBlock() instanceof net.minecraft.world.level.block.AttachedStemBlock || CropCatalog.isRipe(state);
         String age = CropCatalog.ageText(state);
         Component badge = Component.translatable(ripe ? "hud.mod_template.crop.ripe" : "hud.mod_template.crop.growing");
         if (!ripe && age.contains("/")) {
             badge = badge.copy().append(" " + age);
         }
-        ItemStack icon = new ItemStack(state.getBlock());
+        ItemStack icon = isStem ? stemSeedIcon(level, pos, state) : new ItemStack(state.getBlock());
         if (icon.isEmpty()) {
             icon = new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS);
         }
         Card card = new Card(icon, trimName(state.getBlock().getName(), 24), badge, 0xFFB7E88D, ripe ? ForgeUi.COL_GREEN : ForgeUi.COL_GOLD);
-        BlockState soil = level.getBlockState(pos.below());
+        BlockState soil = level.getBlockState(root.below());
         int fertility = soil.hasProperty(TendedFarmlandBlock.FERTILITY) ? soil.getValue(TendedFarmlandBlock.FERTILITY) : -1;
         int moisture = soil.hasProperty(FarmBlock.MOISTURE) ? soil.getValue(FarmBlock.MOISTURE) : -1;
         int light = level.getRawBrightness(pos, 0);
+        boolean needsLight = !ripe && (state.getBlock() instanceof net.minecraft.world.level.block.CropBlock
+            || state.getBlock() instanceof net.minecraft.world.level.block.StemBlock) && light < 9;
         card.rows.add(new Row(Component.translatable("hud.mod_template.crop.soil",
             fertility < 0 ? "-" : fertility + "/3", moisture < 0 ? "-" : moisture + "/7"),
             Component.translatable("hud.mod_template.crop.light", light), moisture == 0 ? ForgeUi.COL_WARN : ForgeUi.COL_CREAM,
-            !ripe && state.getBlock() instanceof net.minecraft.world.level.block.CropBlock && light < 9
-                ? ForgeUi.COL_WARN : ForgeUi.COL_GOLD));
+            needsLight ? ForgeUi.COL_WARN : ForgeUi.COL_GOLD));
         int seed = SeedSelection.quality(level, root);
         boolean boosted = BonemealMarks.isMarked(level, root) || (!pos.equals(root) && BonemealMarks.isMarked(level, pos));
         int cap = FarmerRules.materialCap(fertility, boosted, seed);
         int farmer = ProfessionProgress.levelIn(Profession.FARMER);
-        if (required < 0 && crop != null) {
-            required = CropCatalog.knowledgeLevel(crop.tier());
+        if (required < 0) {
+            required = crop != null ? CropCatalog.knowledgeLevel(crop.tier()) : CropCatalog.knowledgeLevel(CropCatalog.MIN_TIER);
+        }
+        var line = SeedBreeding.at(level, root);
+        if (line != null) {
+            required = Math.max(required, Math.max(line.level(),com.example.mod_template.farmer.SeedGenome.gradeLevel(seed)));
+            if (line.singleUse()) {
+                card.rows.add(new Row(SeedBreeding.text("single"), ForgeUi.COL_WARN));
+                return card;
+            }
+            for (int i = 0; i < line.crops().size(); i += 2) {
+                Component left = trimName(GraftCrops.fruit(line.crops().get(i)).getHoverName(), 16);
+                Component right = i + 1 < line.crops().size()
+                    ? trimName(GraftCrops.fruit(line.crops().get(i + 1)).getHoverName(), 16) : Component.empty();
+                card.rows.add(new Row(left, right, ForgeUi.COL_GREEN, ForgeUi.COL_GREEN));
+            }
+            card.rows.add(new Row(Component.translatable("hud.mod_template.graft.traits", Integer.bitCount(line.traits())),
+                line.stable() ? Component.translatable("hud.mod_template.graft.stable")
+                    : Component.translatable("hud.mod_template.graft.progress", line.generation(), line.target()),
+                ForgeUi.COL_CREAM, line.stable() ? ForgeUi.COL_GREEN : ForgeUi.COL_GOLD,
+                new Progress((float) line.generation() / line.target(), ForgeUi.COL_GREEN)));
         }
         Component variety = seed > 0 ? SeedSelection.variety(level, root).title().copy().append(" " + "★".repeat(seed))
             : Component.translatable("hud.mod_template.crop.plain");
@@ -459,14 +512,33 @@ public final class ProfessionInspectHud {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.join"), ForgeUi.COL_WARN));
         } else if (farmer < required) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.locked"), ForgeUi.COL_WARN));
+        } else if (line != null && !line.stable()) {
+            boolean neighbour = line.has(com.example.mod_template.farmer.SeedGenome.NEIGHBOUR)
+                && SeedBreeding.hasNeighbour(level,root,line);
+            String problem = SeedBreeding.careProblem(line,fertility,boosted,neighbour);
+            card.rows.add(new Row(SeedBreeding.text(problem == null ? (ripe ? "ok" : "wait") : problem),
+                problem == null ? (ripe ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM) : ForgeUi.COL_WARN));
         } else if (boosted) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.boosted"), ForgeUi.COL_WARN));
         } else if (fertility >= 0 && fertility < 3 && cap < seed) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.feed"), ForgeUi.COL_GOLD));
-        } else if (seed < 4 && SeedSelection.plantable(icon)) {
+        } else if (line == null && seed < 4 && SeedSelection.plantable(icon)) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.select"), ForgeUi.COL_MUTED));
         }
         return card;
+    }
+
+    private static ItemStack stemSeedIcon(Level level, BlockPos pos, BlockState state) {
+        if (state.is(net.minecraft.world.level.block.Blocks.MELON_STEM)
+            || state.is(net.minecraft.world.level.block.Blocks.ATTACHED_MELON_STEM)) {
+            return new ItemStack(Items.MELON_SEEDS);
+        }
+        if (state.is(net.minecraft.world.level.block.Blocks.PUMPKIN_STEM)
+            || state.is(net.minecraft.world.level.block.Blocks.ATTACHED_PUMPKIN_STEM)) {
+            return new ItemStack(Items.PUMPKIN_SEEDS);
+        }
+        ItemStack pick = state.getBlock().getCloneItemStack(level, pos, state);
+        return pick.isEmpty() ? new ItemStack(Items.MELON_SEEDS) : pick;
     }
 
     private static Card inspectFarmland(BlockState state, ItemStack held) {

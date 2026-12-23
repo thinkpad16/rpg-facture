@@ -25,6 +25,9 @@ abstract class PlantLockMixin {
         if (player == null || Unlocks.canPlant(player, self)) {
             return;
         }
+        var genome = com.example.mod_template.farmer.SeedBreeding.read(context.getItemInHand());
+        if (genome != null && genome.stable() && com.example.mod_template.farmer.GraftCrops.matchesSeed(
+                genome.crops().getFirst(),context.getItemInHand())) return;
         int level = Unlocks.table(player).plantLevel(self);
         if (!player.level().isClientSide()) {
             player.displayClientMessage(Component.translatable("message.mod_template.unlock.plant", level)

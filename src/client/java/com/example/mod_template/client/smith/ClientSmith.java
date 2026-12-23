@@ -61,6 +61,8 @@ public final class ClientSmith {
         });
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(
             com.example.mod_template.client.render.SmithWorldRenderer::render);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(
+            com.example.mod_template.client.render.GraftRenderer::render);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register((g, counter) -> {
             float partial = counter.getGameTimeDeltaPartialTick(false);
             ForgeSession s = ForgeSession.current();

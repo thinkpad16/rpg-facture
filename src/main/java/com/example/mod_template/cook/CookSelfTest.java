@@ -187,7 +187,7 @@ public final class CookSelfTest {
         out.add("cake on the table marked " + marked);
 
         if (FabricLoader.getInstance().isModLoaded("florafare")) {
-            String ff = CookSelfTestCompat.floraFare();
+            String ff = CookSelfTestCompat.floraFare(player);
             ok &= ff.endsWith("ok");
             out.add("florafare " + ff);
         } else {

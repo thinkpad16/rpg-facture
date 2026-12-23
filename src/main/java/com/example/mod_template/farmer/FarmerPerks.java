@@ -36,8 +36,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -97,6 +95,7 @@ public final class FarmerPerks {
         ServerTickEvents.END_SERVER_TICK.register(FarmerPerks::tick);
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (level.isClientSide() || !(player instanceof ServerPlayer sp) || !player.isShiftKeyDown()
+                || player.isSpectator() || !player.mayBuild() || FarmerRules.isFakePlayer(sp)
                 || !(player.getItemInHand(hand).getItem() instanceof HoeItem) || !FarmerRules.isFarmer(sp)
                 || rank(sp, "father_of_fields") <= 0 || !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof FarmBlock)) {
                 return InteractionResult.PASS;
@@ -121,12 +120,13 @@ public final class FarmerPerks {
                                               CropCatalog.CropInfo crop, List<ItemStack> drops) {
         PlayerProfessions.Entry e = ProfessionService.get(farmer).get(Profession.FARMER);
         RandomSource random = farmer.getRandom();
-        List<ItemStack> out = new ArrayList<>(drops);
+        List<ItemStack> out = new ArrayList<>(drops.size() + 1);
         boolean rotated = e.rank("crop_rotation") > 0 && rotated(level, pos, crop);
         boolean doubled = e.rank("harvest_lord") > 0 && random.nextInt(100) < HARVEST_LORD_PERCENT;
         boolean first = true;
         ItemStack seed = null;
-        for (ItemStack stack : out) {
+        for (ItemStack stack : drops) {
+            out.add(stack);
             if (stack.isEmpty()) {
                 continue;
             }
@@ -147,7 +147,12 @@ public final class FarmerPerks {
             if (doubled) {
                 extra += stack.getCount();
             }
-            stack.grow(extra);
+            // Fortune and double harvest may exceed a legal stack, especially in modded loot tables.
+            int room = Math.max(0, stack.getMaxStackSize() - stack.getCount());
+            stack.grow(Math.min(room, extra));
+            for (int left = extra - room; left > 0; left -= stack.getMaxStackSize()) {
+                out.add(stack.copyWithCount(Math.min(left, stack.getMaxStackSize())));
+            }
         }
         if (seed != null && random.nextInt(100) < at(SEED_STOCK_PERCENT, e.rank("seed_stock"))) {
             out.add(seed.copyWithCount(1));
@@ -159,7 +164,7 @@ public final class FarmerPerks {
     public static void morePicked(ServerPlayer farmer, ItemStack stack, boolean first, boolean doubled) {
         PlayerProfessions.Entry e = ProfessionService.get(farmer).get(Profession.FARMER);
         int extra = (first && e.rank("plough_oath") > 0 ? 1 : 0) + vintnerExtra(e, stack) + (doubled ? stack.getCount() : 0);
-        stack.grow(extra);
+        stack.grow(Math.min(extra, Math.max(0, stack.getMaxStackSize() - stack.getCount())));
     }
 
     public static boolean rollsDouble(ServerPlayer farmer) {
@@ -174,12 +179,16 @@ public final class FarmerPerks {
     /** Remembers the crop on this soil; true when a different crop grew here before. */
     private static boolean rotated(ServerLevel level, BlockPos pos, CropCatalog.CropInfo crop) {
         var chunk = level.getChunk(pos);
-        Map<String, String> last = new HashMap<>(chunk.getAttachedOrElse(LAST_CROP, Map.of()));
+        Map<String, String> history = chunk.getAttachedOrElse(LAST_CROP, Map.of());
         String key = Long.toString(pos.asLong());
-        String before = last.put(key, crop.id().toString());
+        String id = crop.id().toString();
+        String before = history.get(key);
+        if (id.equals(before)) return false;
+        Map<String, String> last = new HashMap<>(history);
+        last.put(key, id);
         chunk.setAttached(LAST_CROP, last);
         chunk.setUnsaved(true);
-        return before != null && !before.equals(crop.id().toString());
+        return before != null;
     }
 
     /** «Добрий ґрунт» and «Повелитель Врожаю»: how much fertility a hand harvest takes (0 or 1). */
@@ -243,15 +252,26 @@ public final class FarmerPerks {
         ItemStack seed = harvested.getBlock().getCloneItemStack(level, pos, harvested);
         if (seed.isEmpty() || !com.example.mod_template.unlock.Unlocks.canPlant(player, seed.getItem())) return;
         // Only use fresh drops inside this cell. Never consume a neighbour's selected seed.
+        ItemEntity candidate = null;
         for (ItemEntity entity : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos))) {
             ItemStack stack = entity.getItem();
-            if (entity.tickCount == 0 && entity.blockPosition().equals(pos) && stack.is(seed.getItem())
-                && level.setBlock(pos, young, Block.UPDATE_ALL)) {
-                SeedSelection.planted(level, pos, stack);
-                if (stack.getCount() == 1) entity.discard();
-                else entity.setItem(stack.copyWithCount(stack.getCount() - 1));
-                return;
+            if (entity.tickCount != 0 || !entity.blockPosition().equals(pos) || !stack.is(seed.getItem())) continue;
+            // A plain root and its propagation seed can appear in either entity order.
+            if (SeedBreeding.read(stack) != null) {
+                candidate = entity;
+                break;
             }
+            if (candidate == null || SeedSelection.quality(stack) > SeedSelection.quality(candidate.getItem())) {
+                candidate = entity;
+            }
+        }
+        if (candidate != null) {
+            ItemStack stack = candidate.getItem();
+            if (!level.setBlock(pos, young, Block.UPDATE_ALL)) return;
+            SeedSelection.planted(level, pos, stack);
+            if (stack.getCount() == 1) candidate.discard();
+            else candidate.setItem(stack.copyWithCount(stack.getCount() - 1));
+            return;
         }
         for (ItemStack stack : player.getInventory().items) {
             if (stack.is(seed.getItem()) && SeedSelection.quality(stack) == 0 && !CropQuality.isGraded(stack)
@@ -268,7 +288,8 @@ public final class FarmerPerks {
     /** «Глибока оранка»: the hoe tills the blocks around too (1×3 ahead, 3×3, 5×5). */
     public static void deepTilling(ServerPlayer farmer, ServerLevel level, BlockPos pos, Block before, Direction facing) {
         int r = rank(farmer, "deep_tilling");
-        if (r <= 0 || !FarmerRules.isFarmer(farmer) || !(level.getBlockState(pos).getBlock() instanceof FarmBlock)) {
+        if (r <= 0 || !FarmerRules.isFarmer(farmer) || FarmerRules.isFakePlayer(farmer) || !farmer.mayBuild()
+                || !(level.getBlockState(pos).getBlock() instanceof FarmBlock)) {
             return;
         }
         List<BlockPos> area = new ArrayList<>();
@@ -282,7 +303,8 @@ public final class FarmerPerks {
             }
         }
         for (BlockPos p : area) {
-            if (!p.equals(pos) && level.getBlockState(p).is(before) && level.getBlockState(p.above()).isAir()) {
+            if (!p.equals(pos) && level.hasChunkAt(p) && level.mayInteract(farmer, p)
+                    && level.getBlockState(p).is(before) && level.getBlockState(p.above()).isAir()) {
                 level.setBlock(p, Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
@@ -291,11 +313,14 @@ public final class FarmerPerks {
     /** «Щедра земля»: bone meal on a crop feeds the crops around it too (3×3 / 5×5). */
     public static void generousEarth(ServerPlayer farmer, ServerLevel level, BlockPos pos) {
         int radius = at(GENEROUS_EARTH_RADIUS, rank(farmer, "generous_earth"));
-        if (radius == 0 || !FarmerRules.isFarmer(farmer)) {
+        if (radius == 0 || !FarmerRules.isFarmer(farmer) || FarmerRules.isFakePlayer(farmer) || !farmer.mayBuild()) {
             return;
         }
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-radius, -1, -radius), pos.offset(radius, 1, radius))) {
-            if (!p.equals(pos) && CropCatalog.identify(level.getBlockState(p)) != null && !CropCatalog.isRipe(level.getBlockState(p))) {
+            if (p.equals(pos) || !level.hasChunkAt(p) || !level.mayInteract(farmer, p)) continue;
+            BlockState state = level.getBlockState(p);
+            var crop = CropCatalog.identify(state);
+            if (crop != null && !CropCatalog.isRipe(state) && FarmerRules.knows(farmer, crop)) {
                 net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL), level, p.immutable());
             }
         }
@@ -322,7 +347,10 @@ public final class FarmerPerks {
                 for (BlockPos p : BlockPos.betweenClosed(Math.max(x - r, cx * 16), y - 6, Math.max(z - r, cz * 16),
                         Math.min(x + r, cx * 16 + 15), y + 6, Math.min(z + r, cz * 16 + 15))) {
                     BlockState s = chunk.getBlockState(p);
-                    if (s.isAir() || CropCatalog.identify(s) == null || CropCatalog.isRipe(s)) continue;
+                    if (s.isAir()) continue;
+                    var crop = CropCatalog.identify(s);
+                    if (crop == null || CropCatalog.isRipe(s) || !FarmerRules.knows(farmer, crop)
+                            || !level.mayInteract(farmer, p)) continue;
                     BlockState ripe = CropCatalog.ripeState(s);
                     if (ripe != s && level.setBlock(p, ripe, Block.UPDATE_ALL)) ripened++;
                 }
@@ -443,8 +471,10 @@ public final class FarmerPerks {
         int touched = 0;
         for (int i = 0; i < calendarTicks + warmTicks; i++) {
             BlockPos p = base.offset(random.nextInt(side) - TEND_RADIUS, random.nextInt(9) - 4, random.nextInt(side) - TEND_RADIUS);
+            if (!level.hasChunkAt(p)) continue;
             BlockState s = level.getBlockState(p);
-            if (CropCatalog.identify(s) == null || CropCatalog.isRipe(s)) {
+            var crop = CropCatalog.identify(s);
+            if (crop == null || CropCatalog.isRipe(s) || !FarmerRules.knows(farmer, crop) || !level.mayInteract(farmer, p)) {
                 continue;
             }
             boolean dark = level.getRawBrightness(p, 0) < 9;
@@ -459,16 +489,8 @@ public final class FarmerPerks {
     }
 
     static void growOneStage(ServerLevel level, BlockPos pos, BlockState state) {
-        for (Property<?> prop : state.getProperties()) {
-            if (prop instanceof IntegerProperty age && prop.getName().equals("age")) {
-                int now = state.getValue(age);
-                int max = age.getPossibleValues().stream().mapToInt(Integer::intValue).max().orElse(now);
-                if (now < max) {
-                    level.setBlock(pos, state.setValue(age, now + 1), Block.UPDATE_CLIENTS);
-                }
-                return;
-            }
-        }
+        BlockState next = CropCatalog.nextGrowthStage(state);
+        if (next != state) level.setBlock(pos, next, Block.UPDATE_CLIENTS);
     }
 
     /** «Погонич»: animals that want what the farmer holds follow from 20 blocks (vanilla: 10). */

@@ -50,6 +50,16 @@ import net.minecraft.world.level.block.Block;
 final class UnlockBuilder {
 
     private static final Set<String> PACKED = Set.of("crate", "bag", "sack", "basket", "block", "bundle", "barrel");
+    /** Namespaces whose consumables belong to Alchemist / RPG loot, never Cook. */
+    private static final Set<String> NON_COOK_NAMESPACES = Set.of(
+        "loot_n_explore", "potions_ld", "mod_template", "minecells", "soulsweapons");
+    /** Path word tokens that mark alchemy potions, elixirs, vials, or cauldron flasks rather than Cook dishes. */
+    private static final Set<String> POTION_WORDS = Set.of(
+        "potion", "elixir", "flask", "tonic", "vial", "tincture", "draught");
+    /** Raw vanilla animal drops / milk bucket that can appear as cutting-board byproducts, never Cook dishes. */
+    private static final Set<Item> RAW_NON_DISHES = Set.of(
+        Items.PORKCHOP, Items.BEEF, Items.CHICKEN, Items.MUTTON, Items.RABBIT,
+        Items.COD, Items.SALMON, Items.TROPICAL_FISH, Items.PUFFERFISH, Items.MILK_BUCKET);
 
     private UnlockBuilder() {
     }
@@ -58,11 +68,16 @@ final class UnlockBuilder {
         long t0 = System.currentTimeMillis();
         RegistryAccess access = server.registryAccess();
 
-        // 1. what each recipe makes and from what
+        // 1. what each recipe makes and from what (ignoring alchemy brewing & blacksmith/jeweler books)
         Map<Item, Set<Item>> madeFrom = new HashMap<>();
         Set<Item> dishes = new LinkedHashSet<>();
+        Map<Item, List<Set<Item>>> singleInputRecipes = new HashMap<>();
+        Set<Item> multiInputItems = new HashSet<>();
         for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
             Recipe<?> recipe = holder.value();
+            if (isNonCookRecipeType(recipe)) {
+                continue;
+            }
             ItemStack out;
             Set<Item> inputs;
             try {
@@ -77,8 +92,58 @@ final class UnlockBuilder {
             for (Item in : inputs) {
                 madeFrom.computeIfAbsent(in, k -> new HashSet<>()).add(out.getItem());
             }
+            if (isUnpacking(inputs)) {
+                continue;
+            }
+            List<Set<Item>> realGroups = nonNeutralGroups(recipe);
+            if (realGroups.size() <= 1) {
+                singleInputRecipes.computeIfAbsent(out.getItem(), k -> new ArrayList<>())
+                    .add(realGroups.isEmpty() ? Set.of() : realGroups.get(0));
+            } else {
+                multiInputItems.add(out.getItem());
+            }
             if (isDish(out, inputs)) {
                 dishes.add(out.getItem());
+            }
+        }
+
+        // Basic everyday food (all vanilla foods + any simple 1-ingredient roasting/smelting/cutting/prep chain
+        // whose source is not itself a complex multi-ingredient dish) stays open to everyone at level 0.
+        Set<Item> basic = new HashSet<>();
+        for (Item dish : dishes) {
+            if (key(dish).getNamespace().equals("minecraft")) {
+                basic.add(dish);
+            }
+        }
+        for (int pass = 0; pass < 4; pass++) {
+            boolean grew = false;
+            for (Item dish : dishes) {
+                if (basic.contains(dish)) {
+                    continue;
+                }
+                List<Set<Item>> singles = singleInputRecipes.get(dish);
+                if (singles == null) {
+                    continue;
+                }
+                for (Set<Item> alts : singles) {
+                    boolean simpleSource = alts.isEmpty();
+                    if (!simpleSource) {
+                        for (Item in : alts) {
+                            if (basic.contains(in) || (!dishes.contains(in) && !multiInputItems.contains(in))) {
+                                simpleSource = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (simpleSource) {
+                        basic.add(dish);
+                        grew = true;
+                        break;
+                    }
+                }
+            }
+            if (!grew) {
+                break;
             }
         }
 
@@ -110,15 +175,16 @@ final class UnlockBuilder {
         List<Item> rated = new ArrayList<>();
         Map<ResourceLocation, Integer> dishLevels = new LinkedHashMap<>();
         for (Item dish : dishes) {
-            if (strength.getOrDefault(dish, 0.0) > 0) {
+            if (!basic.contains(dish) && strength.getOrDefault(dish, 0.0) > 0) {
                 rated.add(dish);
             } else {
                 dishLevels.put(key(dish), 0);
             }
         }
         rated.sort(Comparator.<Item>comparingDouble(strength::get).thenComparing(i -> key(i).toString()));
+        int cookSteps = Unlocks.STEPS.length - 1; // level 0 holds all basic/simple food; crafted buffed dishes span 1..95
         for (int i = 0; i < rated.size(); i++) {
-            int step = Math.min(Unlocks.STEPS.length - 1, i * Unlocks.STEPS.length / rated.size());
+            int step = 1 + Math.min(cookSteps - 1, i * cookSteps / rated.size());
             dishLevels.put(key(rated.get(i)), Unlocks.STEPS[step]);
         }
         applyItemOverrides(UnlockOverrides.cook, dishLevels);
@@ -237,22 +303,111 @@ final class UnlockBuilder {
         return out;
     }
 
-    /** A food or drink that is cooked: not a raw harvest, not taken out of a crate or a bag. */
+    private static boolean isNonCookRecipeType(Recipe<?> recipe) {
+        var type = recipe.getType();
+        if (type == net.ledok.potions_ld.recipe.PotionBrewingRecipeType.INSTANCE
+            || type == com.example.mod_template.smith.BookRecipe.FORGING
+            || type == com.example.mod_template.smith.BookRecipe.JEWELCRAFT) {
+            return true;
+        }
+        ResourceLocation typeId = BuiltInRegistries.RECIPE_TYPE.getKey(type);
+        return typeId != null && typeId.getPath().contains("brewing");
+    }
+
+    private static boolean isUnpacking(Set<Item> inputs) {
+        if (inputs.size() != 1) {
+            return false;
+        }
+        String path = key(inputs.iterator().next()).getPath();
+        for (String word : PACKED) {
+            if (path.contains(word)) {
+                return true; // a crate, sack or block of it: unpacking, not cooking
+            }
+        }
+        return false;
+    }
+
+    /** True for potions, elixirs, alchemy flasks, Loot &amp; Explore consumables, and raw animal drops that are never Cook dishes. */
+    static boolean isExcludedFromCook(ItemStack out) {
+        Item item = out.getItem();
+        if (RAW_NON_DISHES.contains(item)
+            || item instanceof net.minecraft.world.item.PotionItem
+            || item instanceof net.ledok.potions_ld.items.PercentageHealItem
+            || out.has(net.minecraft.core.component.DataComponents.POTION_CONTENTS)) {
+            return true;
+        }
+        ResourceLocation id = key(item);
+        String ns = id.getNamespace();
+        if (NON_COOK_NAMESPACES.contains(ns) || ns.startsWith("lne_")) {
+            return true;
+        }
+        String path = id.getPath();
+        if (path.equals("herbal_infusion") || path.equals("blood_bottle")) {
+            return true;
+        }
+        for (String part : path.split("_")) {
+            if (POTION_WORDS.contains(part)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Distinct non-neutral ingredient groups in a recipe (ignoring bowls, bottles, salt, water, knives &amp; utensils). */
+    private static List<Set<Item>> nonNeutralGroups(Recipe<?> recipe) {
+        List<Set<Item>> groups = new ArrayList<>();
+        for (Ingredient ing : recipe.getIngredients()) {
+            ItemStack[] stacks = ing.getItems();
+            if (stacks.length == 0) {
+                continue;
+            }
+            Set<Item> group = new LinkedHashSet<>();
+            int limit = Math.min(stacks.length, 64);
+            for (int i = 0; i < limit; i++) {
+                ItemStack s = stacks[i];
+                if (!s.isEmpty() && !isNeutralStack(s)) {
+                    group.add(s.getItem());
+                }
+            }
+            if (group.isEmpty()) {
+                continue;
+            }
+            // Repeated identical slots (e.g. 8x beef in beef_jerky or 2x egg in sunny_side_eggs) count as 1 ingredient type.
+            boolean duplicate = false;
+            for (Set<Item> existing : groups) {
+                if (existing.equals(group)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) {
+                groups.add(group);
+            }
+        }
+        return groups;
+    }
+
+    private static boolean isNeutralStack(ItemStack s) {
+        if (s.is(CookRules.NEUTRAL)) {
+            return true;
+        }
+        String path = key(s.getItem()).getPath();
+        return path.equals("salt") || path.equals("water_bottle") || path.equals("frying_pan")
+            || path.equals("cooking_pot") || path.equals("food_press") || path.equals("mortar_and_pestle")
+            || path.equals("rolling_pin") || path.equals("knife") || path.endsWith("_knife");
+    }
+
+    /** A food or drink that is cooked: not a raw harvest, not a potion/LNE drink, not taken out of a crate or a bag. */
     private static boolean isDish(ItemStack out, Set<Item> inputs) {
+        if (isExcludedFromCook(out)) {
+            return false;
+        }
         boolean food = out.has(net.minecraft.core.component.DataComponents.FOOD) || out.getUseAnimation() == UseAnim.DRINK
             || CookRules.isDishBlock(out);
         if (!food || out.is(CookRules.NEUTRAL) || CropCatalog.itemTiers().containsKey(key(out.getItem()))) {
             return false;
         }
-        if (inputs.size() == 1) {
-            String path = key(inputs.iterator().next()).getPath();
-            for (String word : PACKED) {
-                if (path.contains(word)) {
-                    return false; // a crate, sack or block of it: unpacking, not cooking
-                }
-            }
-        }
-        return true;
+        return !isUnpacking(inputs);
     }
 
     private static Map<Item, Double> strengthOf(Set<Item> items) {

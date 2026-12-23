@@ -2,6 +2,8 @@ package com.example.mod_template.client.inspect;
 
 import com.example.mod_template.client.profession.ProfessionInspectHud;
 import com.example.mod_template.client.smith.ForgeInspectHud;
+import java.util.function.Predicate;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,8 +22,15 @@ public final class InspectEmbed {
     private static volatile long embeddedAt;
     private static volatile long boxAt;
     private static volatile int boxBottom;
+    @Nullable
+    private static volatile Predicate<BlockState> externalActive;
 
     private InspectEmbed() {
+    }
+
+    /** Installs a synchronous check from Jade so our standalone HUD never flashes on the first hover frame. */
+    public static void setExternalActiveCheck(@Nullable Predicate<BlockState> check) {
+        externalActive = check;
     }
 
     /** The card of the block the player looks at, ready for the other tooltip; null when the block has none. */
@@ -45,6 +54,18 @@ public final class InspectEmbed {
     /** Whether the block's card is in the other tooltip now, so ours is not to be drawn. */
     public static boolean embedded() {
         return System.nanoTime() - embeddedAt < FRESH_NANOS;
+    }
+
+    /**
+     * Frame-0 accurate check: returns true immediately when Jade is active and configured to embed our card for
+     * {@code state}, preventing any 1-2 frame flash of the standalone HUD before Jade's tooltip renders.
+     */
+    public static boolean embedded(@Nullable BlockState state) {
+        Predicate<BlockState> check = externalActive;
+        if (check != null && state != null) {
+            return check.test(state);
+        }
+        return embedded();
     }
 
     /** Where a card of our own starts: under the other tooltip's box while it is shown, else at the top. */

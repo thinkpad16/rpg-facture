@@ -103,7 +103,8 @@ public final class ForgeInspectHud {
 
     public static boolean render(GuiGraphics g, float partial) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui || busy()) {
+        if (mc.player == null || mc.level == null || mc.screen != null
+            || mc.options.hideGui || mc.options.keyPlayerList.isDown() || busy()) {
             return false;
         }
         Level level = mc.level;
@@ -112,9 +113,12 @@ public final class ForgeInspectHud {
         ItemStack main = mc.player.getMainHandItem();
         ItemStack off = mc.player.getOffhandItem();
 
-        Card card = mc.hitResult instanceof BlockHitResult hit ? blockCard(mc, hit, partial) : null;
-        if (card != null && com.example.mod_template.client.inspect.InspectEmbed.embedded()) {
-            return true; // drawn inside Jade's tooltip
+        Card card = null;
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            card = blockCard(mc, hit, partial);
+            if (card != null && com.example.mod_template.client.inspect.InspectEmbed.embedded(level.getBlockState(hit.getBlockPos()))) {
+                return true; // drawn inside Jade's tooltip (frame-0 check prevents flicker)
+            }
         }
         if (card == null) {
             ItemStack tongs = main.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(main) ? main

@@ -94,6 +94,17 @@ final class EmiForgePath {
                 if (SELF_TEST && mc.level != null && mc.player != null && ++checkTicks == 120) {
                     verifyIndex();
                 }
+                if (SELF_TEST && checkTicks >= 130 && checkTicks < 130 + 10 * 24
+                    && "1".equals(System.getenv("FALLEN_EDEN_FARM_SHOTS"))) {
+                    int tick = checkTicks - 130;
+                    if (tick == 0) mc.setScreen(com.example.mod_template.client.farmer.SeedPreviewScreen.example());
+                    if (tick % 24 == 0 && tick > 0 && tick < 216) EmiApi.displayRecipe(EmiFarmer.page(tick / 24 - 1));
+                    if (tick == 216) EmiApi.getRecipeManager().getRecipes().stream().filter(EmiGrafting.class::isInstance)
+                        .findFirst().ifPresent(EmiApi::displayRecipe);
+                    if (tick % 24 == 18) net.minecraft.client.Screenshot.grab(mc.gameDirectory,
+                        "farm_review_" + (tick / 24) + ".png", mc.getMainRenderTarget(),
+                        message -> ModTemplate.LOGGER.info("Farm preview {}", message.getString()));
+                }
                 if (SELF_TEST && CAPTURE && mc.level != null && mc.player != null && checkTicks >= 130) {
                     captureGuide(mc, checkTicks - 130);
                 }
@@ -122,9 +133,10 @@ final class EmiForgePath {
                 && index.getRecipesByInput(probe).contains(path) && index.getRecipesByOutput(probe).contains(path)) paths++;
         }
         var counts = index.getRecipes().stream().filter(r -> r instanceof EmiDrying || r instanceof EmiMortar
-            || r instanceof PotionBrewingEmiRecipe || r instanceof EmiJewelcraft)
+            || r instanceof PotionBrewingEmiRecipe || r instanceof EmiJewelcraft || r instanceof EmiFarmer || r instanceof EmiGrafting)
             .collect(java.util.stream.Collectors.groupingBy(r -> r.getClass().getSimpleName(), java.util.stream.Collectors.counting()));
-        ModTemplate.LOGGER.info("EMI profession cards {}", counts);
+        ModTemplate.LOGGER.info("EMI profession cards {} farmer step {} crop locks {} stale {}", counts,
+            EmiGrafting.registeredLevel, com.example.mod_template.unlock.Unlocks.CLIENT.cropBlocks.size(),EmiGrafting.stale());
         long jewelry = index.getRecipes().stream().filter(EmiJewelcraft.class::isInstance).count();
         ModTemplate.LOGGER.info("EMI guide check: blank R/U {}/{}, jewelry {}/{}", paths,
             ForgingRecipes.CLIENT.all().size(), jewelry, ForgingRecipes.JEWEL_CLIENT.all().size());

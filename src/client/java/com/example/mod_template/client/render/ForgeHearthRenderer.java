@@ -1,5 +1,6 @@
 package com.example.mod_template.client.render;
 
+import com.example.mod_template.forge.BellowsMotion;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.forge.ForgeCoalPile;
 import com.example.mod_template.forge.ForgeFlame;
@@ -145,24 +146,18 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         int bellowsLight,
         int upperRightLight
     ) {
-        // 1. Pleated 3-rib saddle-leather accordion chamber compressing from 5.8px open down to 1.8px squeezed (LEATHER_TEX)
-        float leatherTopY = Mth.lerp(comp, 23.0f, 19.0f);
-        float y0 = 17.22f; // +0.02px clearance above static oak base board at 17.20 -> zero coplanar Z-fighting!
-        float y1 = Mth.lerp(0.34f, y0, leatherTopY);
-        float y2 = Mth.lerp(0.68f, y0, leatherTopY);
+        comp = Mth.clamp(comp, 0f, 1f);
+        float paddleTiltDeg = BellowsMotion.angle(comp);
+        float paddlePivotY = BellowsMotion.pivot(comp);
+        float slope = BellowsMotion.slope(paddleTiltDeg);
         VertexConsumer leatherVc = bufferSource.getBuffer(RenderType.entitySolid(LEATHER_TEX));
-        drawTexturedBox(poseStack, leatherVc, 35.3f, y0, 8.7f, 46.6f, y1, 21.3f, 1.0f, 1.0f, 1.0f, bellowsLight);
-        drawTexturedBox(poseStack, leatherVc, 35.6f, y1 + 0.01f, 9.2f, 46.2f, y2, 20.8f, 0.90f, 0.90f, 0.90f, bellowsLight);
-        drawTexturedBox(poseStack, leatherVc, 35.4f, y2 + 0.01f, 8.9f, 46.4f, leatherTopY, 21.1f, 0.96f, 0.96f, 0.96f, bellowsLight);
+        drawPleats(poseStack.last(), leatherVc, paddlePivotY, slope, bellowsLight);
 
-        // Precompute mechanical kinematics for upper oak paddle, overhead rocker beam, iron link rod & hanging pull handle
-        float paddleTiltDeg = Mth.lerp(comp, 15.0f, 2.0f);
         float leverTiltDeg = Mth.lerp(comp, 7.0f, -14.0f);
-        float paddlePivotY = leatherTopY - 2.1f;
-        float leverTipY = 33.4f + (float) Math.sin(Math.toRadians(leverTiltDeg)) * 7.8f;
-        float paddleTopAtLink = paddlePivotY + (float) Math.sin(Math.toRadians(paddleTiltDeg)) * 7.8f + 1.5f;
+        float leverTipY = 33.4f + BellowsMotion.slope(leverTiltDeg) * 7.8f;
+        float paddleTopAtLink = paddlePivotY + slope * 8f + 1.25f;
         float rodBottom = Math.min(paddleTopAtLink, leverTipY - 0.6f);
-        float handleTopY = 33.4f + (float) Math.sin(Math.toRadians(leverTiltDeg)) * 11.4f;
+        float handleTopY = 33.4f + BellowsMotion.slope(leverTiltDeg) * 11.5f;
 
         // 2. All oak timber parts batched cleanly under WOOD_TEX (zero stale BufferBuilder reuse!)
         VertexConsumer woodVc = bufferSource.getBuffer(RenderType.entitySolid(WOOD_TEX));
@@ -422,6 +417,35 @@ public class ForgeHearthRenderer implements BlockEntityRenderer<ForgeHearthBlock
         com.example.mod_template.client.smith.ForgeVisuals.drawLying(poseStack, bufferSource, stack, piece ? 0.66f : 0.42f,
             tempC, com.example.mod_template.client.smith.ForgePixels.heatLight(worldLight, tempC), timeSec, -1, -1);
         poseStack.popPose();
+    }
+
+    // Three continuous folds. Every panel shares its rim with the next, with no horizontal
+    // caps that could cut through the paddle. Fixed UVs keep the leather attached as it folds.
+    private static void drawPleats(PoseStack.Pose pose, VertexConsumer vc, float pivot, float slope, int light) {
+        for (int i = 0; i < 6; i++) {
+            float a = i / 6f, b = (i + 1) / 6f;
+            float inset = (i & 1) == 0 ? 0.8f : 0.35f;
+            float next = 1.15f - inset;
+            float l = 35f + inset, r = 47f - inset;
+            float L = 35f + next, R = 47f - next;
+            float yl = BellowsMotion.edgeHeight(l, a, pivot, slope) / 16f;
+            float yr = BellowsMotion.edgeHeight(r, a, pivot, slope) / 16f;
+            float topL = BellowsMotion.edgeHeight(L, b, pivot, slope) / 16f;
+            float topR = BellowsMotion.edgeHeight(R, b, pivot, slope) / 16f;
+            l /= 16f; r /= 16f; L /= 16f; R /= 16f;
+            float front = (8f + inset) / 16f, back = (22f - inset) / 16f;
+            float topFront = (8f + next) / 16f, topBack = (22f - next) / 16f;
+            float shade = (i & 1) == 0 ? 0.76f : 1f;
+            float v = i / 16f, end = (i + 1) / 16f;
+            quad(pose, vc, L,topL,topBack, l,yl,back, r,yr,back, R,topR,topBack,
+                0,v,0.72f,end, shade,shade,shade,1f,light, 0,0,1);
+            quad(pose, vc, R,topR,topFront, r,yr,front, l,yl,front, L,topL,topFront,
+                0,v,0.72f,end, shade,shade,shade,1f,light, 0,0,-1);
+            quad(pose, vc, R,topR,topBack, r,yr,back, r,yr,front, R,topR,topFront,
+                0,v,0.84f,end, shade,shade,shade,1f,light, 1,0,0);
+            quad(pose, vc, L,topL,topFront, l,yl,front, l,yl,back, L,topL,topBack,
+                0,v,0.84f,end, shade,shade,shade,1f,light, -1,0,0);
+        }
     }
 
     private static void drawTexturedBox(

@@ -96,6 +96,10 @@ public final class FarmerRules {
         // a bush broken while it already shows produce (sweet berries one stage before full) is an early harvest
         boolean early = !CropCatalog.isRipe(state);
         if (early && !(crop.kind() == CropCatalog.Kind.BUSH && bearsProduce(drops, state))) {
+            if (breaker instanceof ServerPlayer farmer && !isFakePlayer(farmer)) {
+                SeedHarvest interrupted = SeedHarvest.start(farmer, root, 0, true, SeedSelection.quality(level, root));
+                if (interrupted != null) return interrupted.interrupted(drops);
+            }
             return drops;
         }
         if (crop.kind() == CropCatalog.Kind.FRUIT) {
@@ -134,13 +138,20 @@ public final class FarmerRules {
             }
             if (best != null) {
                 payForHarvest(farmer, crop, best, known, bonemealed, early);
-                drops = FarmerPerks.moreHarvest(farmer, level, pos, crop, drops);
+                if (known && !early) drops = FarmerPerks.moreHarvest(farmer, level, root, crop, drops);
                 if (known && seedQuality > 0) {
                     for (ItemStack drop : drops) SeedSelection.inherit(level, root, drop);
                 }
             }
-            drainAfterHarvest(level, root, FarmerPerks.handDrain(farmer));
+            SeedHarvest breeding = SeedHarvest.start(farmer,root,fertility,bonemealed || early,seedQuality);
+            if (breeding != null) drops = early ? breeding.interrupted(drops) : breeding.broken(drops);
+            int cost = FarmerPerks.handDrain(farmer);
+            drainAfterHarvest(level, root, breeding == null ? cost : breeding.drain(cost));
             return drops;
+        }
+        if (byHand && !early) {
+            SeedHarvest guest = SeedHarvest.start((ServerPlayer) breaker,root,fertility,bonemealed,0);
+            if (guest != null) drops = guest.broken(drops);
         }
         drainAfterHarvest(level, root, byHand ? 1 : 2);
         return drops;
@@ -208,6 +219,7 @@ public final class FarmerRules {
     @Nullable
     public static BlockPos stemOf(net.minecraft.world.level.Level level, BlockPos pos) {
         for (Direction dir : Direction.Plane.HORIZONTAL) {
+            if (!level.hasChunkAt(pos.relative(dir))) continue;
             BlockState next = level.getBlockState(pos.relative(dir));
             if (next.getBlock() instanceof AttachedStemBlock && next.hasProperty(HorizontalDirectionalBlock.FACING)
                 && next.getValue(HorizontalDirectionalBlock.FACING) == dir.getOpposite()) {

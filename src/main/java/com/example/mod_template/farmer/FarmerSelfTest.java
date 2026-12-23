@@ -187,11 +187,15 @@ public final class FarmerSelfTest {
                 + (graded == 0 && paid <= 20 ? " (ok)" : " (FAIL)");
             data.setLevel(Profession.FARMER, 50);
         }
+        lines.add("# seed breeding: " + breedingCheck(level, player, origin.offset(8, 0, -7)));
         lines.add("# field work: " + fieldCheck(level, player, origin.offset(8, 0, -7)));
         String bonemeal = bonemealCheck(level, player, origin.offset(3, 0, -3));
         String diary = diaryCheck(level, player, data, origin.offset(6, 0, -3));
         String berries = berryCheck(level, player, data, origin.offset(9, 0, -3));
-        String ranch = ranchCheck(level, player, data, origin.offset(0, 0, -12));
+        // Entity queries can be empty in a neighbouring chunk that has blocks but is not
+        // entity-ticking yet. Keep the enclosure above the centre of the joined player's chunk.
+        BlockPos enclosure = new BlockPos((player.getBlockX() & ~15) + 8, origin.getY() + 8, (player.getBlockZ() & ~15) + 8);
+        String ranch = ranchCheck(level, player, data, enclosure);
         String perks = perksCheck(level, player, data, origin.offset(12, 0, -12));
         String morePerks = FarmerPerksSelfTest.run(level, player, data);
         BlockPos kitchen = player.blockPosition().offset(-8, 2, -8);
@@ -208,6 +212,16 @@ public final class FarmerSelfTest {
         String jeweler = com.example.mod_template.jeweler.JewelerSelfTest.run(level, player);
         String smithPerks = com.example.mod_template.smith.SmithPerksSelfTest.run(level, player);
         ProfessionService.changed(player);
+        if ("1".equals(System.getenv("FALLEN_EDEN_FARM_SHOTS"))) {
+            var testFarmer = ProfessionService.get(player);
+            if (!testFarmer.isChosen(Profession.FARMER)) {
+                for (Profession p : testFarmer.chosenProfessions()) testFarmer.abandon(p);
+                testFarmer.choose(Profession.FARMER);
+            }
+            testFarmer.setLevel(Profession.FARMER,100);
+            ProfessionService.changed(player);
+            lines.add("# farmer unlock QA: " + testFarmer.isChosen(Profession.FARMER) + " level " + testFarmer.level(Profession.FARMER));
+        }
         lines.add("# knowledge: " + knowledge);
         lines.add("# bone meal: " + bonemeal);
         lines.add("# diary: " + diary);
@@ -276,6 +290,136 @@ public final class FarmerSelfTest {
             + "; pumpkin stem marked " + stemMarked + ", cleared " + stemCleared + (ok ? " (ok)" : " (FAIL)");
     }
 
+    /** Reuse the field test plot just before it is tilled. Optional crop packs need not be installed. */
+    private static String breedingCheck(ServerLevel level, ServerPlayer player, BlockPos center) {
+        List<String> ids = GraftCrops.registered();
+        boolean mappings = ids.containsAll(List.of("minecraft:wheat", "minecraft:carrot", "minecraft:beetroot", "minecraft:potato"))
+            && GraftCrops.compatible("minecraft:carrot", "minecraft:beetroot")
+            && !GraftCrops.compatible("minecraft:carrot", "minecraft:wheat")
+            && !GraftCrops.compatible("minecraft:carrot", "absent:root")
+            && GraftCrops.seed("absent:root").isEmpty() && GraftCrops.fruit("absent:root").isEmpty();
+        int pairs = 0;
+        for (String id : ids) {
+            mappings &= GraftCrops.matchesSeed(id, GraftCrops.seed(id)) && GraftCrops.isFruit(id, GraftCrops.fruit(id))
+                && !GraftCrops.compatible(id, id);
+            for (String other : ids) {
+                if (id.compareTo(other) >= 0) continue;
+                boolean compatible = GraftCrops.compatible(id, other);
+                mappings &= compatible == GraftCrops.compatible(other, id);
+                if (compatible) pairs++;
+            }
+        }
+
+        int usable = 0, usablePairs = 0;
+        for (String id : ids) {
+            if (!SeedSelection.plantable(GraftCrops.seed(id)) || GraftCrops.crop(id) == null) continue;
+            usable++;
+            for (String other : ids) {
+                if (id.compareTo(other) < 0 && GraftCrops.compatible(id,other)
+                    && SeedSelection.plantable(GraftCrops.seed(other)) && GraftCrops.crop(other) != null) usablePairs++;
+            }
+        }
+        SeedGenome g = new SeedGenome("minecraft:carrot", List.of("minecraft:carrot", "minecraft:beetroot"),
+            SeedGenome.FINE | SeedGenome.HARDY, 1);
+        ItemStack seed = new ItemStack(Items.CARROT);
+        boolean fresh = SeedBreeding.read(seed) == null;
+        SeedBreeding.attach(seed, g, 3);
+        boolean roundTrip = fresh && g.equals(SeedBreeding.read(seed.copy())) && SeedSelection.quality(seed) == 3;
+        ItemStack wrong = new ItemStack(Items.POTATO);
+        wrong.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+            seed.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA));
+        roundTrip &= SeedBreeding.read(wrong) == null;
+        level.setBlockAndUpdate(center.below(), FarmerContent.TENDED_FARMLAND.defaultBlockState());
+        level.setBlockAndUpdate(center, Blocks.CARROTS.defaultBlockState());
+        boolean planted;
+        try {
+            SeedSelection.planted(level, center, seed);
+            planted = g.equals(SeedBreeding.at(level, center)) && SeedSelection.quality(level, center) == 3;
+            SeedHarvest harvest = SeedHarvest.start(player, center, 3, false, 3);
+            SeedHarvest failure = SeedHarvest.start(player, center, 3, true, 3);
+            if (harvest == null || failure == null) planted = false;
+            else {
+                var out = harvest.broken(List.of(new ItemStack(Items.CARROT, 5)));
+                planted &= g.next().equals(SeedBreeding.read(out.getFirst()))
+                    && out.stream().mapToInt(ItemStack::getCount).sum() == 5
+                    && out.stream().anyMatch(x -> x.is(Items.BEETROOT))
+                    && out.stream().filter(x -> SeedBreeding.read(x) != null).count() == 1;
+                var singles = SeedHarvest.start(player, center, 3, false, 3).broken(List.of(
+                    new ItemStack(Items.CARROT), new ItemStack(Items.CARROT), new ItemStack(Items.CARROT)));
+                planted &= singles.size() == 3 && singles.stream().anyMatch(x -> x.is(Items.BEETROOT));
+                var bad = failure.broken(List.of(new ItemStack(Items.CARROT, 4)));
+                planted &= g.previous().equals(SeedBreeding.read(bad.getFirst()));
+            }
+            var rare = new SeedGenome("minecraft:carrot", List.of("minecraft:carrot"), SeedGenome.FINE,1).upgrade(3);
+            while (rare.generation() + 1 < rare.target()) rare = rare.next();
+            var trial = new ItemStack(Items.CARROT);
+            SeedBreeding.attach(trial,rare,2);
+            SeedSelection.planted(level,center,trial);
+            var unripe = SeedHarvest.start(player,center,2,false,2).broken(List.of(new ItemStack(Items.CARROT,4)));
+            planted &= SeedSelection.quality(unripe.getFirst()) == 2 && rare.previous().equals(SeedBreeding.read(unripe.getFirst()));
+            var firstRare = SeedHarvest.start(player,center,3,false,2).broken(List.of(new ItemStack(Items.CARROT,4)));
+            planted &= SeedSelection.quality(firstRare.getFirst()) == 3 && firstRare.getFirst().getCount() == 1;
+            SeedSelection.planted(level,center,firstRare.getFirst(),true);
+            var guest = SeedHarvest.start(player,center,3,false,0).broken(List.of(new ItemStack(Items.CARROT,4)));
+            planted &= guest.stream().noneMatch(drop -> SeedBreeding.read(drop) != null);
+            SeedSelection.planted(level, center, new ItemStack(Items.CARROT));
+            planted &= SeedBreeding.at(level, center) == null && SeedSelection.quality(level, center) == 0;
+            SeedSelection.planted(level, center, seed);
+        } finally {
+            SeedSelection.clear(level, center);
+        }
+        boolean cleared = SeedBreeding.at(level, center) == null && SeedSelection.quality(level, center) == 0;
+        boolean preview = false;
+        var mainHand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var offHand = net.minecraft.world.InteractionHand.OFF_HAND;
+        ItemStack before = player.getOffhandItem(), mainBefore = player.getMainHandItem();
+        BlockPos table = player.blockPosition().above(2);
+        var original = level.getBlockState(table);
+        var previousMode = player.gameMode.getGameModeForPlayer();
+        try {
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            level.setBlock(table, SeedSelection.TABLE.defaultBlockState(), 3);
+            player.setItemInHand(offHand, ItemStack.EMPTY);
+            ItemStack plain = new ItemStack(Items.CARROT,3);
+            player.setItemInHand(mainHand,plain);
+            boolean offered = SeedBreeding.table(player,table,plain,SeedSelection.Variety.FINE);
+            preview = offered && plain.getCount() == 3 && SeedBreeding.read(plain) == null;
+            int first = SeedBreeding.ticket(player);
+            player.setItemInHand(offHand,new ItemStack(Items.DIRT));
+            preview &= !SeedBreeding.confirm(player,first,false) && plain.getCount() == 3;
+            player.setItemInHand(offHand,ItemStack.EMPTY);
+            SeedBreeding.table(player,table,plain,SeedSelection.Variety.FINE);
+            int next = SeedBreeding.ticket(player);
+            preview &= SeedBreeding.confirm(player,next,false) && !SeedBreeding.confirm(player,next,false);
+            var result = player.getInventory().items.stream().filter(s -> SeedBreeding.read(s) != null).findFirst();
+            preview &= result.isPresent() && (player.isCreative() || plain.isEmpty());
+            result.ifPresent(s -> s.shrink(1));
+            // Exercise the real two-parent transaction, not just the genome arithmetic.
+            ItemStack a = new ItemStack(Items.CARROT);
+            ItemStack b = new ItemStack(Items.CARROT);
+            var fine = new SeedGenome("minecraft:carrot",List.of("minecraft:carrot"),SeedGenome.FINE,1);
+            var hardy = new SeedGenome("minecraft:carrot",List.of("minecraft:carrot"),SeedGenome.HARDY,1);
+            SeedBreeding.attach(a,fine,2);
+            SeedBreeding.attach(b,hardy,2);
+            player.setItemInHand(mainHand,a);
+            player.setItemInHand(offHand,b);
+            SeedBreeding.table(player,table,a,SeedSelection.Variety.FINE);
+            int promotion = SeedBreeding.ticket(player);
+            preview &= a.getCount() == 1 && b.getCount() == 1 && SeedBreeding.confirm(player,promotion,true);
+            preview &= a.isEmpty() && b.isEmpty() && player.getMainHandItem().getCount() == 1
+                && fine.upgrade(3).equals(SeedBreeding.read(player.getMainHandItem()))
+                && SeedSelection.quality(player.getMainHandItem()) == 2 && !SeedBreeding.confirm(player,promotion,true);
+        } finally {
+            player.setGameMode(previousMode);
+            level.setBlock(table,original,3);
+            player.setItemInHand(offHand,before);
+            player.setItemInHand(mainHand,mainBefore);
+        }
+        return "usable=" + usable + " usablePairs=" + usablePairs + " preview=" + preview + " registered=" + ids.size() + " pairs=" + pairs + " mappings=" + mappings
+            + " seed=" + roundTrip + " planted=" + planted + " cleared=" + cleared
+            + (preview && mappings && pairs > 0 && roundTrip && planted && cleared ? " (ok)" : " (FAIL)");
+    }
+
     private static String fieldCheck(ServerLevel level, ServerPlayer player, BlockPos center) {
         var old = player.position();
         var mode = player.gameMode.getGameModeForPlayer();
@@ -319,8 +463,25 @@ public final class FarmerSelfTest {
             boolean packed = pickup.isRemoved() && bag.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
                 net.minecraft.world.item.component.ItemContainerContents.EMPTY).stream()
                 .anyMatch(stack -> stack.getCount() == 5 && CropQuality.readFromStack(stack).level() == 3);
-            boolean success = sown == 9 && seeds.isEmpty() && replanted == 9 && packed;
-            return "sown=" + sown + " mixed replant=" + replanted + " packed=" + packed + (success ? " (ok)" : " (FAIL)");
+            level.setBlockAndUpdate(center, Blocks.AIR.defaultBlockState());
+            SeedSelection.clear(level, center);
+            var sowBag = new ItemStack(SeedStorage.BAG);
+            player.setItemInHand(hand,sowBag);
+            var line = new SeedGenome("minecraft:carrot",List.of("minecraft:carrot"),SeedGenome.FINE,1);
+            var carrots = new ItemStack(Items.CARROT,2);
+            SeedBreeding.attach(carrots,line,1);
+            var picked = new ItemEntity(level,player.getX(),player.getY(),player.getZ(),carrots);
+            picked.setNoPickUpDelay();
+            picked.playerTouch(player);
+            player.setShiftKeyDown(true);
+            var used = sowBag.useOn(new net.minecraft.world.item.context.UseOnContext(player,hand,hit));
+            boolean fromBag = used.consumesAction() && level.getBlockState(center).is(Blocks.CARROTS)
+                && line.equals(SeedBreeding.at(level,center))
+                && sowBag.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
+                    net.minecraft.world.item.component.ItemContainerContents.EMPTY).stream()
+                    .anyMatch(stack -> stack.getCount() == 1 && line.equals(SeedBreeding.read(stack)));
+            boolean success = sown == 9 && seeds.isEmpty() && replanted == 9 && packed && fromBag;
+            return "sown=" + sown + " mixed replant=" + replanted + " packed=" + packed + " bagSow=" + fromBag + (success ? " (ok)" : " (FAIL)");
         } finally {
             player.setShiftKeyDown(false);
             player.setPos(old.x, old.y, old.z);

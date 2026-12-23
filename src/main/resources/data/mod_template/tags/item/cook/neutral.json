@@ -28,6 +28,38 @@
     {
       "id": "#c:tools",
       "required": false
+    },
+    {
+      "id": "#c:tools/knife",
+      "required": false
+    },
+    {
+      "id": "#c:water_bottles",
+      "required": false
+    },
+    {
+      "id": "#c:drinks/water",
+      "required": false
+    },
+    {
+      "id": "croptopia:cooking_pot",
+      "required": false
+    },
+    {
+      "id": "croptopia:frying_pan",
+      "required": false
+    },
+    {
+      "id": "croptopia:food_press",
+      "required": false
+    },
+    {
+      "id": "croptopia:mortar_and_pestle",
+      "required": false
+    },
+    {
+      "id": "croptopia:knife",
+      "required": false
     }
   ]
 }

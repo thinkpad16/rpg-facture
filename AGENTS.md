@@ -6,13 +6,13 @@ description: Compact project map, build/safety rules, and token-saving workflow 
 
 ## Environment & Shell
 - **Stack:** Minecraft `1.21.1`, Fabric Loader `0.20.1`, Fabric API `0.116.17+1.21.1`, Loom `1.17.21`, Official Mojang Mappings, split `main`/`client` source sets.
-- **JDK 21:** `$env:JAVA_HOME = 'C:\Users\pasec\.gradle\jdks\eclipse_adoptium-21-amd64-windows.2'`
+- **JDK 21:** `$env:JAVA_HOME = 'C:\Users\pasec\.gradle\jdks\eclipse_adoptium-21-amd64-windows.2'` (Claude Code gets this from `.claude/settings.json`)
 - **Shell:** Windows PowerShell 5.1 — use `;` (never `&&`/`||`), PowerShell cmdlets instead of POSIX flags.
 - **RPG Modpack Dev Mods:** `-PdevMods=libs/pack-rpg` (from `C:\Users\pasec\AppData\Local\ua.com.minestar.launcher\packs\falleneden`).
 - **Prism Test Instance:** `FallenEdenTest` (`C:\Users\pasec\AppData\Roaming\PrismLauncher\instances\FallenEdenTest`).
 
 ## Hard Safety & Compatibility Rules
-- **NEVER** kill the user's open Prism Launcher Minecraft (`FallenEdenTest`) without asking. Check `Win32_Process` before running `deploy-prism.ps1`.
+- **NEVER** kill the user's open Prism Launcher Minecraft (`FallenEdenTest`) without asking. `deploy-prism.ps1` checks `Win32_Process` itself.
 - **NEVER** modify or delete `run/saves/Poligon`.
 - **NEVER** `git push` unless the user explicitly asks.
 - **Keep EMI optional:** `modClientCompileOnly`; all EMI classes stay inside `src/client/.../client/compat/emi/` (never import EMI in `main` or unconditionally in `ClientSmith`).
@@ -31,10 +31,14 @@ description: Compact project map, build/safety rules, and token-saving workflow 
 - **Resources (`src/main/resources/`):** `assets/mod_template/lang/{uk_ua,en_us}.json`, `assets/mod_template/textures/`, `data/mod_template/recipe/{forging,jewelcraft}/*.json`.
 - **Tests:** `src/test/java/.../ModTemplateTest.java`.
 
-## Token & Quota Efficiency
-- Prefer `python tools/context.py java ClassName methodName` for exact Java methods (omit method for outline), `python tools/context.py tests` for saved JUnit results and `python tools/context.py log [path]` for log triage. Check freshness and inspect raw details for failures.
-- Use on-demand skills in `.agents/skills/` (`token-smart-dev`, `fabric-mod-workflow`, `mod-assets-and-emi`) instead of re-deriving commands.
-- Prefer `.agents/skills/token-smart-dev/scripts/code_lookup.py` (`outline`, `find`, `files`, `lang`, `build`) to locate exact `Lstart-Lend` ranges, search lang keys, and run noise-filtered builds before calling `read_file`.
-- Delegate broad codebase searches, multi-file audits, or large log triage to the `research` subagent with `Model: "flash"` (or `"flash_lite"`) to keep main context lean and preserve heavy reasoning quota.
-- Batch independent `read_file` / `edit_file` calls in parallel; use `edit_file(Edits=[...])` for multiple edits in one file.
-- Keep user replies concise, in Ukrainian, with clickable `file://` links (forward slashes).
+## Token-Cheap Commands (short, fixed output — use instead of raw builds, logs, jars or whole files)
+`CL` = `python .agents/skills/token-smart-dev/scripts/code_lookup.py`; `CX` = `python tools/context.py` (`CX -h` lists all).
+- **Build + tests:** `CL build` (`--tests-only`, `--task compileClientJava --no-validate`). Saved results without a rerun: `CX tests`.
+- **Code:** `CL outline File.java [regex]` gives `Lstart-Lend`; read only those lines. Also `CL find "re" [main|client|test|res]`, `CL files "re"`, `CL lang "key"`, `CX java Class [method]`.
+- **Game logs / crashes:** `CX log prism|dev [--mod] [--grep RE]` and `CX crash prism|dev`. Open raw logs only at the `L<n>` lines named.
+- **Third-party jar API** (`libs/`, pack `mods/`): `CX jar NAME [CLASS_RE] [-m]` (mod id, entrypoints, packages; `-m` runs `javap -public`). Don't unzip or javap by hand.
+- **Recipes + lang/recipe validation:** `CX recipes`.
+- **Deploy:** `scripts/deploy-prism.ps1` refuses with `PRISM_OPEN` (exit 3) while the game runs. Claude Code runs it in the Terminal panel, because the app shell virtualizes `%APPDATA%`.
+- **Skills** (on demand): `fabric-mod-workflow` (build, self-test, logs, deploy) and `mod-assets-and-emi` (lang, EMI, recipes, textures). They live in `.agents/skills/`; the Claude Code copies are in `.claude/skills/`, so update both.
+- Give broad searches, audits and big log triage to a cheap subagent. Batch independent reads and edits.
+- Keep user replies concise, in Ukrainian, with clickable file links.

@@ -33,6 +33,7 @@ public final class PickHarvest {
         final boolean known;
         final FarmerRules.StarOdds odds;
         final int selection;
+        SeedHarvest breeding;
         final java.util.Set<ItemStack> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         /** Ripened with bone meal: the mark comes off with this pick (the bush grows its next crop by itself). */
         final boolean bonemealed;
@@ -54,7 +55,7 @@ public final class PickHarvest {
             this.root = root;
             this.fertility = fertility;
             this.crop = crop;
-            this.known = FarmerRules.knows(player, crop);
+            this.known = FarmerRules.isFarmer(player) && FarmerRules.knows(player, crop);
             this.odds = FarmerRules.oddsOf(player);
             this.selection = SeedSelection.quality(player.serverLevel(), root);
         }
@@ -72,7 +73,7 @@ public final class PickHarvest {
             current.depth++; // a click inside a click (a mod re-using the block): keep the outer pick
             return;
         }
-        if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp) || !FarmerRules.isFarmer(sp)) {
+        if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp) || FarmerRules.isFakePlayer(sp)) {
             return;
         }
         CropCatalog.CropInfo crop = CropCatalog.identify(state);
@@ -87,10 +88,12 @@ public final class PickHarvest {
             return;
         }
         BlockPos root = CropCatalog.plantRoot(level, pos, state);
+        if (!FarmerRules.isFarmer(sp) && SeedBreeding.at(server,root) == null) return;
         BlockState soil = server.getBlockState(root.below());
         int fertility = soil.getBlock() instanceof TendedFarmlandBlock ? soil.getValue(TendedFarmlandBlock.FERTILITY) : -1;
         current = new Pick(sp, pos.immutable(), root.immutable(), fertility, crop,
             BonemealMarks.isMarked(server, pos) || (!root.equals(pos) && BonemealMarks.isMarked(server, root)), !ripe);
+        current.breeding = SeedHarvest.start(sp, root, fertility, current.bonemealed || !ripe, current.selection);
         current.doubled = FarmerPerks.rollsDouble(sp);
     }
 
@@ -121,11 +124,12 @@ public final class PickHarvest {
             pick.seeds.add(stack);
             return;
         }
-        if (pick.known) {
+        if (pick.known && !pick.early) {
             FarmerPerks.morePicked(pick.player, stack, !pick.firstDone, pick.doubled);
             pick.firstDone = true;
         }
         grade(pick, stack);
+        if (pick.breeding != null && !pick.early) pick.breeding.share(stack);
     }
 
     private static void grade(Pick pick, ItemStack stack) {
@@ -160,8 +164,13 @@ public final class PickHarvest {
             if (!pick.root.equals(pick.pos)) {
                 BonemealMarks.take(pick.player.serverLevel(), pick.root);
             }
-            FarmerRules.payForHarvest(pick.player, pick.crop, pick.best, pick.known, pick.bonemealed, pick.early);
-            FarmerRules.drainAfterHarvest(pick.player.serverLevel(), pick.root, FarmerPerks.handDrain(pick.player));
+            if (FarmerRules.isFarmer(pick.player)) FarmerRules.payForHarvest(pick.player, pick.crop, pick.best, pick.known, pick.bonemealed, pick.early);
+            int cost = FarmerPerks.handDrain(pick.player);
+            if (pick.breeding != null) {
+                pick.breeding.picked(pick.player.serverLevel().getBlockState(pick.pos).is(pick.crop.block()),pick.early);
+                cost = pick.breeding.drain(cost);
+            }
+            FarmerRules.drainAfterHarvest(pick.player.serverLevel(), pick.root, cost);
             if (!pick.player.serverLevel().getBlockState(pick.pos).is(pick.crop.block())) {
                 SeedSelection.clear(pick.player.serverLevel(), pick.pos);
             }

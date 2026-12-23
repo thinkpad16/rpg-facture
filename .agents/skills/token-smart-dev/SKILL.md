@@ -37,7 +37,7 @@ python .agents/skills/token-smart-dev/scripts/code_lookup.py build --task compil
 - Automatically sets JDK 21, runs `validate_mod.py` first (fast-fail on lang/recipe errors), then runs `gradlew.bat`.
 - On success: prints 2-line summary instead of 150+ lines of Guava/deprecation warnings.
 - On failure: prints only real `error:` / `FAILED` / `Assertion` diagnostics and saves the full raw log to `build/tmp/last_build_failure.log`.
-- For deduplicating live Minecraft logs or reading saved JUnit XMLs without re-running Gradle, `python tools/context.py log run/logs/latest.log` and `python tools/context.py tests` are also available.
+- For deduplicated Minecraft logs, crash reports, third-party jar APIs, recipe counts and saved JUnit XMLs (no Gradle rerun), use `python tools/context.py log prism|dev [--mod]`, `crash prism|dev`, `jar NAME [CLASS_RE] [-m]`, `recipes` and `tests`.
 
 ## 4. Subagent & Context Discipline
 - **Broad exploration / audits / log triage:** delegate to `research` subagent with `Model: "flash"` (or `"flash_lite"` for simple mechanical inventories) and ask for a tight bullet summary with `file:line` citations.
