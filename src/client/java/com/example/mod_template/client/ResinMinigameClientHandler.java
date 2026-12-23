@@ -81,18 +81,37 @@ public final class ResinMinigameClientHandler {
             }
         }
 
-        // 2. Check main resin pocket & drip lip
+        // 2. Check main resin pocket, drip lip, falling sap stream, aether wisp, and ground puddle
+        double dropH = Math.max(0.0, be.findDropHeightBlocks());
         Vec3 pocket = ResinMinigameLogic.pocketCenterWorld(pos, facing);
-        Vec3 pocketHit = ResinMinigameLogic.raySphereHit(eye, look, pocket, 0.36, 7.5);
-        if (pocketHit != null) {
-            double d2 = eye.distanceToSqr(pocketHit);
-            if (d2 < bestDistSqr) {
-                bestHitWorld = pocketHit;
+        Vec3 lip = ResinMinigameLogic.dripLipWorld(pos, facing);
+        Vec3[] targets = switch (tier.mechanic()) {
+            case DRIP_INTERCEPT -> new Vec3[] {
+                pocket, lip,
+                new Vec3(lip.x, ResinMinigameLogic.birchCatchY(pos, dropH, cuts), lip.z),
+                ResinMinigameLogic.birchFallingDropWorld(pos, facing, dropH, animTicks, cuts)
+            };
+            case DUAL_STREAM_HARMONY -> new Vec3[] {
+                pocket, lip,
+                ResinMinigameLogic.aetherRisingWispWorld(pos, facing, dropH, animTicks, cuts, be.isNightOrRain()),
+                ResinMinigameLogic.puddleCenterWorld(pos, facing, dropH)
+            };
+            default -> new Vec3[] { pocket, lip, ResinMinigameLogic.puddleCenterWorld(pos, facing, dropH) };
+        };
+        for (Vec3 t : targets) {
+            Vec3 hit = ResinMinigameLogic.raySphereHit(eye, look, t, 0.40, 7.5);
+            if (hit != null) {
+                double d2 = eye.distanceToSqr(hit);
+                if (d2 < bestDistSqr) {
+                    bestDistSqr = d2;
+                    bestHitWorld = hit;
+                }
             }
         }
 
         if (bestHitWorld == null) {
-            bestHitWorld = pocket;
+            double distToPocket = Math.max(0.5, Math.min(7.5, eye.distanceTo(pocket)));
+            bestHitWorld = eye.add(look.scale(distToPocket));
         }
 
         float relX = (float) (bestHitWorld.x - pos.getX());

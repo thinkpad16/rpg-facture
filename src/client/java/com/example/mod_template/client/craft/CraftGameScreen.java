@@ -331,7 +331,7 @@ public final class CraftGameScreen extends Screen {
 
     /** How near the graver must keep to the guide (px): a perfect touch is within half of it. */
     private float engraveTol() {
-        return 9f + start.ease() * 10f;
+        return 8.55f + start.ease() * 9.5f;
     }
 
     private int engraveY() {
@@ -369,7 +369,14 @@ public final class CraftGameScreen extends Screen {
             trail.add(new int[]{(int) Math.round(lastMouseX - cx()), (int) Math.round(lastMouseY - engraveY()), on ? (fine ? 2 : 1) : 0, round});
         }
         strokeTicks++;
-        strokeGood += fine ? 2 : on ? 1 : 0;
+        if (fine) {
+            strokeGood += 2;
+        } else if (on) {
+            strokeGood += 1;
+        } else if (held && strokeGood > 0) {
+            // Brief off-line slip applies a small penalty without instantly spoiling the whole stroke
+            strokeGood = Math.max(0, strokeGood - 1);
+        }
         if (on && ticks % 3 == 0) {
             sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.6f + 0.05f * round);
         } else if (held && !on && ticks % 5 == 0) {
@@ -1821,13 +1828,15 @@ public final class CraftGameScreen extends Screen {
                     cx + Math.round(strokes[i][k][0]), cy + Math.round(strokes[i][k][1]), thick, c);
             }
         }
-        // the player's graver line in this stroke: gold when fine, ink when near, red when off
+        // the player's graver line in this stroke: gold when fine, ink when near, crisp white scratch when off-line
+        boolean offLineNow = false;
         for (int[] p : trail) {
             if (p[3] != round) {
                 continue;
             }
-            int c = p[2] == 2 ? GOLD : p[2] == 1 ? lighter(color, 0.2f) : MISS;
+            int c = p[2] == 2 ? GOLD : p[2] == 1 ? lighter(color, 0.2f) : 0xFFF2F2F2;
             g.fill(cx + p[0] - 1, cy + p[1] - 1, cx + p[0] + 2, cy + p[1] + 2, c);
+            offLineNow = (p[2] == 0);
         }
         if (round < strokes.length) {
             boolean waiting = ticks < pauseUntil || !engraveArmed;
@@ -1848,6 +1857,8 @@ public final class CraftGameScreen extends Screen {
                 g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.engrave.ready"), cx, cy + ph + 6, 0xFF3A7A2A);
             } else if (!held) {
                 g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.engrave.hold"), cx, cy + ph + 6, MISS);
+            } else if (offLineNow) {
+                g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.engrave.return_line"), cx, cy + ph + 6, 0xFFF2F2F2);
             }
         }
     }

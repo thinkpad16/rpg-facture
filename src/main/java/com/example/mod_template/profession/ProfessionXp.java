@@ -22,8 +22,8 @@ public final class ProfessionXp {
 
     // ------------------------------------------------------------------ reward table
 
-    /** Gatherer: one finished gathering minigame, by tier (common … legendary). */
-    private static final int[] GATHER_BY_TIER = {70, 170, 390, 840};
+    /** Gatherer: one finished gathering minigame, by tier (I..V including tier V vitality bushes). */
+    private static final int[] GATHER_BY_TIER = {70, 170, 390, 840, 1450};
     /** Miner: one node of a split vein, by ore tier (tuned to match Blacksmith: ~1 week Lv 40, ~1 month Lv 100). */
     private static final int[] ORE_NODE_BY_TIER = {60, 135, 250, 440, 740};
     /** Miner: single-block protruding ore boulder, by ore tier (~2.2x single node). */
@@ -169,6 +169,23 @@ public final class ProfessionXp {
      */
     public static int award(ServerPlayer player, Profession profession, int amount) {
         return award(player, profession, amount, true);
+    }
+
+    /**
+     * Awards experience and returns the exact delta of {@link PlayerProfessions#cumulativeXp} actually added
+     * (0 when not chosen, automated, or already at level 100). Preserves all side effects of {@link #award}.
+     */
+    public static long awardDelta(ServerPlayer player, Profession profession, int amount) {
+        if (amount <= 0 || !practises(player, profession)) {
+            return 0L;
+        }
+        PlayerProfessions data = ProfessionService.get(player);
+        PlayerProfessions.Entry beforeEntry = data.get(profession);
+        long beforeCum = PlayerProfessions.cumulativeXp(beforeEntry.level(), beforeEntry.xp());
+        award(player, profession, amount, true);
+        PlayerProfessions.Entry afterEntry = data.get(profession);
+        long afterCum = PlayerProfessions.cumulativeXp(afterEntry.level(), afterEntry.xp());
+        return Math.max(0L, afterCum - beforeCum);
     }
 
     /** Fixed-rate conversion is capped before payment and must not receive crafting bonuses. */

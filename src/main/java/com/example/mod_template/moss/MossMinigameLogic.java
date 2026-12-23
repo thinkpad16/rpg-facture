@@ -131,8 +131,9 @@ public final class MossMinigameLogic {
 
         Vec3 target = activeTargetWorld(cluster, cutIndex, seed);
         double dist = hitWorld.distanceTo(target);
-        boolean inGood = dist <= tier.hitRadiusBlocks();
-        boolean inPerfect = dist <= tier.perfectRadiusBlocks();
+        float scale = com.example.mod_template.gather.GatherBalance.windowScale(tier.ordinal());
+        boolean inGood = dist <= tier.hitRadiusBlocks() * scale * com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
+        boolean inPerfect = dist <= tier.perfectRadiusBlocks() * scale;
 
         return switch (tier.mechanic()) {
             case NODE_SEQUENCE, THORN_DODGE -> {
@@ -143,23 +144,40 @@ public final class MossMinigameLogic {
             case BREATHING_BLOOM -> {
                 if (!inGood) yield CutOutcome.MISS;
                 float open = bloomOpenness(tier, animTicks, cutIndex);
-                if (open < 0.40f) yield CutOutcome.MISS;
-                if (open >= 0.74f && inPerfect) yield CutOutcome.PERFECT;
-                if (open >= 0.80f) yield CutOutcome.PERFECT;
+                if (open < 0.44f) yield CutOutcome.MISS;
+                if (open >= 0.78f && inPerfect) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
             case ORBIT_POLLEN -> {
                 Vec3 wisp = orbitWispWorld(cluster, cutIndex, seed, animTicks, nightOrRain);
-                boolean nearEither = inGood || hitWorld.distanceTo(wisp) <= 0.21;
+                boolean nearEither = inGood || hitWorld.distanceTo(wisp) <= 0.20 * scale * com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
                 if (!nearEither) yield CutOutcome.MISS;
                 float align = orbitAlignment(tier, animTicks, cutIndex, nightOrRain);
-                float minGood = nightOrRain ? 0.34f : 0.44f;
-                float minPerfect = nightOrRain ? 0.66f : 0.76f;
+                float minGood = nightOrRain ? 0.42f : 0.52f;
+                float minPerfect = nightOrRain ? 0.76f : 0.84f;
                 if (align < minGood) yield CutOutcome.MISS;
-                if (align >= minPerfect) yield CutOutcome.PERFECT;
+                if (align >= minPerfect && inPerfect) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
         };
+    }
+
+    /** Server-side bounded lag-compensated evaluation (up to 3 ticks lookback; never trusts client timestamps). */
+    public static CutOutcome evaluateCutCompensated(
+        MossCluster cluster, int cutIndex, long seed, float serverAnimTicks, boolean nightOrRain, Vec3 hitWorld
+    ) {
+        CutOutcome now = evaluateCut(cluster, cutIndex, seed, serverAnimTicks, nightOrRain, hitWorld);
+        if (now == CutOutcome.PERFECT || now == CutOutcome.THORN_OR_BLIGHT
+            || cluster.tier().mechanic() == RpgMossTier.MossMechanic.NODE_SEQUENCE) {
+            return now;
+        }
+        CutOutcome best = now;
+        for (float back = 0.5f; back <= com.example.mod_template.gather.GatherBalance.SERVER_LAG_LOOKBACK_TICKS; back += 0.5f) {
+            CutOutcome c = evaluateCut(cluster, cutIndex, seed, Math.max(0.0f, serverAnimTicks - back), nightOrRain, hitWorld);
+            if (c == CutOutcome.PERFECT) return CutOutcome.PERFECT;
+            if (c == CutOutcome.GOOD && best == CutOutcome.MISS) best = CutOutcome.GOOD;
+        }
+        return best;
     }
 
     /** Closest point on the look ray (within {@code [0, maxDist]}) to {@code center} if within {@code radius}, else null. */
@@ -181,7 +199,7 @@ public final class MossMinigameLogic {
         return closest.distanceToSqr(center) <= radius * radius ? closest : null;
     }
 
-    /** Computes quality-tagged moss drops + rare essence + XP scaling with cluster size & mastery. */
+    /** Computes quality-tagged moss drops + rare essence + XP scaling with cluster size, speed timer & mastery. */
     public static MossDropResult computeDrops(
         RpgMossTier tier,
         int clusterFaces,
@@ -191,19 +209,28 @@ public final class MossMinigameLogic {
         boolean nightOrRain,
         float essenceRoll
     ) {
-        int faces = Math.max(1, Math.min(MossCluster.MAX_CLUSTER_SIZE, clusterFaces));
-        float perfectRatio = totalCuts <= 0 ? 0.0f : (float) perfectCuts / (float) totalCuts;
+        return computeDrops(tier, clusterFaces, totalCuts, perfectCuts, misses, nightOrRain, essenceRoll, 0L, essenceRoll);
+    }
 
-        HerbQuality quality;
-        if (misses == 0 && perfectRatio >= 0.65f) {
-            quality = HerbQuality.PRISTINE;
-        } else if (misses <= 1 && perfectRatio >= 0.25f) {
-            quality = HerbQuality.CHOICE;
-        } else if (misses <= 3) {
-            quality = HerbQuality.STANDARD;
-        } else {
-            quality = HerbQuality.CRUSHED;
-        }
+    public static MossDropResult computeDrops(
+        RpgMossTier tier,
+        int clusterFaces,
+        int totalCuts,
+        int perfectCuts,
+        int misses,
+        boolean nightOrRain,
+        float essenceRoll,
+        long elapsedTicks,
+        double pristineRoll
+    ) {
+        int faces = Math.max(1, Math.min(MossCluster.MAX_CLUSTER_SIZE, clusterFaces));
+        double rhythm = elapsedTicks > 0
+            ? Math.min(com.example.mod_template.gather.GatherBalance.mossRhythmScore(tier.ordinal(), totalCuts, elapsedTicks),
+                com.example.mod_template.gather.GatherBalance.rhythmFromMisses(misses))
+            : com.example.mod_template.gather.GatherBalance.rhythmFromMisses(misses);
+        var resolved = com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+            tier.ordinal(), totalCuts, perfectCuts, misses, rhythm, pristineRoll);
+        HerbQuality quality = resolved.quality();
 
         // Larger connected moss blankets give more clumps (1..6 max), scaled by harvest quality
         int sizeBonus = Math.min(3, (faces - 1) / 3);

@@ -219,13 +219,7 @@ public class RpgBambooBlockEntity extends BlockEntity {
         boolean nightOrRain = isNightOrRain();
         float nowTicks = currentServerAnimTicks();
 
-        CutOutcome outcome = BambooMinigameLogic.evaluateCut(stalk, cutsLanded, nowTicks, nightOrRain, hitWorld);
-        if (outcome == CutOutcome.MISS) {
-            CutOutcome grace = BambooMinigameLogic.evaluateCut(stalk, cutsLanded, Math.max(0.0f, nowTicks - 1.5f), nightOrRain, hitWorld);
-            if (grace == CutOutcome.PERFECT || grace == CutOutcome.GOOD) {
-                outcome = grace;
-            }
-        }
+        CutOutcome outcome = BambooMinigameLogic.evaluateCutCompensated(stalk, cutsLanded, nowTicks, nightOrRain, hitWorld);
 
         if (outcome == CutOutcome.PERFECT || outcome == CutOutcome.GOOD) {
             boolean perfect = (outcome == CutOutcome.PERFECT);
@@ -250,7 +244,7 @@ public class RpgBambooBlockEntity extends BlockEntity {
             int totalCuts = stalk.totalCutsRequired();
             if (cutsLanded >= totalCuts) {
                 com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), stalk.height(), misses));
-                completeHarvest(serverLevel, stalk, totalCuts, nightOrRain, hitWorld);
+                completeHarvest(serverLevel, player, stalk, totalCuts, nightOrRain, hitWorld);
                 return;
             }
 
@@ -284,12 +278,14 @@ public class RpgBambooBlockEntity extends BlockEntity {
 
     private void completeHarvest(
         ServerLevel serverLevel,
+        ServerPlayer player,
         BambooStalk stalk,
         int totalCuts,
         boolean nightOrRain,
         Vec3 lastHitWorld
     ) {
         RpgBambooTier tier = getTier();
+        double pristineRoll = serverLevel.random.nextDouble();
         BambooDropResult drops = BambooMinigameLogic.computeDrops(
             tier,
             stalk.height(),
@@ -297,8 +293,13 @@ public class RpgBambooBlockEntity extends BlockEntity {
             perfectCuts,
             misses,
             nightOrRain,
-            serverLevel.random.nextFloat()
+            serverLevel.random.nextFloat(),
+            pristineRoll
         );
+        double rhythm = misses == 0 ? 1.0 : Math.max(0.4, 1.0 - misses * 0.2);
+        com.example.mod_template.gather.GatherBalance.sendSummary(player,
+            com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+                tier.ordinal(), totalCuts, perfectCuts, misses, rhythm, pristineRoll));
 
         // Cascading visual pop all the way up the bamboo stalk!
         DustParticleOptions dust = new DustParticleOptions(

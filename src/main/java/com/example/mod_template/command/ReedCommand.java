@@ -65,21 +65,21 @@ public final class ReedCommand {
         BlockPos origin = player.blockPosition().relative(forward, 5);
 
         RpgReedTier[] tiers = RpgReedTier.values();
-        // Build a calm natural river shoreline strip: mud/clay bed + 1-deep shallow water row + grass bank row
+        // Build a flush recessed natural river shoreline strip: mud/clay bed + contained shallow water + grass banks on all 4 sides
         for (int s = -1; s <= tiers.length * 3; s++) {
             for (int depth = -1; depth <= 3; depth++) {
                 BlockPos col = origin.relative(right, s - (tiers.length * 3) / 2).relative(forward, depth);
-                // Solid river floor
-                level.setBlock(col.below(2), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
-                if (depth == 0 || depth == 1) {
-                    // Shallow 1-deep shoreline water channel
-                    level.setBlock(col.below(), (s % 2 == 0 ? Blocks.MUD : Blocks.CLAY).defaultBlockState(), Block.UPDATE_ALL);
-                    level.setBlock(col, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+                boolean sideBank = (s == -1 || s == tiers.length * 3);
+                if (!sideBank && (depth == 0 || depth == 1)) {
+                    // Recessed 1-deep shoreline water channel (contained by grass rim on all 4 sides)
+                    level.setBlock(col.below(2), (s % 2 == 0 ? Blocks.MUD : Blocks.CLAY).defaultBlockState(), Block.UPDATE_ALL);
+                    level.setBlock(col.below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
                 } else {
-                    // Natural damp grass/mud riverbank
+                    // Natural damp grass riverbank
+                    level.setBlock(col.below(2), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
                     level.setBlock(col.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
-                    level.setBlock(col, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 }
+                level.setBlock(col, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 level.setBlock(col.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 level.setBlock(col.above(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             }
@@ -88,8 +88,8 @@ public final class ReedCommand {
         for (int i = 0; i < tiers.length; i++) {
             RpgReedTier tier = tiers[i];
             int sx = i * 3 - (tiers.length * 3) / 2 + 1;
-            // Waterlogged wild cattail standing right in shallow water!
-            BlockPos waterPos = origin.relative(right, sx).relative(forward, 1);
+            // Waterlogged wild cattail standing right in the recessed shallow water!
+            BlockPos waterPos = origin.relative(right, sx).relative(forward, 1).below();
             placeReed(level, waterPos, tier, false, true, 0);
             // Companion wild cattail right on the damp bank behind it (variant 1)
             BlockPos bankPos = origin.relative(right, sx + 1).relative(forward, 2);

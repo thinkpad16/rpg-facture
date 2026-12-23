@@ -66,19 +66,19 @@ public final class LilyCommand {
         RpgLilyTier[] tiers = RpgLilyTier.values();
         int halfW = (tiers.length * 3) / 2;
 
-        // Build a calm natural Minecraft pond (grass rim + clay/mud bed + still water)
+        // Build a flush recessed natural Minecraft pond (grass rim + clay/mud bed + still water at col.below())
         for (int s = -halfW - 1; s <= halfW + 1; s++) {
             for (int d = -1; d <= 4; d++) {
                 BlockPos col = origin.relative(right, s).relative(forward, d);
                 boolean rim = (s == -halfW - 1 || s == halfW + 1 || d == -1 || d == 4);
-                level.setBlock(col.below(2), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
                 if (rim) {
+                    level.setBlock(col.below(2), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
                     level.setBlock(col.below(), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
-                    level.setBlock(col, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 } else {
-                    level.setBlock(col.below(), ((s + d) % 2 == 0 ? Blocks.CLAY : Blocks.MUD).defaultBlockState(), Block.UPDATE_ALL);
-                    level.setBlock(col, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+                    level.setBlock(col.below(2), ((s + d) % 2 == 0 ? Blocks.CLAY : Blocks.MUD).defaultBlockState(), Block.UPDATE_ALL);
+                    level.setBlock(col.below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
                 }
+                level.setBlock(col, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 level.setBlock(col.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 level.setBlock(col.above(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             }
@@ -88,9 +88,9 @@ public final class LilyCommand {
         for (int i = 0; i < tiers.length; i++) {
             RpgLilyTier tier = tiers[i];
             int sx = -halfW + 1 + i * 3;
-            placeLily(level, origin.relative(right, sx).relative(forward, 1).above(), tier, false, Direction.NORTH, 0);
-            placeLily(level, origin.relative(right, sx + 1).relative(forward, 2).above(), tier, false, Direction.EAST, 1);
-            placeLily(level, origin.relative(right, sx).relative(forward, 3).above(), tier, true, Direction.SOUTH, 0);
+            placeLily(level, origin.relative(right, sx).relative(forward, 1), tier, false, Direction.NORTH, 0);
+            placeLily(level, origin.relative(right, sx + 1).relative(forward, 2), tier, false, Direction.EAST, 1);
+            placeLily(level, origin.relative(right, sx).relative(forward, 3), tier, true, Direction.SOUTH, 0);
         }
 
         source.sendSuccess(() -> Component.translatable("message.mod_template.lily_showcase_created"), false);

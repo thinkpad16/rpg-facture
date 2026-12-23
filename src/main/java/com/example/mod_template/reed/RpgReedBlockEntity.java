@@ -196,7 +196,7 @@ public class RpgReedBlockEntity extends BlockEntity {
         idleTicks = 0;
         hitCooldownTicks = 5;
 
-        CutOutcome outcome = ReedMinigameLogic.evaluateCut(
+        CutOutcome outcome = ReedMinigameLogic.evaluateCutCompensated(
             tier, worldPosition, variant, cutsLanded, animTicks, isNightOrRain(), hitWorld
         );
 
@@ -253,13 +253,14 @@ public class RpgReedBlockEntity extends BlockEntity {
 
         if (cutsLanded >= tier.requiredCuts()) {
             com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
-            completeHarvest(serverLevel, tier);
+            completeHarvest(serverLevel, player, tier);
         } else {
             syncToClients();
         }
     }
 
-    private void completeHarvest(ServerLevel serverLevel, RpgReedTier tier) {
+    private void completeHarvest(ServerLevel serverLevel, ServerPlayer player, RpgReedTier tier) {
+        double pristineRoll = serverLevel.random.nextDouble();
         ReedDropResult res = ReedMinigameLogic.computeDrops(
             tier,
             isWaterlogged(),
@@ -267,8 +268,13 @@ public class RpgReedBlockEntity extends BlockEntity {
             perfectCuts,
             misses,
             false,
-            serverLevel.random.nextFloat()
+            serverLevel.random.nextFloat(),
+            pristineRoll
         );
+        double rhythm = misses == 0 ? 1.0 : Math.max(0.4, 1.0 - misses * 0.2);
+        com.example.mod_template.gather.GatherBalance.sendSummary(player,
+            com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+                tier.ordinal(), cutsLanded, perfectCuts, misses, rhythm, pristineRoll));
 
         Vec3 dropAt = new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 1.35, worldPosition.getZ() + 0.5);
 

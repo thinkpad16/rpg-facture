@@ -124,9 +124,12 @@ public final class FarmerRules {
             boolean onlySeeds = drops.stream().allMatch(st -> st.isEmpty() || isSeed(st));
             int seedQuality = SeedSelection.quality(level, root);
             CropQuality harvestGrade = known ? roll(level.random, fertility, bonemealed || early, odds, seedQuality) : CropQuality.NONE;
+            if (known && !early && harvestGrade == CropQuality.NONE) {
+                harvestGrade = CropQuality.ONE_STAR;
+            }
             CropQuality best = null;
             for (ItemStack stack : drops) {
-                if (!stack.isEmpty() && (onlySeeds || !isSeed(stack))) {
+                if (!stack.isEmpty() && !isNonProduceDrop(stack) && !hasHerbQuality(stack) && (onlySeeds || !isSeed(stack))) {
                     // a crop the farmer does not know yet always comes in plain
                     CropQuality grade = harvestGrade;
                     if (known) grade = SeedSelection.harvest(level, root, stack, grade, bonemealed, early);
@@ -275,10 +278,32 @@ public final class FarmerRules {
         if (r < four) return CropQuality.FOUR_STARS;
         if ((r -= four) < three) return CropQuality.THREE_STARS;
         int grade = (r -= three) < chances[1] ? 2 : r < chances[1] + chances[0] ? 1 : 0;
-        if (odds.atLeastOne()) grade = Math.max(1, grade);
+        if (odds.atLeastOne()) {
+            grade = Math.max(1, grade);
+            if (grade == 1 && random.nextInt(100) < 15) grade = 2;
+        }
         // Upgrades improve staple produce without bypassing the rare yield budget.
         if (grade < 2 && odds.upgradePercent() > 0 && random.nextInt(100) < odds.upgradePercent()) grade++;
         return CropQuality.byLevel(grade);
+    }
+
+    /** Decorative leaf blocks, saplings, and sticks are never graded as farm produce. */
+    public static boolean isNonProduceDrop(ItemStack stack) {
+        if (stack.is(net.minecraft.world.item.Items.STICK)) {
+            return true;
+        }
+        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem bi) {
+            Block b = bi.getBlock();
+            return b instanceof net.minecraft.world.level.block.LeavesBlock
+                || b instanceof net.minecraft.world.level.block.SaplingBlock;
+        }
+        return false;
+    }
+
+    /** Never write CropQuality onto an item that already carries Gatherer HerbQuality. */
+    public static boolean hasHerbQuality(ItemStack stack) {
+        var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data != null && data.copyTag().contains(com.example.mod_template.herb.HerbQuality.NBT_KEY);
     }
 
     /** Seeds by tag or by name ({@code wheat_seeds}, {@code taiga_grape_seeds_red}, {@code seed_bag}…). */

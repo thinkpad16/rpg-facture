@@ -5,7 +5,6 @@ import com.example.mod_template.client.profession.ProfessionProgress;
 import com.example.mod_template.gather.DryingRackBlockEntity;
 import com.example.mod_template.gather.GatherContent;
 import com.example.mod_template.gather.GatherKind;
-import com.example.mod_template.gather.Herbarium;
 import com.example.mod_template.herb.RpgHerbBlockEntity;
 import com.example.mod_template.lily.RpgLilyBlockEntity;
 import com.example.mod_template.moss.RpgMossBlockEntity;
@@ -16,7 +15,6 @@ import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.ledok.potions_ld.vitality.RpgVitalityBushBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -42,8 +40,22 @@ public final class ClientGather {
 
     public static void register() {
         BlockEntityRenderers.register(GatherContent.DRYING_RACK_BE, DryingRackRenderer::new);
-        ClientPlayNetworking.registerGlobalReceiver(Herbarium.Open.TYPE, (payload, context) ->
-            Minecraft.getInstance().setScreen(new HerbariumScreen(payload)));
+        // Darken dried herbs visibly in hand, inventory, and EMI (~18% darker warm dried tint)
+        java.util.List<Item> dryableItems = new java.util.ArrayList<>();
+        for (GatherKind kind : new GatherKind[] { GatherKind.HERB, GatherKind.MOSS, GatherKind.LILY, GatherKind.REED, GatherKind.VITALITY }) {
+            for (int t = 0; t < kind.tiers(); t++) {
+                Item drop = kind.drop(t);
+                if (drop != null) {
+                    dryableItems.add(drop);
+                }
+            }
+        }
+        if (!dryableItems.isEmpty()) {
+            net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
+                (stack, tintIndex) -> DryingRackBlockEntity.isDried(stack) ? 0xFFB8A48C : 0xFFFFFFFF,
+                dryableItems.toArray(new Item[0])
+            );
+        }
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             if (lines.isEmpty()) {
                 return;

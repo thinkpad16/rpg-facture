@@ -128,31 +128,60 @@ public final class HerbMinigameLogic {
             dist = Math.min(dist, hitLocal.distanceTo(wisp));
         }
 
-        if (dist > tier.hitRadiusBlocks()) {
+        float scale = com.example.mod_template.gather.GatherBalance.windowScale(tier.ordinal());
+        double hitR = tier.hitRadiusBlocks() * scale * com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
+        double perfR = tier.perfectRadiusBlocks() * scale;
+        if (dist > hitR) {
             return CutOutcome.MISS;
         }
 
-        boolean spatialPerfect = dist <= tier.perfectRadiusBlocks();
+        boolean spatialPerfect = dist <= perfR;
 
         return switch (tier.mechanic()) {
-            case NODE_SEQUENCE, THORN_DODGE -> spatialPerfect ? CutOutcome.PERFECT : CutOutcome.GOOD;
+            case NODE_SEQUENCE -> spatialPerfect ? CutOutcome.PERFECT : CutOutcome.GOOD;
+            case THORN_DODGE -> {
+                // Ambermorel (Tier III) requires BOTH avoiding the rotating mold trap AND catching the spore pulse peak
+                float pulse = 0.5f + 0.5f * (float) Math.sin(animTicks * (0.115f + Math.min(5, stepIndex) * 0.010f) + stepIndex * 1.4f);
+                if (pulse < 0.35f) {
+                    yield CutOutcome.GOOD;
+                }
+                yield (spatialPerfect && pulse >= 0.72f) ? CutOutcome.PERFECT : CutOutcome.GOOD;
+            }
             case BREATHING_BLOOM -> {
                 float open = bloomOpenness(tier, animTicks, stepIndex);
-                if (open < 0.42f) {
+                if (open < 0.44f) {
                     yield CutOutcome.MISS;
                 }
-                yield (open >= 0.76f && spatialPerfect) ? CutOutcome.PERFECT : CutOutcome.GOOD;
+                yield (open >= 0.78f && spatialPerfect) ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
             case ORBIT_POLLEN -> {
                 float align = orbitAlignment(tier, animTicks, stepIndex, nightOrRain);
-                float minGood = nightOrRain ? 0.34f : 0.44f;
-                float minPerfect = nightOrRain ? 0.66f : 0.76f;
+                float minGood = nightOrRain ? 0.42f : 0.52f;
+                float minPerfect = nightOrRain ? 0.76f : 0.84f;
                 if (align < minGood) {
                     yield CutOutcome.MISS;
                 }
-                yield align >= minPerfect ? CutOutcome.PERFECT : CutOutcome.GOOD;
+                yield (align >= minPerfect && spatialPerfect) ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
         };
+    }
+
+    /** Server-side bounded lag-compensated evaluation (up to 3 ticks lookback; never trusts client timestamps). */
+    public static CutOutcome evaluateCutCompensated(
+        RpgHerbTier tier, int stepIndex, long seed, float serverAnimTicks, boolean nightOrRain, Vec3 hitLocal
+    ) {
+        CutOutcome now = evaluateCut(tier, stepIndex, seed, serverAnimTicks, nightOrRain, hitLocal);
+        if (now == CutOutcome.PERFECT || now == CutOutcome.THORN_OR_FLARE
+            || tier.mechanic() == RpgHerbTier.HerbMechanic.NODE_SEQUENCE) {
+            return now;
+        }
+        CutOutcome best = now;
+        for (float back = 0.5f; back <= com.example.mod_template.gather.GatherBalance.SERVER_LAG_LOOKBACK_TICKS; back += 0.5f) {
+            CutOutcome c = evaluateCut(tier, stepIndex, seed, Math.max(0.0f, serverAnimTicks - back), nightOrRain, hitLocal);
+            if (c == CutOutcome.PERFECT) return CutOutcome.PERFECT;
+            if (c == CutOutcome.GOOD && best == CutOutcome.MISS) best = CutOutcome.GOOD;
+        }
+        return best;
     }
 
     public static HerbDropResult computeDrops(
@@ -163,33 +192,38 @@ public final class HerbMinigameLogic {
         boolean nightOrRainBonus,
         float essenceRoll
     ) {
+        return computeDrops(tier, cutsRequired, perfectCuts, misses, nightOrRainBonus, essenceRoll, essenceRoll);
+    }
+
+    public static HerbDropResult computeDrops(
+        RpgHerbTier tier,
+        int cutsRequired,
+        int perfectCuts,
+        int misses,
+        boolean nightOrRainBonus,
+        float essenceRoll,
+        double pristineRoll
+    ) {
         int safeCuts = Math.max(1, cutsRequired);
         float perfectRatio = Math.max(0.0f, Math.min(1.0f, (float) perfectCuts / (float) safeCuts));
-        float pristineThreshold = (tier == RpgHerbTier.GLOOMSHROOM && nightOrRainBonus) ? 0.50f : 0.65f;
+        double rhythm = com.example.mod_template.gather.GatherBalance.rhythmFromMisses(misses);
+        var resolved = com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+            tier.ordinal(), safeCuts, perfectCuts, misses, rhythm, pristineRoll);
+        HerbQuality quality = resolved.quality();
 
-        HerbQuality quality;
-        int herbCount;
+        int herbCount = switch (quality) {
+            case PRISTINE -> 3 + (perfectRatio >= 0.90f ? 1 : 0);
+            case CHOICE -> 2 + (perfectRatio >= 0.60f ? 1 : 0);
+            case STANDARD -> misses <= 1 ? 2 : 1;
+            case CRUSHED -> 1;
+        };
         int essenceCount = 0;
-
-        if (misses == 0 && perfectRatio >= pristineThreshold) {
-            quality = HerbQuality.PRISTINE;
-            herbCount = 3 + (perfectRatio >= 0.90f ? 1 : 0);
+        if (quality == HerbQuality.PRISTINE) {
             essenceCount = 1;
-        } else if (misses == 0) {
-            quality = HerbQuality.CHOICE;
-            herbCount = 2 + (perfectRatio >= 0.40f ? 1 : 0);
-            if (essenceRoll < (nightOrRainBonus ? 0.75f : 0.55f)) {
-                essenceCount = 1;
-            }
-        } else if (misses <= 2) {
-            quality = HerbQuality.STANDARD;
-            herbCount = misses == 1 ? 2 : 1;
-            if (misses == 1 && essenceRoll < 0.22f) {
-                essenceCount = 1;
-            }
-        } else {
-            quality = HerbQuality.CRUSHED;
-            herbCount = 1;
+        } else if (quality == HerbQuality.CHOICE && essenceRoll < (nightOrRainBonus ? 0.55f : 0.40f)) {
+            essenceCount = 1;
+        } else if (quality == HerbQuality.STANDARD && misses <= 1 && essenceRoll < 0.18f) {
+            essenceCount = 1;
         }
 
         float xpMult = switch (quality) {

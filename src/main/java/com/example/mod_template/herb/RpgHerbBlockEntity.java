@@ -214,18 +214,8 @@ public class RpgHerbBlockEntity extends BlockEntity {
         boolean nightOrRain = isNightOrRain();
         Vec3 hitLocal = new Vec3(hitX, hitY, hitZ);
 
-        // Evaluate with a tiny 1.5–3 tick network grace window for moving breathing/orbiting herbs on multiplayer servers.
         float nowTicks = currentServerAnimTicks();
-        CutOutcome outcome = HerbMinigameLogic.evaluateCut(tier, cutsLanded, herbSeed(), nowTicks, nightOrRain, hitLocal);
-        if (outcome == CutOutcome.MISS) {
-            for (float lag : new float[] { 1.5f, 3.0f }) {
-                CutOutcome prevCheck = HerbMinigameLogic.evaluateCut(tier, cutsLanded, herbSeed(), Math.max(0.0f, nowTicks - lag), nightOrRain, hitLocal);
-                if (prevCheck == CutOutcome.PERFECT || prevCheck == CutOutcome.GOOD) {
-                    outcome = prevCheck;
-                    break;
-                }
-            }
-        }
+        CutOutcome outcome = HerbMinigameLogic.evaluateCutCompensated(tier, cutsLanded, herbSeed(), nowTicks, nightOrRain, hitLocal);
 
         Vec3 fxWorld = new Vec3(
             worldPosition.getX() + hitLocal.x,
@@ -255,7 +245,7 @@ public class RpgHerbBlockEntity extends BlockEntity {
 
             if (cutsLanded >= tier.cutsRequired()) {
                 com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
-                completeHarvest(serverLevel, tier, nightOrRain);
+                completeHarvest(serverLevel, player, tier, nightOrRain);
                 return;
             }
 
@@ -288,15 +278,21 @@ public class RpgHerbBlockEntity extends BlockEntity {
         }
     }
 
-    private void completeHarvest(ServerLevel serverLevel, RpgHerbTier tier, boolean nightOrRain) {
+    private void completeHarvest(ServerLevel serverLevel, ServerPlayer player, RpgHerbTier tier, boolean nightOrRain) {
+        double pristineRoll = serverLevel.random.nextDouble();
         HerbDropResult drops = HerbMinigameLogic.computeDrops(
             tier,
             tier.cutsRequired(),
             perfectCuts,
             misses,
             nightOrRain,
-            serverLevel.random.nextFloat()
+            serverLevel.random.nextFloat(),
+            pristineRoll
         );
+        double rhythm = misses == 0 ? 1.0 : Math.max(0.4, 1.0 - misses * 0.2);
+        com.example.mod_template.gather.GatherBalance.sendSummary(player,
+            com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+                tier.ordinal(), tier.cutsRequired(), perfectCuts, misses, rhythm, pristineRoll));
 
         Vec3 popPos = new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 0.45, worldPosition.getZ() + 0.5);
         DustParticleOptions dust = new DustParticleOptions(

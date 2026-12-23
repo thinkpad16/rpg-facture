@@ -141,10 +141,10 @@ public final class SmithWorld {
         return ForgeWork.needsSharpen(stack) || weapon(stack);
     }
 
-    /** Writes the active combat sharpening edge buff (+3/+5/+8% damage for 100/140/180 hits) onto a finished weapon. */
+    /** Writes the active combat sharpening edge buff (+2/+3/+4% damage for 100/140/180 hits; Stage 7.3 cap <= +5%). */
     static void applySharpBuff(ItemStack weapon, int grade) {
         int g = Math.max(1, Math.min(3, grade));
-        float bonus = g >= 3 ? 0.08f : g == 2 ? 0.05f : 0.03f;
+        float bonus = g >= 3 ? 0.04f : g == 2 ? 0.03f : 0.02f;
         int hits = 60 + 40 * g;
         CompoundTag s = new CompoundTag();
         s.putFloat("bonus", bonus);
@@ -235,7 +235,8 @@ public final class SmithWorld {
         int prevHits = SmithCombat.sharpHits(w);
         int prevDmg = w.getDamageValue();
         applySharpBuff(w, grade);
-        float bonus = grade >= 3 ? 0.08f : grade == 2 ? 0.05f : 0.03f;
+        p.inventoryMenu.broadcastChanges();
+        float bonus = grade >= 3 ? 0.04f : grade == 2 ? 0.03f : 0.02f;
         int hits = 60 + 40 * grade;
         int mend = Math.round(w.getMaxDamage() * 0.10f * (1 + 0.25f * SmithPerks.rank(p, "field_repair")));
         w.setDamageValue(Math.max(0, w.getDamageValue() - mend));

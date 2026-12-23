@@ -40,6 +40,47 @@ public final class Satchel extends Item {
 
     public static final int MAX_ROWS = 4;
     public static final int SIZE = MAX_ROWS * 9;
+    /** Stage 8 / Owner A1: SeedBag holds up to 32 distinct seed variants (slots 0..31); legacy slots 32..35 are take-only. */
+    public static final int SEED_BAG_MAX = 32;
+
+    /** Dynamic compact row count for the SeedBag (1..4 rows): shows occupied slots + 1 empty, or 4 if legacy 32..35 are occupied. */
+    public static int seedBagRows(NonNullList<ItemStack> items) {
+        int occupied = 0;
+        boolean hasLegacyOverflow = false;
+        for (int i = 0; i < items.size(); i++) {
+            if (!items.get(i).isEmpty()) {
+                occupied++;
+                if (i >= SEED_BAG_MAX) {
+                    hasLegacyOverflow = true;
+                }
+            }
+        }
+        if (hasLegacyOverflow) {
+            return MAX_ROWS;
+        }
+        int visible = Math.min(SEED_BAG_MAX, occupied + 1);
+        return Math.max(1, Math.min(MAX_ROWS, (visible + 8) / 9));
+    }
+
+    /** True if {@code candidate} can merge into an existing identical variant or fit into slots 0..31 without exceeding 32 variants. */
+    public static boolean canInsertSeedVariant(NonNullList<ItemStack> items, ItemStack candidate) {
+        if (candidate.isEmpty()) {
+            return false;
+        }
+        int limit = Math.min(SEED_BAG_MAX, items.size());
+        for (int i = 0; i < limit; i++) {
+            ItemStack in = items.get(i);
+            if (!in.isEmpty() && ItemStack.isSameItemSameComponents(in, candidate) && in.getCount() < in.getMaxStackSize()) {
+                return true;
+            }
+        }
+        for (int i = 0; i < limit; i++) {
+            if (items.get(i).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static Set<Item> gathered;
 
@@ -137,7 +178,7 @@ public final class Satchel extends Item {
             if (bag.getItem() instanceof Satchel satchel && satchel.harvest == harvest && satchel.seeds == seeds && satchel.accepts(stack)) {
                 int before = stack.getCount();
                 NonNullList<ItemStack> items = read(bag);
-                int slots = harvest ? SIZE : rows(player) * 9;
+                int slots = seeds ? SEED_BAG_MAX : (harvest ? SIZE : rows(player) * 9);
                 for (int s = 0; s < slots && !stack.isEmpty(); s++) {
                     ItemStack in = items.get(s);
                     if (!in.isEmpty() && ItemStack.isSameItemSameComponents(in, stack) && in.getCount() < in.getMaxStackSize()) {
@@ -199,7 +240,7 @@ public final class Satchel extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack bag = player.getItemInHand(hand);
         if (player instanceof ServerPlayer sp) {
-            int rows = harvest ? MAX_ROWS : rows(sp);
+            int rows = seeds ? seedBagRows(read(bag)) : (harvest ? MAX_ROWS : rows(sp));
             int slot = hand == InteractionHand.MAIN_HAND ? sp.getInventory().selected : Inventory.SLOT_OFFHAND;
             sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new Menu(id, inv, bag, slot, rows), bag.getHoverName()));
             level.playSound(null, sp.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.5f, 1.2f);
@@ -215,7 +256,7 @@ public final class Satchel extends Item {
             n += s.isEmpty() ? 0 : 1;
         }
         if (seeds) {
-            lines.add(Component.translatable("tooltip.mod_template.seed_bag", n, SIZE).withStyle(ChatFormatting.GREEN));
+            lines.add(Component.translatable("tooltip.mod_template.seed_bag", n, SEED_BAG_MAX).withStyle(ChatFormatting.GREEN));
             ItemStack selected = items.getFirst();
             lines.add(Component.translatable("breeding.mod_template.quickSow").withStyle(ChatFormatting.GOLD));
             if (!selected.isEmpty()) lines.add(Component.literal("1 · ").append(selected.getHoverName()).append(" ×" + selected.getCount()));
@@ -254,9 +295,14 @@ public final class Satchel extends Item {
                 Slot old = slots.get(i);
                 Slot slot;
                 if (i < rows * 9) {
-                    slot = new Slot(box, old.getContainerSlot(), old.x, old.y) {
+                    final int containerIdx = old.getContainerSlot();
+                    final boolean seedBag = ((Satchel) bag.getItem()).seeds;
+                    slot = new Slot(box, containerIdx, old.x, old.y) {
                         @Override
                         public boolean mayPlace(ItemStack stack) {
+                            if (seedBag && containerIdx >= SEED_BAG_MAX) {
+                                return false; // Legacy slots 32..35 are take-only; max 32 distinct variants.
+                            }
                             return ((Satchel) bag.getItem()).accepts(stack);
                         }
                     };

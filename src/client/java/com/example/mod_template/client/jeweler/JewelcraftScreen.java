@@ -336,8 +336,17 @@ public final class JewelcraftScreen extends Screen {
         if (ok) {
             g.fill(buttonX + 1, buttonY + 1, buttonX + buttonW - 1, buttonY + 2, 0x40FFFFFF);
         }
-        Component btnTxt = Component.translatable(ok ? "screen.mod_template.jewelcraft.make"
-            : st == 2 ? "screen.mod_template.jewelcraft.locked" : "screen.mod_template.jewelcraft.missing");
+        Component btnTxt;
+        if (ok) {
+            btnTxt = Component.translatable("screen.mod_template.jewelcraft.make");
+        } else if (st == 2) {
+            boolean hasProf = com.example.mod_template.client.profession.ProfessionProgress.levelIn(Profession.JEWELER) >= 0;
+            btnTxt = hasProf
+                ? Component.translatable("screen.mod_template.jewelcraft.need_level", level(), r.level())
+                : Component.translatable("screen.mod_template.jewelcraft.need_prof", r.level());
+        } else {
+            btnTxt = Component.translatable("screen.mod_template.jewelcraft.missing");
+        }
         g.drawCenteredString(font, btnTxt, buttonX + buttonW / 2, buttonY + 4, ok ? 0xFFFFFFFF : 0xFFA89AB4);
         return hoveredMat;
     }

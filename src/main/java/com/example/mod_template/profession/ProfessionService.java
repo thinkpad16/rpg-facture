@@ -107,6 +107,7 @@ public final class ProfessionService {
         switch (payload.action()) {
             case ProfessionActionPayload.CHOOSE -> data.choose(profession);
             case ProfessionActionPayload.ABANDON -> data.forget(profession);
+            case ProfessionActionPayload.RESPEC -> data.respecTalents(profession);
             case ProfessionActionPayload.LEARN -> {
                 String refused = data.learnAll(profession, payload.perks());
                 if (refused != null) {

@@ -83,12 +83,15 @@ public final class VeinGlow {
      */
     static void echo(ServerPlayer player, BlockPos at) {
         long now = player.level().getGameTime();
+        int dowse = Mining.rank(player, "dowsing_rod");
+        long cooldown = dowse >= 2 ? 140L : dowse == 1 ? 220L : ECHO_COOLDOWN_TICKS; // Owner A2: 15s -> 11s -> 7s
+        int radius = dowse >= 2 ? 20 : dowse == 1 ? 12 : 5; // Owner A2: 5 -> 12 -> 20 blocks
         Long last = ECHO_AT.get(player.getUUID());
-        if (last != null && now - last < ECHO_COOLDOWN_TICKS) {
+        if (last != null && now - last < cooldown) {
             return;
         }
         List<EchoCandidate> candidates = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-5, -5, -5), at.offset(5, 5, 5))) {
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-radius, -radius, -radius), at.offset(radius, radius, radius))) {
             if (!player.level().isLoaded(p)) {
                 continue;
             }

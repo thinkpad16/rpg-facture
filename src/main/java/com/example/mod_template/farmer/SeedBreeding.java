@@ -238,7 +238,7 @@ public final class SeedBreeding {
         return true;
     }
 
-    static void attach(ItemStack seed, SeedGenome g, int stars) {
+    public static void attach(ItemStack seed, SeedGenome g, int stars) {
         SeedSelection.select(seed,SeedSelection.Variety.values()[Integer.numberOfTrailingZeros(g.traits())+1],stars);
         write(seed,g);
     }

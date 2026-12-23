@@ -511,7 +511,9 @@ public final class ProfessionInspectHud {
         if (farmer < 0) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.join"), ForgeUi.COL_WARN));
         } else if (farmer < required) {
-            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.locked"), ForgeUi.COL_WARN));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.locked_need", farmer, required), ForgeUi.COL_WARN));
+        } else if (!ripe && line == null) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.crop.not_ripe"), ForgeUi.COL_CREAM));
         } else if (line != null && !line.stable()) {
             boolean neighbour = line.has(com.example.mod_template.farmer.SeedGenome.NEIGHBOUR)
                 && SeedBreeding.hasNeighbour(level,root,line);
@@ -607,6 +609,14 @@ public final class ProfessionInspectHud {
             ForgeUi.COL_MUTED, fuel > 0 ? ForgeUi.COL_WARN : ForgeUi.COL_RED,
             new Progress(fuelFrac, fuel > 0 ? 0xFFFF7828 : 0xFF4A3830)));
 
+        int minerLvl = ProfessionProgress.levelIn(Profession.MINER);
+        var activeRec = !ore.isEmpty() ? CrucibleRecipes.forRaw(ore) : CrucibleRecipes.forRaw(held);
+        int reqLvl = Math.max(5, activeRec != null ? activeRec.requiredMinerLevel() : 5);
+        if (minerLvl < reqLvl) {
+            card.rows.add(new Row(
+                Component.translatable("hud.mod_template.inspect.crucible.need_level", Math.max(0, minerLvl), reqLvl),
+                ForgeUi.COL_RED));
+        }
         if (molten) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crucible.cue_pour"),
                 ticks / 6 % 2 == 0 ? ForgeUi.COL_GOLD : 0xFFFFFFFF));

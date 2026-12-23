@@ -262,7 +262,7 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
             }
             return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (stack.getItem() instanceof com.example.mod_template.jeweler.CutGemItem) {
+        if (com.example.mod_template.jeweler.GemLink.isCut(stack)) {
             if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
                 com.example.mod_template.smith.SmithWorld.inlay(sp, hand, stack, work);
             }
@@ -282,7 +282,7 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
                 }
                 return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
             }
-            com.example.mod_template.smith.AnvilWork.takeBack(level, work, player, anvil);
+            com.example.mod_template.smith.AnvilWork.takeBack(level, work, player, anvil, hit);
             return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         }
         return net.minecraft.world.InteractionResult.PASS;
@@ -296,8 +296,8 @@ public final class ForgeAnvilBlock extends HorizontalDirectionalBlock implements
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
-    /** Local (rendererX, rendererZ) coordinates matching {@code ForgeAnvilRenderer.SIDE_SLOTS} for hot-metal smoke. */
-    private static final float[][] SIDE_SMOKE_XZ = {
+    /** Local (rendererX, rendererZ) coordinates matching {@code ForgeAnvilRenderer.SIDE_SLOTS} for hot-metal smoke and exact click-picking. */
+    public static final float[][] SIDE_SMOKE_XZ = {
         {-0.172f, -0.190f}, {0.172f, -0.190f},
         {-0.205f, 0.055f}, {0.205f, 0.055f},
         {-0.212f, 0.275f}, {0.212f, 0.275f},

@@ -84,14 +84,12 @@ public final class ProfessionTrees {
             .core(2, "land_lore", "minecraft:map", "Знавець угідь",
                 "З мапою в руці бачиш, де найближчий вічний поклад, у радіусі 64/128 блоків.", 60, 85)
             .core(2, "child_of_forest", "minecraft:oak_sapling", "Дитя Лісу",
-                "Ліс приймає тебе: дикі тварини не нападають першими, а кожен 10-й збір дає подвійний досвід.", 100)
+                "Ліс приймає тебе: дикі тварини не нападають першими, а рослини поруч відростають на 20% швидше.", 100)
             // Травник
             .a("herbalist_oath", "minecraft:blue_orchid", "Обітниця Травника",
                 "Ти обираєш шлях Травника. Якість зібраних трав підвищується на 1 ступінь із шансом 15% — але не вище за стелю ярусу рослини.", 20)
             .a("quiet_hand", "minecraft:lily_of_the_valley", "Тиха рука",
-                "Шанс +5/10/15%, що трава матиме найвищу якість, яку дозволяє її ярус (I — ★★, II — ★★★, III і вище — ★★★★).", 25, 45, 65)
-            .a("herbarium", "minecraft:book", "Гербарій",
-                "Книга-гербарій оживає: кожен знайдений вид рослини назавжди дає +1% шансу кращої якості збору (до стелі ярусу).", 30)
+                "Шанс +5/10/15%, що трава матиме найвищу звичайну якість ярусу (до ★★★; ★★★★ — за точну серію без промахів).", 25, 45, 65)
             .a("flower_tongue", "minecraft:honeycomb", "Мова квітів",
                 "Лілії та кущі вітальності дають +1/2 додаткові одиниці урожаю.", 40, 70)
             .a("night_harvest", "minecraft:glow_berries", "Нічний збір",
@@ -229,7 +227,7 @@ public final class ProfessionTrees {
             .a("jewelers_eye", "minecraft:amethyst_shard", "Око ювеліра",
                 "Якість самоцвітів підвищується на 1 ступінь з шансом 10/20/30%.", 25, 45, 65)
             .a("dowsing_rod", "minecraft:stick", "Лозошукач",
-                "Сейсмощуп чує жили в радіусі 48/96 блоків (замість 24).", 30, 60)
+                "Підсилює «Відлуння кайла»: чує рудні жили в радіусі 12/20 блоків (замість 5) і зменшує перезарядку до 11/7 с.", 30, 60)
             .a("faceting", "minecraft:prismarine_crystals", "Огранка",
                 "Самоцвіт можна раз відшліфувати на точилі: мінігра «Шліфування» піднімає його якість на ступінь.", 40)
             .a("vein_core", "minecraft:nether_star", "Серцевина жили",
@@ -449,11 +447,11 @@ public final class ProfessionTrees {
                 "Зброя від тебе має 4% вампіризму.", 90)
             .a("legendary_blade", "minecraft:netherite_sword", "Легендарний Клинок",
                 "Зброя, що виграла Печатку Легенди, має ще +10% шкоди.", 100)
-            // Бронник
+            // Бронник (Owner A1: ремісничі й утилітарні бонуси броні без ковальських бойових бафів)
             .b("shield_oath", "minecraft:iron_chestplate", "Клятва Щита",
-                "Ти обираєш шлях Бронника. Викувана броня має +5% захисту.", 20)
+                "Ти обираєш шлях Бронника. Викувана броня має +15% міцності та повільніше перегрівається у горні.", 20)
             .b("dense_weave", "minecraft:chainmail_chestplate", "Щільне плетиво",
-                "Викувана броня має +1/2/3 стійкості броні.", 25, 45, 65)
+                "Викувана броня отримує +10/20/30% додаткової міцності (додається до Гартування).", 25, 45, 65)
             .b("shieldbearer", "minecraft:shield", "Щитоносець",
                 "Твій щит з шансом 15/30% не зношується від блокування.", 30, 60)
             .b("fitting", "minecraft:leather_chestplate", "Припасування",
@@ -461,13 +459,13 @@ public final class ProfessionTrees {
             .b("armor_field_repair", "minecraft:iron_block", "Ремонт у поході",
                 "Shift+ПКМ по союзнику із залізним злитком лагодить 30% його броні (2/4 рази на годину).", 50, 75)
             .b("fireproof", "minecraft:magma_cream", "Вогнетривкість",
-                "Повний комплект твоєї броні знижує шкоду від вогню на 12/24%.", 60, 80)
+                "Заготовки броні нагріваються рівномірніше й перегріваються на 15/30% повільніше у горні.", 60, 80)
             .b("heavy_plate", "minecraft:diamond_chestplate", "Важкі лати",
-                "Повний комплект твоєї броні знижує шкоду від ударів на 6/12%.", 75, 95)
-            .b("spikes", "minecraft:cactus", "Шипи",
-                "Повний комплект твоєї броні повертає нападникові 12% шкоди.", 90)
+                "Шанс 15/30% заощадити 1 злиток металу при куванні броні та +10/20% міцності.", 75, 95)
+            .b("spikes", "minecraft:cactus", "Майстер гнізд",
+                "+4% шансу на друге відкрите гніздо при куванні броні ★★★–★★★★ (у межах загального ліміту 10%) та +25% ремонту броні.", 90)
             .b("unbreakable", "minecraft:netherite_chestplate", "Незламний",
-                "Твоя броня ніколи не ламається до кінця; дві й більше частин дають союзникам поруч +8% броні.", 100)
+                "Викувана тобою броня ніколи не руйнується повністю (зупиняється на 1 од. міцності, готова до ремонту).", 100)
             .build();
     }
 
@@ -517,26 +515,26 @@ public final class ProfessionTrees {
             .a("immunity", "minecraft:totem_of_undying", "Імунітет",
                 "Тебе не чіпають власні вибухові зілля й отрути.", 90)
             .a("elixir_of_eternity", "minecraft:dragon_breath", "Еліксир Вічності",
-                "Раз на день перегінний куб робить з трьох різних зілль Еліксир, що поєднує три ефекти. Бойові ефекти (сила, стійкість, поглинання, бонус здоров'я, регенерація, поспіх, будь-що зі зміною шкоди, швидкості атаки, броні чи макс. здоров'я) діють 30 хвилин, решта — до смерті.", 100)
+                "Раз на день перегінний куб робить з трьох різних зілль Еліксир, що поєднує три ефекти (потрібна «Перегонка»). Бойові ефекти діють 30 хв, решта — до смерті.", 100).req("distillation")
             // Трансмутатор
             .b("transmuter_seal", "minecraft:enchanting_table", "Печать Трансмутатора",
                 "Ти обираєш шлях Трансмутатора. Відкривається коло трансмутації: реагенти, есенції, розчинення.", 20)
             .b("ore_to_metal", "minecraft:glowstone_dust", "Перетворення реагентів",
-                "У колі 4 порошки однієї рослини стають 3 порошками іншої того ж ярусу й якості (ціль — порошок у другій руці). Ранги 2/3: 15/30% шанс не витратити один порошок за партію (це єдина економія обміну; найменша ціна — 3 порошки за 3).", 25, 45, 65)
+                "У колі 4 порошки однієї рослини стають 3 порошками іншої того ж ярусу й якості (ціль — порошок у другій руці). Ранги 2/3: 15/30% шанс не витратити один порошок за партію (це єдина економія обміну; найменша ціна — 3 порошки за 3).", 25, 45, 65).req("transmuter_seal")
             .b("balance_of_elements", "minecraft:quartz", "Рівновага стихій",
-                "Кожна одиниця реагентів в односторонніх перетвореннях (есенція з порошку) з шансом 10/20% не витрачається. На обмін порошків 4 → 3 не діє.", 30, 60)
+                "Кожна одиниця реагентів в односторонніх перетвореннях (есенція з порошку) з шансом 10/20% не витрачається. На обмін порошків 4 → 3 не діє.", 30, 60).req("transmuter_seal")
             .b("metal_to_gem", "minecraft:emerald", "Есенція з порошку",
-                "У колі 16 бездоганних порошків одного ярусу стають 1 есенцією цієї рослини.", 40)
+                "У колі 16 бездоганних порошків одного ярусу стають 1 есенцією цієї рослини.", 40).req("transmuter_seal")
             .b("solvent", "minecraft:bucket", "Розчинник",
-                "У колі розкладаєш створені речі назад і повертаєш 30/60% складників (75% з «Великим трансмутатором»).", 50, 75)
+                "У колі розкладаєш створені речі назад і повертаєш 30/60% складників (75% з «Великим трансмутатором»).", 50, 75).req("transmuter_seal")
             .b("fools_gold", "minecraft:amethyst_shard", "Чисті руни",
-                "Руни кола легші на 10/20%.", 60, 80)
+                "Руни кола легші на 10/20%.", 60, 80).req("transmuter_seal")
             .b("aether_crucible", "minecraft:respawn_anchor", "Ефірний тигель",
-                "Руни кола коротші: 4 / 3 замість 5 (разом із «Чистими рунами»).", 75, 95)
+                "Руни кола коротші: 4 / 3 замість 5 (разом із «Чистими рунами»).", 75, 95).req("transmuter_seal")
             .b("equivalent_exchange", "minecraft:experience_bottle", "Рівноцінний обмін",
-                "Shift+ПКМ по порожньому колу: звичайний досвід стає досвідом Алхіміка 4:1, до 1000 досвіду Алхіміка на ігровий день.", 90)
+                "Двічі Shift+ПКМ по порожньому колу (з підтвердженням): звичайний досвід стає досвідом Алхіміка 4:1, до 1000 XP на ігровий день.", 90).req("transmuter_seal")
             .b("great_transmuter", "minecraft:end_crystal", "Великий трансмутатор",
-                "Розчинення повертає 75% складників, а есенція з порошків коштує 12 порошків замість 16.", 100)
+                "Розчинення повертає 75% складників, а есенція з порошків коштує 12 порошків замість 16.", 100).req("transmuter_seal")
             .build();
     }
 
@@ -573,24 +571,36 @@ public final class ProfessionTrees {
         }
 
         Builder a(String id, String icon, String name, String desc, int... ranks) {
-            int slot = slotA++;
+            int slot = slotForLevel(ranks[0], slotA++);
             perks.add(new ProfessionPerk(id, profession, PerkBranch.CLASS_A, CLASS_A_COLUMNS[slot],
-                withSlotLevel(slot, ranks), icon, name, desc, slot == 0));
+                ranks.clone(), icon, name, desc, slot == 0, null));
             return this;
         }
 
         Builder b(String id, String icon, String name, String desc, int... ranks) {
-            int slot = slotB++;
+            int slot = slotForLevel(ranks[0], slotB++);
             perks.add(new ProfessionPerk(id, profession, PerkBranch.CLASS_B, 4 - CLASS_A_COLUMNS[slot],
-                withSlotLevel(slot, ranks), icon, name, desc, slot == 0));
+                ranks.clone(), icon, name, desc, slot == 0, null));
             return this;
         }
 
-        /** Keeps the chart aligned even if a rank list starts on the wrong level. */
-        private static int[] withSlotLevel(int slot, int[] ranks) {
-            int[] copy = ranks.clone();
-            copy[0] = CLASS_SLOT_LEVELS[Math.min(slot, CLASS_SLOT_LEVELS.length - 1)];
-            return copy;
+        /** Marks the most recently added perk as requiring {@code perkId} (rank >= 1) before purchase. */
+        Builder req(String perkId) {
+            int last = perks.size() - 1;
+            ProfessionPerk p = perks.get(last);
+            perks.set(last, new ProfessionPerk(p.id(), p.profession(), p.branch(), p.column(),
+                p.rankLevels(), p.icon(), p.name(), p.description(), p.classChoice(), perkId));
+            return this;
+        }
+
+        /** Maps an explicit unlock level to its stable zig-zag floor index so removing a sibling never shifts levels. */
+        private static int slotForLevel(int level, int fallback) {
+            for (int i = 0; i < CLASS_SLOT_LEVELS.length; i++) {
+                if (CLASS_SLOT_LEVELS[i] == level) {
+                    return i;
+                }
+            }
+            return Math.min(fallback, CLASS_SLOT_LEVELS.length - 1);
         }
 
         ProfessionTree build() {

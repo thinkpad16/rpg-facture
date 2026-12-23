@@ -9,30 +9,34 @@ import org.junit.jupiter.api.Test;
 
 class CookPowerTest {
     @Test
-    void starBonusAndPerksAddUp() {
-        // four stars +100 %, royal table 30 + eastern spices 10 + enchanted sauce 20 = x2.6, not x3.2
-        assertEquals(2.6, FloraFareStars.power(4, 60, false), 1e-9);
-        assertEquals(2.0, FloraFareStars.power(4, 0, false), 1e-9);
-        assertEquals(1.75, FloraFareStars.power(3, 0, false), 1e-9);
-        assertEquals(1.0, FloraFareStars.power(0, 0, false), 1e-9);
+    void starStrengthAndDurationScaleFromZeroToFourStars() {
+        // Stage 4.4 table: 0★ 10%/20%, ★ 25%/40%, ★★ 50%/65%, ★★★ 75%/85%, ★★★★ 100%/100%
+        assertEquals(0.10, FloraFareStars.power(0, 0, false), 1e-9);
+        assertEquals(0.25, FloraFareStars.power(1, 0, false), 1e-9);
+        assertEquals(0.50, FloraFareStars.power(2, 0, false), 1e-9);
+        assertEquals(0.75, FloraFareStars.power(3, 0, false), 1e-9);
+        assertEquals(1.00, FloraFareStars.power(4, 0, false), 1e-9);
+        assertEquals(1.60, FloraFareStars.power(4, 60, false), 1e-9);
+
+        assertEquals(0.20, FloraFareStars.durationFactor(0, false), 1e-9);
+        assertEquals(0.40, FloraFareStars.durationFactor(1, false), 1e-9);
+        assertEquals(0.65, FloraFareStars.durationFactor(2, false), 1e-9);
+        assertEquals(0.85, FloraFareStars.durationFactor(3, false), 1e-9);
+        assertEquals(1.00, FloraFareStars.durationFactor(4, false), 1e-9);
     }
 
     @Test
-    void plainFoodGivesNoEffectsTheyStartAtOneStar() {
-        // bread of plain wheat (a 10-minute buff in FloraFare's data): no effects, only food points
-        assertTrue(FloraFareStars.withholds(0, 12000));
-        // from ★ the buff is given, and grows with the stars
-        for (int stars = 1; stars <= 4; stars++) {
+    void plainFoodGivesSmallBuffsInsteadOfZeroEffects() {
+        for (int stars = 0; stars <= 4; stars++) {
             assertFalse(FloraFareStars.withholds(stars, 12000));
         }
-        // food that is only food points (raw crops; rotten flesh keeps its hunger) is left as it is
         assertFalse(FloraFareStars.withholds(0, 0));
     }
 
     @Test
     void oneIngredientTransformationCountsFourStarsAsThree() {
-        assertEquals(1.75, FloraFareStars.power(4, 0, true), 1e-9);
-        assertEquals(1.75, FloraFareStars.power(3, 0, true), 1e-9);
-        assertEquals(2.35, FloraFareStars.power(4, 60, true), 1e-9);
+        assertEquals(0.75, FloraFareStars.power(4, 0, true), 1e-9);
+        assertEquals(0.75, FloraFareStars.power(3, 0, true), 1e-9);
+        assertEquals(0.85, FloraFareStars.durationFactor(4, true), 1e-9);
     }
 }

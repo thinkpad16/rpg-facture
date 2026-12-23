@@ -60,7 +60,7 @@ public final class EmiProfessions {
 
     public static final EmiRecipeCategory GUIDES_CATEGORY = new EmiRecipeCategory(
         ModTemplate.id("profession_guides"),
-        EmiStack.of(GatherContent.HERBARIUM)
+        EmiStack.of(GatherContent.SATCHEL)
     );
 
     private static final int CARD_W = 296;
@@ -159,8 +159,8 @@ public final class EmiProfessions {
                 EmiStack.of(GatherContent.DRYING_RACK_ITEM),
                 EmiStack.of(GatherContent.SATCHEL)
             ),
-            List.of(EmiStack.of(GatherContent.DRYING_RACK_ITEM), EmiStack.of(GatherContent.HERBARIUM)),
-            List.of(EmiStack.of(GatherContent.HERBARIUM)),
+            List.of(EmiStack.of(GatherContent.DRYING_RACK_ITEM), EmiStack.of(GatherContent.SATCHEL)),
+            List.of(EmiStack.of(GatherContent.SATCHEL)),
             List.of(
                 new Step("lmb_rmb", EmiForgeWidgets.KEY_GREEN, "gather", 0),
                 new Step("lmb_rmb", EmiForgeWidgets.KEY_GOLD, "gather", 1),
@@ -180,11 +180,10 @@ public final class EmiProfessions {
                 EmiIngredient.of(rawOres),
                 EmiStack.of(ModBlocks.CRUCIBLE_SMELTER),
                 EmiStack.of(Items.IRON_PICKAXE),
-                EmiStack.of(MiningContent.SEISMOPROBE),
                 EmiStack.of(MiningContent.GOLD_PAN),
                 EmiStack.of(Items.GRAVEL)
             ),
-            List.of(EmiStack.of(ModBlocks.CRUCIBLE_SMELTER), EmiStack.of(MiningContent.SEISMOPROBE), EmiStack.of(MiningContent.GOLD_PAN)),
+            List.of(EmiStack.of(ModBlocks.CRUCIBLE_SMELTER), EmiStack.of(MiningContent.GOLD_PAN)),
             rpgIngots,
             List.of(
                 new Step("lmb", EmiForgeWidgets.KEY_GOLD, "mining", 0),

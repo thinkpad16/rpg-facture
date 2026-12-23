@@ -27,6 +27,9 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class FloraFareStars {
 
+    /** Unified Stage 4.4 food buff scaling by stars (0★..4★): strength & duration fractions of recipe base. */
+    public static final double[] STAR_STRENGTH = {0.10, 0.25, 0.50, 0.75, 1.00};
+    public static final double[] STAR_DURATION = {0.20, 0.40, 0.65, 0.85, 1.00};
     public static final int DURATION_PERCENT_PER_STAR = 25;
     public static final int POWER_PERCENT_PER_STAR = 25;
     public static final int FOOD_PERCENT_PER_STAR = 10;
@@ -36,25 +39,39 @@ public final class FloraFareStars {
     /** Custom data flag of a product made from one ingredient (a transformation): it keeps its stars, but never the ★★★★ buff. */
     public static final String TRANSFORMED_KEY = "mod_template_transformed";
 
-    /** How much stronger the buffs of food with these stars are: +25 % a star, legendary +100 %. */
-    public static double powerFor(int stars) {
-        return 1 + starBonus(stars, false);
+    /** Base strength fraction for 0..4 stars (10%, 25%, 50%, 75%, 100%; transformed ★★★★ counts as ★★★). */
+    public static double strengthFactor(int stars, boolean transformed) {
+        int s = Math.max(0, Math.min(CropQuality.MAX_STARS, stars));
+        if (s >= CropQuality.MAX_STARS && transformed) {
+            s = 3;
+        }
+        return STAR_STRENGTH[s];
     }
 
-    /** The star part of the buff power, as a fraction: +25 % a star, ★★★★ +100 %; a transformation counts ★★★★ as ★★★. */
-    public static double starBonus(int stars, boolean transformed) {
-        if (stars >= CropQuality.MAX_STARS) {
-            return (transformed ? 3 * POWER_PERCENT_PER_STAR : LEGENDARY_POWER_PERCENT) / 100.0;
+    /** Base duration fraction for 0..4 stars (20%, 40%, 65%, 85%, 100%; transformed ★★★★ counts as ★★★). */
+    public static double durationFactor(int stars, boolean transformed) {
+        int s = Math.max(0, Math.min(CropQuality.MAX_STARS, stars));
+        if (s >= CropQuality.MAX_STARS && transformed) {
+            s = 3;
         }
-        return stars * POWER_PERCENT_PER_STAR / 100.0;
+        return STAR_DURATION[s];
+    }
+
+    /** How much stronger the buffs of food with these stars are (for backwards-compat tests/display). */
+    public static double powerFor(int stars) {
+        return strengthFactor(stars, false);
+    }
+
+    /** The star part of the buff power, as a fraction. */
+    public static double starBonus(int stars, boolean transformed) {
+        return strengthFactor(stars, transformed);
     }
 
     /**
-     * The whole buff multiplier: the star bonus and the cook's power perks ({@code powerPercent}) added, not multiplied
-     * (★★★★ +100 % with 30 + 10 + 20 % of perks is ×2.6, not ×3.2).
+     * The whole buff multiplier: base star strength (10%..100%) plus the cook's power perks ({@code powerPercent}).
      */
     public static double power(int stars, int powerPercent, boolean transformed) {
-        return 1 + starBonus(stars, transformed) + powerPercent / 100.0;
+        return strengthFactor(stars, transformed) * (1.0 + Math.max(0, powerPercent) / 100.0);
     }
 
     public static boolean isTransformed(ItemStack stack) {
@@ -97,16 +114,9 @@ public final class FloraFareStars {
         }
     }
 
-    /**
-     * Plain food (no stars) gives no effects at all, only its food points; effects start at ★. True for a plain stack
-     * whose food has a timed buff in FloraFare's data, i.e. one the player would get with a star (for the tooltip).
-     */
+    /** Unstarred food now gives small default buffs (10% strength, 20% duration) instead of 0 effects. */
     public static boolean buffWithheld(ItemStack stack) {
-        if (stack.isEmpty() || CropQuality.isGraded(stack)) {
-            return false;
-        }
-        FoodBuffData base = unscaled(stack);
-        return base != null && withholds(0, base.duration());
+        return false;
     }
 
     /** Whether this buff is one {@link #forStack} made for plain food (FloraFare must not count it auto-generated). */
@@ -119,49 +129,30 @@ public final class FloraFareStars {
         return data.duration() > 0;
     }
 
-    /**
-     * Whether food with these stars loses its buff of this duration (ticks): plain food with a timed buff does, from ★
-     * it is given (and grows with the stars). Food that is only food points (duration 0) keeps what it has.
-     */
+    /** Plain food is no longer stripped to 0 effects; it receives small 10% power / 20% duration buffs. */
     public static boolean withholds(int stars, int buffDuration) {
-        return stars <= 0 && buffDuration > 0;
+        return false;
     }
 
-    /**
-     * The same food with no effects at all: no buff, no attributes, no health, no aftermath; food points, saturation,
-     * priority and "always edible" stay as FloraFare's data has them. Duration 0 is FloraFare's "hunger only".
-     */
     static FoodBuffData plain(FoodBuffData base) {
         return new FoodBuffData(base.target(), 0, base.nutrition(), base.saturation(), 0.0, java.util.List.of(),
             java.util.List.of(), base.priority(), base.alwaysEdible());
     }
 
     /**
-     * The buff for this stack. Plain food (no stars) gives no effects at all, only its food points, even when cooked by a
-     * cook: effects start at ★ and grow with the stars. Food that is only food points in FloraFare's data (raw crops,
-     * rotten flesh and its hunger) stays as it is.
+     * The buff for this stack across all 5 ranks (0★..4★):
+     * unstarred food gives small default buffs (10% power, 20% duration), scaling up to 100% at ★★★★ + CookBonus.
      */
     @Nullable
     public static FoodBuffData forStack(@Nullable FoodBuffData base, ItemStack stack) {
         if (base == null || stack.isEmpty() || UNSCALED.get()) {
             return base;
         }
-        int stars = CropQuality.readFromStack(stack).level();
-        if (stars == 0) {
-            if (!withholds(stars, base.duration())) {
-                return base;
-            }
-            if (PLAIN.size() > 4096) {
-                PLAIN.clear();
-                PLAIN_COPIES.clear();
-            }
-            return PLAIN.computeIfAbsent(base, b -> {
-                FoodBuffData copy = plain(b);
-                PLAIN_COPIES.add(copy);
-                return copy;
-            });
+        if (base.duration() <= 0) {
+            return base;
         }
-        CookBonus bonus = CookBonus.read(stack);
+        int stars = CropQuality.readFromStack(stack).level();
+        CookBonus bonus = stars > 0 ? CookBonus.read(stack) : CookBonus.NONE;
         if (CACHE.size() > 4096) {
             CACHE.clear();
         }
@@ -171,10 +162,10 @@ public final class FloraFareStars {
     }
 
     static FoodBuffData scale(FoodBuffData base, ItemStack stack, int stars, CookBonus bonus, String item, boolean transformed) {
-        double time = (1 + stars * DURATION_PERCENT_PER_STAR / 100.0) * (1 + bonus.durationPercent() / 100.0);
+        double time = durationFactor(stars, transformed) * (1.0 + Math.max(0, bonus.durationPercent()) / 100.0);
         double power = power(stars, bonus.powerPercent(), transformed);
-        double food = 1 + stars * FOOD_PERCENT_PER_STAR / 100.0;
-        int duration = (int) Math.round(base.duration() * time);
+        double food = 1.0 + stars * FOOD_PERCENT_PER_STAR / 100.0;
+        int duration = Math.max(20, (int) Math.round(base.duration() * time));
         int ampUp = (stars >= CropQuality.MAX_STARS && !transformed ? 1 : 0) + bonus.amplifier();
 
         FoodBuffData.Builder b = FoodBuffData.builder(base.target())

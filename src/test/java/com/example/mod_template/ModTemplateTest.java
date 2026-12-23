@@ -541,12 +541,13 @@ class ModTemplateTest {
         assertEquals(HerbMinigameLogic.CutOutcome.MISS,
             HerbMinigameLogic.evaluateCut(RpgHerbTier.SCARLETCAP, 0, 42L, closedTick, false, scarletTarget));
 
-        // 3. Ambermorel: active golden cap -> PERFECT, rotating mold trap -> THORN_OR_FLARE
+        // 3. Ambermorel: active golden cap at peak pulse -> PERFECT, rotating mold trap -> THORN_OR_FLARE
         Vec3 amberTarget = HerbMinigameLogic.activeTargetLocal(RpgHerbTier.AMBERMOREL, 0, 42L);
         List<Vec3> amberTraps = HerbMinigameLogic.thornTrapLocals(RpgHerbTier.AMBERMOREL, 0, 42L, 0f);
         assertEquals(1, amberTraps.size());
+        float amberPeakTick = (float) (Math.PI / (2.0 * 0.115));
         assertEquals(HerbMinigameLogic.CutOutcome.PERFECT,
-            HerbMinigameLogic.evaluateCut(RpgHerbTier.AMBERMOREL, 0, 42L, 0f, false, amberTarget));
+            HerbMinigameLogic.evaluateCut(RpgHerbTier.AMBERMOREL, 0, 42L, amberPeakTick, false, amberTarget));
         assertEquals(HerbMinigameLogic.CutOutcome.THORN_OR_FLARE,
             HerbMinigameLogic.evaluateCut(RpgHerbTier.AMBERMOREL, 0, 42L, 0f, false, amberTraps.getFirst()));
 
@@ -558,11 +559,11 @@ class ModTemplateTest {
         assertEquals(HerbMinigameLogic.CutOutcome.MISS,
             HerbMinigameLogic.evaluateCut(RpgHerbTier.GLOOMSHROOM, 0, 42L, farTick, false, gloomTarget));
 
-        // 5. Drop quality progression: PRISTINE > CHOICE > STANDARD > CRUSHED
-        HerbMinigameLogic.HerbDropResult pristine = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 6, 0, false, 0.99f);
-        HerbMinigameLogic.HerbDropResult choice = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 1, 0, false, 0.99f);
-        HerbMinigameLogic.HerbDropResult standard = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 1, 2, false, 0.0f);
-        HerbMinigameLogic.HerbDropResult crushed = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 0, 4, false, 0.0f);
+        // 5. Drop quality progression: PRISTINE (exceptional roll) > CHOICE > STANDARD > CRUSHED
+        HerbMinigameLogic.HerbDropResult pristine = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 6, 0, false, 0.99f, 0.005);
+        HerbMinigameLogic.HerbDropResult choice = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 1, 0, false, 0.99f, 0.99);
+        HerbMinigameLogic.HerbDropResult standard = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 1, 2, false, 0.0f, 0.99);
+        HerbMinigameLogic.HerbDropResult crushed = HerbMinigameLogic.computeDrops(RpgHerbTier.GLOOMSHROOM, 6, 0, 4, false, 0.0f, 0.99);
         assertEquals(HerbQuality.PRISTINE, pristine.quality());
         assertEquals(1, pristine.essenceCount());
         assertEquals(HerbQuality.CHOICE, choice.quality());
@@ -701,10 +702,10 @@ class ModTemplateTest {
         assertEquals(MossMinigameLogic.CutOutcome.MISS,
             MossMinigameLogic.evaluateCut(starlight, 0, starlight.clusterSeed(), misalignedTick, false, starTarget));
 
-        // 5. Drop scaling: Pristine guarantees essence & larger clusters drop more clumps (capped at 6!)
-        MossMinigameLogic.MossDropResult smallPristine = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 1, 4, 4, 0, false, 0.99f);
-        MossMinigameLogic.MossDropResult largePristine = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 12, 7, 7, 0, false, 0.99f);
-        MossMinigameLogic.MossDropResult crushed = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 12, 7, 0, 5, false, 0.0f);
+        // 5. Drop scaling: exceptional Pristine roll guarantees essence & larger clusters drop more clumps (capped at 6!)
+        MossMinigameLogic.MossDropResult smallPristine = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 1, 4, 4, 0, false, 0.99f, 40L, 0.005);
+        MossMinigameLogic.MossDropResult largePristine = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 12, 7, 7, 0, false, 0.99f, 60L, 0.005);
+        MossMinigameLogic.MossDropResult crushed = MossMinigameLogic.computeDrops(RpgMossTier.STARLIGHT, 12, 7, 0, 5, false, 0.0f, 60L, 0.0);
         assertEquals(HerbQuality.PRISTINE, smallPristine.quality());
         assertEquals(1, smallPristine.essenceCount());
         assertEquals(HerbQuality.PRISTINE, largePristine.quality());
@@ -824,10 +825,10 @@ class ModTemplateTest {
         assertEquals(BambooMinigameLogic.CutOutcome.MISS,
             BambooMinigameLogic.evaluateCut(moon, 0, farTick, false, moonTarget));
 
-        // 5. Drop scaling: taller stalks yield more stalks (capped at 6) & Pristine guarantees rare essence
-        BambooMinigameLogic.BambooDropResult shortPristine = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 1, 4, 4, 0, false, 0.99f);
-        BambooMinigameLogic.BambooDropResult tallPristine = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 5, 7, 7, 0, false, 0.99f);
-        BambooMinigameLogic.BambooDropResult crushed = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 5, 7, 0, 5, false, 0.0f);
+        // 5. Drop scaling: taller stalks yield more stalks (capped at 6) & exceptional Pristine guarantees rare essence
+        BambooMinigameLogic.BambooDropResult shortPristine = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 1, 4, 4, 0, false, 0.99f, 0.005);
+        BambooMinigameLogic.BambooDropResult tallPristine = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 5, 7, 7, 0, false, 0.99f, 0.005);
+        BambooMinigameLogic.BambooDropResult crushed = BambooMinigameLogic.computeDrops(RpgBambooTier.MOON, 5, 7, 0, 5, false, 0.0f, 0.0);
         assertEquals(HerbQuality.PRISTINE, shortPristine.quality());
         assertEquals(1, shortPristine.essenceCount());
         assertEquals(BambooMinigameLogic.MAX_STALK_DROPS, tallPristine.stalkCount());
@@ -948,10 +949,10 @@ class ModTemplateTest {
         assertEquals(ResinMinigameLogic.CutOutcome.MISS,
             ResinMinigameLogic.evaluateCut(RpgResinTier.ANCIENT, pos, facing, dropHeight, 0, ancientMissTick, false, pocket));
 
-        // 5. Drop scaling: tall drip-stream bonus + Pristine guarantees rare essence
-        ResinMinigameLogic.ResinDropResult shortRes = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 0.0, 4, 4, 0, false, 0.99f);
-        ResinMinigameLogic.ResinDropResult tallRes = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 2.5, 4, 4, 0, false, 0.99f);
-        ResinMinigameLogic.ResinDropResult crushed = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 2.5, 4, 0, 5, false, 0.0f);
+        // 5. Drop scaling: tall drip-stream bonus + exceptional Pristine guarantees rare essence
+        ResinMinigameLogic.ResinDropResult shortRes = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 0.0, 4, 4, 0, false, 0.99f, 0.005);
+        ResinMinigameLogic.ResinDropResult tallRes = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 2.5, 4, 4, 0, false, 0.99f, 0.005);
+        ResinMinigameLogic.ResinDropResult crushed = ResinMinigameLogic.computeDrops(RpgResinTier.ANCIENT, 2.5, 4, 0, 5, false, 0.0f, 0.0);
         assertEquals(HerbQuality.PRISTINE, shortRes.quality());
         assertEquals(1, shortRes.essenceCount());
         assertTrue(tallRes.dropCount() > shortRes.dropCount());
@@ -1123,10 +1124,10 @@ class ModTemplateTest {
         assertEquals(ReedMinigameLogic.CutOutcome.MISS,
             ReedMinigameLogic.evaluateCut(RpgReedTier.LANTERN_REED, basePos, 0, 0, flyFarTick, false, husk));
 
-        // 5. Waterlogged shoreline bonus & Pristine essence guarantee
-        ReedMinigameLogic.ReedDropResult dryRes = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, false, 5, 4, 0, false, 0.99f);
-        ReedMinigameLogic.ReedDropResult waterRes = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, true, 5, 4, 0, false, 0.99f);
-        ReedMinigameLogic.ReedDropResult crushed = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, true, 5, 0, 5, false, 0.0f);
+        // 5. Waterlogged shoreline bonus & exceptional Pristine essence guarantee
+        ReedMinigameLogic.ReedDropResult dryRes = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, false, 5, 5, 0, false, 0.99f, 0.005);
+        ReedMinigameLogic.ReedDropResult waterRes = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, true, 5, 5, 0, false, 0.99f, 0.005);
+        ReedMinigameLogic.ReedDropResult crushed = ReedMinigameLogic.computeDrops(RpgReedTier.LANTERN_REED, true, 5, 0, 5, false, 0.0f, 0.0);
         assertEquals(HerbQuality.PRISTINE, dryRes.quality());
         assertEquals(1, dryRes.essenceCount());
         assertTrue(waterRes.dropCount() > dryRes.dropCount(), "Waterlogged shoreline cattails should grant +1 fertile drop");
@@ -1258,10 +1259,10 @@ class ModTemplateTest {
         assertEquals(LilyMinigameLogic.CutOutcome.MISS,
             LilyMinigameLogic.evaluateCut(RpgLilyTier.MOONDEW, pos, Direction.WEST, 0, 0, farTick, false, chalice));
 
-        // 5. Pond-cluster drop bonus & Pristine essence guarantee
-        LilyMinigameLogic.LilyDropResult solo = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 0, 5, 4, 0, false, 0.99f);
-        LilyMinigameLogic.LilyDropResult cluster = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 3, 5, 4, 0, false, 0.99f);
-        LilyMinigameLogic.LilyDropResult crushed = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 3, 5, 0, 5, false, 0.0f);
+        // 5. Pond-cluster drop bonus & exceptional Pristine essence guarantee
+        LilyMinigameLogic.LilyDropResult solo = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 0, 5, 5, 0, false, 0.99f, 0.005);
+        LilyMinigameLogic.LilyDropResult cluster = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 3, 5, 5, 0, false, 0.99f, 0.005);
+        LilyMinigameLogic.LilyDropResult crushed = LilyMinigameLogic.computeDrops(RpgLilyTier.MOONDEW, 3, 5, 0, 5, false, 0.0f, 0.0);
         assertEquals(HerbQuality.PRISTINE, solo.quality());
         assertEquals(1, solo.essenceCount());
         assertTrue(cluster.dropCount() > solo.dropCount(), "Water lilies blooming in a pond cluster should grant +1 drop");
@@ -2060,14 +2061,15 @@ class ModTemplateTest {
             net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
                 net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_2, 0, seed, closedTick, false, t2Target));
 
-        // 3. Tier III (BRAMBLE_DODGE): active target -> PERFECT, crimson bramble -> BRAMBLE_THORN
+        // 3. Tier III (BRAMBLE_DODGE): active target at peak pulse -> PERFECT, crimson bramble -> BRAMBLE_THORN
         Vec3 t3Target = net.ledok.potions_ld.vitality.VitalityMinigameLogic.activeTargetLocal(
             net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed);
         Vec3 t3Thorn = net.ledok.potions_ld.vitality.VitalityMinigameLogic.brambleTrapLocals(
             net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed, 0f).getFirst();
+        float t3PeakTick = (float) (Math.PI / (2.0 * 0.11));
         assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.PERFECT,
             net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
-                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed, 0f, false, t3Target));
+                net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed, t3PeakTick, false, t3Target));
         assertEquals(net.ledok.potions_ld.vitality.VitalityMinigameLogic.CutOutcome.BRAMBLE_THORN,
             net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
                 net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_3, 0, seed, 0f, false, t3Thorn));
@@ -2099,11 +2101,11 @@ class ModTemplateTest {
             net.ledok.potions_ld.vitality.VitalityMinigameLogic.evaluateCut(
                 net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 0, seed, t5FarTick, false, t5Target));
 
-        // 6. Drop scaling: Pristine guarantees 3-4 fruits + 1 rare seed; Crushed yields 1 fruit + 0 seeds
+        // 6. Drop scaling: exceptional Pristine + 1% seed roll vs Crushed with normal seed roll
         var pristine = net.ledok.potions_ld.vitality.VitalityMinigameLogic.computeDrops(
-            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 6, 6, 0, false, 0.99f);
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 7, 7, 0, false, 0.005f, 0.005);
         var crushed = net.ledok.potions_ld.vitality.VitalityMinigameLogic.computeDrops(
-            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 6, 0, 5, false, 0.0f);
+            net.ledok.potions_ld.vitality.RpgVitalityTier.TIER_5, 7, 0, 5, false, 0.50f, 0.99);
         assertEquals(HerbQuality.PRISTINE, pristine.quality());
         assertEquals(4, pristine.herbCount());
         assertEquals(1, pristine.seedCount());
@@ -2744,7 +2746,6 @@ class ModTemplateTest {
             "/assets/mod_template/textures/block/crucible_smelter_front_lit.png",
             "/assets/mod_template/textures/block/crucible_smelter_top.png",
             "/assets/mod_template/textures/item/gold_pan.png",
-            "/assets/mod_template/textures/item/seismoprobe.png",
             "/assets/mod_template/textures/item/raw_sunbrass.png",
             "/assets/mod_template/textures/item/sunbrass_core.png",
             "/assets/mod_template/textures/item/glacite_shard.png",
@@ -2770,7 +2771,7 @@ class ModTemplateTest {
         assertEquals(60, com.example.mod_template.profession.ProfessionXp.mining(0, 1, 1));
         assertTrue(com.example.mod_template.profession.ProfessionXp.mining(4, 1, 1) >= 700
             && com.example.mod_template.profession.ProfessionXp.mining(4, 1, 1) <= 850);
-        assertEquals(12, com.example.mod_template.mining.GoldPan.GRAINS);
+        assertEquals(24, com.example.mod_template.mining.GoldPan.GRAINS);
         assertEquals(6, com.example.mod_template.mining.GoldPan.SCOOPS);
         int prevSingle = 0, prevCrys = 0, prevSpider = 0;
         for (int i = 0; i < 5; i++) {

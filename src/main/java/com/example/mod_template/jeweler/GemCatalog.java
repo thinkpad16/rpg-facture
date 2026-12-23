@@ -77,6 +77,7 @@ public final class GemCatalog {
         l.add(cut("quick_ruby", "ruby", ruby, "minecraft:generic.attack_speed", "add_multiplied_base", 0.015, Group.HASTE, 0xE5404F, null, "Quick Ruby", "Швидкий рубін"));
         l.add(cut("fierce_ruby", "ruby", ruby, "critical_strike:damage", "add_multiplied_base", 0.04, Group.CRIT_DAMAGE, 0xE5404F, "critical_strike", "Fierce Ruby", "Лютий рубін"));
         l.add(cut("keen_ruby", "ruby", ruby, "critical_strike:chance", "add_multiplied_base", 0.012, Group.CRIT, 0xE5404F, "critical_strike", "Keen Ruby", "Гострий рубін"));
+        l.add(cut("flaming_ruby", "ruby", ruby, "spell_power:fire", "add_multiplied_base", 0.02, Group.DAMAGE, 0xE5404F, null, "Flaming Ruby", "Полум'яний рубін"));
         l.add(cut("solid_sapphire", "sapphire", sap, "minecraft:generic.max_health", "add_multiplied_total", 0.015, Group.HEALTH, 0x3F79E8, null, "Solid Sapphire", "Міцний сапфір"));
         l.add(cut("sturdy_sapphire", "sapphire", sap, "spell_engine:damage_taken", "add_multiplied_base", -0.015, Group.DEFENSE, 0x3F79E8, "spell_engine", "Sturdy Sapphire", "Кремезний сапфір"));
         l.add(cut("rigid_sapphire", "sapphire", sap, "minecraft:generic.armor_toughness", "add_value", 0.25, Group.TOUGHNESS, 0x3F79E8, null, "Rigid Sapphire", "Твердий сапфір"));

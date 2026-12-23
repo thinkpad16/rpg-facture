@@ -70,6 +70,9 @@ final class GatherWorld {
             KEEPERS.clear();
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 int grove = Gathering.at(Gathering.GROVE_KEEPER, Gathering.rank(p, "grove_keeper"));
+                if (Gathering.rank(p, "child_of_forest") > 0) {
+                    grove += 20; // Owner A4: +20% nearby plant regrowth at Lv 100
+                }
                 if (grove > 0) {
                     KEEPERS.add(new Keeper(p.level(), p.getX(), p.getY(), p.getZ(), grove));
                 }

@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 public final class AlchemyStationBlock extends BaseEntityBlock {
 
     public enum Kind {
-        MORTAR(Shapes.or(Block.box(4, 0, 4, 12, 5, 12), Block.box(7, 3, 6, 9, 11, 8))),
+        MORTAR(Block.box(4, 0, 4, 12, 6, 12)),
         ALEMBIC(Shapes.or(Block.box(2, 0, 2, 14, 3, 14), Block.box(4, 3, 4, 12, 14, 12))),
         CIRCLE(Block.box(0, 0, 0, 16, 1, 16));
 

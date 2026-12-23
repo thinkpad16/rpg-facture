@@ -44,8 +44,13 @@ public final class BrewedDrinks {
     }
 
     public static boolean brewed(ItemStack s) {
-        return s != null && !s.isEmpty() && !s.has(DataComponents.POTION_CONTENTS) && !(s.getItem() instanceof WeaponOil)
-            && (PotionGrade.drinkTime(s) != 1f || PotionGrade.drinkAmp(s) > 0);
+        if (s == null || s.isEmpty() || s.has(DataComponents.POTION_CONTENTS) || s.getItem() instanceof WeaponOil) {
+            return false;
+        }
+        if (lneEffects(s.getItem()) != null) {
+            return true;
+        }
+        return PotionGrade.drinkTime(s) != 1f || PotionGrade.drinkAmp(s) > 0;
     }
 
     public static void begin(ItemStack s) {
@@ -80,6 +85,15 @@ public final class BrewedDrinks {
         }
         float time = PotionGrade.drinkTime(drink);
         int amp = PotionGrade.drinkAmp(drink);
+        // Scale unbrewed / graded LNE drinks cleanly by quality (unstarred 0.20, ★ 0.40, ★★ 0.65, ★★★ 0.85, ★★★★ 1.00+)
+        if (lneEffects(drink.getItem()) != null) {
+            if (!PotionGrade.brewed(drink)) {
+                time = 0.20f;
+            } else if (time == 1.0f) {
+                int s = PotionGrade.read(drink).stars();
+                time = (float) com.example.mod_template.cook.FloraFareStars.durationFactor(s, false);
+            }
+        }
         if (time == 1f && amp <= 0) {
             return e;
         }

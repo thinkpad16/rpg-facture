@@ -407,7 +407,7 @@ class PlayerProfessionsTest {
                 p.setLevel(prof, Profession.MAX_LEVEL);
                 List<String> plan = new java.util.ArrayList<>();
                 tree.perks().stream().sorted(Comparator.comparingInt(ProfessionPerk::unlockLevel))
-                    .filter(x -> TalentRules.onMainPath(tree, x, branch) && !x.classChoice())
+                    .filter(x -> TalentRules.onMainPath(tree, x, branch))
                     .forEach(x -> {
                         for (int r = 0; r < x.maxRank(); r++) {
                             plan.add(x.id());

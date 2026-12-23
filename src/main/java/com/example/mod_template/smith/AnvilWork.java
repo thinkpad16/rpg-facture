@@ -567,8 +567,18 @@ public final class AnvilWork {
         return true;
     }
 
-    /** Empty hand: take back the last material, or the piece on the anvil (burns heavily if red-hot in Survival). */
+    /** Empty hand: take back the clicked material (or last material when called without a hit), or the piece on the anvil. */
     public static void takeBack(Level level, BlockPos pos, Player player, ForgeAnvilBlockEntity anvil) {
+        takeBack(level, pos, player, anvil, null);
+    }
+
+    /**
+     * Exact-slot anvil pickup (Stage 7.1): transforms the player's click position into anvil-local coordinates
+     * matching {@link ForgeAnvilBlock#SIDE_SMOKE_XZ} so clicking a specific pile picks only that pile, and
+     * clicking empty anvil space picks nothing.
+     */
+    public static void takeBack(Level level, BlockPos pos, Player player, ForgeAnvilBlockEntity anvil,
+                                @org.jetbrains.annotations.Nullable net.minecraft.world.phys.BlockHitResult hit) {
         if (level.isClientSide || (player instanceof ServerPlayer sp && com.example.mod_template.craft.CraftGame.playing(sp, pos))) {
             return;
         }
@@ -622,13 +632,22 @@ public final class AnvilWork {
         }
         List<ItemStack> mats = anvil.materials();
         if (!mats.isEmpty()) {
-            int pickIdx = mats.size() - 1;
-            if (!creative) {
-                // Prefer taking the last cold stack first so one glowing ingot does not block picking up cold metal.
-                for (int i = mats.size() - 1; i >= 0; i--) {
-                    if (ForgeMetalLogic.readStackTemperature(mats.get(i), now) < ForgeMetalLogic.BURN_HAZARD_TEMP_C) {
-                        pickIdx = i;
-                        break;
+            int pickIdx = -1;
+            if (hit != null && level.getBlockState(pos).hasProperty(com.example.mod_template.forge.ForgeAnvilBlock.FACING)) {
+                pickIdx = pickMaterialByHit(level, pos, mats, hit);
+                if (pickIdx < 0) {
+                    // Clicked empty space on the anvil — do not grab an unrelated stack.
+                    return;
+                }
+            } else {
+                pickIdx = mats.size() - 1;
+                if (!creative) {
+                    // Prefer taking the last cold stack first so one glowing ingot does not block picking up cold metal.
+                    for (int i = mats.size() - 1; i >= 0; i--) {
+                        if (ForgeMetalLogic.readStackTemperature(mats.get(i), now) < ForgeMetalLogic.BURN_HAZARD_TEMP_C) {
+                            pickIdx = i;
+                            break;
+                        }
                     }
                 }
             }
@@ -648,6 +667,56 @@ public final class AnvilWork {
                 }
             }
         }
+    }
+
+    /** Matches {@link com.example.mod_template.forge.ForgeAnvilBlock#SIDE_SMOKE_XZ} to return the exact clicked material index, or -1 if empty space. */
+    public static int pickMaterialByHit(Level level, BlockPos pos, List<ItemStack> mats,
+                                        net.minecraft.world.phys.BlockHitResult hit) {
+        net.minecraft.core.Direction horn = level.getBlockState(pos).getValue(com.example.mod_template.forge.ForgeAnvilBlock.FACING);
+        net.minecraft.world.phys.Vec3 loc = hit.getLocation();
+        double dx = loc.x - (pos.getX() + 0.5);
+        double dz = loc.z - (pos.getZ() + 0.5);
+        double along = dx * horn.getStepX() + dz * horn.getStepZ();
+        double across = dx * horn.getClockWise().getStepX() + dz * horn.getClockWise().getStepZ();
+
+        int centerIdx = -1;
+        for (int i = 0; i < mats.size(); i++) {
+            ItemStack m = mats.get(i);
+            if (m.getCount() == 1 && m.isDamageableItem()) {
+                centerIdx = i;
+                break;
+            }
+        }
+        int bestIdx = -1;
+        double bestDistSq = Double.MAX_VALUE;
+        int slotIdx = 0;
+        float[][] slots = com.example.mod_template.forge.ForgeAnvilBlock.SIDE_SMOKE_XZ;
+        for (int i = 0; i < mats.size(); i++) {
+            if (mats.get(i).isEmpty()) {
+                continue;
+            }
+            double sAlong;
+            double sAcross;
+            double maxR;
+            if (i == centerIdx) {
+                sAlong = 0.42;
+                sAcross = 0.0;
+                maxR = 0.28;
+            } else {
+                float[] xz = slots[Math.min(slotIdx++, slots.length - 1)];
+                sAlong = xz[1];
+                sAcross = -xz[0];
+                maxR = 0.19;
+            }
+            double dA = along - sAlong;
+            double dC = across - sAcross;
+            double distSq = dA * dA + dC * dC;
+            if (distSq <= maxR * maxR && distSq < bestDistSq) {
+                bestDistSq = distSq;
+                bestIdx = i;
+            }
+        }
+        return bestIdx;
     }
 
     private static void startStriking(ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, long now,

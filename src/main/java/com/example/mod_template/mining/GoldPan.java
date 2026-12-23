@@ -31,7 +31,7 @@ import net.minecraft.world.level.Level;
  */
 public final class GoldPan extends Item {
 
-    public static final int GRAINS = 12;
+    public static final int GRAINS = 24;
     public static final int SCOOPS = 6;
 
     public GoldPan(Properties properties) {

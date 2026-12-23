@@ -193,7 +193,7 @@ public class RpgLilyBlockEntity extends BlockEntity {
         idleTicks = 0;
         hitCooldownTicks = 5;
 
-        CutOutcome outcome = LilyMinigameLogic.evaluateCut(
+        CutOutcome outcome = LilyMinigameLogic.evaluateCutCompensated(
             tier, worldPosition, facing, variant, cutsLanded, animTicks, isNightOrRain(), hitWorld
         );
         Vec3 flowerPos = LilyMinigameLogic.flowerCenterWorld(tier, worldPosition, facing, variant, cutsLanded);
@@ -249,14 +249,15 @@ public class RpgLilyBlockEntity extends BlockEntity {
 
         if (cutsLanded >= tier.requiredCuts()) {
             com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
-            completeHarvest(serverLevel, tier);
+            completeHarvest(serverLevel, player, tier);
         } else {
             syncToClients();
         }
     }
 
-    private void completeHarvest(ServerLevel serverLevel, RpgLilyTier tier) {
+    private void completeHarvest(ServerLevel serverLevel, ServerPlayer player, RpgLilyTier tier) {
         int nearbyLilies = countNearbyLilies(serverLevel);
+        double pristineRoll = serverLevel.random.nextDouble();
         LilyDropResult res = LilyMinigameLogic.computeDrops(
             tier,
             nearbyLilies,
@@ -264,8 +265,13 @@ public class RpgLilyBlockEntity extends BlockEntity {
             perfectCuts,
             misses,
             false,
-            serverLevel.random.nextFloat()
+            serverLevel.random.nextFloat(),
+            pristineRoll
         );
+        double rhythm = misses == 0 ? 1.0 : Math.max(0.4, 1.0 - misses * 0.2);
+        com.example.mod_template.gather.GatherBalance.sendSummary(player,
+            com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+                tier.ordinal(), cutsLanded, perfectCuts, misses, rhythm, pristineRoll));
 
         Vec3 dropAt = new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 0.45, worldPosition.getZ() + 0.5);
 

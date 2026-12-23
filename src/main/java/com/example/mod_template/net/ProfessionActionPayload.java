@@ -20,6 +20,7 @@ public record ProfessionActionPayload(int action, String profession, List<String
     public static final int CHOOSE = 0;
     public static final int ABANDON = 1;
     public static final int LEARN = 2;
+    public static final int RESPEC = 3;
 
     /** No chart plan is anywhere near this long; longer lists are refused outright. */
     public static final int MAX_PERKS = 128;

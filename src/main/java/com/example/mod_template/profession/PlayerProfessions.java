@@ -242,6 +242,18 @@ public final class PlayerProfessions {
         return true;
     }
 
+    /** Resets all learned talents of a chosen profession at the cost of -1 profession level (Owner A3). */
+    public boolean respecTalents(Profession profession) {
+        Entry e = entries.get(profession);
+        if (!e.chosen || e.level < 2 || e.spentTotal() <= 0) {
+            return false;
+        }
+        e.level = Math.max(1, e.level - 1);
+        e.xp = 0;
+        e.clearTalents();
+        return true;
+    }
+
     /** Leaves a profession: its level, experience and talents are lost. False when it was not taken. */
     public boolean abandon(Profession profession) {
         Entry e = entries.get(profession);
@@ -344,6 +356,9 @@ public final class PlayerProfessions {
                     return true;
                 }
             }
+            if (perk.requiresPerk() != null && e.rank(perk.requiresPerk()) <= 0) {
+                return true;
+            }
             cost += rank * TalentRules.cost(perk, null);
         }
         return cost > TalentRules.pointsForLevel(e.level);
@@ -411,6 +426,9 @@ public final class PlayerProfessions {
     private String learnOne(ProfessionTree tree, Entry e, ProfessionPerk perk) {
         if (e.level < perk.unlockLevel()) {
             return "level too low";
+        }
+        if (perk.requiresPerk() != null && e.rank(perk.requiresPerk()) <= 0) {
+            return "requires " + perk.requiresPerk();
         }
         for (ProfessionPerk other : tree.sideRivals(perk)) {
             if (e.rank(other.id()) > 0) {

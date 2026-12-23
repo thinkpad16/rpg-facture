@@ -282,11 +282,21 @@ public final class ProfessionProgress {
         if (level < perk.unlockLevel()) {
             return false;
         }
-        if (sideClosed(tree, perk)) {
+        if (sideClosed(tree, perk) || requiresMissing(tree, perk)) {
             return false;
         }
         int r = rank(perk);
         return r < maxRank(perk) && perk.levelForRank(r) <= level && canAfford(perk);
+    }
+
+    /** True when this perk has a prerequisite perk that has not yet been learned (or planned). */
+    public boolean requiresMissing(ProfessionTree tree, ProfessionPerk perk) {
+        String reqId = perk.requiresPerk();
+        if (reqId == null) {
+            return false;
+        }
+        ProfessionPerk req = PlayerProfessions.findPerk(tree, reqId);
+        return req != null && rank(req) <= 0;
     }
 
     /** True when the other side of this perk's floor is lit (learned or planned): this side has gone dark. */

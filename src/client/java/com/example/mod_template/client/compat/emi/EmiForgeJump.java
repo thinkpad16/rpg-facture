@@ -344,7 +344,6 @@ public final class EmiForgeJump {
             return EmiProfessions.guideRecipe(EmiProfessions.Guide.ALCHEMY);
         }
         if (stack.is(com.example.mod_template.gather.GatherContent.DRYING_RACK_ITEM)
-            || stack.is(com.example.mod_template.gather.GatherContent.HERBARIUM)
             || stack.is(com.example.mod_template.gather.GatherContent.SATCHEL)) {
             return EmiProfessions.guideRecipe(EmiProfessions.Guide.GATHER);
         }
@@ -356,9 +355,6 @@ public final class EmiForgeJump {
         }
         if (stack.is(com.example.mod_template.mining.MiningContent.GOLD_PAN)) {
             return EmiMining.panRecipe();
-        }
-        if (stack.is(com.example.mod_template.mining.MiningContent.SEISMOPROBE)) {
-            return EmiMining.veinRecipe(com.example.mod_template.ore.RpgOreTier.SUNBRASS);
         }
         if (stack.is(com.example.mod_template.registry.ModItems.CRYSTAL_SPIDER_SPAWN_EGG)
             || stack.is(com.example.mod_template.registry.ModItems.CRYSTAL_ZOMBIE_SPAWN_EGG)

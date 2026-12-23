@@ -109,17 +109,60 @@ public final class WeaponOil extends Item {
         return Math.round(t * (1f + Math.max(0, essence) / 100f));
     }
 
+    /** RPG attribute modifier ID applied by each weapon oil kind while coated (removed when hits expire). */
+    private static final String[] RPG_ATTR_ID = {
+        "critical_strike:damage",   // POISON: +crit damage
+        "spell_power:fire",         // FIRE: RPG Fire Spell Power (no vanilla ignite!)
+        "spell_power:frost",        // FROST: RPG Frost Spell Power
+        "critical_strike:chance",   // WEAKNESS: +crit chance
+        "spell_power:healing"       // BLESSED: RPG Healing/Holy Spell Power
+    };
+    private static final double[][] RPG_ATTR_VAL = {
+        {0.03, 0.05, 0.07, 0.09},   // POISON
+        {0.04, 0.06, 0.08, 0.10},   // FIRE
+        {0.04, 0.06, 0.08, 0.10},   // FROST
+        {0.02, 0.03, 0.04, 0.05},   // WEAKNESS
+        {0.04, 0.06, 0.08, 0.10}    // BLESSED
+    };
+    private static final net.minecraft.resources.ResourceLocation OIL_MOD_ID =
+        com.example.mod_template.ModTemplate.id("weapon_oil_attr");
+
+    private static void syncOilAttribute(ItemStack weapon, int kind, int grade) {
+        var existing = weapon.get(DataComponents.ATTRIBUTE_MODIFIERS);
+        var builder = net.minecraft.world.item.component.ItemAttributeModifiers.builder();
+        if (existing != null) {
+            for (var e : existing.modifiers()) {
+                if (!e.modifier().id().equals(OIL_MOD_ID)) {
+                    builder.add(e.attribute(), e.modifier(), e.slot());
+                }
+            }
+        }
+        if (kind >= 0 && kind < RPG_ATTR_ID.length) {
+            var attrId = net.minecraft.resources.ResourceLocation.parse(RPG_ATTR_ID[kind]);
+            net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(attrId).ifPresent(holder -> {
+                double val = RPG_ATTR_VAL[kind][Math.max(0, Math.min(3, grade))];
+                builder.add(holder,
+                    new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        OIL_MOD_ID, val, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+                    net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
+            });
+        }
+        weapon.set(DataComponents.ATTRIBUTE_MODIFIERS, builder.build());
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack oil = player.getItemInHand(hand);
         ItemStack weapon = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-        if (weapon.isEmpty() || !weapon.isDamageableItem() || weapon.getItem() instanceof WeaponOil) {
+        if (weapon.isEmpty() || !weapon.isDamageableItem() || weapon.getItem() instanceof WeaponOil
+            || com.example.mod_template.jeweler.Jewel.armor(weapon)) {
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.translatable("message.mod_template.oil.no_weapon"), true);
             }
             return InteractionResultHolder.fail(oil);
         }
         if (!level.isClientSide) {
+            CompoundTag prev = coat(weapon);
             int grade = PotionGrade.read(oil).level();
             int hits = hits(grade, Alchemy.rank(player, "battle_oils"),
                 com.example.mod_template.smith.SmithPerks.mark(weapon, "poison_groove"));
@@ -130,9 +173,16 @@ public final class WeaponOil extends Item {
             tag.putInt("poisoner", Alchemy.rank(player, "poisoner"));
             tag.putInt("essence", PotionGrade.essence(oil));
             CustomData.update(DataComponents.CUSTOM_DATA, weapon, t -> t.put(KEY, tag));
+            syncOilAttribute(weapon, kind, grade);
+            player.inventoryMenu.broadcastChanges();
             level.playSound(null, player.blockPosition(), SoundEvents.HONEY_BLOCK_PLACE, SoundSource.PLAYERS, 0.8f, 1.2f);
-            player.displayClientMessage(Component.translatable("message.mod_template.oil.coated", weapon.getHoverName(), hits)
-                .withStyle(color(kind)), true);
+            if (prev != null && prev.getInt("kind") != kind) {
+                player.displayClientMessage(Component.translatable("message.mod_template.oil.coated", weapon.getHoverName(), hits)
+                    .withStyle(color(kind)), true);
+            } else {
+                player.displayClientMessage(Component.translatable("message.mod_template.oil.coated", weapon.getHoverName(), hits)
+                    .withStyle(color(kind)), true);
+            }
             if (!player.getAbilities().instabuild) {
                 oil.shrink(1);
             }
@@ -208,7 +258,7 @@ public final class WeaponOil extends Item {
         switch (kind) {
             case POISON -> victim.addEffect(new MobEffectInstance(MobEffects.POISON, ticks, 1), player);
             case FIRE -> {
-                victim.igniteForSeconds(ticks / 20f);
+                // RPG Fire oil grants spell_power:fire attribute on the weapon + flame feedback (no plain vanilla ignite)
                 puff = ParticleTypes.FLAME;
             }
             case FROST -> {
@@ -231,6 +281,10 @@ public final class WeaponOil extends Item {
                 t.getCompound(KEY).putInt("hits", left);
             }
         });
+        if (left <= 0) {
+            syncOilAttribute(weapon, -1, 0);
+        }
+        player.inventoryMenu.broadcastChanges();
     }
 
     @Override

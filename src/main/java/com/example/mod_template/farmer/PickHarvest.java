@@ -114,6 +114,7 @@ public final class PickHarvest {
     public static void produced(ItemStack stack, @Nullable ServerLevel level) {
         Pick pick = current;
         if (pick == null || stack.isEmpty() || stack.isDamageableItem() || CropQuality.isGraded(stack)
+            || FarmerRules.isNonProduceDrop(stack) || FarmerRules.hasHerbQuality(stack)
             || (level != null && level != pick.player.serverLevel()) || !pick.seen.add(stack)) {
             return;
         }
@@ -138,6 +139,9 @@ public final class PickHarvest {
             if (pick.known) {
                 ServerLevel level = pick.player.serverLevel();
                 CropQuality grade = FarmerRules.roll(level.random, pick.fertility, pick.bonemealed || pick.early, pick.odds, pick.selection);
+                if (!pick.early && grade == CropQuality.NONE) {
+                    grade = CropQuality.ONE_STAR;
+                }
                 pick.best = SeedSelection.harvest(level, pick.root, stack, grade, pick.bonemealed, pick.early);
             }
         }

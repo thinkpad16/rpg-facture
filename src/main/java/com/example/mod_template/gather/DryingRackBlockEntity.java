@@ -116,7 +116,7 @@ public final class DryingRackBlockEntity extends BlockEntity {
     public int hookAt(Vec3 hit) {
         Direction facing = getBlockState().getValue(HorizontalDirectionalBlock.FACING);
         double along = facing.getAxis() == Direction.Axis.Z ? hit.x - worldPosition.getX() : hit.z - worldPosition.getZ();
-        int hook = (int) Math.floor((along * 16 - 2) / 3);
+        int hook = (int) Math.floor((along * 16 - 1.75) / 3.25);
         return Math.max(0, Math.min(HOOKS - 1, hook));
     }
 
@@ -139,8 +139,11 @@ public final class DryingRackBlockEntity extends BlockEntity {
                 }
                 return !held.isEmpty();
             }
-            stacks[hook] = held.copy();
-            held.setCount(0);
+            // Exactly 1 item per hook (preserving all components; stack of 4 -> 3 in hand, 1 on hook)
+            stacks[hook] = held.copyWithCount(1);
+            if (!player.getAbilities().instabuild) {
+                held.shrink(1);
+            }
             owner[hook] = player.getUUID();
             int faster = player instanceof ServerPlayer sp ? Gathering.at(DEW_FASTER, Gathering.rank(sp, "dew_freshness")) : 0;
             total[hook] = DRY_TICKS * (100 - faster) / 100;

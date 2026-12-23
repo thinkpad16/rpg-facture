@@ -284,11 +284,11 @@ public final class CookRules {
         int ceiling = Math.min(mix.max(), Math.min(CropQuality.MAX_STARS, maxStars(e.level())));
         s = Math.min(s, ceiling);
         boolean master = false;
-        // «Шедевр шефа»: once a day a dish with a ★★★★ ingredient is ★★★★ at once, without the Seal
+        // «Шедевр шефа»: once a day guarantees a ★★★★ opportunity, still requiring CookSeal («Печать легенди»)
         if (e.rank("chefs_masterpiece") > 0 && ceiling >= CropQuality.MAX_STARS
             && HarvestDiary.of(sp).harvestsToday(HarvestDiary.gameDay(sp.server), MASTERPIECE_KEY) == 0) {
             s = CropQuality.MAX_STARS;
-            master = true;
+            master = false; // Legendary food always goes through the Seal of Legend finale!
         }
         CookBonus bonus = bonus(e, s, station, drink, r);
         boolean signs = e.rank(MealSynergy.KNIGHTS_BANQUET) > 0 || e.rank(MealSynergy.TABLE_SONG) > 0;

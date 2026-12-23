@@ -63,6 +63,7 @@ public class RpgMossBlockEntity extends BlockEntity {
         public int missFlashTicks;
         public int respawnTicks;
         public int respawnDuration;
+        public long firstCutTick;
 
         public boolean isOnCooldown() {
             return respawnTicks > 0;
@@ -83,6 +84,7 @@ public class RpgMossBlockEntity extends BlockEntity {
             combo = 0;
             idleTicks = 0;
             flashTicks = 0;
+            firstCutTick = 0L;
             missFlashTicks = 0;
         }
 
@@ -330,17 +332,14 @@ public class RpgMossBlockEntity extends BlockEntity {
         boolean nightOrRain = isNightOrRain();
         float nowTicks = currentServerAnimTicks();
 
-        CutOutcome outcome = MossMinigameLogic.evaluateCut(cluster, ms.cutsLanded, seed, nowTicks, nightOrRain, hitWorld);
-        if (outcome == CutOutcome.MISS) {
-            CutOutcome grace = MossMinigameLogic.evaluateCut(cluster, ms.cutsLanded, seed, Math.max(0.0f, nowTicks - 1.5f), nightOrRain, hitWorld);
-            if (grace == CutOutcome.PERFECT || grace == CutOutcome.GOOD) {
-                outcome = grace;
-            }
-        }
+        CutOutcome outcome = MossMinigameLogic.evaluateCutCompensated(cluster, ms.cutsLanded, seed, nowTicks, nightOrRain, hitWorld);
 
         if (outcome == CutOutcome.PERFECT || outcome == CutOutcome.GOOD) {
             boolean perfect = (outcome == CutOutcome.PERFECT);
             ms.active = true;
+            if (ms.firstCutTick == 0L) {
+                ms.firstCutTick = serverLevel.getGameTime();
+            }
             ms.idleTicks = 0;
             ms.hitCooldownTicks = 5;
             ms.flashTicks = 7;
@@ -361,7 +360,7 @@ public class RpgMossBlockEntity extends BlockEntity {
             int totalCuts = cluster.totalCutsRequired();
             if (ms.cutsLanded >= totalCuts) {
                 com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), cluster.nodes().size(), ms.misses));
-                completeHarvest(serverLevel, cluster, ms, totalCuts, nightOrRain, hitWorld);
+                completeHarvest(serverLevel, player, cluster, ms, totalCuts, nightOrRain, hitWorld);
                 return;
             }
 
@@ -395,6 +394,7 @@ public class RpgMossBlockEntity extends BlockEntity {
 
     private void completeHarvest(
         ServerLevel serverLevel,
+        ServerPlayer player,
         MossCluster cluster,
         MossState ms,
         int totalCuts,
@@ -402,6 +402,8 @@ public class RpgMossBlockEntity extends BlockEntity {
         Vec3 lastHitWorld
     ) {
         RpgMossTier tier = getTier();
+        long elapsed = ms.firstCutTick > 0L ? Math.max(1L, serverLevel.getGameTime() - ms.firstCutTick) : 0L;
+        double pristineRoll = serverLevel.random.nextDouble();
         MossDropResult drops = MossMinigameLogic.computeDrops(
             tier,
             cluster.size(),
@@ -409,8 +411,16 @@ public class RpgMossBlockEntity extends BlockEntity {
             ms.perfectCuts,
             ms.misses,
             nightOrRain,
-            serverLevel.random.nextFloat()
+            serverLevel.random.nextFloat(),
+            elapsed,
+            pristineRoll
         );
+        double rhythm = elapsed > 0
+            ? com.example.mod_template.gather.GatherBalance.mossRhythmScore(tier.ordinal(), totalCuts, elapsed)
+            : (ms.misses == 0 ? 1.0 : Math.max(0.4, 1.0 - ms.misses * 0.2));
+        com.example.mod_template.gather.GatherBalance.sendSummary(player,
+            com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+                tier.ordinal(), totalCuts, ms.perfectCuts, ms.misses, rhythm, pristineRoll));
 
         DustParticleOptions dust = new DustParticleOptions(
             new Vector3f(tier.particleR(), tier.particleG(), tier.particleB()), 1.1f);

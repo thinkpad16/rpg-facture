@@ -227,13 +227,7 @@ public class RpgVitalityBushBlockEntity extends BlockEntity {
         Vec3 hitLocal = new Vec3(hitX, hitY, hitZ);
 
         float nowTicks = currentServerAnimTicks();
-        CutOutcome outcome = VitalityMinigameLogic.evaluateCut(tier, cutsLanded, bushSeed(), nowTicks, nightOrRain, hitLocal);
-        if (outcome == CutOutcome.MISS) {
-            CutOutcome prevCheck = VitalityMinigameLogic.evaluateCut(tier, cutsLanded, bushSeed(), Math.max(0.0f, nowTicks - 1.5f), nightOrRain, hitLocal);
-            if (prevCheck == CutOutcome.PERFECT || prevCheck == CutOutcome.GOOD) {
-                outcome = prevCheck;
-            }
-        }
+        CutOutcome outcome = VitalityMinigameLogic.evaluateCutCompensated(tier, cutsLanded, bushSeed(), nowTicks, nightOrRain, hitLocal);
 
         Vec3 fxWorld = new Vec3(
             worldPosition.getX() + hitLocal.x,
@@ -262,7 +256,7 @@ public class RpgVitalityBushBlockEntity extends BlockEntity {
 
             if (cutsLanded >= tier.cutsRequired()) {
                 com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
-                completeHarvest(serverLevel, tier, nightOrRain);
+                completeHarvest(serverLevel, player, tier, nightOrRain);
                 return;
             }
 
@@ -293,15 +287,21 @@ public class RpgVitalityBushBlockEntity extends BlockEntity {
         }
     }
 
-    private void completeHarvest(ServerLevel serverLevel, RpgVitalityTier tier, boolean nightOrRain) {
+    private void completeHarvest(ServerLevel serverLevel, ServerPlayer player, RpgVitalityTier tier, boolean nightOrRain) {
+        double pristineRoll = serverLevel.random.nextDouble();
         VitalityDropResult drops = VitalityMinigameLogic.computeDrops(
             tier,
             tier.cutsRequired(),
             perfectCuts,
             misses,
             nightOrRain,
-            serverLevel.random.nextFloat()
+            serverLevel.random.nextFloat(),
+            pristineRoll
         );
+        double rhythm = misses == 0 ? 1.0 : Math.max(0.4, 1.0 - misses * 0.2);
+        com.example.mod_template.gather.GatherBalance.sendSummary(player,
+            com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+                tier.ordinal(), tier.cutsRequired(), perfectCuts, misses, rhythm, pristineRoll));
 
         Vec3 popPos = new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 0.60, worldPosition.getZ() + 0.5);
         DustParticleOptions dust = new DustParticleOptions(

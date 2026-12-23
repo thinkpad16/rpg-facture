@@ -192,46 +192,66 @@ public final class ResinMinigameLogic {
             }
         }
 
-        boolean nearPocket = hitWorld.distanceTo(pocket) <= 0.42 || hitWorld.distanceTo(lip) <= 0.36;
-        boolean nearPuddle = hitWorld.distanceTo(puddle) <= 0.45;
+        float scale = com.example.mod_template.gather.GatherBalance.windowScale(tier.ordinal());
+        double forgive = com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
+        boolean nearPocket = hitWorld.distanceTo(pocket) <= 0.42 * scale * forgive || hitWorld.distanceTo(lip) <= 0.36 * scale * forgive;
+        boolean nearPuddle = hitWorld.distanceTo(puddle) <= 0.45 * scale * forgive;
 
         return switch (tier.mechanic()) {
             case SWELL_CATCH -> {
                 if (!nearPocket && !nearPuddle) yield CutOutcome.MISS;
                 float ripe = pineSwellRipeness(animTicks, cutIndex);
-                if (ripe < 0.42f) yield CutOutcome.MISS;
-                if (ripe >= 0.74f) yield CutOutcome.PERFECT;
+                if (ripe < 0.44f) yield CutOutcome.MISS;
+                if (ripe >= 0.76f) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
             case DRIP_INTERCEPT -> {
                 double catchY = birchCatchY(pos, dropHeight, cutIndex);
                 Vec3 catchPt = new Vec3(lip.x, catchY, lip.z);
                 Vec3 dropPt = birchFallingDropWorld(pos, facing, dropHeight, animTicks, cutIndex);
-                boolean nearStream = nearPocket || hitWorld.distanceTo(catchPt) <= 0.40 || hitWorld.distanceTo(dropPt) <= 0.36;
+                boolean nearStream = nearPocket || hitWorld.distanceTo(catchPt) <= 0.40 * forgive || hitWorld.distanceTo(dropPt) <= 0.36 * forgive;
                 if (!nearStream) yield CutOutcome.MISS;
                 float align = birchInterceptAlignment(pos, facing, dropHeight, animTicks, cutIndex);
-                if (align < 0.38f) yield CutOutcome.MISS;
-                if (align >= 0.72f) yield CutOutcome.PERFECT;
+                if (align < 0.42f) yield CutOutcome.MISS;
+                if (align >= 0.76f) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
             case PUDDLE_RIPPLE -> {
                 if (!nearPocket && !nearPuddle) yield CutOutcome.MISS;
                 float pulse = crimsonSplashPulse(animTicks, cutIndex);
-                if (pulse < 0.42f) yield CutOutcome.MISS;
-                if (pulse >= 0.74f) yield CutOutcome.PERFECT;
+                if (pulse < 0.46f) yield CutOutcome.MISS;
+                if (pulse >= 0.78f) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
             case DUAL_STREAM_HARMONY -> {
                 Vec3 wisp = aetherRisingWispWorld(pos, facing, dropHeight, animTicks, cutIndex, nightOrRain);
-                if (!nearPocket && !nearPuddle && hitWorld.distanceTo(wisp) > 0.36) yield CutOutcome.MISS;
+                if (!nearPocket && !nearPuddle && hitWorld.distanceTo(wisp) > 0.36 * forgive) yield CutOutcome.MISS;
                 float align = aetherConvergenceAlignment(animTicks, cutIndex, nightOrRain);
-                float minGood = nightOrRain ? 0.34f : 0.44f;
-                float minPerfect = nightOrRain ? 0.66f : 0.76f;
+                float minGood = nightOrRain ? 0.42f : 0.52f;
+                float minPerfect = nightOrRain ? 0.76f : 0.84f;
                 if (align < minGood) yield CutOutcome.MISS;
                 if (align >= minPerfect) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
         };
+    }
+
+    /** Server-side bounded lag-compensated evaluation (up to 3 ticks lookback; fixes client/server drip desync!). */
+    public static CutOutcome evaluateCutCompensated(
+        RpgResinTier tier, BlockPos pos, Direction facing, double dropHeight, int cutIndex,
+        float serverAnimTicks, boolean nightOrRain, Vec3 hitWorld
+    ) {
+        CutOutcome now = evaluateCut(tier, pos, facing, dropHeight, cutIndex, serverAnimTicks, nightOrRain, hitWorld);
+        if (now == CutOutcome.PERFECT || now == CutOutcome.CRUST_TRAP) {
+            return now;
+        }
+        CutOutcome best = now;
+        for (float back = 0.5f; back <= com.example.mod_template.gather.GatherBalance.SERVER_LAG_LOOKBACK_TICKS; back += 0.5f) {
+            CutOutcome c = evaluateCut(tier, pos, facing, dropHeight, cutIndex, Math.max(0.0f, serverAnimTicks - back), nightOrRain, hitWorld);
+            if (c == CutOutcome.PERFECT) return CutOutcome.PERFECT;
+            if (c == CutOutcome.GOOD && best == CutOutcome.MISS) best = CutOutcome.GOOD;
+        }
+        return best;
     }
 
     /** Closest point on the look ray (within {@code [0, maxDist]}) to {@code center} if within {@code radius}, else null. */
@@ -262,17 +282,23 @@ public final class ResinMinigameLogic {
         boolean nightOrRain,
         float essenceRoll
     ) {
-        float perfectRatio = totalCuts <= 0 ? 0.0f : (float) perfectCuts / (float) totalCuts;
-        HerbQuality quality;
-        if (misses == 0 && perfectRatio >= 0.65f) {
-            quality = HerbQuality.PRISTINE;
-        } else if (misses <= 1 && perfectRatio >= 0.25f) {
-            quality = HerbQuality.CHOICE;
-        } else if (misses <= 3) {
-            quality = HerbQuality.STANDARD;
-        } else {
-            quality = HerbQuality.CRUSHED;
-        }
+        return computeDrops(tier, dropHeight, totalCuts, perfectCuts, misses, nightOrRain, essenceRoll, essenceRoll);
+    }
+
+    public static ResinDropResult computeDrops(
+        RpgResinTier tier,
+        double dropHeight,
+        int totalCuts,
+        int perfectCuts,
+        int misses,
+        boolean nightOrRain,
+        float essenceRoll,
+        double pristineRoll
+    ) {
+        double rhythm = com.example.mod_template.gather.GatherBalance.rhythmFromMisses(misses);
+        var resolved = com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+            tier.ordinal(), totalCuts, perfectCuts, misses, rhythm, pristineRoll);
+        HerbQuality quality = resolved.quality();
 
         // Tall tree drips that feed a ground puddle reward +1 extra resin drop!
         int streamBonus = dropHeight >= 1.5 ? 1 : 0;

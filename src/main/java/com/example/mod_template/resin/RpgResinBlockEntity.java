@@ -226,13 +226,7 @@ public class RpgResinBlockEntity extends BlockEntity {
         boolean nightOrRain = isNightOrRain();
         float nowTicks = currentServerAnimTicks();
 
-        CutOutcome outcome = ResinMinigameLogic.evaluateCut(tier, worldPosition, facing, dropH, cutsLanded, nowTicks, nightOrRain, hitWorld);
-        if (outcome == CutOutcome.MISS) {
-            CutOutcome grace = ResinMinigameLogic.evaluateCut(tier, worldPosition, facing, dropH, cutsLanded, Math.max(0.0f, nowTicks - 1.5f), nightOrRain, hitWorld);
-            if (grace == CutOutcome.PERFECT || grace == CutOutcome.GOOD) {
-                outcome = grace;
-            }
-        }
+        CutOutcome outcome = ResinMinigameLogic.evaluateCutCompensated(tier, worldPosition, facing, dropH, cutsLanded, nowTicks, nightOrRain, hitWorld);
 
         if (outcome == CutOutcome.PERFECT || outcome == CutOutcome.GOOD) {
             boolean perfect = (outcome == CutOutcome.PERFECT);
@@ -256,7 +250,7 @@ public class RpgResinBlockEntity extends BlockEntity {
 
             if (cutsLanded >= tier.cutsRequired()) {
                 com.example.mod_template.gather.Gathering.harvested(player, com.example.mod_template.profession.ProfessionXp.gathering(tier.ordinal(), 1, misses));
-                completeHarvest(serverLevel, tier, facing, dropH, nightOrRain);
+                completeHarvest(serverLevel, player, tier, facing, dropH, nightOrRain);
                 return;
             }
 
@@ -288,10 +282,15 @@ public class RpgResinBlockEntity extends BlockEntity {
         }
     }
 
-    private void completeHarvest(ServerLevel serverLevel, RpgResinTier tier, Direction facing, double dropH, boolean nightOrRain) {
+    private void completeHarvest(ServerLevel serverLevel, ServerPlayer player, RpgResinTier tier, Direction facing, double dropH, boolean nightOrRain) {
+        double pristineRoll = serverLevel.random.nextDouble();
         ResinDropResult drops = ResinMinigameLogic.computeDrops(
-            tier, dropH, tier.cutsRequired(), perfectCuts, misses, nightOrRain, serverLevel.random.nextFloat()
+            tier, dropH, tier.cutsRequired(), perfectCuts, misses, nightOrRain, serverLevel.random.nextFloat(), pristineRoll
         );
+        double rhythm = misses == 0 ? 1.0 : Math.max(0.4, 1.0 - misses * 0.2);
+        com.example.mod_template.gather.GatherBalance.sendSummary(player,
+            com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+                tier.ordinal(), tier.cutsRequired(), perfectCuts, misses, rhythm, pristineRoll));
 
         Vec3 pocket = ResinMinigameLogic.pocketCenterWorld(worldPosition, facing);
         Vec3 puddle = ResinMinigameLogic.puddleCenterWorld(worldPosition, facing, dropH);

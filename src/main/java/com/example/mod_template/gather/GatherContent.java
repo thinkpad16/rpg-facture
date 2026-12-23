@@ -8,17 +8,15 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
-/** The gatherer's things: the satchel, the herbarium and the drying rack. */
+/** The gatherer's things: the satchel and the drying rack. */
 public final class GatherContent {
 
     public static Satchel SATCHEL;
-    public static Herbarium HERBARIUM;
     public static DryingRackBlock DRYING_RACK;
     public static BlockItem DRYING_RACK_ITEM;
     public static BlockEntityType<DryingRackBlockEntity> DRYING_RACK_BE;
@@ -29,8 +27,6 @@ public final class GatherContent {
     public static void init() {
         SATCHEL = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("gatherer_satchel"),
             new Satchel(new Item.Properties().stacksTo(1)));
-        HERBARIUM = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("herbarium"),
-            new Herbarium(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
         DRYING_RACK = Registry.register(BuiltInRegistries.BLOCK, ModTemplate.id("drying_rack"),
             new DryingRackBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).sound(SoundType.WOOD)
                 .strength(1.5f).noOcclusion().ignitedByLava()));
@@ -41,10 +37,8 @@ public final class GatherContent {
         ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ModTemplate.id("rpg_herbs")))
             .register(entries -> {
                 entries.accept(SATCHEL);
-                entries.accept(HERBARIUM);
                 entries.accept(DRYING_RACK_ITEM);
             });
-        Herbarium.init();
         Gathering.init();
     }
 }

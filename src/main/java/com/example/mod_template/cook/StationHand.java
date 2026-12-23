@@ -64,6 +64,11 @@ public final class StationHand {
         if (station != null && station.getLevel() != null && player instanceof ServerPlayer sp
             && !(player instanceof net.fabricmc.fabric.api.entity.FakePlayer) && isStation(station)) {
             OPENED.put(sp.getUUID(), new Opened(station.getLevel().dimension(), station.getBlockPos()));
+            // Refresh station cook level on interaction (e.g., pouring water bucket into TeaKettle or after leveling up)
+            int live = com.example.mod_template.unlock.Unlocks.effectiveLevel(sp, com.example.mod_template.profession.Profession.COOK);
+            if (live > handLevel(station) || sp.getUUID().toString().equals(station.getAttached(LAST_HAND))) {
+                own(station, sp);
+            }
         }
     }
 
@@ -150,9 +155,15 @@ public final class StationHand {
         return station.getAttachedOrElse(HAND_LEVEL, 0);
     }
 
-    /** Whether the station may cook this dish by itself. */
+    /** Whether the station may cook this dish by itself (always honours live cook level of nearby owner). */
     public static boolean mayCook(BlockEntity station, net.minecraft.world.item.ItemStack result) {
-        return com.example.mod_template.unlock.Unlocks.stationCanCook(handLevel(station), result);
+        int lvl = handLevel(station);
+        ServerPlayer live = cookAt(station);
+        if (live != null) {
+            lvl = Math.max(lvl, com.example.mod_template.unlock.Unlocks.effectiveLevel(live,
+                com.example.mod_template.profession.Profession.COOK));
+        }
+        return com.example.mod_template.unlock.Unlocks.stationCanCook(lvl, result);
     }
 
     public static int batches(BlockEntity station) {

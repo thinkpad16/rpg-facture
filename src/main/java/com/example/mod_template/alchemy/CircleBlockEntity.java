@@ -62,10 +62,15 @@ public final class CircleBlockEntity extends StationBlockEntity {
         return true;
     }
 
+    private long lastTakeTick = -100L;
+    private java.util.UUID pendingExchangePlayer = null;
+    private long pendingExchangeUntil = 0L;
+
     @Override
     protected boolean serverUse(ServerPlayer p, InteractionHand hand, ItemStack held) {
-        boolean open = p.getAbilities().instabuild || Alchemy.rank(p, "transmuter_seal") > 0;
         ItemStack in = items.get(0);
+        boolean magnumStar = Alchemy.rank(p, "magnum_opus") > 0 && (held.is(Items.NETHER_STAR) || in.is(Items.NETHER_STAR));
+        boolean open = p.getAbilities().instabuild || Alchemy.rank(p, "transmuter_seal") > 0 || magnumStar;
         if (!held.isEmpty()) {
             if (!open) {
                 p.displayClientMessage(Component.translatable("message.mod_template.circle.locked"), true);
@@ -77,11 +82,15 @@ public final class CircleBlockEntity extends StationBlockEntity {
             return true;
         }
         if (p.isShiftKeyDown()) {
+            long now = level.getGameTime();
             if (!in.isEmpty()) {
                 give(p, in.copy());
                 items.set(0, ItemStack.EMPTY);
+                lastTakeTick = now;
+                pendingExchangePlayer = null;
                 sync();
-            } else if (Alchemy.rank(p, "equivalent_exchange") > 0) {
+            } else if (Alchemy.rank(p, "equivalent_exchange") > 0 && now - lastTakeTick >= 20L) {
+                // Separate taking from XP spending: 1s guard after taking + explicit 2-step confirmation (Stage B).
                 exchange(p);
             }
             return true;
@@ -94,8 +103,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
             return true;
         }
         if (plan(p, in, null) == null) {
-            p.displayClientMessage(Component.translatable(AlchemyContent.isPowder(in.getItem())
-                ? "message.mod_template.circle.pattern" : "message.mod_template.circle.unknown"), true);
+            p.displayClientMessage(diagnoseFailure(p, in), true);
             return true;
         }
         int runes = Math.max(3, RUNES - Alchemy.rank(p, "aether_crucible"));
@@ -136,6 +144,16 @@ public final class CircleBlockEntity extends StationBlockEntity {
             p.displayClientMessage(Component.translatable("message.mod_template.circle.no_xp"), true);
             return;
         }
+        long now = level.getGameTime();
+        if (!p.getUUID().equals(pendingExchangePlayer) || now > pendingExchangeUntil) {
+            pendingExchangePlayer = p.getUUID();
+            pendingExchangeUntil = now + 100L; // 5-second confirmation window
+            p.displayClientMessage(Component.translatable("message.mod_template.circle.exchange_confirm",
+                gain * EXCHANGE_RATE, gain, left).withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
+        pendingExchangePlayer = null;
+        pendingExchangeUntil = 0L;
         p.giveExperiencePoints(-gain * EXCHANGE_RATE);
         data.takeExchange(day, gain);
         ProfessionXp.awardExchange(p, gain);
@@ -172,6 +190,46 @@ public final class CircleBlockEntity extends StationBlockEntity {
             return dissolve(p, in, Math.max(1, solvent), p.getAbilities().instabuild || Alchemy.rank(p, "great_transmuter") > 0, random);
         }
         return null;
+    }
+
+    /** Actionable failure diagnosis for the Transmutation Circle (UX: replaces generic "unknown" with exact next step). */
+    public static Component diagnoseFailure(ServerPlayer p, ItemStack in) {
+        boolean creative = p.getAbilities().instabuild;
+        if (in.is(Items.NETHER_STAR) && !creative && Alchemy.rank(p, "magnum_opus") <= 0) {
+            return Component.translatable("message.mod_template.circle.need_magnum_opus").withStyle(ChatFormatting.YELLOW);
+        }
+        GatherKind kind = AlchemyContent.powderKind(in.getItem());
+        if (kind != null) {
+            int swap = creative ? 3 : Alchemy.rank(p, "ore_to_metal");
+            int essence = creative ? 1 : Alchemy.rank(p, "metal_to_gem");
+            boolean great = creative || Alchemy.rank(p, "great_transmuter") > 0;
+            ItemStack pattern = p.getOffhandItem();
+            GatherKind target = pattern.isEmpty() ? null : AlchemyContent.powderKind(pattern.getItem());
+            HerbQuality quality = HerbQuality.readFromStack(in);
+            int n = in.getCount();
+            if (target != null && target != kind) {
+                if (swap <= 0) {
+                    return Component.translatable("message.mod_template.circle.need_swap_talent").withStyle(ChatFormatting.YELLOW);
+                }
+                if (n < REAGENT_IN) {
+                    return Component.translatable("message.mod_template.circle.need_powder_count", REAGENT_IN, n).withStyle(ChatFormatting.YELLOW);
+                }
+            }
+            int need = great ? ESSENCE_COST_GREAT : ESSENCE_COST;
+            if (quality == HerbQuality.PRISTINE) {
+                if (essence <= 0) {
+                    return Component.translatable("message.mod_template.circle.need_essence_talent").withStyle(ChatFormatting.YELLOW);
+                }
+                if (n < need) {
+                    return Component.translatable("message.mod_template.circle.need_essence_count", need, n).withStyle(ChatFormatting.YELLOW);
+                }
+            }
+            return Component.translatable("message.mod_template.circle.pattern").withStyle(ChatFormatting.YELLOW);
+        }
+        if (!creative && Alchemy.rank(p, "solvent") <= 0) {
+            return Component.translatable("message.mod_template.circle.need_solvent").withStyle(ChatFormatting.YELLOW);
+        }
+        return Component.translatable("message.mod_template.circle.unknown").withStyle(ChatFormatting.YELLOW);
     }
 
     /** Reagent transmutation (powder into another plant's powder) or an essence out of pristine powders. */
@@ -324,7 +382,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
         }
         Plan plan = plan(p, in, p.getRandom());
         if (plan == null || plan.out().isEmpty()) {
-            p.displayClientMessage(Component.translatable("message.mod_template.circle.unknown"), true);
+            p.displayClientMessage(diagnoseFailure(p, in), true);
             return;
         }
         int cost = plan.cost();

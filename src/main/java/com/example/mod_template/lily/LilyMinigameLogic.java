@@ -152,33 +152,53 @@ public final class LilyMinigameLogic {
         }
 
         double dist = hitWorld.distanceTo(flower);
+        float scale = com.example.mod_template.gather.GatherBalance.windowScale(tier.ordinal());
+        double forgive = com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
         return switch (tier.mechanic()) {
             case PETAL_BLOOM -> {
-                if (dist > 0.36) yield CutOutcome.MISS;
+                if (dist > 0.36 * scale * forgive) yield CutOutcome.MISS;
                 float bloom = meadowPetalBloom(animTicks, cutIndex);
-                if (dist <= 0.24 && bloom >= 0.45f) yield CutOutcome.PERFECT;
+                if (dist <= 0.24 * scale && bloom >= 0.50f) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
             case RIPPLE_SYNC -> {
-                if (dist > 0.44) yield CutOutcome.MISS;
+                if (dist > 0.44 * scale * forgive) yield CutOutcome.MISS;
                 float align = lotusRippleAlignment(animTicks, cutIndex);
-                if (align < 0.32f) yield CutOutcome.MISS;
-                yield align >= 0.72f ? CutOutcome.PERFECT : CutOutcome.GOOD;
+                if (align < 0.36f) yield CutOutcome.MISS;
+                yield (align >= 0.76f && dist <= 0.28 * scale) ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
             case WATER_STRIDER_DODGE -> {
-                if (dist > 0.34) yield CutOutcome.MISS;
-                yield dist <= 0.22 ? CutOutcome.PERFECT : CutOutcome.GOOD;
+                if (dist > 0.34 * scale * forgive) yield CutOutcome.MISS;
+                yield dist <= 0.21 * scale ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
             case MOONDEW_DRIFT -> {
                 Vec3 orb = moondewOrbWorld(pos, facing, variant, cutIndex, animTicks, nightOrRain);
-                if (dist > 0.38 && hitWorld.distanceTo(orb) > 0.28) yield CutOutcome.MISS;
+                if (dist > 0.38 * scale * forgive && hitWorld.distanceTo(orb) > 0.26 * scale * forgive) yield CutOutcome.MISS;
                 float align = moondewAlignment(pos, facing, variant, cutIndex, animTicks, nightOrRain);
-                float minGood = nightOrRain ? 0.34f : 0.44f;
-                float minPerfect = nightOrRain ? 0.66f : 0.76f;
+                float minGood = nightOrRain ? 0.42f : 0.52f;
+                float minPerfect = nightOrRain ? 0.76f : 0.84f;
                 if (align < minGood) yield CutOutcome.MISS;
                 yield align >= minPerfect ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
         };
+    }
+
+    /** Server-side bounded lag-compensated evaluation (up to 3 ticks lookback; never trusts client timestamps). */
+    public static CutOutcome evaluateCutCompensated(
+        RpgLilyTier tier, BlockPos pos, Direction facing, int variant, int cutIndex,
+        float serverAnimTicks, boolean nightOrRain, Vec3 hitWorld
+    ) {
+        CutOutcome now = evaluateCut(tier, pos, facing, variant, cutIndex, serverAnimTicks, nightOrRain, hitWorld);
+        if (now == CutOutcome.PERFECT || now == CutOutcome.BEETLE_TRAP) {
+            return now;
+        }
+        CutOutcome best = now;
+        for (float back = 0.5f; back <= com.example.mod_template.gather.GatherBalance.SERVER_LAG_LOOKBACK_TICKS; back += 0.5f) {
+            CutOutcome c = evaluateCut(tier, pos, facing, variant, cutIndex, Math.max(0.0f, serverAnimTicks - back), nightOrRain, hitWorld);
+            if (c == CutOutcome.PERFECT) return CutOutcome.PERFECT;
+            if (c == CutOutcome.GOOD && best == CutOutcome.MISS) best = CutOutcome.GOOD;
+        }
+        return best;
     }
 
     /** Closest point on the look ray (within {@code [0, maxDist]}) to {@code center} if within {@code radius}, else null. */
@@ -213,21 +233,27 @@ public final class LilyMinigameLogic {
         boolean bypassCrushed,
         float essenceRoll
     ) {
+        return computeDrops(tier, nearbyLilies, totalCuts, perfectCuts, misses, bypassCrushed, essenceRoll, essenceRoll);
+    }
+
+    public static LilyDropResult computeDrops(
+        RpgLilyTier tier,
+        int nearbyLilies,
+        int totalCuts,
+        int perfectCuts,
+        int misses,
+        boolean bypassCrushed,
+        float essenceRoll,
+        double pristineRoll
+    ) {
         if (bypassCrushed) {
             return new LilyDropResult(1, HerbQuality.CRUSHED, 0, Math.max(1, tier.tierLevel()));
         }
 
-        float perfectRatio = totalCuts <= 0 ? 0.0f : (float) perfectCuts / (float) totalCuts;
-        HerbQuality quality;
-        if (misses == 0 && perfectRatio >= 0.75f) {
-            quality = HerbQuality.PRISTINE;
-        } else if (misses <= 1 && perfectRatio >= 0.40f) {
-            quality = HerbQuality.CHOICE;
-        } else if (misses <= 3) {
-            quality = HerbQuality.STANDARD;
-        } else {
-            quality = HerbQuality.CRUSHED;
-        }
+        double rhythm = com.example.mod_template.gather.GatherBalance.rhythmFromMisses(misses);
+        var resolved = com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+            tier.ordinal(), totalCuts, perfectCuts, misses, rhythm, pristineRoll);
+        HerbQuality quality = resolved.quality();
 
         int baseDrops = switch (quality) {
             case PRISTINE -> 3;

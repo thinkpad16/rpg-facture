@@ -45,7 +45,7 @@ public final class EmiMining {
 
     public static final EmiRecipeCategory VEINS_CATEGORY = new EmiRecipeCategory(
         ModTemplate.id("mining_veins"),
-        EmiStack.of(MiningContent.SEISMOPROBE)
+        EmiStack.of(Items.DIAMOND_PICKAXE)
     );
 
     public static final EmiRecipeCategory TOOLS_CATEGORY = new EmiRecipeCategory(
@@ -105,6 +105,8 @@ public final class EmiMining {
 
     public static void register(EmiRegistry registry) {
         EmiDrying.register(registry);
+        EmiGatherWhere.register(registry);
+        EmiCircle.register(registry);
         CRUCIBLE_BY_ITEM.clear();
         VEIN_BY_TIER.clear();
         firstCrucible = null;
@@ -116,7 +118,6 @@ public final class EmiMining {
         registry.addCategory(TOOLS_CATEGORY);
 
         registry.addWorkstation(CRUCIBLE_CATEGORY, EmiStack.of(ModBlocks.CRUCIBLE_SMELTER));
-        registry.addWorkstation(VEINS_CATEGORY, EmiStack.of(MiningContent.SEISMOPROBE));
         registry.addWorkstation(VEINS_CATEGORY, EmiStack.of(Items.IRON_PICKAXE));
         registry.addWorkstation(VEINS_CATEGORY, EmiStack.of(Items.DIAMOND_PICKAXE));
         registry.addWorkstation(VEINS_CATEGORY, EmiStack.of(Items.NETHERITE_PICKAXE));
@@ -314,7 +315,7 @@ public final class EmiMining {
         @Override public EmiRecipeCategory getCategory() { return VEINS_CATEGORY; }
         @Override public ResourceLocation getId() { return ModTemplate.id("/mining_vein/" + tier.id()); }
         @Override public List<EmiIngredient> getInputs() { return inputs; }
-        @Override public List<EmiIngredient> getCatalysts() { return List.of(EmiStack.of(pickaxe), EmiStack.of(MiningContent.SEISMOPROBE)); }
+        @Override public List<EmiIngredient> getCatalysts() { return List.of(EmiStack.of(pickaxe)); }
         @Override public List<EmiStack> getOutputs() { return outputs; }
         @Override public boolean supportsRecipeTree() { return false; }
         @Override public int getDisplayWidth() { return CARD_W; }
@@ -553,7 +554,7 @@ public final class EmiMining {
         @Override public EmiRecipeCategory getCategory() { return TOOLS_CATEGORY; }
         @Override public ResourceLocation getId() { return ModTemplate.id("/mining_tools/crystals_and_spiders"); }
         @Override public List<EmiIngredient> getInputs() { return inputs; }
-        @Override public List<EmiIngredient> getCatalysts() { return List.of(EmiStack.of(Items.DIAMOND_PICKAXE), EmiStack.of(MiningContent.SEISMOPROBE)); }
+        @Override public List<EmiIngredient> getCatalysts() { return List.of(EmiStack.of(Items.DIAMOND_PICKAXE)); }
         @Override public List<EmiStack> getOutputs() { return cores; }
         @Override public boolean supportsRecipeTree() { return false; }
         @Override public int getDisplayWidth() { return CARD_W; }
@@ -583,7 +584,6 @@ public final class EmiMining {
                 EmiStack.of(ModItems.CRYSTAL_SKELETON_SPAWN_EGG)
             )), 38, 34);
             w.addSlot(EmiStack.of(Items.DIAMOND_PICKAXE), 64, 34).catalyst(true);
-            w.addSlot(EmiStack.of(MiningContent.SEISMOPROBE), 86, 34).catalyst(true);
             w.addSlot(EmiIngredient.of(cores), 210, 34).recipeContext(this);
             w.addSlot(EmiStack.of(ModItems.rawFor(RpgOreTier.ASTRALITE)), 234, 34);
 

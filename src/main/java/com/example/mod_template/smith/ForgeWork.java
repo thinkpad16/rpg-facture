@@ -416,12 +416,18 @@ public final class ForgeWork {
         return finishedBySharpening(new ItemStack(targetItem(stack)));
     }
 
-    /** Whether mandatory Forge Oil finishing runs before finalization (datapack {@code oil}, default true). */
+    /** Whether mandatory Forge Oil finishing runs before finalization (disabled for armor per Owner A3). */
     public static boolean requiresOil(ForgingRecipe recipe) {
+        if (recipe.result() instanceof net.minecraft.world.item.ArmorItem) {
+            return false;
+        }
         return recipe.stages().oil() != null ? recipe.stages().oil() : true;
     }
 
     public static boolean requiresOil(ItemStack stack) {
+        if (targetItem(stack) instanceof net.minecraft.world.item.ArmorItem) {
+            return false;
+        }
         if (!isBlank(stack)) {
             return true;
         }

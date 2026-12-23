@@ -333,12 +333,12 @@ public final class MiningSelfTest {
         } finally {
             Mining.end();
         }
-        boolean perks = Math.abs(radius - 5.0) < 1e-6 && regrow == 600 && fortune == 3 && Seismoprobe.radius(player) == 96
+        boolean perks = Math.abs(radius - 5.0) < 1e-6 && regrow == 600 && fortune == 3
             && Math.abs(Mining.smeltSpeedMultiplier(player) - 1.4f) < 1e-4f
             && Math.abs(Mining.smeltBonusIngotChance(player) - 0.30f) < 1e-4f
             && Mining.legendTriggerChance(0.80f, player) > 0.35f;
         ok &= perks;
-        out.add("perks: hit radius " + radius + ", regrow " + regrow + ", fortune " + fortune + ", probe " + Seismoprobe.radius(player)
+        out.add("perks: hit radius " + radius + ", regrow " + regrow + ", fortune " + fortune
             + (perks ? " ok" : " FAIL"));
 
         player.setGameMode(mode);

@@ -22,7 +22,7 @@ public final class CrucibleRecipes {
      */
     public record Entry(Item raw, Item ingot, @Nullable RpgOreTier tier, int meltTicks, int xpPerOre, int moltenRgb) {
         public int requiredMinerLevel() {
-            return tier == null ? 0 : com.example.mod_template.mining.Mining.level(tier, false);
+            return Math.max(5, tier == null ? 5 : com.example.mod_template.mining.Mining.level(tier, false));
         }
     }
 
@@ -63,16 +63,8 @@ public final class CrucibleRecipes {
         for (Item input : inputs) list.add(new Entry(input, ingot, null, ticks, xp, color));
     }
 
-    /** Only replace furnace routes that have a matching crucible conversion. */
+    /** Vanilla Furnace / Blast Furnace remain usable for metals (capped at max ★★ by FurnaceStarsMixin); Crucible preserves ★★★/★★★★. */
     public static boolean replaces(net.minecraft.world.item.crafting.Recipe<?> recipe, ItemStack result) {
-        var type = recipe.getType();
-        if (type != net.minecraft.world.item.crafting.RecipeType.SMELTING
-            && type != net.minecraft.world.item.crafting.RecipeType.BLASTING) return false;
-        if (result.isEmpty() || recipe.getIngredients().size() != 1) return false;
-        var input = recipe.getIngredients().get(0);
-        for (Entry entry : all()) {
-            if (result.is(entry.ingot()) && input.test(new ItemStack(entry.raw()))) return true;
-        }
         return false;
     }
 
@@ -90,16 +82,16 @@ public final class CrucibleRecipes {
         return null;
     }
 
-    /** Fuel burn ticks granted by an item inserted into the Crucible Smelter firebox (0 if not valid fuel). */
+    /** Fuel burn ticks granted by an item inserted into the Crucible Smelter firebox (+20% fuel efficiency vs vanilla). */
     public static int fuelTicks(ItemStack stack) {
         if (stack.isEmpty()) {
             return 0;
         }
-        if (stack.is(Items.COAL)) return 260;
-        if (stack.is(Items.CHARCOAL)) return 220;
-        if (stack.is(Items.BLAZE_ROD)) return 520;
-        if (stack.is(Items.COAL_BLOCK)) return 1800;
-        if (stack.is(Items.LAVA_BUCKET)) return 2200;
+        if (stack.is(Items.COAL)) return 320;
+        if (stack.is(Items.CHARCOAL)) return 270;
+        if (stack.is(Items.BLAZE_ROD)) return 640;
+        if (stack.is(Items.COAL_BLOCK)) return 2200;
+        if (stack.is(Items.LAVA_BUCKET)) return 2700;
         return 0;
     }
 }

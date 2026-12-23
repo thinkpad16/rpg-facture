@@ -142,9 +142,12 @@ public final class BambooMinigameLogic {
         Vec3 center = activeJointCenter(stalk, cutIndex);
         double horizDist = Math.hypot(hitWorld.x - center.x, hitWorld.z - center.z);
         double vertDist = Math.abs(hitWorld.y - center.y);
+        float scale = com.example.mod_template.gather.GatherBalance.windowScale(tier.ordinal());
+        double hitR = tier.hitRadiusBlocks() * scale * com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
+        double perfR = tier.perfectRadiusBlocks() * scale;
         // Cylindrical horizontal ring check matching the real 3D slice ring wrapped around the culm!
-        boolean inGood = horizDist <= (RING_RADIUS + tier.hitRadiusBlocks()) && vertDist <= tier.hitRadiusBlocks();
-        boolean inPerfect = horizDist <= (RING_RADIUS + tier.perfectRadiusBlocks()) && vertDist <= tier.perfectRadiusBlocks();
+        boolean inGood = horizDist <= (RING_RADIUS + hitR) && vertDist <= hitR;
+        boolean inPerfect = horizDist <= (RING_RADIUS + perfR) && vertDist <= perfR;
 
         return switch (tier.mechanic()) {
             case ASCENDING_JOINTS, KNOT_DODGE -> {
@@ -153,27 +156,45 @@ public final class BambooMinigameLogic {
                 yield CutOutcome.MISS;
             }
             case SLIDING_SAP_RING -> {
-                // Allow clicking anywhere near the active joint OR the gliding sap ring while aligned
                 double ringY = slidingRingWorldY(stalk, animTicks, cutIndex);
-                boolean nearEither = inGood || (horizDist <= (RING_RADIUS + 0.30) && Math.abs(hitWorld.y - ringY) <= 0.28);
+                boolean nearEither = inGood || (horizDist <= (RING_RADIUS + 0.28 * scale) && Math.abs(hitWorld.y - ringY) <= 0.26 * scale);
                 if (!nearEither) yield CutOutcome.MISS;
                 float align = slidingRingAlignment(stalk, animTicks, cutIndex);
-                if (align < 0.36f) yield CutOutcome.MISS;
-                if (align >= 0.72f) yield CutOutcome.PERFECT;
+                if (align < 0.42f) yield CutOutcome.MISS;
+                if (align >= 0.78f && inPerfect) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
             case SPIRAL_SPIRIT -> {
+                // Moon Bamboo (Tier IV): tightened spiral rhythm + spatial ring accuracy (no more effortless PERFECT!)
                 Vec3 wisp = spiralWispWorld(stalk, cutIndex, animTicks, nightOrRain);
-                boolean nearEither = inGood || hitWorld.distanceTo(wisp) <= 0.24;
+                boolean nearEither = inGood || hitWorld.distanceTo(wisp) <= 0.22 * scale * com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
                 if (!nearEither) yield CutOutcome.MISS;
                 float align = spiralAlignment(stalk, cutIndex, animTicks, nightOrRain);
-                float minGood = nightOrRain ? 0.34f : 0.44f;
-                float minPerfect = nightOrRain ? 0.66f : 0.76f;
+                float minGood = nightOrRain ? 0.46f : 0.56f;
+                float minPerfect = nightOrRain ? 0.80f : 0.86f;
                 if (align < minGood) yield CutOutcome.MISS;
-                if (align >= minPerfect) yield CutOutcome.PERFECT;
+                if (align >= minPerfect && inPerfect) yield CutOutcome.PERFECT;
                 yield CutOutcome.GOOD;
             }
         };
+    }
+
+    /** Server-side bounded lag-compensated evaluation (up to 3 ticks lookback; never trusts client timestamps). */
+    public static CutOutcome evaluateCutCompensated(
+        BambooStalk stalk, int cutIndex, float serverAnimTicks, boolean nightOrRain, Vec3 hitWorld
+    ) {
+        CutOutcome now = evaluateCut(stalk, cutIndex, serverAnimTicks, nightOrRain, hitWorld);
+        if (now == CutOutcome.PERFECT || now == CutOutcome.THORN_KNOT
+            || stalk.tier().mechanic() == RpgBambooTier.BambooMechanic.ASCENDING_JOINTS) {
+            return now;
+        }
+        CutOutcome best = now;
+        for (float back = 0.5f; back <= com.example.mod_template.gather.GatherBalance.SERVER_LAG_LOOKBACK_TICKS; back += 0.5f) {
+            CutOutcome c = evaluateCut(stalk, cutIndex, Math.max(0.0f, serverAnimTicks - back), nightOrRain, hitWorld);
+            if (c == CutOutcome.PERFECT) return CutOutcome.PERFECT;
+            if (c == CutOutcome.GOOD && best == CutOutcome.MISS) best = CutOutcome.GOOD;
+        }
+        return best;
     }
 
     /** Closest point on the look ray (within {@code [0, maxDist]}) to {@code center} if within {@code radius}, else null. */
@@ -205,19 +226,24 @@ public final class BambooMinigameLogic {
         boolean nightOrRain,
         float essenceRoll
     ) {
-        int h = Math.max(1, Math.min(BambooStalk.MAX_HEIGHT, stalkHeight));
-        float perfectRatio = totalCuts <= 0 ? 0.0f : (float) perfectCuts / (float) totalCuts;
+        return computeDrops(tier, stalkHeight, totalCuts, perfectCuts, misses, nightOrRain, essenceRoll, essenceRoll);
+    }
 
-        HerbQuality quality;
-        if (misses == 0 && perfectRatio >= 0.65f) {
-            quality = HerbQuality.PRISTINE;
-        } else if (misses <= 1 && perfectRatio >= 0.25f) {
-            quality = HerbQuality.CHOICE;
-        } else if (misses <= 3) {
-            quality = HerbQuality.STANDARD;
-        } else {
-            quality = HerbQuality.CRUSHED;
-        }
+    public static BambooDropResult computeDrops(
+        RpgBambooTier tier,
+        int stalkHeight,
+        int totalCuts,
+        int perfectCuts,
+        int misses,
+        boolean nightOrRain,
+        float essenceRoll,
+        double pristineRoll
+    ) {
+        int h = Math.max(1, Math.min(BambooStalk.MAX_HEIGHT, stalkHeight));
+        double rhythm = com.example.mod_template.gather.GatherBalance.rhythmFromMisses(misses);
+        var resolved = com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+            tier.ordinal(), totalCuts, perfectCuts, misses, rhythm, pristineRoll);
+        HerbQuality quality = resolved.quality();
 
         int heightBonus = Math.min(3, Math.max(0, h - 1));
         int qualityBase = switch (quality) {

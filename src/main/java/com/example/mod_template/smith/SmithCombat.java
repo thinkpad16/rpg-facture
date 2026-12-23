@@ -48,7 +48,9 @@ public final class SmithCombat {
 
     public static float sharpBonus(ItemStack weapon) {
         CustomData d = weapon.get(DataComponents.CUSTOM_DATA);
-        return d == null ? 0f : d.copyTag().getCompound(SHARP).getFloat("bonus");
+        float raw = d == null ? 0f : d.copyTag().getCompound(SHARP).getFloat("bonus");
+        // Stage 7.3: hard cap at +5% combined weapon maintenance bonus.
+        return Math.min(0.05f, Math.max(0f, raw));
     }
 
     public static int sharpHits(ItemStack weapon) {
@@ -147,26 +149,8 @@ public final class SmithCombat {
                 }
             }
         }
-        if (source.is(DamageTypeTags.IS_FIRE)) {
-            amount *= 1 - 0.12f * share(victim, "fireproof");
-        }
-        if (melee) {
-            float dodge = 0.06f * share(victim, "scale_armor");
-            if (dodge > 0 && victim.getRandom().nextFloat() < dodge) {
-                victim.level().playSound(null, victim.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN.value(), SoundSource.PLAYERS, 1f, 1.6f);
-                return 0f;
-            }
-            amount *= 1 - 0.06f * share(victim, "heavy_plate");
-            float spikes = 0.12f * share(victim, "spikes");
-            if (spikes > 0 && source.getEntity() instanceof LivingEntity attacker) {
-                REFLECTING.set(true);
-                try {
-                    attacker.hurt(victim.damageSources().thorns(victim), amount * spikes);
-                } finally {
-                    REFLECTING.set(false);
-                }
-            }
-        }
+        // Stage 7.3 / Owner A3: Blacksmith armor combat buffs (fireproof, scale_armor, heavy_plate, spikes)
+        // are removed; armor retains its forged quality stars, base defense, RPG attributes, enchants & gems.
         return amount;
     }
 
@@ -180,39 +164,23 @@ public final class SmithCombat {
         }
     }
 
-    /** «Незламний»: marked armour never wears past its last point. */
+    /** «Незламний»: oiled weapons/tools may spare durability; forged armor with unbreakable never breaks past 1 durability (Owner A1). */
     public static int spareBreak(ItemStack stack, int amount) {
-        amount = SmithOil.wear(stack, amount); // an oiled piece: the coat may spare the metal
+        if (!(stack.getItem() instanceof net.minecraft.world.item.ArmorItem)) {
+            amount = SmithOil.wear(stack, amount);
+        }
         if (amount > 0 && SmithPerks.mark(stack, "unbreakable") > 0 && stack.isDamageableItem()) {
             return Math.max(0, Math.min(amount, stack.getMaxDamage() - 1 - stack.getDamageValue()));
         }
         return amount;
     }
 
-    /** The unbreakable set's aura: two or more pieces give the wearer's allies within 8 blocks +8% armour. */
+    /** Stage 7.3 / Owner A3: clean up any lingering legacy unbreakable_aura armor modifier. */
     static void aura(MinecraftServer server) {
-        Set<UUID> now = new HashSet<>();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (!p.isAlive() || p.isSpectator() || share(p, "unbreakable") < 0.5f) {
-                continue;
-            }
-            for (ServerPlayer o : p.serverLevel().players()) {
-                if (o != p && o.isAlive() && !o.isSpectator() && o.distanceToSqr(p) <= 64
-                    && (p.isAlliedTo(o) || (p.getTeam() == null && o.getTeam() == null))) {
-                    now.add(o.getUUID());
-                }
-            }
-        }
         var id = ModTemplate.id("unbreakable_aura");
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             AttributeInstance armor = p.getAttribute(Attributes.ARMOR);
-            if (armor == null) {
-                continue;
-            }
-            boolean in = now.contains(p.getUUID());
-            if (in && armor.getModifier(id) == null) {
-                armor.addTransientModifier(new AttributeModifier(id, 0.08, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-            } else if (!in && armor.getModifier(id) != null) {
+            if (armor != null && armor.getModifier(id) != null) {
                 armor.removeModifier(id);
             }
         }

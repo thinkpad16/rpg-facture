@@ -50,7 +50,6 @@ import org.jetbrains.annotations.Nullable;
 public final class MiningContent {
 
     public static GoldPan GOLD_PAN;
-    public static Seismoprobe SEISMOPROBE;
 
     private static final ThreadLocal<Boolean> EXTRA_BREAK = ThreadLocal.withInitial(() -> false);
     private static final Map<UUID, Integer> BEFORE_DAMAGE = new HashMap<>();
@@ -60,13 +59,8 @@ public final class MiningContent {
 
     public static void init() {
         GOLD_PAN = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("gold_pan"), new GoldPan(new Item.Properties().stacksTo(1).durability(256)));
-        SEISMOPROBE = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("seismoprobe"),
-            new Seismoprobe(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
         ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ModTemplate.id("rpg_ores")))
-            .register(entries -> {
-                entries.accept(GOLD_PAN);
-                entries.accept(SEISMOPROBE);
-            });
+            .register(entries -> entries.accept(GOLD_PAN));
         MinerData.ATTACHMENT.identifier();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             BEFORE_DAMAGE.remove(handler.getPlayer().getUUID());

@@ -1,0 +1,5 @@
+{
+  "gem": "jewelry:ruby",
+  "bonus": { "attribute": "spell_power:fire", "operation": "add_multiplied_base", "value": 0.02 },
+  "color": "#E5404F"
+}

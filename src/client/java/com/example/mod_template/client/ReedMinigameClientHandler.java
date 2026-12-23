@@ -84,9 +84,9 @@ public final class ReedMinigameClientHandler {
             }
         }
 
-        // 2. Check active cattail / plume / bulrush / lantern husk node
+        // 2. Check active cattail / plume / bulrush / lantern husk node (10% visibility margin)
         Vec3 node = ReedMinigameLogic.nodeWorldPos(tier, basePos, variant, cuts, animTicks);
-        Vec3 nodeHit = ReedMinigameLogic.raySphereHit(eye, look, node, 0.34, 7.5);
+        Vec3 nodeHit = ReedMinigameLogic.raySphereHit(eye, look, node, 0.38, 7.5);
         if (nodeHit != null) {
             double d2 = eye.distanceToSqr(nodeHit);
             if (d2 < bestDistSqr) {
@@ -98,14 +98,15 @@ public final class ReedMinigameClientHandler {
         // 3. On Lantern Reed, allow clicking directly on the orbiting warm firefly mote
         if (tier.mechanic() == RpgReedTier.ReedMechanic.FIREFLY_CONVERGENCE) {
             Vec3 fly = ReedMinigameLogic.lanternFireflyWorld(basePos, variant, cuts, animTicks, nightOrRain);
-            Vec3 flyHit = ReedMinigameLogic.raySphereHit(eye, look, fly, 0.24, 7.5);
+            Vec3 flyHit = ReedMinigameLogic.raySphereHit(eye, look, fly, 0.28, 7.5);
             if (flyHit != null && eye.distanceToSqr(flyHit) < bestDistSqr) {
                 bestHitWorld = flyHit;
             }
         }
 
         if (bestHitWorld == null) {
-            bestHitWorld = node;
+            double distToNode = Math.max(0.5, Math.min(7.5, eye.distanceTo(node)));
+            bestHitWorld = eye.add(look.scale(distToNode));
         }
 
         float relX = (float) (bestHitWorld.x - basePos.getX());

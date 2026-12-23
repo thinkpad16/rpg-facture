@@ -90,7 +90,7 @@ class GemCatalogTest {
             assertEquals(c, GemCatalog.parse(c.entry(2)).cut());
             assertTrue(GemCatalog.parse(c.legendaryEntry()).legendary());
         }
-        assertEquals(45, GemCatalog.ALL.size());
+        assertEquals(46, GemCatalog.ALL.size());
     }
 
     /** One stone's ★★★★ gem never gives more than its ceiling, so a single gem can't break the balance alone. */

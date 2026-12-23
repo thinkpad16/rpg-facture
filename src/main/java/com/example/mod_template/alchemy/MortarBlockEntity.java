@@ -92,8 +92,12 @@ public final class MortarBlockEntity extends StationBlockEntity {
             return;
         }
         float n = powderFor(in, grade);
-        int count = (int) n + (p.getRandom().nextFloat() < n - (int) n ? 1 : 0) + Alchemy.rank(p, "mortar_pestle");
-        count = Math.max(1, count);
+        // Honest probabilistic rounding for any batch size (fixes 8x1 vs 1x8 split-batch exploit!).
+        int count = (int) n + (p.getRandom().nextFloat() < n - (int) n ? 1 : 0);
+        int mortarBonus = Alchemy.rank(p, "mortar_pestle");
+        if (mortarBonus > 0 && (in.getCount() >= 2 || n >= 1.0f)) {
+            count += mortarBonus;
+        }
         int inQ = HerbQuality.readFromStack(in).level();
         int quality = grade >= 2 ? inQ : Math.max(0, inQ - (grade == 0 ? 1 : (p.getRandom().nextBoolean() ? 1 : 0)));
         items.set(0, ItemStack.EMPTY);
@@ -106,7 +110,9 @@ public final class MortarBlockEntity extends StationBlockEntity {
             }
             give(p, powder);
         }
-        ProfessionXp.award(p, Profession.ALCHEMIST, Math.min(40, 2 + count / 2 + grade * 2));
+        // Linear XP per ground plant so batching 8 and grinding 8x1 award equal XP (no split-stack exploit).
+        int grindXp = Math.min(48, Math.max(1, Math.round(in.getCount() * (1.2f + 0.4f * grade))));
+        ProfessionXp.award(p, Profession.ALCHEMIST, grindXp);
         level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.1f);
         if (level instanceof ServerLevel sl) {
             sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(AlchemyContent.powder(kind))),

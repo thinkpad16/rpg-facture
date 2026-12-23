@@ -137,7 +137,7 @@ public final class GatherSelfTest {
         ok &= perks;
         out.add("perks: resin regrows in " + regrow + "/1000 ticks, light hand forgave " + forgiven + "/1000" + (perks ? " ok" : " FAIL"));
 
-        // the drying rack: hang 3 fresh mushrooms, turn both curls, they come out dried and a step better
+        // the drying rack: hang 1 mushroom from a stack of 3 (2 remain in hand!), turn both curls -> dried and +1 quality
         BlockPos r = pos.offset(3, 0, 0);
         level.setBlock(r.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(r, GatherContent.DRYING_RACK.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH),
@@ -147,7 +147,7 @@ public final class GatherSelfTest {
         HerbQuality.writeToStack(fresh, HerbQuality.STANDARD);
         BlockHitResult hit = new BlockHitResult(new Vec3(r.getX() + 3.5 / 16, r.getY() + 0.6, r.getZ() + 0.5), Direction.NORTH, r, false);
         rack.use(player, InteractionHand.MAIN_HAND, fresh, hit);
-        boolean hung = !rack.stack(0).isEmpty() && fresh.isEmpty();
+        boolean hung = rack.stack(0).getCount() == 1 && fresh.getCount() == 2;
         for (int t = 0; t < 2000 && !rack.dried(0); t++) {
             DryingRackBlockEntity.serverTick(level, r, level.getBlockState(r), rack);
             if (rack.curled(0)) {
@@ -157,7 +157,7 @@ public final class GatherSelfTest {
         ItemStack dried = rack.stack(0).copy();
         int caught = rack.caught(0);
         boolean dryOk = hung && rack.dried(0) && caught == 2 && DryingRackBlockEntity.isDried(dried)
-            && HerbQuality.readFromStack(dried) == HerbQuality.CHOICE && dried.getCount() == 3;
+            && HerbQuality.readFromStack(dried) == HerbQuality.CHOICE && dried.getCount() == 1;
         rack.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, hit);
         boolean taken = rack.stack(0).isEmpty();
         ok &= dryOk && taken;
@@ -179,7 +179,7 @@ public final class GatherSelfTest {
 
         // the ceiling of the plant's tier and the x2.5 count cap, with every quality and amount perk learned
         String[][] all = {{"heart_of_grove", "1"}, {"quiet_hand", "3"}, {"rare_find", "2"}, {"herbalist_oath", "1"},
-            {"herbarium", "1"}, {"weather_sense", "1"}, {"warden_oath", "1"}, {"lone_wolf", "2"}, {"double_basket", "2"},
+            {"weather_sense", "1"}, {"warden_oath", "1"}, {"lone_wolf", "2"}, {"double_basket", "2"},
             {"flower_tongue", "2"}, {"night_harvest", "1"}};
         for (String[] perk : all) {
             data.forceRank(Profession.GATHERER, perk[0], Integer.parseInt(perk[1]));

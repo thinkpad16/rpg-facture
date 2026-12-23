@@ -36,12 +36,14 @@ public final class SmithOil {
     private SmithOil() {
     }
 
-    /** A piece the oil takes: an assembled unoiled forged blank, or anything that wears (weapon, armour, shield, tool). */
+    /** A piece the oil takes: an assembled unoiled forged blank, or a non-armor damageable piece (weapon, shield, tool). */
     public static boolean oilable(ItemStack stack) {
         if (ForgeWork.needsOil(stack)) {
             return true;
         }
-        return !stack.isEmpty() && stack.isDamageableItem() && !ForgeWork.isBlank(stack) && !(stack.getItem() instanceof ForgeOilItem);
+        return !stack.isEmpty() && stack.isDamageableItem()
+            && !(stack.getItem() instanceof net.minecraft.world.item.ArmorItem)
+            && !ForgeWork.isBlank(stack) && !(stack.getItem() instanceof ForgeOilItem);
     }
 
     /** Writes a protective forge oil durability coat (grade 1..3) onto a finished piece. */
@@ -133,6 +135,7 @@ public final class SmithOil {
             return;
         }
         applyOilCoat(piece, grade);
+        p.inventoryMenu.broadcastChanges();
         ProfessionXp.award(p, Profession.BLACKSMITH, 120 + 60 * grade);
         p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.45f, 1.15f + 0.08f * grade);
         p.level().playSound(null, p.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 0.28f, 1.08f + 0.06f * grade);

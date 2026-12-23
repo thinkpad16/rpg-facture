@@ -3180,6 +3180,11 @@ public class ProfessionScreen extends Screen {
             return Component.literal(text);
         }
         MutableComponent out = rankedDescription(text, pr.rank(n.perk));
+        if (pr.requiresMissing(currentTree(), n.perk)) {
+            ProfessionPerk req = com.example.mod_template.profession.PlayerProfessions.findPerk(currentTree(), n.perk.requiresPerk());
+            String reqName = req != null ? Component.translatable(req.nameKey()).getString() : n.perk.requiresPerk();
+            out.append(Component.literal(" Потрібен талант «" + reqName + "».").withStyle(s -> s.withColor(INK_RED & 0xFFFFFF).withItalic(true)));
+        }
         if (!currentTree().sideRivals(n.perk).isEmpty()) {
             String note;
             int color;
@@ -3370,8 +3375,8 @@ public class ProfessionScreen extends Screen {
             return State.NOT_CHOSEN;
         }
         int level = pr.level();
-        // both classes are open: only the lit side of a floor and the level close a perk
-        if (pr.sideClosed(currentTree(), p)) {
+        // both classes are open: only the lit side of a floor, missing prerequisite, and the level close a perk
+        if (pr.sideClosed(currentTree(), p) || pr.requiresMissing(currentTree(), p)) {
             return State.LOCKED_SIDE;
         }
         if (level < p.unlockLevel()) {

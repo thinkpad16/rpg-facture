@@ -241,15 +241,10 @@ public final class Gathering {
             xp += 2;
         }
         int count = data.countHarvest();
-        if (rank(player, "child_of_forest") > 0 && count % 10 == 0) {
-            xp *= 2;
-        }
+        // Owner A4: child_of_forest grants +20% nearby plant regrowth & calm beasts (no wasted 2x XP at Lv 100).
         ProfessionXp.award(player, Profession.GATHERER, xp);
 
-        if (data.record(c.kind.species(c.tier)) && rank(player, "herbarium") > 0) {
-            player.displayClientMessage(Component.translatable("message.mod_template.gather.herbarium_new",
-                speciesName(c.kind, c.tier), data.species().size(), Herbarium.TOTAL).withStyle(ChatFormatting.DARK_GREEN), true);
-        }
+        data.record(c.kind.species(c.tier));
         ItemStack tool = player.getMainHandItem();
         if (!player.getAbilities().instabuild && c.kind.tool().matches(tool) && tool.isDamageableItem()) {
             tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
@@ -290,38 +285,39 @@ public final class Gathering {
         if (!main) {
             return;
         }
-        // quality: the minigame's result is clamped to the plant's ceiling; every perk lifts only up to it
-        int top = ceiling(c.tier);
-        int q = Math.min(top, HerbQuality.readFromStack(stack).level());
+        // quality: exceptional PRISTINE (3) earned by clean manual skill is preserved as-is;
+        // normal perks/weather/potions only lift quality up to the tier's typical cap (never guaranteed PRISTINE).
+        int have = HerbQuality.readFromStack(stack).level();
+        int typicalCap = GatherBalance.typicalCeiling(c.tier);
+        int q = have;
         long day = p.level().getDayTime() / 24000L;
         boolean rare = false;
-        if (rank(p, "heart_of_grove") > 0 && GathererData.of(p).takeHeart(day)) {
-            q = top;
-        }
-        if (chance(p, at(QUIET_HAND, rank(p, "quiet_hand")))) {
-            q = top;
+        if (have < HerbQuality.PRISTINE.level()) {
+            if (rank(p, "heart_of_grove") > 0 && GathererData.of(p).takeHeart(day)) {
+                q = Math.max(q, typicalCap);
+            }
+            if (chance(p, at(QUIET_HAND, rank(p, "quiet_hand")))) {
+                q = Math.max(q, typicalCap);
+            }
+            if (rank(p, "herbalist_oath") > 0 && chance(p, HERBALIST_OATH)) {
+                q++;
+            }
+            if (rank(p, "weather_sense") > 0 && p.level().isRaining() && chance(p, WEATHER_SENSE)) {
+                q++;
+            }
+            // «Погляд травника»: only for those who practise gathering
+            int sight = ProfessionXp.practises(p, Profession.GATHERER)
+                ? com.example.mod_template.alchemy.ProfessionEffects.level(p,
+                    com.example.mod_template.alchemy.ProfessionEffects.HERBALISTS_SIGHT) : 0;
+            if (sight > 0 && chance(p, 16 * sight)) {
+                q++;
+            }
+            q = Math.min(typicalCap, Math.max(0, q));
         }
         if (chance(p, at(RARE_FIND, rank(p, "rare_find")))) {
-            q = top;
             rare = true;
         }
-        if (rank(p, "herbalist_oath") > 0 && chance(p, HERBALIST_OATH)) {
-            q++;
-        }
-        if (rank(p, "herbarium") > 0 && chance(p, Herbarium.bonusPercent(GathererData.of(p).species().size()))) {
-            q++;
-        }
-        if (rank(p, "weather_sense") > 0 && p.level().isRaining() && chance(p, WEATHER_SENSE)) {
-            q++;
-        }
-        // «Погляд травника»: only for those who practise the gathering
-        int sight = ProfessionXp.practises(p, Profession.GATHERER)
-            ? com.example.mod_template.alchemy.ProfessionEffects.level(p,
-                com.example.mod_template.alchemy.ProfessionEffects.HERBALISTS_SIGHT) : 0;
-        if (sight > 0 && chance(p, 16 * sight)) {
-            q++;
-        }
-        HerbQuality.writeToStack(stack, HerbQuality.byLevel(Math.min(top, Math.max(0, q))));
+        HerbQuality.writeToStack(stack, HerbQuality.byLevel(Math.max(have, q)));
 
         // amount: count = base x (1 + sum of the percent bonuses) + flat extras, all together at most x2.5 of the base.
         //   percent bonuses (added, never multiplied): «Клятва Лісничого» +10, «Вовк-одинак» +20/40,

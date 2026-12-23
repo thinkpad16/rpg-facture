@@ -90,12 +90,31 @@ public final class SmithPerks {
         CustomData.update(DataComponents.CUSTOM_DATA, piece, t -> t.put(MARK, mark));
         String kind = mark.getString("kind");
         boolean weapon = kind.equals("weapon");
-        if (weapon || kind.equals("armor")) {
-            // a forged piece has one socket of its own (Jewelry's), as the jeweler would fit
-            Jewel.setSockets(piece, 1);
-        }
+        boolean armorPiece = kind.equals("armor");
         boolean rareMetal = mark.getBoolean("rare_metal");
         boolean grand = mark.getInt("grand_forgemaster") > 0;
+        if (weapon || armorPiece) {
+            // 1 open socket by default; rare chance (2% base up to 10% max with perks/★★★★) for 2 open sockets on first craft
+            int spikesBonus = armorPiece && mark.getInt("spikes") > 0 ? 4 : 0;
+            int doublePct = Math.min(10, 2 + mark.getInt("masters_mark") * 2 + (grand ? 2 : 0) + (legend ? 2 : 0) + spikesBonus);
+            int targetSockets = (Jewel.stars(piece) >= 3 && random.nextInt(100) < doublePct) ? 2 : 1;
+            Jewel.setSockets(piece, targetSockets);
+        }
+        // Owner A1 + A3: Armor keeps quality (stars), sockets, base defense, RPG stats, enchants & gems,
+        // plus Armorer craft/utility durability bonuses (no Blacksmith combat/armor stat buffs).
+        if (armorPiece) {
+            int temper = mark.getInt("tempering");
+            float armorDurBonus = (quenched && temper > 0 ? 0.10f * temper : 0f)
+                + (mark.getInt("shield_oath") > 0 ? 0.15f : 0f)
+                + 0.10f * mark.getInt("dense_weave")
+                + 0.10f * mark.getInt("heavy_plate")
+                + (rareMetal && grand ? 0.15f : 0f);
+            if (armorDurBonus > 0f && piece.has(DataComponents.MAX_DAMAGE)) {
+                int max = piece.getOrDefault(DataComponents.MAX_DAMAGE, 0);
+                piece.set(DataComponents.MAX_DAMAGE, Math.round(max * (1 + armorDurBonus)));
+            }
+            return;
+        }
         double all = 1 + 0.04 * mark.getInt("masters_mark") + (rareMetal && grand ? 0.08 : 0);
         double damage = all;
         double armor = all;

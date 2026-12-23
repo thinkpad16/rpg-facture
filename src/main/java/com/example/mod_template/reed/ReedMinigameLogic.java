@@ -151,48 +151,68 @@ public final class ReedMinigameLogic {
         }
 
         double distToNode = hitWorld.distanceTo(node);
+        float scale = com.example.mod_template.gather.GatherBalance.windowScale(tier.ordinal());
+        double forgive = com.example.mod_template.gather.GatherBalance.AIM_FORGIVENESS;
         return switch (tier.mechanic()) {
             case TUFT_BRUSH -> {
-                if (distToNode > 0.34) {
+                if (distToNode > 0.34 * scale * forgive) {
                     yield CutOutcome.MISS;
                 }
                 float swell = cattailTuftSwell(animTicks, cutIndex);
-                if (distToNode <= 0.24 && swell >= 0.48f) {
+                if (distToNode <= 0.24 * scale && swell >= 0.50f) {
                     yield CutOutcome.PERFECT;
                 }
                 yield CutOutcome.GOOD;
             }
             case BREEZE_SWAY -> {
-                if (distToNode > 0.36) {
+                if (distToNode > 0.36 * scale * forgive) {
                     yield CutOutcome.MISS;
                 }
                 float crest = sedgeBreezeCrest(animTicks, cutIndex);
-                if (crest < 0.38f) {
+                if (crest < 0.42f) {
                     yield CutOutcome.MISS;
                 }
-                yield crest >= 0.72f ? CutOutcome.PERFECT : CutOutcome.GOOD;
+                yield (crest >= 0.76f && distToNode <= 0.26 * scale) ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
             case BRAMBLE_TRIM -> {
-                if (distToNode > 0.32) {
+                if (distToNode > 0.32 * scale * forgive) {
                     yield CutOutcome.MISS;
                 }
-                yield distToNode <= 0.21 ? CutOutcome.PERFECT : CutOutcome.GOOD;
+                yield distToNode <= 0.20 * scale ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
             case FIREFLY_CONVERGENCE -> {
                 Vec3 fly = lanternFireflyWorld(basePos, variant, cutIndex, animTicks, nightOrRain);
-                boolean aimed = distToNode <= 0.34 || hitWorld.distanceTo(fly) <= 0.28;
+                boolean aimed = distToNode <= 0.34 * scale * forgive || hitWorld.distanceTo(fly) <= 0.26 * scale * forgive;
                 if (!aimed) {
                     yield CutOutcome.MISS;
                 }
                 float conv = fireflyConvergence(basePos, variant, cutIndex, animTicks, nightOrRain);
-                float minGood = nightOrRain ? 0.34f : 0.44f;
-                float minPerfect = nightOrRain ? 0.66f : 0.76f;
+                float minGood = nightOrRain ? 0.42f : 0.52f;
+                float minPerfect = nightOrRain ? 0.76f : 0.84f;
                 if (conv < minGood) {
                     yield CutOutcome.MISS;
                 }
                 yield conv >= minPerfect ? CutOutcome.PERFECT : CutOutcome.GOOD;
             }
         };
+    }
+
+    /** Server-side bounded lag-compensated evaluation (up to 3 ticks lookback; never trusts client timestamps). */
+    public static CutOutcome evaluateCutCompensated(
+        RpgReedTier tier, BlockPos basePos, int variant, int cutIndex,
+        float serverAnimTicks, boolean nightOrRain, Vec3 hitWorld
+    ) {
+        CutOutcome now = evaluateCut(tier, basePos, variant, cutIndex, serverAnimTicks, nightOrRain, hitWorld);
+        if (now == CutOutcome.PERFECT || now == CutOutcome.THORN_TRAP) {
+            return now;
+        }
+        CutOutcome best = now;
+        for (float back = 0.5f; back <= com.example.mod_template.gather.GatherBalance.SERVER_LAG_LOOKBACK_TICKS; back += 0.5f) {
+            CutOutcome c = evaluateCut(tier, basePos, variant, cutIndex, Math.max(0.0f, serverAnimTicks - back), nightOrRain, hitWorld);
+            if (c == CutOutcome.PERFECT) return CutOutcome.PERFECT;
+            if (c == CutOutcome.GOOD && best == CutOutcome.MISS) best = CutOutcome.GOOD;
+        }
+        return best;
     }
 
     /** Closest point on the look ray (within {@code [0, maxDist]}) to {@code center} if within {@code radius}, else null. */
@@ -227,21 +247,27 @@ public final class ReedMinigameLogic {
         boolean bypassCrushed,
         float essenceRoll
     ) {
+        return computeDrops(tier, waterlogged, totalCuts, perfectCuts, misses, bypassCrushed, essenceRoll, essenceRoll);
+    }
+
+    public static ReedDropResult computeDrops(
+        RpgReedTier tier,
+        boolean waterlogged,
+        int totalCuts,
+        int perfectCuts,
+        int misses,
+        boolean bypassCrushed,
+        float essenceRoll,
+        double pristineRoll
+    ) {
         if (bypassCrushed) {
             return new ReedDropResult(1, HerbQuality.CRUSHED, 0, Math.max(1, tier.tierLevel()));
         }
 
-        float perfectRatio = totalCuts <= 0 ? 0.0f : (float) perfectCuts / (float) totalCuts;
-        HerbQuality quality;
-        if (misses == 0 && perfectRatio >= 0.75f) {
-            quality = HerbQuality.PRISTINE;
-        } else if (misses <= 1 && perfectRatio >= 0.40f) {
-            quality = HerbQuality.CHOICE;
-        } else if (misses <= 3) {
-            quality = HerbQuality.STANDARD;
-        } else {
-            quality = HerbQuality.CRUSHED;
-        }
+        double rhythm = com.example.mod_template.gather.GatherBalance.rhythmFromMisses(misses);
+        var resolved = com.example.mod_template.gather.GatherBalance.resolveFromCuts(
+            tier.ordinal(), totalCuts, perfectCuts, misses, rhythm, pristineRoll);
+        HerbQuality quality = resolved.quality();
 
         int baseDrops = switch (quality) {
             case PRISTINE -> 3;
