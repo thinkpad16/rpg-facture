@@ -1,7 +1,6 @@
 package com.example.mod_template.client.inspect;
 
 import com.example.mod_template.ModTemplate;
-import com.example.mod_template.weapon.RpgShields;
 import com.example.mod_template.weapon.RpgWeapons;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -167,9 +166,12 @@ public final class WeaponCheck {
         p.setGameMode(GameType.SURVIVAL);
         p.setInvulnerable(false);
         p.getInventory().clearContent();
-        base = new BlockPos(p.getBlockX(), 200, p.getBlockZ());
+        base = new BlockPos(p.getBlockX(), 240, p.getBlockZ());
         for (BlockPos pos : BlockPos.betweenClosed(base.offset(-9, -1, -9), base.offset(9, -1, 9))) {
             level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(base.offset(-9, 0, -9), base.offset(9, 7, 9))) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()); // walls left by other checks hide the targets
         }
         realAttack = (Function) MeleeCompat.attackProperties;
         MeleeCompat.attackProperties = (Function) (player -> {
@@ -187,7 +189,6 @@ public final class WeaponCheck {
         List<Item> all = new ArrayList<>();
         RpgWeapons.SERIES.forEach(e -> all.add(e.item()));
         RpgWeapons.NAMED.forEach(e -> all.add(e.item()));
-        RpgShields.ALL.forEach(e -> all.add(BuiltInRegistries.ITEM.get(e.id())));
         for (Item item : all) {
             ItemStack stack = new ItemStack(item);
             SpellContainer container = SpellContainerHelper.containerFromItemStack(stack);
@@ -280,9 +281,8 @@ public final class WeaponCheck {
         p.getFoodData().setFoodLevel(12);
         p.setHealth(10);
         health = 10;
-        boolean shield = has(c, t -> t.type == Spell.Trigger.Type.SHIELD_BLOCK);
-        p.setItemSlot(EquipmentSlot.MAINHAND, shield ? ItemStack.EMPTY : new ItemStack(c.item));
-        p.setItemSlot(EquipmentSlot.OFFHAND, shield ? new ItemStack(c.item) : ItemStack.EMPTY);
+        p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(c.item));
+        p.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         target = husk(level, c, 0, 2.6);
         other = husk(level, c, 1.3, 3.4);
         stood = null;
@@ -312,10 +312,6 @@ public final class WeaponCheck {
         }
         if (is(c, "furnace_heat") && n >= 3) {
             target.igniteForSeconds(5);
-        }
-        if (has(c, t -> t.type == Spell.Trigger.Type.SHIELD_BLOCK)) {
-            SpellTriggers.onShieldBlock(p, level.damageSources().mobAttack(target), 4);
-            return;
         }
         if (has(c, t -> t.type == Spell.Trigger.Type.DAMAGE_TAKEN) && n % 2 == 0) {
             p.invulnerableTime = 0;

@@ -31,22 +31,6 @@
     {
       "id": "mod_template:world_breaker",
       "required": false
-    },
-    {
-      "id": "mod_template:abyssal_maul",
-      "required": false
-    },
-    {
-      "id": "mod_template:frostpeak_warhammer",
-      "required": false
-    },
-    {
-      "id": "mod_template:sunbreaker_great_hammer",
-      "required": false
-    },
-    {
-      "id": "mod_template:verdant_titan_maul",
-      "required": false
     }
   ]
 }

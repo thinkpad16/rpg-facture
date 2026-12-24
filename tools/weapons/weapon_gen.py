@@ -42,9 +42,6 @@ def art(top):
         if not os.path.exists(f'{src}/2d_textures/{pic}.png') and not os.path.exists(f'{src}/assets/remnant_rpg/models/item/{pic}.json'):
             fix2 = lambda s: json.loads(s.replace('rpg_addon:item/' + pic, MOD + ':item/weapon/' + id))
             m = fix2(open(f'{more}/assets/rpg_addon/models/item/{pic}.json', encoding='utf8').read()); m.pop('groups', None); m.pop('credit', None)
-            if typ == 'shield':
-                m['overrides'] = [{'predicate': {'blocking': 1}, 'model': f'{MOD}:item/{id}_blocking'}]
-                b = json.load(open(f'{more}/2d_display_jsons/{pic}_blocking.json', encoding='utf8')); b['parent'] = f'{MOD}:item/{id}'; out(f'assets/{MOD}/models/item/{id}_blocking.json', b)
             shutil.copyfile(f'{more}/assets/rpg_addon/textures/item/{pic}.png', f'{tex}/{id}.png')
             assert 'rpg_addon' not in json.dumps(m), id
             out(f'assets/{MOD}/models/item/{id}.json', m); continue
@@ -63,7 +60,7 @@ def data():
     tags = {}
     for id, pic, typ, uk, en, forged in rows():
         tags.setdefault(TAG.get(typ, typ), []).append(id)
-        if typ != 'shield': out(f'data/{MOD}/weapon_attributes/{id}.json', {'parent': 'bettercombat:' + PRESET.get(typ, typ)})
+        out(f'data/{MOD}/weapon_attributes/{id}.json', {'parent': 'bettercombat:' + PRESET.get(typ, typ)})
         if id in C.STAFFS:
             out(f'data/{MOD}/tags/spell/weapon/{id}.json', {'values': [{'id': '#paladins:weapon/' + p if p == 'holy_staff' else '#wizards:weapon/' + p, 'required': False} for p in C.STAFFS[id]]})
         if forged:
@@ -104,7 +101,7 @@ def lang():
 
 if __name__ == '__main__':
     used = {s[5] for s in C.SERIES} | {r[2] for r in C.NAMED}
-    assert len(used) == 55 and used == set(N.PASSIVES), used ^ set(N.PASSIVES)
+    assert len(used) == 46 and used == set(N.PASSIVES), used ^ set(N.PASSIVES)
     assert set(S.P) == used | set(C.PARTNERS.values()) | {'blood_hex_burst'}, set(S.P) ^ used
     if '--art' in sys.argv: art(sys.argv[sys.argv.index('--art') + 1])
     data(); lang()

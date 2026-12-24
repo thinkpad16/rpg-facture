@@ -31,18 +31,6 @@
     {
       "id": "mod_template:mirage_flail",
       "required": false
-    },
-    {
-      "id": "mod_template:cinder_censer_mace",
-      "required": false
-    },
-    {
-      "id": "mod_template:seraph_flanged_mace",
-      "required": false
-    },
-    {
-      "id": "mod_template:voidstar_morningstar",
-      "required": false
     }
   ]
 }

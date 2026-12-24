@@ -52,7 +52,7 @@ public class ModTemplateClient implements ClientModInitializer {
         com.example.mod_template.client.unlock.ClientUnlocks.register();
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("spell_engine")) {
             com.example.mod_template.client.weapon.ClientWeapons.init();
-            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("shield_api") && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettercombat")) {
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettercombat")) {
                 com.example.mod_template.client.inspect.WeaponCheck.register();
             }
         }

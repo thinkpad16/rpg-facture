@@ -27,7 +27,6 @@ class WeaponFilesTest {
     private static final Path JAVA = Path.of("src/main/java/com/example/mod_template/weapon");
     private static final Pattern SERIES = Pattern.compile("series\\(\\d, \"(\\w+)\", \"(\\w+)\"((?:, \"\\w+\")+)\\)");
     private static final Pattern NAMED = Pattern.compile("named\\(\"(\\w+)\", \"(\\w+)\"((?:, \"\\w+\")+)\\)");
-    private static final Pattern SHIELD = Pattern.compile("entry\\(\"(\\w+)\"((?:, \"\\w+\")+)\\)");
 
     private static JsonObject json(Path path) throws IOException {
         return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
@@ -44,9 +43,7 @@ class WeaponFilesTest {
     }
 
     private static Map<String, List<String>> named() throws IOException {
-        Map<String, List<String>> out = list(NAMED, "RpgWeapons.java", 2);
-        out.putAll(list(SHIELD, "RpgShields.java", 1));
-        return out;
+        return list(NAMED, "RpgWeapons.java", 2);
     }
 
     private static Map<String, List<String>> all() throws IOException {
@@ -64,7 +61,7 @@ class WeaponFilesTest {
     @Test
     void everyWeaponHasItsModelTextureNameAndPassives() throws IOException {
         Map<String, List<String>> all = all();
-        assertEquals(75, all.size());
+        assertEquals(66, all.size());
         JsonObject uk = json(RES.resolve("assets/mod_template/lang/uk_ua.json"));
         JsonObject en = json(RES.resolve("assets/mod_template/lang/en_us.json"));
         Set<String> spells = names("data/mod_template/spell");

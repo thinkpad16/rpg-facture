@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import catalog as C, names as N
 TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); SP = TOP + '/src/main/resources/data/mod_template/spell/'
 TYPE = {'claymore': 'дворучний меч', 'sword': 'меч', 'dagger': 'кинджал', 'claw': 'кігті', 'double_axe': 'дворучна сокира', 'spear': 'спис', 'scythe': 'коса', 'battlestaff': 'бойовий посох',
-        'staff': 'посох шкоди', 'heal_staff': 'посох зцілення', 'hammer': 'молот', 'mace': 'булава', 'shield': 'щит'}
+        'staff': 'посох шкоди', 'heal_staff': 'посох зцілення', 'hammer': 'молот', 'mace': 'булава'}
 JAVA = open(TOP + '/src/main/java/com/example/mod_template/weapon/WeaponEffects.java', encoding='utf8').read()
 def strength(id):  # the first attribute of the effect, as a share
     m = re.search(r'"' + id + r'"[^;]*?times\([^,]+,\s*(-?[\d.]+)f?\)', JAVA, re.S); return num(abs(float(m[1])) * 100) + '%' if m else 'частину'
@@ -20,8 +20,8 @@ def words(p):
     text = re.sub(r'\{([^}|]+)(\|[^}]*)?\}', lambda m: val.get(m[1], '…') if m[1] != 'effect' else strength(m[2].split(':')[1].split('|')[0]), N.PASSIVES[p][2]).replace('%%', '%')
     cd = d.get('cost', {}).get('cooldown', {}).get('duration'); return f'**{N.PASSIVES[p][0]}.** {text}' + (f' Відновлення {num(cd)} с.' if cd else '')
 L = ['# Зброя в стилі RPG Series', '', 'Дві вкладки творчого режиму: серії (кує коваль) та іменна зброя. Усе підключено як аддон: навички зброї, пасивки Spell Engine, комбо й дальність Better Combat, типи зброї RPG Series.', '',
-     '- Потрібен Spell Engine (і Better Combat для комбо); щитам ще Shield API. Без Spell Engine мод запускається, а цієї зброї просто немає.',
-     '- Числа зброї: `config/mod_template/weapons.json`, щитів: `config/mod_template/shields.json`, ефектів: `config/mod_template/weapon_effects.json`.',
+     '- Потрібен Spell Engine (і Better Combat для комбо). Без Spell Engine мод запускається, а цієї зброї просто немає.',
+     '- Числа зброї: `config/mod_template/weapons.json`, ефектів: `config/mod_template/weapon_effects.json`.',
      '- «Остання атака в комбо» рахується за комбо Better Combat. У списа й молота в комбо одна атака, тому там частоту тримає відновлення.', '',
      '## Серії: кує коваль', '', '| Рівень коваля | Зброя | ID | Пасивка |', '|---|---|---|---|']
 for key, tier, st, lvl, strikes, pas, rs in C.SERIES:

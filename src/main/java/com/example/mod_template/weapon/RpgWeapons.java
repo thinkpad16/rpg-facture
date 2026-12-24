@@ -4,7 +4,6 @@ import com.example.mod_template.ModTemplate;
 import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.registry.ModItems;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -66,9 +65,6 @@ public final class RpgWeapons {
         Weapon.register(ITEM_CONFIG.value.weapons, SERIES, SERIES_TAB);
         Weapon.register(ITEM_CONFIG.value.weapons, NAMED, NAMED_TAB);
         ITEM_CONFIG.save();
-        if (FabricLoader.getInstance().isModLoaded("shield_api")) {
-            RpgShields.init(NAMED_TAB);
-        }
     }
 
     private static void list() {
@@ -141,16 +137,9 @@ public final class RpgWeapons {
         named("hammer", "petrified_maul", "petrify");
         named("hammer", "talratha_hammer", "acid");
         named("hammer", "world_breaker", "eruption");
-        named("hammer", "abyssal_maul", "deep_pressure");
-        named("hammer", "frostpeak_warhammer", "avalanche");
-        named("hammer", "sunbreaker_great_hammer", "solstice");
-        named("hammer", "verdant_titan_maul", "titan_sap");
         named("mace", "butchers_flail", "rotten_wounds");
         named("mace", "fire_mace", "furnace_heat", "furnace_ignite");
         named("mace", "mirage_flail", "mirage");
-        named("mace", "cinder_censer_mace", "censer_smoke");
-        named("mace", "seraph_flanged_mace", "seraph_grace");
-        named("mace", "voidstar_morningstar", "falling_star");
     }
 
     private static void series(int tier, String type, String id, String... passives) {

@@ -189,5 +189,5 @@ def claw(name, plate, band, blade):
     return m.save('item', name, HAND)
 if __name__ == '__main__':
     print(*claw('feral_judgement_worn', 'violet', 'red', 'red')); print(*claw('scar_of_the_jungle_god_worn', 'wood', 'gold', 'cream'))
-    for r in (light_beam(), fissure(), dead_root(), ice_peak(), molten_rock(), rebellion_banner(), star_orb(), star_orb('void_star', 'shadow'), stone_shell(), acid_pool(),
+    for r in (light_beam(), fissure(), dead_root(), ice_peak(), molten_rock(), rebellion_banner(), star_orb(), stone_shell(), acid_pool(),
               crescent('fire_crescent', 'fire'), crescent('shadow_crescent', 'shadow'), crystal_shard()): print(*r)

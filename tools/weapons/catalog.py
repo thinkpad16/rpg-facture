@@ -1,7 +1,7 @@
 """The RPG weapons of the mod: one row per weapon. weapon_gen.py turns this into data, assets and names.
 
 row: id, picture in the owner's folder, type, uk name, en name[, second passive]
-types: claymore sword dagger claw double_axe spear scythe battlestaff staff heal_staff hammer mace shield
+types: claymore sword dagger claw double_axe spear scythe battlestaff staff heal_staff hammer mace
 """
 # series: key, rpg tier, smith tier, smith level, strikes, passive, rows
 SERIES = [
@@ -77,18 +77,9 @@ NAMED = [
     ('petrified_maul', 'hammer', 'petrify', "Скам'янілий бияк", 'Petrified Maul'),
     ('talratha_hammer', 'hammer', 'acid', "Молот Тал'Рати", "Tal'Ratha's Hammer"),
     ('world_breaker', 'hammer', 'eruption', 'Руйнівник світів', 'Ruin of Worlds'),
-    ('abyssal_maul', 'hammer', 'deep_pressure', 'Бияк глибин', 'Maul of the Deep'),
-    ('frostpeak_warhammer', 'hammer', 'avalanche', 'Молот снігової вершини', "Snowpeak's Hammer"),
-    ('sunbreaker_great_hammer', 'hammer', 'solstice', 'Молот сонцелому', 'Hammer of the Broken Sun'),
-    ('verdant_titan_maul', 'hammer', 'titan_sap', 'Бияк зеленого титана', "Green Titan's Maul"),
     ('butchers_flail', 'mace', 'rotten_wounds', "Ціп м'ясника", "Butcher's Flail"),
     ('fire_mace', 'mace', 'furnace_heat', 'Жаровня', 'The Brazier'),
     ('mirage_flail', 'mace', 'mirage', 'Ціп міражу', 'Mirage Flail'),
-    ('cinder_censer_mace', 'mace', 'censer_smoke', 'Кадило попелу', 'Censer of Ashes'),
-    ('seraph_flanged_mace', 'mace', 'seraph_grace', 'Пернач серафима', "Seraph's Mace"),
-    ('voidstar_morningstar', 'mace', 'falling_star', 'Зоря порожнечі', 'Star of the Void'),
-    ('bloodforged_tower_shield', 'shield', 'blood_oath', 'Щит кривавої клятви', 'Shield of the Blood Oath'),
-    ('glacier_bulwark_shield', 'shield', 'glacier_echo', 'Щит вічного льоду', 'Shield of Eternal Ice'),
 ]
 # passives that need a silent partner: it fires the stored charge (never shown in the tooltip)
 PARTNERS = {'parasite': 'parasite_burst', 'superconductor': 'superconductor_arc', 'kindling': 'kindling_wave',
