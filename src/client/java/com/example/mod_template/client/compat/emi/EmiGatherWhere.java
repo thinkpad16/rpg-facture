@@ -32,7 +32,7 @@ final class EmiGatherWhere implements EmiRecipe {
     private static final EmiStack ICON = EmiStack.of(GatherContent.SATCHEL);
     static final EmiRecipeCategory CATEGORY = new EmiRecipeCategory(ModTemplate.id("gather_where"), ICON);
     private static final int WIDTH = 264;
-    private static final int HEIGHT = 126;
+    private static final int HEIGHT = 129;
 
     private final ResourceLocation id;
     private final GatherKind kind;
@@ -130,13 +130,14 @@ final class EmiGatherWhere implements EmiRecipe {
         Component stats = Component.translatable("emi.mod_template.gather_where.stats",
             actions, minScore, chancePct);
 
-        w.addDrawable(6, 56, WIDTH - 12, 64, (g, x, y, d) -> {
+        w.add(new EmiChain(106, WIDTH, outputs.getFirst().getItemStack().getItem(), EmiChain.WHERE));
+        w.addDrawable(6, 53, WIDTH - 12, 52, (g, x, y, d) -> {
             var font = Minecraft.getInstance().font;
-            g.drawString(font, habitat, 6, 4, 0xFFECE4C9, false);
-            g.drawString(font, surface, 6, 20, 0xFFA4D4FF, false);
-            g.drawString(font, stats, 6, 38, 0xFFF2D27A, false);
+            EmiForgeWidgets.drawFitCentered(g, font, habitat, (WIDTH - 12) / 2, 2, WIDTH - 20, 0xFF3A2A18, false);
+            EmiForgeWidgets.drawFitCentered(g, font, surface, (WIDTH - 12) / 2, 15, WIDTH - 20, 0xFF1F5480, false);
+            EmiForgeWidgets.drawFitCentered(g, font, stats, (WIDTH - 12) / 2, 28, WIDTH - 20, 0xFF7A4A08, false);
             if (kind == GatherKind.VITALITY) {
-                g.drawString(font, Component.translatable("emi.mod_template.gather_where.seed_line"), 6, 52, 0xFF9FDD83, false);
+                EmiForgeWidgets.drawFitCentered(g, font, Component.translatable("emi.mod_template.gather_where.seed_line"), (WIDTH - 12) / 2, 41, WIDTH - 20, 0xFF2F6A22, false);
             }
         });
     }

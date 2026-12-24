@@ -1,0 +1,120 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 6.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "caster_conditions": [
+          {
+            "entity_predicate_id": "mod_template:stacks",
+            "entity_predicate_param": "mod_template:superconductor|5"
+          }
+        ]
+      }
+    ]
+  },
+  "target": {
+    "type": "AREA",
+    "cap": 3,
+    "area": {
+      "vertical_range_multiplier": 0.6
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:lightning",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.5,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2683371519
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          },
+          {
+            "id": "spell_engine:lightning_arc_a",
+            "appearance": {
+              "scale": 0.9,
+              "color": 2145714175
+            },
+            "batch": {
+              "count": 5.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.01,
+              "max_speed": 0.05,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:lightning_arc_b",
+            "appearance": {
+              "scale": 0.9,
+              "color": 3371761663
+            },
+            "batch": {
+              "count": 5.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.01,
+              "max_speed": 0.05,
+              "vertical_origin": 0.1
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_lightning_release",
+        "volume": 0.7
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:superconductor",
+          "apply_mode": "REMOVE",
+          "remove": {
+            "id": "mod_template:superconductor",
+            "selector": "ALL",
+            "select_beneficial": true
+          }
+        },
+        "apply_to_caster": true
+      }
+    }
+  ],
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

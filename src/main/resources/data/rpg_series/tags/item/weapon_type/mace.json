@@ -1,0 +1,48 @@
+{
+  "values": [
+    {
+      "id": "mod_template:ward_flail",
+      "required": false
+    },
+    {
+      "id": "mod_template:grove_flail",
+      "required": false
+    },
+    {
+      "id": "mod_template:sunlord_flail",
+      "required": false
+    },
+    {
+      "id": "mod_template:root_flail",
+      "required": false
+    },
+    {
+      "id": "mod_template:waste_flail",
+      "required": false
+    },
+    {
+      "id": "mod_template:butchers_flail",
+      "required": false
+    },
+    {
+      "id": "mod_template:fire_mace",
+      "required": false
+    },
+    {
+      "id": "mod_template:mirage_flail",
+      "required": false
+    },
+    {
+      "id": "mod_template:cinder_censer_mace",
+      "required": false
+    },
+    {
+      "id": "mod_template:seraph_flanged_mace",
+      "required": false
+    },
+    {
+      "id": "mod_template:voidstar_morningstar",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:cut_gems"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_wire",
+    "count": 1
+  },
+  "profession": "jeweler",
+  "level": 30,
+  "quality": 2
+}

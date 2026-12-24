@@ -1,7 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "mod_template:item/harvest_satchel",
-    "layer1": "minecraft:item/wheat_seeds"
+    "layer0": "mod_template:item/seed_bag"
   }
 }

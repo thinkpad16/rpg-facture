@@ -30,6 +30,70 @@ public final class DataRewriterLayouts implements DataRewriterClientAddon {
     public void registerClient() {
         register(layout("mod_template:jewelcraft", "Jeweler's table (Professions)", true));
         register(layout("mod_template:forging", "Smith's anvil (Professions)", false));
+        // the stations: plain cards, saved just as they are written ({@code station.StationRecipe})
+        station("crucible", "Miner's smelter (Professions)", 1,
+            field("level", "Profession level", "int", "0", false), field("ticks", "Time, ticks", "int", "120", false),
+            field("xp", "Experience for one", "float", "30", false), field("color", "Melt colour RRGGBB", "string", "FF8A28", false));
+        station("mortar", "Mortar (Professions)", 1,
+            field("amount", "Powder from one", "float", "1", false), field("xp", "Experience for one", "float", "4", false));
+        station("drying", "Drying rack (Professions)", 1,
+            field("ticks", "Time, ticks", "int", "1200", false), field("xp", "Experience for the work", "float", "2", false));
+        station("transmutation", "Transmutation circle (Professions)", 1,
+            field("talent", "Alchemist talent", "string", "", false, "", "ore_to_metal", "metal_to_gem", "magnum_opus"),
+            field("quality", "Least quality 0-3", "int", "0", false),
+            field("sample", "Needs a sample in the other hand", "bool", "false", false),
+            field("xp", "Experience for the work", "float", "20", false));
+        station("panning", "Gold pan (Professions)", 1,
+            field("chance", "Chance in one scoop, 0-1", "float", "0.05", true), field("level", "Profession level", "int", "0", false));
+        station("masterwork", "Royal table (Professions)", PARTS,
+            field("profession", "Profession", "string", "blacksmith", true, professions()),
+            field("level", "Profession level", "int", "30", true), field("coins", "Coins", "int", "100", false),
+            field("xp", "Experience for the work", "float", "0", false));
+        station("mastery", "Mastery at the royal table (Professions)", PARTS,
+            field("profession", "Profession", "string", "blacksmith", true, professions()),
+            field("level", "Mastery rank 1-5", "int", "1", true), field("coins", "Coins", "int", "500", false),
+            field("xp", "Price in mastery experience", "float", "100000", true));
+        station("royal_order", "Royal order on the board (Professions)", PARTS,
+            field("profession", "Profession", "string", "blacksmith", true, professions()),
+            field("level", "Profession level", "int", "30", true), field("quality", "Least stars 0-4", "int", "2", false));
+        station("research", "Research stand (Professions)", PARTS,
+            field("level", "Profession level", "int", "20", true), field("xp", "Experience for the discovery", "float", "600", false));
+        potion();
+    }
+
+    private static String[] professions() {
+        return java.util.Arrays.stream(com.example.mod_template.profession.Profession.values())
+            .map(com.example.mod_template.profession.Profession::id).toArray(String[]::new);
+    }
+
+    private static void station(String type, String name, int parts, JsonObject... fields) {
+        EditorLayouts.register(EditorLayout.fromJson(plain("mod_template:" + type, name, parts, "item", fields)));
+    }
+
+    /** The alchemy table's potions and oils. */
+    private static void potion() {
+        EditorLayouts.register(EditorLayout.fromJson(plain("potions_ld:potion_brewing", "Alchemy table (Professions)", 5,
+            "item_named", field("cookingTime", "Time, ticks", "int", "300", false))));
+    }
+
+    private static JsonObject plain(String type, String name, int parts, String result, JsonObject... fields) {
+        JsonObject o = new JsonObject();
+        o.addProperty("type", type);
+        o.addProperty("name", name);
+        JsonArray slots = new JsonArray();
+        for (int i = 0; i < parts; i++) {
+            JsonObject part = slot("ingredients[]", "counted_ingredient", i == 0, false);
+            part.addProperty("tags", true);
+            slots.add(part);
+        }
+        slots.add(slot("result", result, true, true));
+        o.add("slots", slots);
+        JsonArray list = new JsonArray();
+        for (JsonObject f : fields) {
+            list.add(f);
+        }
+        o.add("fields", list);
+        return o;
     }
 
     private static void register(JsonObject json) {

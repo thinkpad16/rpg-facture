@@ -24,6 +24,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -52,6 +53,7 @@ public final class FarmerSelfTest {
 
     private static ServerPlayer pending;
     private static int countdown;
+    private static boolean joined;
 
     private FarmerSelfTest() {
     }
@@ -61,6 +63,10 @@ public final class FarmerSelfTest {
             return;
         }
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (joined) {
+                return; // the checks' own second player
+            }
+            joined = true;
             pending = handler.getPlayer();
             countdown = DELAY_TICKS;
         });
@@ -211,6 +217,7 @@ public final class FarmerSelfTest {
         String miner = com.example.mod_template.mining.MiningSelfTest.run(level, player);
         String jeweler = com.example.mod_template.jeweler.JewelerSelfTest.run(level, player);
         String smithPerks = com.example.mod_template.smith.SmithPerksSelfTest.run(level, player);
+        List<String> talents = talentChecks(level, player);
         ProfessionService.changed(player);
         if ("1".equals(System.getenv("FALLEN_EDEN_FARM_SHOTS"))) {
             var testFarmer = ProfessionService.get(player);
@@ -238,6 +245,7 @@ public final class FarmerSelfTest {
         lines.add("# miner: " + miner);
         lines.add("# jeweler: " + jeweler);
         lines.add("# smith perks: " + smithPerks);
+        lines.addAll(talents);
         lines.add("# items with a crop rank (for tooltips): " + CropCatalog.itemTiers().size());
 
         ModTemplate.LOGGER.info("Farmer self-test: {} crops; paid by hand pick {}, by hand break {}; machine paid {}; failed {}: {}; "
@@ -251,6 +259,46 @@ public final class FarmerSelfTest {
         } catch (IOException e) {
             ModTemplate.LOGGER.warn("Could not write the self-test report", e);
         }
+    }
+
+    /** Every talent's effect without and with it, a second player of the server standing by. */
+    private static List<String> talentChecks(ServerLevel level, ServerPlayer player) {
+        List<String> out = new ArrayList<>();
+        ServerPlayer second = null;
+        try {
+            second = com.example.mod_template.profession.TalentProbe.join(level, player);
+            boolean known = level.getServer().getPlayerList().getPlayers().contains(second);
+            out.add("# second player: joined " + known + (known ? " (ok)" : " (FAIL)"));
+        } catch (Exception | LinkageError e) {
+            ModTemplate.LOGGER.error("Talent checks: the second player could not join", e);
+            out.add("# second player: " + e + " (FAIL)");
+        }
+        ServerPlayer friend = second;
+        GameType mode = player.gameMode.getGameModeForPlayer();
+        java.util.Map<String, java.util.function.Supplier<String>> all = new java.util.LinkedHashMap<>();
+        all.put("gatherer", () -> com.example.mod_template.gather.GatherTalentTest.run(level, player, friend));
+        all.put("farmer", () -> FarmerTalentTest.run(level, player));
+        all.put("miner", () -> com.example.mod_template.mining.MinerTalentTest.run(level, player));
+        all.put("jeweler", () -> com.example.mod_template.jeweler.JewelerTalentTest.run(level, player, friend));
+        all.put("cook", () -> com.example.mod_template.cook.CookTalentTest.run(level, player));
+        all.put("smith", () -> com.example.mod_template.smith.SmithTalentTest.run(level, player, friend));
+        all.put("alchemist", () -> com.example.mod_template.alchemy.AlchemyTalentTest.run(level, player));
+        all.forEach((name, test) -> {
+            long start = System.currentTimeMillis();
+            String line;
+            try {
+                line = test.get();
+            } catch (RuntimeException | LinkageError e) {
+                ModTemplate.LOGGER.error("Talent checks: {}", name, e);
+                line = e + " (FAIL)";
+            }
+            out.add("# talents of the " + name + ", " + (System.currentTimeMillis() - start) + " ms: " + line);
+        });
+        if (second != null) {
+            com.example.mod_template.profession.TalentProbe.leave(second);
+        }
+        player.setGameMode(mode);
+        return out;
     }
 
     /**

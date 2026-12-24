@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:mastery",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_rose"
+      },
+      "count": 10
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:firebird_feather"
+      },
+      "count": 5
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 5
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_petals",
+    "count": 1
+  },
+  "profession": "gatherer",
+  "level": 5,
+  "coins": 2500,
+  "xp": 1000000
+}

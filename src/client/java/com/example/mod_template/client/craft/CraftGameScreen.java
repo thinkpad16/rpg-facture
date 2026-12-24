@@ -429,10 +429,7 @@ public final class CraftGameScreen extends Screen {
     public void tick() {
         pops.removeIf(p -> ticks + 1 - (int) p[2] > 22);
         if (intro) {
-            // the rules card waits for a click, or starts by itself after ten seconds
-            if (++introTicks > 200) {
-                intro = false;
-            }
+            introTicks++; // the rules card waits for a click: no timer runs while the player reads
             return;
         }
         ticks++;
@@ -630,7 +627,7 @@ public final class CraftGameScreen extends Screen {
 
     @Override
     public void onClose() {
-        send(grade < 0 ? 0 : grade);
+        send(intro ? -1 : Math.max(0, grade)); // closed on the rules card: not played, nothing is spent
         super.onClose();
     }
 

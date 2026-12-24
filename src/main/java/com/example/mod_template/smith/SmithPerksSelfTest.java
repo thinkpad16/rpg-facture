@@ -31,7 +31,7 @@ public final class SmithPerksSelfTest {
     private SmithPerksSelfTest() {
     }
 
-    private static ItemStack marked(String kind, Object... perks) {
+    static ItemStack marked(String kind, Object... perks) {
         ItemStack from = new ItemStack(Items.STICK);
         CompoundTag mark = new CompoundTag();
         mark.putString("kind", kind);
@@ -42,7 +42,7 @@ public final class SmithPerksSelfTest {
         return from;
     }
 
-    private static double sum(ItemStack piece, Holder<Attribute> attribute) {
+    static double sum(ItemStack piece, Holder<Attribute> attribute) {
         double v = 0;
         for (ItemAttributeModifiers.Entry e : SmithPerks.modifiers(piece).modifiers()) {
             if (e.attribute().equals(attribute)) {
@@ -50,6 +50,36 @@ public final class SmithPerksSelfTest {
             }
         }
         return v;
+    }
+
+    private static boolean spareCheck(ServerPlayer player, PlayerProfessions data, List<String> out) {
+        ForgingRecipe armour = null;
+        ForgingRecipe weapon = null;
+        for (ForgingRecipe r : ForgingRecipes.SERVER.all()) {
+            if (r.metalCount() >= 2 && r.metal() != Items.AIR) {
+                armour = armour == null && r.kind().equals("armor") ? r : armour;
+                weapon = weapon == null && r.kind().equals("weapon") ? r : weapon;
+            }
+        }
+        if (armour == null || weapon == null) {
+            out.add("spare ingot: no recipes");
+            return true;
+        }
+        data.forceRank(Profession.BLACKSMITH, "heavy_plate", 2);
+        int[] spared = new int[2];
+        for (int k = 0; k < 2; k++) {
+            ForgingRecipe r = k == 0 ? armour : weapon;
+            player.getInventory().clearContent();
+            for (int i = 0; i < 400; i++) {
+                AnvilWork.spareIngot(player, r, List.of(new ItemStack(r.metal(), r.metalCount())));
+            }
+            spared[k] = player.getInventory().countItem(r.metal());
+        }
+        player.getInventory().clearContent();
+        data.forceRank(Profession.BLACKSMITH, "heavy_plate", 0);
+        boolean ok = spared[0] > 80 && spared[0] < 160 && spared[1] == 0;
+        out.add("spare ingots of 400: armour " + spared[0] + ", weapons " + spared[1] + (ok ? " ok" : " FAIL"));
+        return ok;
     }
 
     public static String run(ServerLevel level, ServerPlayer player) {
@@ -79,28 +109,29 @@ public final class SmithPerksSelfTest {
         out.add("sword: damage " + String.format(java.util.Locale.ROOT, "%.2f", sum(sword, Attributes.ATTACK_DAMAGE)) + ", durability "
             + sword.getMaxDamage() + (weapon ? " ok" : " FAIL"));
 
+        // armour: more durability and no other stat (owner's rule), and no slowness with «Припасування»
         ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
-        ItemStack helm = new ItemStack(Items.IRON_HELMET);
         double armor0 = sum(chest, Attributes.ARMOR);
-        SmithPerks.bake(marked("armor", "shield_oath", 1, "dense_weave", 2, "chainmail", 1), chest, false, false, random);
-        SmithPerks.bake(marked("armor", "shield_oath", 1, "dense_weave", 2, "chainmail", 1), helm, false, false, random);
-        // Verify unique per-slot AttributeModifier IDs so multi-piece armor stacks dense_weave & chainmail cleanly
-        java.util.Set<net.minecraft.resources.ResourceLocation> weaveIds = new java.util.HashSet<>();
-        for (ItemStack piece : new ItemStack[]{chest, helm}) {
-            for (var e : SmithPerks.modifiers(piece).modifiers()) {
-                if (e.modifier().id().getPath().startsWith("smith_weave")) {
-                    weaveIds.add(e.modifier().id());
-                }
-            }
-        }
-        boolean armor = Math.abs(sum(chest, Attributes.ARMOR) - armor0 * 1.05) < 1e-6
-            && Math.abs(sum(chest, Attributes.ARMOR_TOUGHNESS) - 2) < 1e-6
-            && weaveIds.size() == 2;
+        int whole = chest.getMaxDamage();
+        chest.set(DataComponents.ATTRIBUTE_MODIFIERS, SmithPerks.modifiers(chest).withModifierAdded(Attributes.MOVEMENT_SPEED,
+            new net.minecraft.world.entity.ai.attributes.AttributeModifier(com.example.mod_template.ModTemplate.id("test_heavy"), -0.05,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+            net.minecraft.world.entity.EquipmentSlotGroup.CHEST));
+        ItemStack slow = chest.copy();
+        SmithPerks.bake(marked("armor", "shield_oath", 1, "dense_weave", 2, "heavy_plate", 2, "tempering", 3, "fitting", 1), chest, true, false, random);
+        SmithPerks.bake(marked("armor", "shield_oath", 1), slow, true, false, random);
+        boolean armor = Math.abs(sum(chest, Attributes.ARMOR) - armor0) < 1e-6 && sum(chest, Attributes.MOVEMENT_SPEED) == 0
+            && sum(slow, Attributes.MOVEMENT_SPEED) < 0 && chest.getMaxDamage() == Math.round(whole * 1.85f)
+            && slow.getMaxDamage() == Math.round(whole * 1.15f);
         ok &= armor;
-        out.add("chest: armor " + String.format(java.util.Locale.ROOT, "%.2f", sum(chest, Attributes.ARMOR)) + ", weaveIds " + weaveIds.size()
-            + (armor ? " ok" : " FAIL"));
+        out.add("chest: armor " + String.format(java.util.Locale.ROOT, "%.2f", sum(chest, Attributes.ARMOR)) + ", durability " + whole + "->"
+            + chest.getMaxDamage() + ", slowness gone " + (sum(chest, Attributes.MOVEMENT_SPEED) == 0) + (armor ? " ok" : " FAIL"));
 
-        // the fight: a sharpened edge (+8%), full heavy plate 2 (−12%), unbreakable
+        // «Важкі лати»: an ingot over in 30 of 100 armour blanks, never for a weapon
+        boolean spare = spareCheck(player, data, out);
+        ok &= spare;
+
+        // the fight: a sharpened edge (+4%); smith's armour takes nothing off a blow; unbreakable
         Zombie zombie = EntityType.ZOMBIE.create(level);
         zombie.moveTo(player.getX() + 2, player.getY(), player.getZ());
         level.addFreshEntity(zombie);
@@ -122,7 +153,7 @@ public final class SmithPerksSelfTest {
         worn.setDamageValue(worn.getMaxDamage() - 3);
         int spared = SmithCombat.spareBreak(worn, 10);
         zombie.discard();
-        boolean fight = Math.abs(hit - 10.8f) < 1e-4 && Math.abs(taken - 8.8f) < 1e-4 && spared == 2 && SmithCombat.sharpHits(blade) == hits - 1
+        boolean fight = Math.abs(hit - 10.4f) < 1e-4 && Math.abs(taken - 10f) < 1e-4 && spared == 2 && SmithCombat.sharpHits(blade) == hits - 1
             && hits == 180;
         ok &= fight;
         out.add("fight: sharp " + hit + ", plate " + taken + ", unbreakable " + spared + (fight ? " ok" : " FAIL"));

@@ -92,6 +92,8 @@ public final class CropQualityTooltip {
         List<Component> parts = new java.util.ArrayList<>();
         if (b.masterpiece()) parts.add(Component.translatable("tooltip.mod_template.cook.masterpiece"));
         if (b.durationPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.duration", b.durationPercent()));
+        if (b.spices() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.spices",
+            com.example.mod_template.cook.Seasoning.percent(b.spices())));
         if (b.powerPercent() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.power", b.powerPercent()));
         if (b.amplifier() > 0) parts.add(Component.translatable("tooltip.mod_template.cook.amplifier"));
         if (b.clean()) parts.add(Component.translatable("tooltip.mod_template.cook.clean"));

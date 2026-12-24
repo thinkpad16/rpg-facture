@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:russet_bulrush_stalk"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_rose",
+    "count": 1
+  },
+  "profession": "gatherer",
+  "level": 35,
+  "quality": 3
+}

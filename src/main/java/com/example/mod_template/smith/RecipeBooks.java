@@ -42,6 +42,7 @@ public final class RecipeBooks {
      */
     public static void changedLive(MinecraftServer server) {
         refresh(server);
+        com.example.mod_template.station.StationRecipes.refresh(server.getRecipeManager());
         SmithService.afterRecipesChanged(server);
         server.getPlayerList().getPlayers().forEach(com.example.mod_template.jeweler.Jewelcraft::sendBook);
         ModTemplate.LOGGER.info("Recipes changed live: forging and jewelcraft books rebuilt");

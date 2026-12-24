@@ -1,0 +1,37 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mountain_eye"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_nugget"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:compass"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:star_compass",
+    "count": 1
+  },
+  "profession": "miner",
+  "level": 60,
+  "coins": 400,
+  "xp": 900
+}

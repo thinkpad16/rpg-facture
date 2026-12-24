@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:transmutation",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:powders"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:reed_powder",
+    "count": 3
+  },
+  "talent": "ore_to_metal",
+  "sample": true
+}

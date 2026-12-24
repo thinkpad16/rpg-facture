@@ -67,18 +67,7 @@ final class GatherWorld {
     private static void tick(MinecraftServer server) {
         int t = server.getTickCount();
         if (t % 20 == 0) {
-            KEEPERS.clear();
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                int grove = Gathering.at(Gathering.GROVE_KEEPER, Gathering.rank(p, "grove_keeper"));
-                if (Gathering.rank(p, "child_of_forest") > 0) {
-                    grove += 20; // Owner A4: +20% nearby plant regrowth at Lv 100
-                }
-                if (grove > 0) {
-                    KEEPERS.add(new Keeper(p.level(), p.getX(), p.getY(), p.getZ(), grove));
-                }
-                beastTrail(p);
-                calmBeasts(p);
-            }
+            everySecond(server);
         }
         if (t % 10 == 0 && !Gathering.INSTINCT.isEmpty()) {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -89,6 +78,21 @@ final class GatherWorld {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 landLore(p);
             }
+        }
+    }
+
+    static void everySecond(MinecraftServer server) {
+        KEEPERS.clear();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            int grove = Gathering.at(Gathering.GROVE_KEEPER, Gathering.rank(p, "grove_keeper"));
+            if (Gathering.rank(p, "child_of_forest") > 0) {
+                grove += 20; // Owner A4: +20% nearby plant regrowth at Lv 100
+            }
+            if (grove > 0) {
+                KEEPERS.add(new Keeper(p.level(), p.getX(), p.getY(), p.getZ(), grove));
+            }
+            beastTrail(p);
+            calmBeasts(p);
         }
     }
 
@@ -206,8 +210,24 @@ final class GatherWorld {
         if (radius <= 0 || !(holds(p, Items.MAP) || holds(p, Items.FILLED_MAP))) {
             return;
         }
-        ServerLevel level = p.serverLevel();
         BlockPos at = p.blockPosition();
+        BlockEntity best = nearestEternal(p.serverLevel(), at, radius);
+        if (best == null) {
+            p.displayClientMessage(Component.translatable("message.mod_template.gather.land_lore.none", radius)
+                .withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        BlockPos b = best.getBlockPos();
+        double ang = Math.toDegrees(Math.atan2(b.getX() - at.getX(), -(b.getZ() - at.getZ())));
+        int sector = (int) Math.round(((ang + 360) % 360) / 45.0) % 8;
+        p.displayClientMessage(Component.translatable("message.mod_template.gather.land_lore",
+            best.getBlockState().getBlock().getName(), (int) Math.sqrt(b.distSqr(at)),
+            Component.translatable("gather.mod_template.direction." + sector)).withStyle(ChatFormatting.DARK_GREEN), true);
+    }
+
+    /** The nearest eternal plant within the radius, or null. */
+    @Nullable
+    static BlockEntity nearestEternal(ServerLevel level, BlockPos at, int radius) {
         BlockEntity best = null;
         double bestD = (double) radius * radius;
         int x = at.getX(), z = at.getZ();
@@ -230,17 +250,7 @@ final class GatherWorld {
                 }
             }
         }
-        if (best == null) {
-            p.displayClientMessage(Component.translatable("message.mod_template.gather.land_lore.none", radius)
-                .withStyle(ChatFormatting.GRAY), true);
-            return;
-        }
-        BlockPos b = best.getBlockPos();
-        double ang = Math.toDegrees(Math.atan2(b.getX() - at.getX(), -(b.getZ() - at.getZ())));
-        int sector = (int) Math.round(((ang + 360) % 360) / 45.0) % 8;
-        p.displayClientMessage(Component.translatable("message.mod_template.gather.land_lore",
-            best.getBlockState().getBlock().getName(), (int) Math.sqrt(bestD),
-            Component.translatable("gather.mod_template.direction." + sector)).withStyle(ChatFormatting.DARK_GREEN), true);
+        return best;
     }
 
     private static boolean holds(ServerPlayer p, net.minecraft.world.item.Item item) {
@@ -259,13 +269,13 @@ final class GatherWorld {
     }
 
     static int groveBonus(Level level, BlockPos pos) {
+        int best = 0; // two keepers over one plant do not add up: the better one counts
         for (Keeper k : KEEPERS) {
-            if (k.level() == level && pos.distToCenterSqr(k.x(), k.y(), k.z()) <= 16 * 16
-                && level.random.nextInt(100) < k.percent()) {
-                return 1;
+            if (k.percent() > best && k.level() == level && pos.distToCenterSqr(k.x(), k.y(), k.z()) <= 16 * 16) {
+                best = k.percent();
             }
         }
-        return 0;
+        return best > 0 && level.random.nextInt(100) < best ? 1 : 0;
     }
 
     /** «Вовк-одинак»: no other player within 32 blocks. */

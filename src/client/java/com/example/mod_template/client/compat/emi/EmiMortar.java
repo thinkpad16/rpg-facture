@@ -2,7 +2,8 @@ package com.example.mod_template.client.compat.emi;
 
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.alchemy.AlchemyContent;
-import com.example.mod_template.alchemy.MortarBlockEntity;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -10,7 +11,6 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import java.util.List;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -23,19 +23,17 @@ record EmiMortar(ResourceLocation id, EmiStack input, EmiStack output) implement
     static void register(EmiRegistry registry) {
         registry.addCategory(CATEGORY);
         registry.addWorkstation(CATEGORY, EmiStack.of(AlchemyContent.MORTAR));
-        AlchemyContent.powders().forEach((kind, powder) -> {
-            for (int tier = 0; tier < kind.tiers(); tier++) {
-                var drop = kind.drop(tier);
-                if (drop == null) {
-                    continue;
-                }
-                ItemStack plants = new ItemStack(drop, 2);
-                ResourceLocation item = BuiltInRegistries.ITEM.getKey(plants.getItem());
-                int amount = Math.round(MortarBlockEntity.powderFor(plants, 3));
-                registry.addRecipe(new EmiMortar(ModTemplate.id("/mortar/" + item.getNamespace() + "/" + item.getPath()),
-                    EmiStack.of(plants), EmiStack.of(powder, amount)));
+        for (var holder : StationRecipes.of(StationRecipe.Kind.MORTAR)) {
+            StationRecipe recipe = holder.value();
+            for (ItemStack plant : recipe.input().ingredient().getItems()) {
+                // as few plants as give whole powders: one, or two for half a powder each
+                int plants = recipe.numbers().amount() < 1 ? Math.min(64, (int) Math.ceil(1 / Math.max(0.02f, recipe.numbers().amount()))) : 2;
+                int amount = Math.max(1, Math.round(plants * recipe.numbers().amount()));
+                registry.addRecipe(new EmiMortar(holder.id(), EmiStack.of(plant.copyWithCount(plants)),
+                    EmiStack.of(recipe.result().copyWithCount(amount))));
+                break; // one card a recipe
             }
-        });
+        }
     }
 
     @Override public EmiRecipeCategory getCategory() { return CATEGORY; }
@@ -44,7 +42,7 @@ record EmiMortar(ResourceLocation id, EmiStack input, EmiStack output) implement
     @Override public List<EmiStack> getOutputs() { return List.of(output); }
     @Override public List<EmiIngredient> getCatalysts() { return List.of(EmiStack.of(AlchemyContent.MORTAR)); }
     @Override public int getDisplayWidth() { return 162; }
-    @Override public int getDisplayHeight() { return 82; }
+    @Override public int getDisplayHeight() { return 104; }
 
     @Override
     public void addWidgets(WidgetHolder w) {
@@ -57,5 +55,6 @@ record EmiMortar(ResourceLocation id, EmiStack input, EmiStack output) implement
         w.addFillingArrow(86, 26, 1800);
         w.addSlot(output, 126, 21).large(true).recipeContext(this)
             .appendTooltip(Component.translatable("emi.mod_template.mortar.yield"));
+        w.add(new EmiChain(81, getDisplayWidth(), input.getItemStack().getItem(), EmiChain.GRIND));
     }
 }

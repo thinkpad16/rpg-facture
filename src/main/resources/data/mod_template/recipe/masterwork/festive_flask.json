@@ -1,0 +1,43 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:phoenix_ash"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_quicksilver"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_dust"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:gunpowder"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:festive_flask",
+    "count": 8
+  },
+  "profession": "alchemist",
+  "level": 60,
+  "coins": 400,
+  "xp": 900
+}

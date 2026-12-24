@@ -1,0 +1,67 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "target_conditions": [
+          {
+            "health_percent_below": 0.35
+          }
+        ]
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "HEAL",
+        "heal": {
+          "spell_power_coefficient": 0.12
+        },
+        "apply_to_caster": true
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 4029693183
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.02,
+              "max_speed": 0.1,
+              "width_factor": 2.0
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:leeching_impact",
+        "volume": 0.4
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:blood_scent",
+          "duration": 4.0
+        },
+        "apply_to_caster": true
+      }
+    }
+  ]
+}

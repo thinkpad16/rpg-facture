@@ -1,0 +1,40 @@
+{
+  "values": [
+    {
+      "id": "mod_template:scrap_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:grove_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:sunlord_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:root_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:waste_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:bone_chopper",
+      "required": false
+    },
+    {
+      "id": "mod_template:deadwood_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:guardian_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:krell_axe",
+      "required": false
+    }
+  ]
+}

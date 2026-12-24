@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "hanging=false": {
+   "model": "mod_template:block/star_lantern"
+  },
+  "hanging=true": {
+   "model": "mod_template:block/star_lantern_hanging"
+  }
+ }
+}

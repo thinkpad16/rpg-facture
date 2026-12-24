@@ -1,0 +1,91 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.15,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 2.5,
+          "area": {
+            "vertical_range_multiplier": 0.88
+          }
+        },
+        "time_to_live_seconds": 4.0,
+        "impact_tick_interval": 10,
+        "client_data": {
+          "light_level": 0,
+          "particles": [
+            {
+              "id": "spell_engine:smoke_medium",
+              "appearance": {
+                "color": 3635311871
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.08,
+                "vertical_origin": 0.2
+              }
+            },
+            {
+              "id": "spell_engine:smoke_large",
+              "appearance": {
+                "color": 3365560063
+              },
+              "batch": {
+                "count": 0.6,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.01,
+                "max_speed": 0.04,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:generic_wind_gust",
+            "volume": 0.7
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:dusted",
+          "duration": 2.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 5.0,
+      "hosting_item": false
+    }
+  }
+}

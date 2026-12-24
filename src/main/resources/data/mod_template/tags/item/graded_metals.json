@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:sunbrass_ingot",
+    "mod_template:glacite_ingot",
+    "mod_template:verdantite_ingot",
+    "mod_template:astralite_ingot",
+    "mod_template:draconite_ingot"
+  ]
+}

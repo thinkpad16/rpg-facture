@@ -7,6 +7,7 @@ import com.example.mod_template.profession.ProfessionService;
 import com.example.mod_template.profession.ProfessionXp;
 import com.example.mod_template.registry.ModItems;
 import com.example.mod_template.ore.RpgOreTier;
+import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -55,6 +56,39 @@ public final class SmithPerks {
     /** The rank of a perk the piece was made with. */
     public static int mark(ItemStack stack, String perk) {
         return markOf(stack).getInt(perk);
+    }
+
+    /** How fast an armour blank scorches past its overheat line: «Вогнетривкість» −15/30%, «Клятва Щита» −10% (added). */
+    public static float scorchFactor(ItemStack blank) {
+        CompoundTag mark = markOf(blank);
+        if (!mark.getString("kind").equals("armor")) {
+            return 1f;
+        }
+        return scorchFactor(mark.getInt("fireproof"), mark.getInt("shield_oath"));
+    }
+
+    public static float scorchFactor(int fireproof, int shieldOath) {
+        return 1f - 0.15f * fireproof - (shieldOath > 0 ? 0.10f : 0f);
+    }
+
+    /** «Важкі лати»: chance (in 100) that forging armour leaves one metal ingot over. */
+    public static int savedIngotPercent(int heavyPlate) {
+        return 15 * heavyPlate;
+    }
+
+    /** «Ковальські міхи»: how much stronger this smith's pump heats the hearth. */
+    public static float bellowsBoost(Player player) {
+        return 1f + 0.20f * rank(player, "forge_bellows");
+    }
+
+    /** «Тверда рука»: a poor blow is less poor. */
+    static float steadied(float accuracy, int steadyHand) {
+        return accuracy + (1 - accuracy) * 0.06f * steadyHand;
+    }
+
+    /** The share of a piece's durability one field repair restores: 30%, «Майстер гнізд» makes it a quarter better. */
+    public static float fieldRepairShare(int spikes) {
+        return spikes > 0 ? 0.375f : 0.30f;
     }
 
     /** Stamps a fresh blank with its maker's ranks and the piece's kind and metal. */
@@ -113,6 +147,9 @@ public final class SmithPerks {
                 int max = piece.getOrDefault(DataComponents.MAX_DAMAGE, 0);
                 piece.set(DataComponents.MAX_DAMAGE, Math.round(max * (1 + armorDurBonus)));
             }
+            if (mark.getInt("fitting") > 0) {
+                dropSlowness(piece);
+            }
             return;
         }
         double all = 1 + 0.04 * mark.getInt("masters_mark") + (rareMetal && grand ? 0.08 : 0);
@@ -143,8 +180,7 @@ public final class SmithPerks {
         } else {
             armor += mark.getInt("shield_oath") > 0 ? 0.05 : 0;
         }
-        rebuild(piece, damage, armor, speed, kind.equals("armor") ? mark.getInt("dense_weave") : 0,
-            kind.equals("armor") && mark.getInt("fitting") > 0, kind.equals("armor") && mark.getInt("chainmail") > 0);
+        rebuild(piece, damage, armor, speed);
         int temper = mark.getInt("tempering");
         float durBonus = (quenched && temper > 0 ? 0.10f * temper : 0f) + (rareMetal && grand ? 0.15f : 0f);
         if (durBonus > 0f && piece.has(DataComponents.MAX_DAMAGE)) {
@@ -159,8 +195,18 @@ public final class SmithPerks {
         return own.modifiers().isEmpty() ? stack.getItem().getDefaultAttributeModifiers() : own;
     }
 
-    /** Raises damage / armour / speed, adds toughness and swimming, drops slowness — on the piece's own modifiers. */
-    private static void rebuild(ItemStack piece, double damage, double armor, double speed, int toughness, boolean fitting, boolean chain) {
+    /** «Припасування»: armour that would slow its wearer does not; everything else on the piece stays as it was. */
+    private static void dropSlowness(ItemStack piece) {
+        ItemAttributeModifiers mods = modifiers(piece);
+        List<ItemAttributeModifiers.Entry> kept = mods.modifiers().stream()
+            .filter(e -> !(e.attribute().is(Attributes.MOVEMENT_SPEED) && e.modifier().amount() < 0)).toList();
+        if (kept.size() < mods.modifiers().size()) {
+            piece.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(kept, mods.showInTooltip()));
+        }
+    }
+
+    /** Raises damage / armour / speed on the piece's own modifiers (weapons and shields; armour has no stat bonuses). */
+    private static void rebuild(ItemStack piece, double damage, double armor, double speed) {
         ItemAttributeModifiers mods = modifiers(piece);
         if (mods.modifiers().isEmpty()) {
             return;
@@ -177,23 +223,12 @@ public final class SmithPerks {
             } else if (m.amount() > 0 && !e.attribute().is(Attributes.ATTACK_SPEED) && !e.attribute().is(Attributes.MOVEMENT_SPEED)) {
                 k = 1 + (Math.max(damage, armor) - 1) * 0.5;
             }
-            if (fitting && e.attribute().is(Attributes.MOVEMENT_SPEED) && m.amount() < 0) {
-                continue;
-            }
             b.add(e.attribute(), k == 1 ? m : new AttributeModifier(m.id(), m.amount() * k, m.operation()), e.slot());
         }
         String slotSuffix = "_" + group.getSerializedName();
         if (speed > 0) {
             b.add(Attributes.ATTACK_SPEED, new AttributeModifier(ModTemplate.id("smith_balance" + slotSuffix), speed,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE), group);
-        }
-        if (toughness > 0) {
-            b.add(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(ModTemplate.id("smith_weave" + slotSuffix), toughness,
-                AttributeModifier.Operation.ADD_VALUE), group);
-        }
-        if (chain) {
-            b.add(Attributes.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(ModTemplate.id("smith_chain" + slotSuffix), 0.15,
-                AttributeModifier.Operation.ADD_VALUE), group);
         }
         piece.set(DataComponents.ATTRIBUTE_MODIFIERS, b.build().withTooltip(mods.showInTooltip()));
     }

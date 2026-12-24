@@ -12,6 +12,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -45,6 +47,7 @@ public final class ProfessionService {
             refundOverspent(handler.getPlayer());
             sync(handler.getPlayer());
             sendCropTiers(handler.getPlayer());
+            OwedXp.joined(handler.getPlayer());
         });
         // datapacks can retag crops: tell everyone the new ranks (the catalog cache is cleared before this)
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
@@ -72,17 +75,33 @@ public final class ProfessionService {
      */
     public static java.util.List<Profession> refundOverspent(ServerPlayer player) {
         PlayerProfessions data = get(player);
-        java.util.List<Profession> reset = data.resetOverspent();
+        java.util.List<PlayerProfessions.TalentReset> reset = data.resetInvalid();
         if (!reset.isEmpty()) {
             player.setAttached(PROGRESS, data);
-            for (Profession p : reset) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-                    "message.mod_template.profession.talents_reset",
-                    net.minecraft.network.chat.Component.translatable("profession.mod_template." + p.id()))
-                    .withStyle(net.minecraft.ChatFormatting.YELLOW));
+            for (PlayerProfessions.TalentReset r : reset) {
+                player.sendSystemMessage(Component.translatable("message.mod_template.profession.talents_reset",
+                    name(r.profession()), r.points(),
+                    Component.translatable(r.fault().langKey(), perkName(r.profession(), r.perkId())))
+                    .withStyle(ChatFormatting.YELLOW));
             }
         }
-        return reset;
+        return reset.stream().map(PlayerProfessions.TalentReset::profession).toList();
+    }
+
+    private static Component name(Profession profession) {
+        return Component.translatable("profession.mod_template." + profession.id());
+    }
+
+    /** The perk's name as the chart shows it; a perk that no longer exists keeps its id. */
+    private static Component perkName(Profession profession, String perkId) {
+        ProfessionPerk perk = PlayerProfessions.findPerk(ProfessionTrees.get(profession), perkId);
+        return perk == null ? Component.literal(perkId) : Component.translatableWithFallback(perk.nameKey(), perk.name());
+    }
+
+    /** The price the player confirmed still holds: the profession has exactly the experience the chart showed. */
+    private static boolean priceHolds(PlayerProfessions data, Profession profession, long seenXp) {
+        PlayerProfessions.Entry e = data.get(profession);
+        return e.chosen() && PlayerProfessions.cumulativeXp(e.level(), e.xp()) == seenXp;
     }
 
     public static void sendCropTiers(ServerPlayer player) {
@@ -97,6 +116,10 @@ public final class ProfessionService {
         }
     }
 
+    private static void refuse(ServerPlayer player, String key, Component arg) {
+        player.sendSystemMessage(Component.translatable(key, arg).withStyle(ChatFormatting.RED));
+    }
+
     private static void handleAction(ServerPlayer player, ProfessionActionPayload payload) {
         Profession profession = Profession.byId(payload.profession());
         if (profession == null) {
@@ -106,13 +129,22 @@ public final class ProfessionService {
         PlayerProfessions data = get(player);
         switch (payload.action()) {
             case ProfessionActionPayload.CHOOSE -> data.choose(profession);
-            case ProfessionActionPayload.ABANDON -> data.forget(profession);
-            case ProfessionActionPayload.RESPEC -> data.respecTalents(profession);
+            case ProfessionActionPayload.ABANDON -> {
+                if (!priceHolds(data, profession, payload.seenXp()) || !data.forget(profession)) {
+                    refuse(player, "message.mod_template.profession.price_changed", name(profession));
+                }
+            }
+            case ProfessionActionPayload.RESPEC -> {
+                if (!priceHolds(data, profession, payload.seenXp()) || !data.respecTalents(profession)) {
+                    refuse(player, "message.mod_template.profession.price_changed", name(profession));
+                }
+            }
             case ProfessionActionPayload.LEARN -> {
                 String refused = data.learnAll(profession, payload.perks());
                 if (refused != null) {
                     ModTemplate.LOGGER.warn("Refused talents of {} in {}: {}", player.getGameProfile().getName(),
                         profession.id(), refused);
+                    refuse(player, "message.mod_template.profession.learn_refused", name(profession));
                 }
             }
             default -> { }

@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:bread"
+      },
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "mod_template:black_truffle",
+    "count": 1
+  },
+  "profession": "cook",
+  "level": 80,
+  "quality": 4
+}

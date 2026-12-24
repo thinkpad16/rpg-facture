@@ -1,0 +1,48 @@
+{
+  "values": [
+    {
+      "id": "mod_template:scrap_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:scrap_battlestaff",
+      "required": false
+    },
+    {
+      "id": "mod_template:ward_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:grove_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:sunlord_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:waste_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:harvester_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:ritualist_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:riven",
+      "required": false
+    },
+    {
+      "id": "mod_template:scythe_chronos",
+      "required": false
+    },
+    {
+      "id": "mod_template:abyssal_hook",
+      "required": false
+    }
+  ]
+}

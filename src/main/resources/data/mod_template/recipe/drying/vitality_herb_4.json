@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:drying",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "potions_ld:vitality_herb_4"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "potions_ld:vitality_herb_4",
+    "count": 1
+  },
+  "ticks": 1200,
+  "xp": 2
+}

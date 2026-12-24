@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:mastery",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_saffron"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:black_truffle"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_spice",
+    "count": 1
+  },
+  "profession": "cook",
+  "level": 3,
+  "coins": 1500,
+  "xp": 600000
+}

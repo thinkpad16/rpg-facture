@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:transmutation",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:nether_star"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:philosophers_stone",
+    "count": 1
+  },
+  "talent": "magnum_opus",
+  "xp": 10
+}

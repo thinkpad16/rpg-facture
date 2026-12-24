@@ -1,0 +1,37 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_honey"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_grain"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:gold_ingot"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:hay_block"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "mod_template:golden_scarecrow",
+    "count": 1
+  },
+  "profession": "farmer",
+  "level": 60,
+  "coins": 400,
+  "xp": 900
+}

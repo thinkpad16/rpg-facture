@@ -168,6 +168,13 @@ public final class ProfessionInspectHud {
             (g, x, y) -> drawAt(g, mc.font, card, null, x, y, size[0], size[1], true, title));
     }
 
+    /** For the dev check: how many lines the card of the block hit has, 0 without a card. */
+    public static int rows(BlockHitResult hit) {
+        Minecraft mc = Minecraft.getInstance();
+        Card card = blockCard(mc, hit);
+        return card == null ? 0 : card.rows.size();
+    }
+
     @Nullable
     private static Card blockCard(Minecraft mc, BlockHitResult hit) {
         if (hit.getType() != HitResult.Type.BLOCK || mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > 20.25) {
@@ -238,18 +245,6 @@ public final class ProfessionInspectHud {
             0xFFD89EFF, upgrades == 3 ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM);
         card.theme = ForgeUi.PlaqueTheme.AMETHYST_GILDED;
 
-        // Upgrade chips row
-        var upLine = Component.empty()
-            .append(Component.translatable("hud.mod_template.inspect.jeweler.mag")
-                .withStyle(hasMag ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY))
-            .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-            .append(Component.translatable("hud.mod_template.inspect.jeweler.scale")
-                .withStyle(hasScale ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY))
-            .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-            .append(Component.translatable("hud.mod_template.inspect.jeweler.vise")
-                .withStyle(hasVise ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
-        card.rows.add(new Row(upLine, ForgeUi.COL_CREAM));
-
         // Context-aware hand action
         boolean cut = GemLink.isCut(main);
         GemKind raw = cut ? null : GemKind.raw(main);
@@ -270,11 +265,30 @@ public final class ProfessionInspectHud {
             card.rows.add(new Row(
                 Component.translatable(readySet ? "hud.mod_template.inspect.jeweler.act_set" : "hud.mod_template.inspect.jeweler.need_gear"),
                 readySet ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
-        } else if (main.isEmpty()) {
-            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_catalog"), ForgeUi.COL_GOLD));
-            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.tip_short"), ForgeUi.COL_MUTED));
+        } else if (main.is(net.minecraft.world.item.Items.GOLD_INGOT)) {
+            boolean ok = creative || jLvl >= com.example.mod_template.jeweler.JewelerWork.socketLevels()[0];
+            card.accent = ok ? ForgeUi.COL_GREEN : ForgeUi.COL_RED;
+            card.rows.add(new Row(ok ? Component.translatable("hud.mod_template.inspect.jeweler.act_make_socket")
+                : Component.translatable("hud.mod_template.inspect.jeweler.locked", com.example.mod_template.jeweler.JewelerWork.socketLevels()[0]),
+                ok ? ForgeUi.COL_GREEN : ForgeUi.COL_RED));
+        } else if (main.is(com.example.mod_template.jeweler.JewelerContent.GEM_SOCKET)) {
+            boolean ready = Jewel.socketable(off);
+            card.accent = ready ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
+            card.rows.add(new Row(Component.translatable(ready ? "hud.mod_template.inspect.jeweler.act_fit_socket"
+                : "hud.mod_template.inspect.jeweler.need_gear_socket"), ready ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
         } else {
-            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.tip_short"), ForgeUi.COL_MUTED));
+            // the empty hand, or a thing this table has no use for: what the table is for, and what stands on it
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_catalog"), ForgeUi.COL_GOLD));
+            var upLine = Component.empty()
+                .append(Component.translatable("hud.mod_template.inspect.jeweler.mag")
+                    .withStyle(hasMag ? ChatFormatting.GREEN : ChatFormatting.GRAY))
+                .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.translatable("hud.mod_template.inspect.jeweler.scale")
+                    .withStyle(hasScale ? ChatFormatting.GREEN : ChatFormatting.GRAY))
+                .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.translatable("hud.mod_template.inspect.jeweler.vise")
+                    .withStyle(hasVise ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            card.rows.add(new Row(upLine, ForgeUi.COL_CREAM));
         }
         return card;
     }
@@ -290,7 +304,7 @@ public final class ProfessionInspectHud {
             ForgeUi.COL_GOLD, ForgeUi.COL_GREEN);
         card.theme = ForgeUi.PlaqueTheme.SOUL_STEEL;
         if (in.isEmpty()) {
-            boolean canLoad = Alchemy.grindKind(held) != null;
+            boolean canLoad = com.example.mod_template.alchemy.MortarBlockEntity.recipe(held) != null;
             card.accent = canLoad ? ForgeUi.COL_GREEN : 0;
             card.rows.add(new Row(Component.translatable(canLoad
                 ? "hud.mod_template.inspect.mortar.put_ready" : "hud.mod_template.inspect.mortar.empty"),
@@ -473,10 +487,10 @@ public final class ProfessionInspectHud {
         int light = level.getRawBrightness(pos, 0);
         boolean needsLight = !ripe && (state.getBlock() instanceof net.minecraft.world.level.block.CropBlock
             || state.getBlock() instanceof net.minecraft.world.level.block.StemBlock) && light < 9;
-        card.rows.add(new Row(Component.translatable("hud.mod_template.crop.soil",
+        Row soilRow = new Row(Component.translatable("hud.mod_template.crop.soil",
             fertility < 0 ? "-" : fertility + "/3", moisture < 0 ? "-" : moisture + "/7"),
             Component.translatable("hud.mod_template.crop.light", light), moisture == 0 ? ForgeUi.COL_WARN : ForgeUi.COL_CREAM,
-            needsLight ? ForgeUi.COL_WARN : ForgeUi.COL_GOLD));
+            needsLight ? ForgeUi.COL_WARN : ForgeUi.COL_GOLD);
         int seed = SeedSelection.quality(level, root);
         boolean boosted = BonemealMarks.isMarked(level, root) || (!pos.equals(root) && BonemealMarks.isMarked(level, pos));
         int cap = FarmerRules.materialCap(fertility, boosted, seed);
@@ -491,23 +505,27 @@ public final class ProfessionInspectHud {
                 card.rows.add(new Row(SeedBreeding.text("single"), ForgeUi.COL_WARN));
                 return card;
             }
-            for (int i = 0; i < line.crops().size(); i += 2) {
-                Component left = trimName(GraftCrops.fruit(line.crops().get(i)).getHoverName(), 16);
-                Component right = i + 1 < line.crops().size()
-                    ? trimName(GraftCrops.fruit(line.crops().get(i + 1)).getHoverName(), 16) : Component.empty();
-                card.rows.add(new Row(left, right, ForgeUi.COL_GREEN, ForgeUi.COL_GREEN));
+            if (line.stable()) { // what it bears; a variety still being fixed shows how far it is
+                int more = line.crops().size() - 2;
+                Component right = line.crops().size() < 2 ? Component.empty()
+                    : trimName(GraftCrops.fruit(line.crops().get(1)).getHoverName(), 16).copy().append(more > 0 ? " +" + more : "");
+                card.rows.add(new Row(trimName(GraftCrops.fruit(line.crops().getFirst()).getHoverName(), 16), right,
+                    ForgeUi.COL_GREEN, ForgeUi.COL_GREEN));
+            } else {
+                card.rows.add(new Row(Component.translatable("hud.mod_template.graft.traits", Integer.bitCount(line.traits())),
+                    Component.translatable("hud.mod_template.graft.progress", line.generation(), line.target()),
+                    ForgeUi.COL_CREAM, ForgeUi.COL_GOLD,
+                    new Progress((float) line.generation() / line.target(), ForgeUi.COL_GREEN)));
             }
-            card.rows.add(new Row(Component.translatable("hud.mod_template.graft.traits", Integer.bitCount(line.traits())),
-                line.stable() ? Component.translatable("hud.mod_template.graft.stable")
-                    : Component.translatable("hud.mod_template.graft.progress", line.generation(), line.target()),
-                ForgeUi.COL_CREAM, line.stable() ? ForgeUi.COL_GREEN : ForgeUi.COL_GOLD,
-                new Progress((float) line.generation() / line.target(), ForgeUi.COL_GREEN)));
         }
+        card.rows.add(soilRow);
         Component variety = seed > 0 ? SeedSelection.variety(level, root).title().copy().append(" " + "★".repeat(seed))
             : Component.translatable("hud.mod_template.crop.plain");
-        card.rows.add(new Row(variety, farmer < required ? Component.translatable("hud.mod_template.crop.level", required)
-            : Component.translatable("hud.mod_template.crop.cap", "★".repeat(cap)), ForgeUi.COL_CREAM,
-            farmer < required ? ForgeUi.COL_WARN : ForgeUi.COL_GREEN));
+        if (line == null || (line.stable() && farmer >= required && !boosted)) { // else the line below says what matters
+            card.rows.add(new Row(variety, farmer < required ? Component.translatable("hud.mod_template.crop.level", required)
+                : Component.translatable("hud.mod_template.crop.cap", "★".repeat(cap)), ForgeUi.COL_CREAM,
+                farmer < required ? ForgeUi.COL_WARN : ForgeUi.COL_GREEN));
+        }
         if (farmer < 0) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.join"), ForgeUi.COL_WARN));
         } else if (farmer < required) {
@@ -522,7 +540,7 @@ public final class ProfessionInspectHud {
                 problem == null ? (ripe ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM) : ForgeUi.COL_WARN));
         } else if (boosted) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.boosted"), ForgeUi.COL_WARN));
-        } else if (fertility >= 0 && fertility < 3 && cap < seed) {
+        } else if (fertility >= 0 && fertility < 3 && cap < seed && card.rows.size() < 3) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.feed"), ForgeUi.COL_GOLD));
         } else if (line == null && seed < 4 && SeedSelection.plantable(icon)) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.crop.select"), ForgeUi.COL_MUTED));
@@ -611,13 +629,12 @@ public final class ProfessionInspectHud {
 
         int minerLvl = ProfessionProgress.levelIn(Profession.MINER);
         var activeRec = !ore.isEmpty() ? CrucibleRecipes.forRaw(ore) : CrucibleRecipes.forRaw(held);
-        int reqLvl = Math.max(5, activeRec != null ? activeRec.requiredMinerLevel() : 5);
-        if (minerLvl < reqLvl) {
+        int reqLvl = activeRec != null ? activeRec.numbers().level() : 0;
+        if (minerLvl < reqLvl && !molten) {
             card.rows.add(new Row(
                 Component.translatable("hud.mod_template.inspect.crucible.need_level", Math.max(0, minerLvl), reqLvl),
                 ForgeUi.COL_RED));
-        }
-        if (molten) {
+        } else if (molten) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crucible.cue_pour"),
                 ticks / 6 % 2 == 0 ? ForgeUi.COL_GOLD : 0xFFFFFFFF));
         } else if (ore.isEmpty()) {

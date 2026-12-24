@@ -5,6 +5,7 @@ import com.example.mod_template.mining.Mining;
 import com.example.mod_template.mining.OreQuality;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionXp;
+import com.example.mod_template.station.StationRecipe;
 import com.example.mod_template.registry.ModBlockEntities;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -71,8 +72,8 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
             dirty = true;
 
             if (level instanceof ServerLevel sl && level.getGameTime() % 6L == 0L) {
-                CrucibleRecipes.Entry entry = CrucibleRecipes.forRaw(be.oreStack);
-                int rgb = entry != null ? entry.moltenRgb() : 0xFF8A28;
+                StationRecipe entry = CrucibleRecipes.forRaw(be.oreStack);
+                int rgb = entry != null ? entry.numbers().rgb(0xFF8A28) : 0xFF8A28;
                 Vector3f c = new Vector3f(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
                 sl.sendParticles(new DustParticleOptions(c, 0.9f),
                     pos.getX() + 0.5, pos.getY() + 0.96, pos.getZ() + 0.5, 2, 0.16, 0.04, 0.16, 0.01);
@@ -128,14 +129,14 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         if (stack.isEmpty() || maxAdd <= 0 || molten) {
             return 0;
         }
-        CrucibleRecipes.Entry entry = CrucibleRecipes.forRaw(stack);
+        StationRecipe entry = CrucibleRecipes.forRaw(stack);
         if (entry == null) {
             return 0;
         }
         if (oreStack.isEmpty()) {
             int take = Math.min(Math.min(maxAdd, MAX_BATCH), stack.getCount());
             oreStack = stack.copyWithCount(take);
-            meltDuration = entry.meltTicks() + Math.max(0, take - 1) * 10;
+            meltDuration = CrucibleRecipes.meltTicks(entry, take);
             meltProgress = 0f;
             speedBonus = Math.max(1.0f, playerSpeedBonus);
             molten = false;
@@ -149,7 +150,7 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         int room = MAX_BATCH - oreStack.getCount();
         int take = Math.min(Math.min(maxAdd, room), stack.getCount());
         oreStack.grow(take);
-        meltDuration = entry.meltTicks() + Math.max(0, oreStack.getCount() - 1) * 10;
+        meltDuration = CrucibleRecipes.meltTicks(entry, oreStack.getCount());
         speedBonus = Math.max(speedBonus, playerSpeedBonus);
         setChanged();
         syncToClients();
@@ -191,11 +192,12 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         if (!molten || oreStack.isEmpty() || !canSmelt(player)) {
             return false;
         }
-        if (activePourer != null && !activePourer.equals(player.getUUID()) && now < pourLockedUntil) {
+        if (activePourer != null && !activePourer.equals(player.getUUID()) && now < pourLockedUntil
+            && player.server.getPlayerList().getPlayer(activePourer) != null) {
             return false;
         }
         activePourer = player.getUUID();
-        pourLockedUntil = now + 20L * 25L;
+        pourLockedUntil = now + com.example.mod_template.craft.CraftGame.ANSWER_TICKS;
         return true;
     }
 
@@ -220,7 +222,7 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         if (grade <= 0 || !canSmelt(player)) {
             return ItemStack.EMPTY;
         }
-        CrucibleRecipes.Entry entry = CrucibleRecipes.forRaw(oreStack);
+        StationRecipe entry = CrucibleRecipes.forRaw(oreStack);
         if (entry == null) {
             return ItemStack.EMPTY;
         }
@@ -244,8 +246,8 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
             bonusIngot = 1;
         }
 
-        ItemStack result = new ItemStack(entry.ingot(), batchCount + bonusIngot);
-        if (hadQuality || entry.tier() != null) {
+        ItemStack result = entry.result().copyWithCount(batchCount * entry.result().getCount() + bonusIngot);
+        if (hadQuality || result.is(CrucibleRecipes.GRADED_METALS)) {
             OreQuality.write(result, hadQuality ? outQ : OreQuality.STANDARD);
         }
 
@@ -267,7 +269,7 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         if (ProfessionXp.practises(player, Profession.MINER)) {
             MinerData.of(player).countSmeltBatch();
             float mult = grade >= 3 ? 1.25f : grade == 2 ? 1.0f : 0.70f;
-            int xp = Math.max(15, Math.round(batchCount * entry.xpPerOre() * mult));
+            int xp = Math.max(15, Math.round(batchCount * entry.numbers().xp() * mult));
             ProfessionXp.award(player, Profession.MINER, xp);
         }
 
@@ -309,8 +311,8 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
     }
 
     public int moltenColorRgb() {
-        CrucibleRecipes.Entry e = CrucibleRecipes.forRaw(oreStack);
-        return e != null ? e.moltenRgb() : 0xFF8A28;
+        StationRecipe e = CrucibleRecipes.forRaw(oreStack);
+        return e != null ? e.numbers().rgb(0xFF8A28) : 0xFF8A28;
     }
 
     @Override

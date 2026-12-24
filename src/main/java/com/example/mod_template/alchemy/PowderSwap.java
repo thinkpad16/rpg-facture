@@ -46,8 +46,8 @@ public final class PowderSwap {
     }
 
     /**
-     * Alchemist experience for a swap: small, never above what the mortar gives for the same powders (that is
-     * {@code min(40, 2 + count / 2 + grade * 2)}), and none for lossless recycling.
+     * Alchemist experience for a swap: small, never above what the mortar gives for the same powders
+     * (see {@link MortarBlockEntity#grindXp}), and none for lossless recycling.
      */
     public static int xp(int grade, int cost, int outCount) {
         return grade <= 0 || outCount <= 0 || cost <= outCount ? 0 : Math.min(4, 1 + grade);

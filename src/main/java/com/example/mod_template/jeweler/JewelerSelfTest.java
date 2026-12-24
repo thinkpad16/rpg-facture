@@ -113,6 +113,21 @@ public final class JewelerSelfTest {
             out.add("sunbrass: no cuts");
         }
 
+        // «Переогранка»: even a failed game keeps the stone's grade, and as nothing is spent nothing is paid
+        if (sun != null) {
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, GemLink.cutGem(level, sun, 2, false));
+            data.setLevel(Profession.JEWELER, 90);
+            long xp = data.get(Profession.JEWELER).xp();
+            JewelerWork.finishCut(player, InteractionHand.MAIN_HAND, sun, 2, Gems.Cut.CABOCHON, 0, false, true);
+            GemCatalog.Entry e = GemLink.entryOf(findCut(player));
+            boolean recut = e != null && e.grade() == 2 && data.get(Profession.JEWELER).xp() == xp;
+            data.setLevel(Profession.JEWELER, 100);
+            ok &= recut;
+            out.add("recut: grade kept " + (e == null ? "none" : e.grade()) + ", xp " + (data.get(Profession.JEWELER).xp() - xp)
+                + (recut ? " ok" : " FAIL"));
+        }
+
         // a cut gem goes into a piece with sockets, one into each, no third
         ItemStack piece = new ItemStack(Items.IRON_SWORD);
         Jewel.setSockets(piece, 2);

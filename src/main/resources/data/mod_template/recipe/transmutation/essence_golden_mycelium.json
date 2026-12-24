@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:transmutation",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "mod_template:golden_mycelium",
+    "count": 1
+  },
+  "talent": "metal_to_gem",
+  "quality": 3,
+  "xp": 60
+}

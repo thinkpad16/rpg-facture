@@ -207,6 +207,7 @@ public final class AnvilWork {
             ItemStack blank = ForgeWork.makeBlank(recipe, taken, isSmith(sp), level.registryAccess());
             if (isSmith(sp)) {
                 SmithPerks.stamp(blank, sp, recipe);
+                spareIngot(sp, recipe, taken);
             }
             float tempSum = 0f;
             int heatCount = 0;
@@ -502,6 +503,28 @@ public final class AnvilWork {
         player.serverLevel().playSound(null, pos, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.6f, 1.2f);
         completeIfWhole(player.serverLevel(), player, anvil, pos, work);
         return true;
+    }
+
+    /** «Важкі лати»: of the metal just forged into armour one ingot may be left over, cold, with the quality it had. */
+    static void spareIngot(ServerPlayer smith, ForgingRecipe recipe, List<ItemStack> taken) {
+        int rank = SmithPerks.rank(smith, "heavy_plate");
+        if (rank <= 0 || !recipe.kind().equals("armor") || recipe.metalCount() < 2 || smith.getAbilities().instabuild
+            || smith.getRandom().nextInt(100) >= SmithPerks.savedIngotPercent(rank)) {
+            return;
+        }
+        for (ItemStack t : taken) {
+            if (t.is(recipe.metal())) {
+                ItemStack spare = t.copyWithCount(1);
+                ForgeMetalLogic.writeStackTemperature(spare, ForgeMetalLogic.AMBIENT_TEMP_C, smith.level().getGameTime());
+                Component name = spare.getHoverName();
+                if (!smith.getInventory().add(spare)) {
+                    smith.drop(spare, false);
+                }
+                smith.displayClientMessage(Component.translatable("message.mod_template.anvil.spared_ingot", name)
+                    .withStyle(ChatFormatting.GREEN), false);
+                return;
+            }
+        }
     }
 
     /**
@@ -1011,7 +1034,7 @@ public final class AnvilWork {
         }
         float a = safeAcc;
         if (blow) {
-            a += (1 - a) * 0.06f * SmithPerks.rank(player, "steady_hand"); // «Тверда рука»: a poor blow is less poor
+            a = SmithPerks.steadied(a, SmithPerks.rank(player, "steady_hand"));
             if (profile != null && temp > effOver) {
                 // Hammering overheated metal scales and degrades the blank (gentler increment so warnings register first).
                 float resist = com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(wardLvl);
@@ -1069,7 +1092,7 @@ public final class AnvilWork {
                 SmithPerks.stamp(after, player, recipe);
             }
             ForgeWork.roll(after, com.example.mod_template.compat.ItemLevels.characterLevel(player),
-                player.getGameProfile().getName(), level.random);
+                com.example.mod_template.craft.Maker.signature(player, com.example.mod_template.profession.Profession.BLACKSMITH), level.random);
             if (ForgeWork.legendPending(after)) {
                 ForgeWork.noteHeat(after, temp);
                 reserveSeal(after, player, now);
@@ -1246,8 +1269,7 @@ public final class AnvilWork {
             return true;
         }
         cue(player.serverLevel(), pos, Cue.LOCKED);
-        player.displayClientMessage(Component.translatable("message.mod_template.anvil.locked",
-            recipe.result().getDescription(), recipe.level()).withStyle(ChatFormatting.RED), true);
+        com.example.mod_template.profession.Refuse.level(player, "message.mod_template.anvil.locked", com.example.mod_template.profession.Profession.BLACKSMITH, recipe.level(), recipe.result().getDescription());
         return false;
     }
 

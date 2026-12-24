@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:blood_oak_resin_drop"
+      },
+      "count": 12
+    }
+  ],
+  "result": {
+    "id": "mod_template:firebird_feather",
+    "count": 1
+  },
+  "profession": "gatherer",
+  "level": 65,
+  "quality": 3
+}

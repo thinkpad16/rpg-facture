@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:glacite_ingot"
+      },
+      "count": 12
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:verdantite_ingot"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:mountain_eye",
+    "count": 1
+  },
+  "profession": "miner",
+  "level": 75,
+  "quality": 3
+}

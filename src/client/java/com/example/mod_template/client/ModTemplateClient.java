@@ -50,6 +50,12 @@ public class ModTemplateClient implements ClientModInitializer {
             (stack, level, entity, seed) -> com.example.mod_template.client.smith.ForgeVisuals.isTongsHot(stack, level) ? 1f : 0f);
         com.example.mod_template.client.farmer.CropQualityTooltip.register();
         com.example.mod_template.client.unlock.ClientUnlocks.register();
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("spell_engine")) {
+            com.example.mod_template.client.weapon.ClientWeapons.init();
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("shield_api") && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettercombat")) {
+                com.example.mod_template.client.inspect.WeaponCheck.register();
+            }
+        }
         for (RpgOreBlock block : ModBlocks.allOreBlocks()) {
             BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout());
         }
@@ -178,6 +184,7 @@ public class ModTemplateClient implements ClientModInitializer {
         com.example.mod_template.client.jeweler.ClientJeweler.register();
         com.example.mod_template.client.jeweler.ClientJewelcraft.register();
         com.example.mod_template.client.smith.ClientSmithPerks.register();
+        com.example.mod_template.client.masters.ClientMasters.register();
         OreMinigameClientHandler.register();
         CrystalMinigameClientHandler.register();
         HerbMinigameClientHandler.register();
@@ -187,6 +194,9 @@ public class ModTemplateClient implements ClientModInitializer {
         ReedMinigameClientHandler.register();
         LilyMinigameClientHandler.register();
         ProfessionKeybinds.register();
+        com.example.mod_template.client.inspect.HudAuditShots.register();
+        com.example.mod_template.client.inspect.TextureShots.register();
+        com.example.mod_template.client.inspect.MastersCheck.register();
 
         ClientPlayNetworking.registerGlobalReceiver(OreConfigSyncPayload.TYPE, (payload, context) ->
             context.client().execute(() ->

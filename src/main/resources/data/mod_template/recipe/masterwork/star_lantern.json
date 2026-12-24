@@ -1,0 +1,37 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:queens_tear"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_wire"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_dust"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:lantern"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:star_lantern",
+    "count": 4
+  },
+  "profession": "jeweler",
+  "level": 60,
+  "coins": 400,
+  "xp": 900
+}

@@ -1,0 +1,173 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.2,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 2.0,
+          "area": {
+            "vertical_range_multiplier": 1.1
+          }
+        },
+        "time_to_live_seconds": 4.0,
+        "impact_tick_interval": 10,
+        "client_data": {
+          "light_level": 6,
+          "particles": [
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "ASCEND",
+                "color": 2364026111
+              },
+              "batch": {
+                "count": 1.5,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.01,
+                "max_speed": 0.06,
+                "vertical_origin": 0.1
+              }
+            },
+            {
+              "id": "minecraft:item_slime",
+              "appearance": {},
+              "batch": {
+                "count": 1.0,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.1,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:poison_cloud_spawn",
+            "volume": 0.8
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:area_effect_293",
+                "appearance": {
+                  "color": 2027430064,
+                  "facing": "GROUND",
+                  "scale": 2.0
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/acid_pool",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.0,
+                "duration": 80,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.9,
+                    "y": 0.0,
+                    "z": -0.9
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 6,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.9,
+                    "y": 0.0,
+                    "z": 0.9
+                  },
+                  {
+                    "start": 70,
+                    "end": 80,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": 0.0,
+                    "z": -0.95
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.12,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2632989951
+            },
+            "batch": {
+              "count": 6.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:corroded",
+          "duration": 3.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 5.0,
+      "hosting_item": false
+    }
+  }
+}

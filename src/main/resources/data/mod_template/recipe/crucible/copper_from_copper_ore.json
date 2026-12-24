@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:copper_ore"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:copper_ingot",
+    "count": 1
+  },
+  "level": 0,
+  "ticks": 100,
+  "xp": 22,
+  "color": "F2843C"
+}

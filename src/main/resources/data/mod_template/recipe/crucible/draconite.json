@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:draconite_clump"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:draconite_ingot",
+    "count": 1
+  },
+  "level": 65,
+  "ticks": 180,
+  "xp": 145,
+  "color": "FF3E26"
+}

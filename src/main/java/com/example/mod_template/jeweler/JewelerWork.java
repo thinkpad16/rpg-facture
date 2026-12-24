@@ -85,7 +85,7 @@ public final class JewelerWork {
 
     static boolean practises(ServerPlayer p) {
         if (!p.getAbilities().instabuild && !ProfessionXp.practises(p, Profession.JEWELER)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.not_jeweler"), true);
+            com.example.mod_template.profession.Refuse.profession(p, "message.mod_template.jeweler.not_jeweler");
             return false;
         }
         return true;
@@ -96,8 +96,7 @@ public final class JewelerWork {
             return false;
         }
         if (Unlocks.effectiveLevel(p, Profession.JEWELER) < kind.level()) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.locked", kind.level())
-                .withStyle(ChatFormatting.RED), true);
+            com.example.mod_template.profession.Refuse.level(p, "message.mod_template.jeweler.locked", Profession.JEWELER, kind.level());
             return false;
         }
         return true;
@@ -280,9 +279,8 @@ public final class JewelerWork {
         var r = p.getRandom();
         if (recut) {
             // «Переогранка»: the same grade, another face; a slip only wastes the time
-            int g = grade == 0 ? Math.max(0, cap - 1) : cap;
-            give(p, GemLink.cutGem(p.level(), cut, g, false));
-            ProfessionXp.award(p, Profession.JEWELER, xp(p, 4 + 2 * grade));
+            // (no experience either: the stone is never spent, so it could be turned over and over)
+            give(p, GemLink.cutGem(p.level(), cut, cap, false));
             p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.4f);
             return;
         }
@@ -302,7 +300,7 @@ public final class JewelerWork {
             q++;
         }
         int facets = rank(p, "facet_master");
-        if (grade >= 3 && facets > 0 && q < cap && r.nextInt(100) < 20 * facets) {
+        if (facets > 0 && q < cap && r.nextInt(100) < 20 * facets) {
             q++;
         }
         q = Mth.clamp(q, 0, cap);
@@ -328,7 +326,7 @@ public final class JewelerWork {
         OreQuality.write(gem, grade4);
         give(p, gem);
         GemKind kind = GemKind.byId(cut.stone());
-        ProfessionXp.award(p, Profession.JEWELER, xp(p, 4 + 3 * (kind == null ? 0 : kind.weight()) + 2 * grade + (legendary ? 20 : 0)));
+        ProfessionXp.award(p, Profession.JEWELER, xp(p, cutXp(kind == null ? 0 : kind.level(), grade, legendary)));
         p.level().playSound(null, p.blockPosition(), legendary ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_RESONATE,
             SoundSource.BLOCKS, 1f, 1.2f + 0.1f * grade);
         String key = legendary ? "message.mod_template.jeweler.cut_legendary"
@@ -343,7 +341,7 @@ public final class JewelerWork {
     static void takeOut(ServerPlayer p, ItemStack piece) {
         int r = rank(p, "resetting");
         if (r <= 0 && !p.getAbilities().instabuild) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.no_resetting"), true);
+            com.example.mod_template.profession.Refuse.talent(p, "message.mod_template.jeweler.no_resetting", Profession.JEWELER, "resetting");
             return;
         }
         ItemStack gem = GemLink.takeLast(piece);
@@ -388,6 +386,16 @@ public final class JewelerWork {
         p.displayClientMessage(Component.translatable("message.mod_template.jeweler.living_done", moved).withStyle(ChatFormatting.AQUA), true);
     }
 
+    /** Experience for a cut stone, by the level it opens at: 15 for the first ones, 353 for a draconite; half as much again when legendary. */
+    public static int cutXp(int gemLevel, int grade, boolean legendary) {
+        return Math.round((15f + 0.08f * gemLevel * gemLevel) * (0.6f + 0.2f * grade) * (legendary ? 1.5f : 1f));
+    }
+
+    /** Experience for a piece, by the level its recipe opens at: 60 for the first ones, 2571 for a level 90 one. */
+    public static int pieceXp(int recipeLevel, int grade) {
+        return Math.round((60f + 0.31f * recipeLevel * recipeLevel) * (0.6f + 0.2f * grade));
+    }
+
     /** «Оцінювач»: +10/20% experience for cutting and setting. */
     static int xp(ServerPlayer p, int base) {
         return Math.round(base * (1 + 0.1f * rank(p, "appraiser")));
@@ -401,8 +409,7 @@ public final class JewelerWork {
             return;
         }
         if (Unlocks.effectiveLevel(p, Profession.JEWELER) < SOCKET_LEVEL[0]) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.locked", SOCKET_LEVEL[0])
-                .withStyle(ChatFormatting.RED), true);
+            com.example.mod_template.profession.Refuse.level(p, "message.mod_template.jeweler.make_socket_locked", Profession.JEWELER, SOCKET_LEVEL[0]);
             return;
         }
         int[] token = new int[1];
@@ -460,8 +467,7 @@ public final class JewelerWork {
         }
         int need = SOCKET_LEVEL[Math.min(SOCKET_LEVEL.length - 1, has)];
         if (Unlocks.effectiveLevel(p, Profession.JEWELER) < need) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_locked", has + 1, need)
-                .withStyle(ChatFormatting.RED), true);
+            com.example.mod_template.profession.Refuse.level(p, "message.mod_template.jeweler.socket_locked", Profession.JEWELER, need, has + 1);
             return;
         }
         GemLink.addSockets(piece, 1);

@@ -389,17 +389,25 @@ final class EmiForgeScenes {
             }
 
             // Stage-specific animated workshop schematic (adapts cleanly to viewport height)
-            int cy = y + h / 2;
+            // They are drawn for a view 82 high and shrink with it, so labels keep clear of the caption and the step pills.
+            float k = Math.min(1f, h / 82f);
+            int sceneW = Math.round(w / k);
+            int sceneH = Math.round(h / k);
+            int cy = sceneH / 2;
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0);
+            g.pose().scale(k, k, 1f);
             switch (stage) {
-                case BLANK -> drawBlankScene(g, font, x, y, w, h, cy, f, t);
-                case HEAT -> drawHeatScene(g, font, x, y, w, h, cy, f, t);
-                case FORGE -> drawForgeScene(g, font, x, y, w, h, cy, f, t);
-                case QUENCH -> drawQuenchScene(g, font, x, y, w, h, cy, f, t);
-                case SHARPEN -> drawSharpenScene(g, font, x, y, w, h, cy, f, t);
-                case OIL -> drawOilScene(g, font, x, y, w, h, cy, f, t);
-                case INLAY -> drawInlayScene(g, font, x, y, w, h, cy, f, t);
-                case UTILITY -> drawUtilityScene(g, font, x, y, w, h, cy, f, t);
+                case BLANK -> drawBlankScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
+                case HEAT -> drawHeatScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
+                case FORGE -> drawForgeScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
+                case QUENCH -> drawQuenchScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
+                case SHARPEN -> drawSharpenScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
+                case OIL -> drawOilScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
+                case INLAY -> drawInlayScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
+                case UTILITY -> drawUtilityScene(g, font, 0, 0, sceneW, sceneH, cy, f, t);
             }
+            g.pose().popPose();
 
             // Bottom clickable numbered step pills with live progress fill (visual-first navigation!)
             int pad = 5;

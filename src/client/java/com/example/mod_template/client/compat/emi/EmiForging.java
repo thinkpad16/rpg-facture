@@ -159,7 +159,10 @@ final class EmiForging {
             }
         }
         for (String stone : stones) {
-            List<GemCatalog.Cut> cuts = GemCatalog.of(stone);
+            // a cut whose attribute comes from an absent mod cannot be made: do not promise it
+            List<GemCatalog.Cut> known = GemCatalog.of(stone).stream()
+                .filter(c -> BuiltInRegistries.ATTRIBUTE.containsKey(ResourceLocation.parse(c.attribute()))).toList();
+            List<GemCatalog.Cut> cuts = known.isEmpty() ? GemCatalog.of(stone) : known;
             Item gemItem = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(cuts.get(0).gem())).orElse(null);
             if (gemItem != null && gemItem != Items.AIR) {
                 InlayPage inlay = new InlayPage(stone, cuts, gemItem);
@@ -184,7 +187,25 @@ final class EmiForging {
 
     private static final class ForgingPage implements EmiRecipe {
         private static final int CARD_W = 304;
-        private static final int CARD_H = 158;
+        /** A star on the slots whose own stars go into the blank: smelted ingots and a farmer's leather and hides. */
+        private static boolean graded(EmiIngredient part) {
+            Item item = part.getEmiStacks().getFirst().getItemStack().getItem();
+            return item == Items.LEATHER || item == Items.RABBIT_HIDE
+                || com.example.mod_template.mining.crucible.CrucibleRecipes.all().stream().anyMatch(e -> e.result().is(item));
+        }
+
+        private static void star(WidgetHolder w, int x, int y, EmiIngredient part) {
+            if (graded(part)) {
+                w.addDrawable(x, y, 7, 7, (g, mx, my, d) -> {
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 250);
+                    g.drawString(Minecraft.getInstance().font, "★", 0, 0, 0xFFFFD24A, true);
+                    g.pose().popPose();
+                });
+            }
+        }
+
+        private static final int CARD_H = 142;
         private final ForgingRecipe recipe;
         private final List<EmiIngredient> inputs = new ArrayList<>();
         private final List<EmiIngredient> hotInputs = new ArrayList<>();
@@ -234,6 +255,15 @@ final class EmiForging {
             w.add(EmiForgeWidgets.NavButtonWidget.rightAligned(CARD_W - 4, 1, 96, 13,
                 Component.translatable("emi.mod_template.forging.open_guide"),
                 () -> EmiForgePath.pathFor(recipe.result()), null));
+
+            if (inputs.stream().anyMatch(ForgingPage::graded)) {
+                int left = 8 + Minecraft.getInstance().font.width(level.copy().append("  ·  ").append(tierComponent(recipe.tier())));
+                int right = CARD_W - 8 - Math.max(96, 12 + Minecraft.getInstance().font.width(Component.translatable("emi.mod_template.forging.open_guide")));
+                Component legend = Component.translatable("emi.mod_template.forging.star_parts");
+                w.addDrawable(left, 1, Math.max(1, right - left), 13, (g, mx, my, d) -> EmiForgeWidgets.drawFitCentered(g,
+                    Minecraft.getInstance().font, legend, (right - left) / 2, 3, right - left - 6, 0xFFFFD24A, true))
+                    .tooltipText(List.of(Component.translatable("emi.mod_template.forging.star_parts.tip")));
+            }
 
             int matY = 17;
             int matH = 36;
@@ -286,6 +316,12 @@ final class EmiForging {
                     .appendTooltip(Component.translatable("emi.mod_template.forging.cold_part").withStyle(ChatFormatting.GRAY));
             }
 
+            for (int i = 0; i < hotInputs.size(); i++) {
+                star(w, 5 + (hotW - hotInputs.size() * 19) / 2 + i * 19, matY + 13, hotInputs.get(i));
+            }
+            for (int i = 0; i < coldInputs.size(); i++) {
+                star(w, coldX + (coldW - coldInputs.size() * 19) / 2 + i * 19, matY + 13, coldInputs.get(i));
+            }
             w.addFillingArrow(245, matY + 10, 2600);
             w.addSlot(EmiStack.of(recipe.result()), 273, matY + 5).large(true).recipeContext(this)
                 .appendTooltip(Component.translatable("emi.mod_template.forging.step.stages").withStyle(ChatFormatting.GOLD))
@@ -552,7 +588,7 @@ final class EmiForging {
             EmiForgeWidgets.addCardBackdrop(w, width, height);
             EmiForgeWidgets.addBanner(w, width,
                 Component.translatable("emi.mod_template.resmelt.banner"),
-                Component.literal("Shift+ПКМ"), 0xFFFFB84C);
+                Component.translatable("emi.mod_template.resmelt.key"), 0xFFFFB84C);
             w.addSlot(getInputs().get(0), 5, 18);
             w.addText(Component.literal("+"), 26, 23, EmiForgeWidgets.COL_MUTED, false);
             w.addSlot(EmiStack.of(Items.GRINDSTONE), 37, 18).catalyst(true);
@@ -622,8 +658,8 @@ final class EmiForging {
             for (GemCatalog.Cut c : cuts) {
                 h += EmiForgeWidgets.wrappedHeight(cutLine(c), maxW, 10);
             }
-            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.cutting.desc"), maxW, 10) + 9;
-            return Math.min(158, Math.max(104, h + 17));
+            h += EmiForgeWidgets.wrappedHeight(Component.translatable("emi.mod_template.cutting.desc"), maxW, 10) + 6;
+            return Math.min(142, Math.max(90, h));
         }
 
         @Override
@@ -650,9 +686,9 @@ final class EmiForging {
                 5, ty + 2, width - 10, EmiForgeWidgets.COL_TEXT, 10);
 
             w.add(EmiForgeWidgets.NavButtonWidget.rightAligned(
-                width - 4, height - 16, 76, 13,
-                Component.translatable("emi.mod_template.nav.stage_guide"),
-                () -> EmiForgeStages.stageRecipe(EmiForgeStages.Stage.INLAY), null));
+                width - 4, 21, 60, 13,
+                Component.translatable("emi.mod_template.nav.to_socket"),
+                () -> EmiHowTo.byPath(EmiHowTo.SOCKET), null));
         }
 
         /** «+1–2.5% Attack Damage» for one cut, from its ★ to its ★★★★ value. */

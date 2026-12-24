@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_flux"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blaze_powder"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_embers",
+    "count": 1
+  },
+  "profession": "blacksmith",
+  "level": 30,
+  "coins": 150,
+  "xp": 300
+}

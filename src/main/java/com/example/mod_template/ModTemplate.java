@@ -37,6 +37,7 @@ public class ModTemplate implements ModInitializer {
         ModItems.init();
         // the books from the game's recipes: before every profession's own handlers of the same events
         com.example.mod_template.smith.RecipeBooks.init();
+        com.example.mod_template.station.StationRecipes.init();
         com.example.mod_template.farmer.FarmerContent.init();
         com.example.mod_template.farmer.FarmerSupplies.init();
         com.example.mod_template.farmer.SeedSelection.init();
@@ -45,6 +46,7 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.farmer.HarvestDiary.init();
         com.example.mod_template.farmer.BonemealMarks.init();
         com.example.mod_template.farmer.Pedigree.init();
+        com.example.mod_template.craft.MadeBy.init();
         com.example.mod_template.cook.CookContent.init();
         com.example.mod_template.cook.CookSeal.init();
         com.example.mod_template.gather.WildForage.init();
@@ -58,6 +60,13 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.alchemy.AlchemyContent.init();
         com.example.mod_template.mining.MiningContent.init();
         com.example.mod_template.jeweler.JewelerContent.init();
+        com.example.mod_template.royal.RoyalContent.init();
+        com.example.mod_template.orders.OrderBoard.init();
+        com.example.mod_template.research.Research.init();
+        com.example.mod_template.starfall.Starfall.init();
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("spell_engine")) {
+            com.example.mod_template.weapon.RpgWeapons.init();
+        }
         com.example.mod_template.smith.SmithWorld.init();
         com.example.mod_template.farmer.FarmerPerks.init();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register(

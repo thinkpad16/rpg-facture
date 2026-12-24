@@ -122,6 +122,7 @@ public final class SeedBreeding {
     public static void describe(SeedGenome g, List<Component> lines) {
         lines.add(fruits(g).copy().withStyle(ChatFormatting.GREEN));
         lines.add(text("status", g.level(), g.generation(), g.target()).copy().withStyle(ChatFormatting.GOLD));
+        if (!g.stable()) lines.add(text("left", g.target() - g.generation()).copy().withStyle(ChatFormatting.YELLOW));
         for (int bit = 1; bit <= 32; bit *= 2) {
             if (g.has(bit)) lines.add(text("gene." + bit).copy().withStyle(ChatFormatting.AQUA));
         }

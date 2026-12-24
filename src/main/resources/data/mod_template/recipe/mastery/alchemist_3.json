@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:mastery",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_quicksilver"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:phoenix_ash"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_vapour",
+    "count": 1
+  },
+  "profession": "alchemist",
+  "level": 3,
+  "coins": 1500,
+  "xp": 600000
+}

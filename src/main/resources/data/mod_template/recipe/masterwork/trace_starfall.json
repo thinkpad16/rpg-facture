@@ -1,0 +1,29 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:meteor_heart"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_dust"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_starfall",
+    "count": 1
+  },
+  "level": 30,
+  "coins": 500
+}

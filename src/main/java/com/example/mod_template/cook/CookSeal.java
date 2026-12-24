@@ -104,13 +104,13 @@ public final class CookSeal {
 
     /** A player carrying a dish that awaits its seal, and not playing one: the seal begins. */
     private static void offer(ServerPlayer player, int now) {
-        Active a = ACTIVE.get(player.getUUID());
-        if (a != null && now - a.startedAt() < ANSWER_TICKS) {
-            return;
-        }
         ItemStack pending = firstPending(player);
         if (pending.isEmpty()) {
-            ACTIVE.remove(player.getUUID());
+            ACTIVE.remove(player.getUUID()); // eaten or put away: the next dish does not wait for this one
+            return;
+        }
+        Active a = ACTIVE.get(player.getUUID());
+        if (a != null && now - a.startedAt() < ANSWER_TICKS) {
             return;
         }
         ACTIVE.put(player.getUUID(), new Active(pending.getItem(), now));
@@ -220,6 +220,9 @@ public final class CookSeal {
                 }
                 CustomData.update(DataComponents.CUSTOM_DATA, s, tag -> tag.remove(PENDING_KEY));
                 CropQuality.writeToStack(s, s == legend ? CropQuality.FOUR_STARS : CropQuality.THREE_STARS);
+                if (s == legend) {
+                    com.example.mod_template.craft.MadeBy.sign(s, com.example.mod_template.craft.Maker.signature(player, Profession.COOK));
+                }
                 if (stack.isEmpty() && stack == player.containerMenu.getCarried()) {
                     player.containerMenu.setCarried(s.copy());
                     s.setCount(0);

@@ -1,0 +1,6 @@
+{
+  "parent": "mod_template:item/weapon_base/double_axe_32",
+  "textures": {
+    "layer0": "mod_template:item/weapon/deadwood_axe"
+  }
+}

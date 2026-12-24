@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "mod_template:block/order_board"
+  },
+  "facing=east": {
+   "model": "mod_template:block/order_board",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "mod_template:block/order_board",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "mod_template:block/order_board",
+   "y": 270
+  }
+ }
+}

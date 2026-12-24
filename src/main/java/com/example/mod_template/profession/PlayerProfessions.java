@@ -18,6 +18,28 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class PlayerProfessions {
 
+    /** Ranks of mastery after level 100. */
+    public static final int MAX_MASTERY = 5;
+
+    /** Experience earned at level 100 goes towards mastery; it never shows and opens no power. */
+    public void addMasteryXp(Profession profession, long amount) {
+        Entry e = entries.get(profession);
+        if (e.chosen && e.level >= Profession.MAX_LEVEL && e.mastery < MAX_MASTERY && amount > 0) {
+            e.masteryXp += amount;
+        }
+    }
+
+    /** The next mastery rank for this much gathered experience; false when it is not there yet. */
+    public boolean raiseMastery(Profession profession, long needed) {
+        Entry e = entries.get(profession);
+        if (!e.chosen || e.level < Profession.MAX_LEVEL || e.mastery >= MAX_MASTERY || e.masteryXp < needed) {
+            return false;
+        }
+        e.masteryXp -= Math.max(0, needed);
+        e.mastery++;
+        return true;
+    }
+
     /** One profession of one player. */
     public static final class Entry {
         private boolean chosen;
@@ -28,6 +50,18 @@ public final class PlayerProfessions {
         private int spentRight;
         /** Level kept after the player forgot this profession (75 % of what it was); restored when taken up again. */
         private int kept;
+        /** Mastery after level 100: the rank (0..{@link #MAX_MASTERY}) and the experience gathered towards the next one. */
+        private int mastery;
+        private long masteryXp;
+
+        /** The mastery rank that counts now: only while the profession is at level 100. */
+        public int mastery() {
+            return chosen && level >= Profession.MAX_LEVEL ? mastery : 0;
+        }
+
+        public long masteryXp() {
+            return masteryXp;
+        }
 
         public boolean chosen() {
             return chosen;
@@ -91,13 +125,15 @@ public final class PlayerProfessions {
             e.spentLeft = spentLeft;
             e.spentRight = spentRight;
             e.kept = kept;
+            e.mastery = mastery;
+            e.masteryXp = masteryXp;
             return e;
         }
     }
 
     /** Saved form of one entry. */
     private record EntryData(String profession, boolean chosen, int level, long xp, Map<String, Integer> ranks,
-                             int spentLeft, int spentRight, int kept) {
+                             int spentLeft, int spentRight, int kept, int mastery, long masteryXp) {
         static final Codec<EntryData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("profession").forGetter(EntryData::profession),
             Codec.BOOL.optionalFieldOf("chosen", false).forGetter(EntryData::chosen),
@@ -106,7 +142,9 @@ public final class PlayerProfessions {
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("ranks", Map.of()).forGetter(EntryData::ranks),
             Codec.INT.optionalFieldOf("spent_left", 0).forGetter(EntryData::spentLeft),
             Codec.INT.optionalFieldOf("spent_right", 0).forGetter(EntryData::spentRight),
-            Codec.INT.optionalFieldOf("kept", 0).forGetter(EntryData::kept)
+            Codec.INT.optionalFieldOf("kept", 0).forGetter(EntryData::kept),
+            Codec.INT.optionalFieldOf("mastery", 0).forGetter(EntryData::mastery),
+            Codec.LONG.optionalFieldOf("mastery_xp", 0L).forGetter(EntryData::masteryXp)
         ).apply(i, EntryData::new));
     }
 
@@ -136,6 +174,8 @@ public final class PlayerProfessions {
             e.spentLeft = Math.max(0, d.spentLeft());
             e.spentRight = Math.max(0, d.spentRight());
             e.kept = clampLevel(d.kept());
+            e.mastery = Math.max(0, Math.min(MAX_MASTERY, d.mastery()));
+            e.masteryXp = Math.max(0, d.masteryXp());
         }
         return out;
     }
@@ -144,11 +184,11 @@ public final class PlayerProfessions {
         List<EntryData> list = new ArrayList<>();
         for (Map.Entry<Profession, Entry> me : entries.entrySet()) {
             Entry e = me.getValue();
-            if (!e.chosen && e.level == 0 && e.ranks.isEmpty() && e.kept == 0) {
+            if (!e.chosen && e.level == 0 && e.ranks.isEmpty() && e.kept == 0 && e.mastery == 0 && e.masteryXp == 0) {
                 continue;
             }
             list.add(new EntryData(me.getKey().id(), e.chosen, e.level, e.xp, Map.copyOf(e.ranks), e.spentLeft, e.spentRight,
-                e.kept));
+                e.kept, e.mastery, e.masteryXp));
         }
         return list;
     }
@@ -242,14 +282,48 @@ public final class PlayerProfessions {
         return true;
     }
 
+    /** The lowest level that can pay for a respec (it costs one level, and a profession never drops below 1). */
+    public static final int RESPEC_MIN_LEVEL = 2;
+
+    /**
+     * What resetting the talents would do to a profession at this level with this partial experience. The one formula
+     * both sides use: the chart shows it, the server charges it.
+     *
+     * <p>The price is the level alone: the partial progress of the current level is kept. (Only when it is more than the
+     * level below holds is it cut to one point short of it, or the level would come straight back.)
+     *
+     * @param newXp  partial progress kept on the new level
+     * @param lostXp the whole price in experience
+     * @param points talent points free afterwards
+     */
+    public record RespecQuote(int level, int newLevel, long newXp, long lostXp, int points) {
+    }
+
+    public static RespecQuote respecQuote(int level, long xp) {
+        int to = Math.max(1, level - 1);
+        long kept = to < level ? Math.min(xp, xpNeededFor(to) - 1) : xp;
+        return new RespecQuote(level, to, kept, cumulativeXp(level, xp) - cumulativeXp(to, kept), TalentRules.pointsForLevel(to));
+    }
+
+    /**
+     * Whether the talents can be reset for a level: taken, level 2 and up, and at least one talent learned. The free
+     * oath counts too: it costs no points, but it closes the other oath, and forgetting the whole profession must not
+     * be the only way to change it.
+     */
+    public boolean canRespec(Profession profession) {
+        Entry e = entries.get(profession);
+        return e.chosen && e.level >= RESPEC_MIN_LEVEL && !e.ranks.isEmpty();
+    }
+
     /** Resets all learned talents of a chosen profession at the cost of -1 profession level (Owner A3). */
     public boolean respecTalents(Profession profession) {
-        Entry e = entries.get(profession);
-        if (!e.chosen || e.level < 2 || e.spentTotal() <= 0) {
+        if (!canRespec(profession)) {
             return false;
         }
-        e.level = Math.max(1, e.level - 1);
-        e.xp = 0;
+        Entry e = entries.get(profession);
+        RespecQuote quote = respecQuote(e.level, e.xp);
+        e.level = quote.newLevel();
+        e.xp = quote.newXp();
         e.clearTalents();
         return true;
     }
@@ -306,6 +380,8 @@ public final class PlayerProfessions {
             e.kept = 0;
             e.level = 0;
             e.xp = 0;
+            e.mastery = 0;
+            e.masteryXp = 0;
             e.clearTalents();
         }
     }
@@ -327,41 +403,64 @@ public final class PlayerProfessions {
         return earned(profession) - used(profession);
     }
 
-    /**
-     * Whether the saved talents of this profession break today's rules: more points spent than earned, or ranks a fresh
-     * validation would refuse (unknown perk, rank cap, level or side rival).
-     */
-    public boolean invalidTalents(Profession profession) {
-        Entry e = entries.get(profession);
-        if (e.ranks.isEmpty() && e.spentTotal() == 0) {
-            return false;
+    /** Why saved talents no longer fit the rules. */
+    public enum TalentFault {
+        POINTS, UNKNOWN, LEVEL, SIDE, REQUIRES;
+
+        public String langKey() {
+            return "message.mod_template.profession.reset_reason." + name().toLowerCase(java.util.Locale.ROOT);
         }
-        if (e.spentTotal() > TalentRules.pointsForLevel(e.level)) {
-            return true;
+    }
+
+    /** One profession whose talents were given back: why, over which perk ("" for the whole budget), how many points. */
+    public record TalentReset(Profession profession, TalentFault fault, String perkId, int points) {
+    }
+
+    /** Whether the saved talents of this profession break today's rules (see {@link #talentFault}). */
+    public boolean invalidTalents(Profession profession) {
+        return talentFault(profession) != null;
+    }
+
+    /**
+     * What is wrong with the saved talents: more points spent than earned, or ranks a fresh validation would refuse
+     * (unknown perk, rank cap, level, side rival or a missing prerequisite). Null when they are fine.
+     */
+    @Nullable
+    private TalentReset talentFault(Profession profession) {
+        Entry e = entries.get(profession);
+        int spent = e.spentTotal();
+        if (e.ranks.isEmpty() && spent == 0) {
+            return null;
+        }
+        if (spent > TalentRules.pointsForLevel(e.level)) {
+            return new TalentReset(profession, TalentFault.POINTS, "", spent);
         }
         ProfessionTree tree = ProfessionTrees.get(profession);
         if (tree == null) {
-            return !e.ranks.isEmpty();
+            return e.ranks.isEmpty() ? null : new TalentReset(profession, TalentFault.UNKNOWN, "", spent);
         }
         int cost = 0;
         for (Map.Entry<String, Integer> me : e.ranks.entrySet()) {
             ProfessionPerk perk = findPerk(tree, me.getKey());
             int rank = me.getValue();
-            if (perk == null || rank <= 0 || rank > TalentRules.maxRank(perk, null) || e.level < perk.unlockLevel()
-                || perk.levelForRank(rank - 1) > e.level) {
-                return true;
+            if (perk == null || rank <= 0 || rank > TalentRules.maxRank(perk, null)) {
+                return new TalentReset(profession, TalentFault.UNKNOWN, me.getKey(), spent);
+            }
+            if (e.level < perk.unlockLevel() || perk.levelForRank(rank - 1) > e.level) {
+                return new TalentReset(profession, TalentFault.LEVEL, me.getKey(), spent);
             }
             for (ProfessionPerk other : tree.sideRivals(perk)) {
                 if (e.rank(other.id()) > 0) {
-                    return true;
+                    return new TalentReset(profession, TalentFault.SIDE, me.getKey(), spent);
                 }
             }
-            if (perk.requiresPerk() != null && e.rank(perk.requiresPerk()) <= 0) {
-                return true;
+            if (!perk.requirementMet(e::rank)) {
+                return new TalentReset(profession, TalentFault.REQUIRES, me.getKey(), spent);
             }
             cost += rank * TalentRules.cost(perk, null);
         }
-        return cost > TalentRules.pointsForLevel(e.level);
+        return cost > TalentRules.pointsForLevel(e.level)
+            ? new TalentReset(profession, TalentFault.POINTS, "", spent) : null;
     }
 
     /**
@@ -369,11 +468,17 @@ public final class PlayerProfessions {
      * days). Level and experience stay. Returns the professions that were reset.
      */
     public List<Profession> resetOverspent() {
-        List<Profession> out = new ArrayList<>();
+        return resetInvalid().stream().map(TalentReset::profession).toList();
+    }
+
+    /** {@link #resetOverspent} with the reason and the points given back, to tell the player. Never costs a level. */
+    public List<TalentReset> resetInvalid() {
+        List<TalentReset> out = new ArrayList<>();
         for (Profession p : Profession.values()) {
-            if (invalidTalents(p)) {
+            TalentReset fault = talentFault(p);
+            if (fault != null) {
                 entries.get(p).clearTalents();
-                out.add(p);
+                out.add(fault);
             }
         }
         return out;
@@ -381,13 +486,6 @@ public final class PlayerProfessions {
 
     // ------------------------------------------------------------------ learning
 
-    /**
-     * Learns the given ranks in order, exactly as the chart planned them. All or nothing: if any step breaks the
-     * rules (level, closed side, rank cap, points) nothing is learned and the reason is returned.
-     *
-     * @return null on success, otherwise a short reason for the log
-     */
-    @Nullable
     /** Dev and self-test only: sets a perk rank without paying for it (0 forgets it). */
     public void forceRank(Profession profession, String perkId, int rank) {
         Entry e = entries.get(profession);
@@ -398,6 +496,13 @@ public final class PlayerProfessions {
         }
     }
 
+    /**
+     * Learns the given ranks in order, exactly as the chart planned them. All or nothing: if any step breaks the
+     * rules (level, closed side, rank cap, points) nothing is learned and the reason is returned.
+     *
+     * @return null on success, otherwise a short reason for the log
+     */
+    @Nullable
     public String learnAll(Profession profession, List<String> perkIds) {
         ProfessionTree tree = ProfessionTrees.get(profession);
         if (tree == null) {
@@ -427,8 +532,8 @@ public final class PlayerProfessions {
         if (e.level < perk.unlockLevel()) {
             return "level too low";
         }
-        if (perk.requiresPerk() != null && e.rank(perk.requiresPerk()) <= 0) {
-            return "requires " + perk.requiresPerk();
+        if (!perk.requirementMet(e::rank)) {
+            return "requires " + String.join(" or ", perk.requiresAny());
         }
         for (ProfessionPerk other : tree.sideRivals(perk)) {
             if (e.rank(other.id()) > 0) {

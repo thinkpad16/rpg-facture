@@ -4,11 +4,13 @@
   "package": "com.example.mod_template.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BoundKeysMixin",
     "GameRendererMixin",
     "ItemInHandRendererMixin",
     "ItemRendererMixin",
     "MultiPlayerGameModeMixin",
     "RecipeBookLockMixin",
+    "RecipesReceivedMixin",
     "SlotQualityMixin",
     "SpriteContentsAccessor"
   ],

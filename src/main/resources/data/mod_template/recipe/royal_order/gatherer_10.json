@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:moondew_lily_crown"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:ancient_oak_resin_drop"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:firebird_feather",
+    "count": 2
+  },
+  "profession": "gatherer",
+  "level": 90,
+  "quality": 4
+}

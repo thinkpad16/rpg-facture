@@ -13,8 +13,7 @@ import net.minecraft.world.item.ItemStack;
 public final class ClientSmithPerks {
 
     /** Perks shown on a piece, with the per-rank number their line takes. */
-    private static final String[] SHOWN = {"keen_edge", "blood_on_steel", "poison_groove", "heavy_plate", "scale_armor", "spikes",
-        "fireproof", "unbreakable"};
+    private static final String[] SHOWN = {"keen_edge", "blood_on_steel", "poison_groove", "unbreakable"};
 
     private ClientSmithPerks() {
     }
@@ -55,11 +54,16 @@ public final class ClientSmithPerks {
             boolean byStone = com.example.mod_template.smith.ForgeWork.finishedBySharpening(stack);
             lines.add(at++, Component.translatable("tooltip.mod_template.smith.stages", full)
                 .withStyle(full >= 100 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
-            lines.add(at++, Component.literal("  ")
+            // armour is never oiled: quenched it is finished
+            boolean armor = stack.getItem() instanceof net.minecraft.world.item.ArmorItem;
+            var steps = Component.literal("  ")
                 .append(step("forge", 1f)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(step(byStone ? "sharpen" : "quench", byStone ? fin : seat)).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
-                .append(step("oil", oil > 0 ? 1f : fin)));
-            if (fin < 0.99f) {
+                .append(step(byStone ? "sharpen" : "quench", byStone ? fin : seat));
+            if (!armor) {
+                steps.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY)).append(step("oil", oil > 0 ? 1f : fin));
+            }
+            lines.add(at++, steps);
+            if (fin < 0.99f && !armor) {
                 lines.add(at++, Component.translatable(byStone ? "tooltip.mod_template.smith.next_sharpen"
                     : "tooltip.mod_template.smith.next_oil").withStyle(ChatFormatting.GOLD));
             }

@@ -1,0 +1,65 @@
+{
+  "type": "mod_template:research",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:moss_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:reed_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:resin_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:bamboo_powder"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:potion",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\": \"item.mod_template.research.moon_leap\"}",
+      "minecraft:potion_contents": {
+        "custom_color": 12110079,
+        "custom_effects": [
+          {
+            "id": "minecraft:jump_boost",
+            "duration": 1800,
+            "amplifier": 3
+          },
+          {
+            "id": "minecraft:slow_falling",
+            "duration": 3600,
+            "amplifier": 0
+          }
+        ]
+      }
+    }
+  },
+  "level": 60,
+  "xp": 1800
+}

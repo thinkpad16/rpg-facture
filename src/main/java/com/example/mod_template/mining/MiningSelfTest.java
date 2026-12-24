@@ -59,13 +59,11 @@ public final class MiningSelfTest {
         out.add("grades " + grades + ", stars/furnace cap " + furnace);
 
         var routes = CrucibleRecipes.all();
-        boolean smelting = routes.size() == 15 && routes.stream().map(CrucibleRecipes.Entry::raw).distinct().count() == 15
-            && routes.stream().map(CrucibleRecipes.Entry::ingot).distinct().count() == 8
-            && routes.stream().allMatch(entry -> CrucibleRecipes.forRaw(new ItemStack(entry.raw())) == entry)
-            && level.getRecipeManager().getRecipes().stream().noneMatch(holder ->
-                CrucibleRecipes.replaces(holder.value(), holder.value().getResultItem(level.registryAccess())));
+        boolean smelting = routes.size() == 16 && routes.stream().map(e -> e.result().getItem()).distinct().count() == 9
+            && routes.stream().allMatch(e -> java.util.Arrays.stream(e.input().ingredient().getItems())
+                .allMatch(ore -> CrucibleRecipes.forRaw(ore) == e));
         ok &= smelting;
-        out.add("crucible ore routes and furnace exclusivity " + (smelting ? "ok" : "FAIL"));
+        out.add("crucible ore routes " + (smelting ? "ok" : "FAIL"));
 
         // Strict anti-legendary-on-miss + «Серце Гори»:
         // 1) 10 sloppy veins (misses >= 1) must NEVER grant ★★★★ PURE ore or gem, even with allowPure=true & heart_of_mountain!
@@ -121,8 +119,10 @@ public final class MiningSelfTest {
         // polishing: rough attempt (grade 1) leaves gem unlocked for retry; perfect polish lifts ordinary gem to select
         ItemStack retryGem = new ItemStack(ModItems.coreFor(RpgOreTier.SUNBRASS), 1);
         player.getInventory().setItem(0, retryGem);
+        data.setLevel(Profession.MINER, 50);
+        long polishXp = data.get(Profession.MINER).xp();
         Polishing.finish(player, retryGem, 1);
-        boolean retrySafe = !Polishing.polished(retryGem) && OreQuality.read(retryGem) == OreQuality.STANDARD;
+        boolean retrySafe = data.get(Profession.MINER).xp() == polishXp && !Polishing.polished(retryGem) && OreQuality.read(retryGem) == OreQuality.STANDARD;
         player.getInventory().clearContent();
         ItemStack gems = new ItemStack(ModItems.coreFor(RpgOreTier.SUNBRASS), 2);
         player.getInventory().setItem(0, gems);

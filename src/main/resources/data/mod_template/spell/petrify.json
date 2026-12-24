@@ -1,0 +1,124 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.12,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "spell_engine:stun",
+          "duration": 1.5
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:ash",
+            "appearance": {},
+            "batch": {
+              "count": 30.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.02,
+              "max_speed": 0.08
+            }
+          },
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2963840255
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          },
+          {
+            "id": "spell_engine:smoke_medium",
+            "appearance": {
+              "color": 2323806463
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.06
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/stone_shell",
+            "light_emission": "NONE",
+            "scale": 1.4,
+            "duration": 30,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.6,
+                "y": -0.6,
+                "z": -0.6
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 4,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.6,
+                "y": 0.6,
+                "z": 0.6
+              },
+              {
+                "start": 26,
+                "end": 30,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.9,
+                "y": -0.9,
+                "z": -0.9
+              }
+            ],
+            "positioning": {
+              "vertical": 0.0
+            },
+            "follow_entity": true
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.deepslate.place",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 10.0,
+      "hosting_item": false
+    }
+  }
+}

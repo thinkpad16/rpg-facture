@@ -320,6 +320,11 @@ public final class EmiProfessions {
                 rightEdge = width - 4 - btn.width();
             }
 
+            if (guide == Guide.FARM_COOK) {
+                w.add(new EmiForgeWidgets.NavButtonWidget(leftEdge + 4, navY, rightEdge - leftEdge - 8, 14,
+                    Component.translatable("emi.mod_template.howto.dish.open"), () -> EmiHowTo.byPath(EmiHowTo.DISH), null));
+                return;
+            }
             if (guide == Guide.FARM || guide == Guide.SELECTION) {
                 w.add(new EmiForgeWidgets.NavButtonWidget(leftEdge + 4, navY, rightEdge - leftEdge - 8, 14,
                     Component.translatable("emi.mod_template.farmbook.open"),

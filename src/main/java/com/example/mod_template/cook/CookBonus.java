@@ -13,7 +13,7 @@ import net.minecraft.world.item.component.CustomData;
  * @param durationPercent  buff lasts this much longer (%)
  * @param powerPercent     attribute buffs are this much stronger (%)
  * @param amplifier        every effect one level higher (0/1)
- * @param spices           extra spice effects (0..3)
+ * @param spices           seasoned with a dried plant of this many stars (0 = not seasoned, see {@link Seasoning})
  * @param clean            no aftermath and no harmful effects
  * @param legendary        Absorption for a minute, no aftermath
  * @param health           extra max health of the buff (half-hearts)
@@ -22,7 +22,7 @@ import net.minecraft.world.item.component.CustomData;
  * @param regen            Regeneration level for 10 s (0..2)
  * @param luck             Luck for the buff
  * @param inspired         «Натхнення»: +10% profession experience for the buff
- * @param masterpiece      Strength, Resistance and Regeneration for 20 minutes
+ * @param masterpiece      «Шедевр шефа» lifted this dish to the Seal of Legend: the day's one is spent when it is taken
  */
 public record CookBonus(int durationPercent, int powerPercent, int amplifier, int spices, boolean clean, boolean legendary,
                         int health, int speedPercent, int heal, int regen, boolean luck, boolean inspired,
@@ -80,6 +80,11 @@ public record CookBonus(int durationPercent, int powerPercent, int amplifier, in
             CompoundTag t = bonus.toTag();
             CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(NBT_KEY, t));
         }
+    }
+
+    public CookBonus withSpices(int stars) {
+        return new CookBonus(durationPercent, powerPercent, amplifier, stars, clean, legendary, health, speedPercent, heal,
+            regen, luck, inspired, masterpiece);
     }
 
     public CookBonus withMasterpiece() {

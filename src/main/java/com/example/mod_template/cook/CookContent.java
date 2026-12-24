@@ -21,6 +21,7 @@ public final class CookContent {
     }
 
     public static void init() {
+        Seasoning.init();
         DishMarks.init();
         StationHand.init();
         ExtraStations.init();

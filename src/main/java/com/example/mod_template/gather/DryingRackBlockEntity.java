@@ -1,10 +1,11 @@
 package com.example.mod_template.gather;
 
 import com.example.mod_template.herb.HerbQuality;
+import com.example.mod_template.profession.OwedXp;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionXp;
-import java.util.HashSet;
-import java.util.Set;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
@@ -40,8 +40,12 @@ import org.jetbrains.annotations.Nullable;
  * The drying rack and its little game. Hang a stack of fresh herbs (mushrooms, moss, lilies, reeds, vitality herbs)
  * on one of the four hooks; it dries in about a minute. Twice while it dries the bunch curls up (it sways and
  * sparkles, a rustle sounds): right-click it within four seconds to turn it over. For a gatherer, both turns caught
- * make the bunch one quality step better, one turn a half chance; a turn missed costs nothing. Dried herbs keep their
- * quality and are marked dried (the alchemist's better ingredient).
+ * make the bunch one quality step better, one turn a half chance; a turn missed costs nothing. The rack lifts a bunch
+ * only to the plant's usual best (never to Pristine, which only a flawless harvest gives) and never lowers it. Dried
+ * herbs are marked dried (the alchemist's better ingredient).
+ *
+ * <p>The owner's skill is written down when the bunch is hung, so the quality does not depend on them still being
+ * online when it is dry; the experience waits for them ({@link com.example.mod_template.profession.OwedXp}).
  */
 public final class DryingRackBlockEntity extends BlockEntity {
 
@@ -62,32 +66,39 @@ public final class DryingRackBlockEntity extends BlockEntity {
     private final boolean[] done = new boolean[HOOKS];
     @Nullable
     private final UUID[] owner = new UUID[HOOKS];
+    /** The hanger's skill: 0 not a gatherer, 1 + rank of «Свіжість роси» for a gatherer, {@link #UNKNOWN} from an old save. */
+    private final int[] skill = new int[HOOKS];
+    private static final int UNKNOWN = -1;
 
     public DryingRackBlockEntity(BlockPos pos, BlockState state) {
         super(GatherContent.DRYING_RACK_BE, pos, state);
         java.util.Arrays.fill(stacks, ItemStack.EMPTY);
     }
 
-    private static Set<Item> dryable;
+    /** The {@code mod_template:drying} recipe of a fresh stack, null when it does not dry. */
+    @Nullable
+    public static StationRecipe recipe(ItemStack stack) {
+        return isDried(stack) ? null : StationRecipes.taking(StationRecipe.Kind.DRYING, stack);
+    }
 
-    /** Fresh herbs that can be dried. */
+    /** How long a recipe dries. */
+    public static int dryTicks(StationRecipe recipe) {
+        return recipe.numbers().ticks() > 0 ? recipe.numbers().ticks() : DRY_TICKS;
+    }
+
+    /** What comes off the hook, before its quality: the same thing marked dried, or what the recipe makes. */
+    public static ItemStack driedForm(ItemStack fresh, StationRecipe recipe) {
+        if (!fresh.is(recipe.result().getItem())) {
+            return recipe.result().copy();
+        }
+        ItemStack out = fresh.copyWithCount(1);
+        CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.putBoolean(DRIED_KEY, true));
+        return out;
+    }
+
+    /** Fresh things that can be dried. */
     public static boolean dryable(ItemStack stack) {
-        if (stack.isEmpty() || isDried(stack)) {
-            return false;
-        }
-        if (dryable == null) {
-            Set<Item> set = new HashSet<>();
-            for (GatherKind kind : new GatherKind[]{GatherKind.HERB, GatherKind.MOSS, GatherKind.LILY, GatherKind.REED,
-                GatherKind.VITALITY}) {
-                for (int t = 0; t < kind.tiers(); t++) {
-                    if (kind.drop(t) != null) {
-                        set.add(kind.drop(t));
-                    }
-                }
-            }
-            dryable = set;
-        }
-        return dryable.contains(stack.getItem());
+        return recipe(stack) != null;
     }
 
     public static boolean isDried(ItemStack stack) {
@@ -132,7 +143,8 @@ public final class DryingRackBlockEntity extends BlockEntity {
         ServerLevel sl = (ServerLevel) level;
         ItemStack on = stacks[hook];
         if (on.isEmpty()) {
-            if (!dryable(held)) {
+            StationRecipe recipe = recipe(held);
+            if (recipe == null) {
                 if (!held.isEmpty()) {
                     player.displayClientMessage(Component.translatable("message.mod_template.drying.not_herb")
                         .withStyle(ChatFormatting.GRAY), true);
@@ -146,7 +158,8 @@ public final class DryingRackBlockEntity extends BlockEntity {
             }
             owner[hook] = player.getUUID();
             int faster = player instanceof ServerPlayer sp ? Gathering.at(DEW_FASTER, Gathering.rank(sp, "dew_freshness")) : 0;
-            total[hook] = DRY_TICKS * (100 - faster) / 100;
+            skill[hook] = skillOf(player instanceof ServerPlayer sp ? sp : null);
+            total[hook] = Math.max(20, dryTicks(recipe) * (100 - faster) / 100);
             progress[hook] = 0;
             curlEnd[hook] = 0;
             turns[hook] = 0;
@@ -191,6 +204,7 @@ public final class DryingRackBlockEntity extends BlockEntity {
         caught[hook] = 0;
         done[hook] = false;
         owner[hook] = null;
+        skill[hook] = 0;
     }
 
     Vec3 hookPos(int hook) {
@@ -202,8 +216,10 @@ public final class DryingRackBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DryingRackBlockEntity be) {
-        ServerLevel sl = (ServerLevel) level;
-        long now = level.getGameTime();
+        tick((ServerLevel) level, pos, be, level.getGameTime());
+    }
+
+    static void tick(ServerLevel sl, BlockPos pos, DryingRackBlockEntity be, long now) {
         boolean changed = false;
         for (int h = 0; h < HOOKS; h++) {
             if (be.stacks[h].isEmpty() || be.done[h]) {
@@ -239,29 +255,43 @@ public final class DryingRackBlockEntity extends BlockEntity {
     /** A bunch is dry: marked dried; a gatherer's well-turned bunch gets a quality step better. */
     private void finish(ServerLevel sl, int h) {
         done[h] = true;
+        StationRecipe recipe = recipe(stacks[h]);
+        if (recipe != null) {
+            stacks[h] = driedForm(stacks[h], recipe);
+        }
         ItemStack s = stacks[h];
-        CustomData.update(DataComponents.CUSTOM_DATA, s, tag -> tag.putBoolean(DRIED_KEY, true));
-        ServerPlayer p = owner[h] == null ? null : sl.getServer().getPlayerList().getPlayer(owner[h]);
-        if (p != null && ProfessionXp.practises(p, Profession.GATHERER)) {
+        if (skill[h] == UNKNOWN) {
+            skill[h] = skillOf(owner[h] == null ? null : sl.getServer().getPlayerList().getPlayer(owner[h]));
+        }
+        if (skill[h] > 0 && owner[h] != null) {
             int chance = caught[h] >= TURNS ? 100 : caught[h] == 1 ? 50 : 0;
             int steps = sl.random.nextInt(100) < chance ? 1 : 0;
-            if (sl.random.nextInt(100) < Gathering.at(DEW_STEP, Gathering.rank(p, "dew_freshness"))) {
+            if (sl.random.nextInt(100) < Gathering.at(DEW_STEP, skill[h] - 1)) {
                 steps++;
             }
-            // the rack lifts only up to the plant's ceiling (derived from the item's tier); an unknown item is not lifted
-            HerbQuality.writeToStack(s, HerbQuality.byLevel(lifted(s, steps)));
-            ProfessionXp.award(p, Profession.GATHERER, 2 + caught[h] * 2);
+            if (GatherKind.ceilingOf(s) >= 0) {
+                HerbQuality.writeToStack(s, HerbQuality.byLevel(lifted(s, steps)));
+            }
+            int xp = recipe == null ? 2 : Math.round(recipe.numbers().xp());
+            OwedXp.award(sl.getServer(), owner[h], Profession.GATHERER, xp + caught[h] * 2);
         }
         Vec3 at = hookPos(h);
         sl.sendParticles(ParticleTypes.COMPOSTER, at.x, at.y, at.z, 10, 0.12, 0.15, 0.12, 0.02);
         sl.playSound(null, worldPosition, SoundEvents.COMPOSTER_READY, SoundSource.BLOCKS, 0.6f, 1.3f);
     }
 
-    /** The quality level of a bunch lifted by {@code steps}, never above its plant's ceiling (and never lowered). */
+    private static int skillOf(@Nullable ServerPlayer p) {
+        return p != null && ProfessionXp.practises(p, Profession.GATHERER) ? 1 + Gathering.rank(p, "dew_freshness") : 0;
+    }
+
+    /**
+     * The quality level of a bunch lifted by {@code steps}, never above its plant's usual best (and never lowered); an
+     * item that is no gatherer's plant is not lifted.
+     */
     static int lifted(ItemStack s, int steps) {
         int have = HerbQuality.readFromStack(s).level();
         int ceiling = GatherKind.ceilingOf(s);
-        return ceiling < 0 ? have : Math.max(have, Math.min(ceiling, have + steps));
+        return ceiling < 0 ? have : Math.max(have, Math.min(Math.min(ceiling, HerbQuality.CHOICE.level()), have + steps));
     }
 
     /** For tests: the hooks' state. */
@@ -307,6 +337,7 @@ public final class DryingRackBlockEntity extends BlockEntity {
             t.putInt("turns", turns[h]);
             t.putInt("caught", caught[h]);
             t.putBoolean("done", done[h]);
+            t.putInt("skill", skill[h]);
             if (owner[h] != null) {
                 t.putUUID("owner", owner[h]);
             }
@@ -328,6 +359,7 @@ public final class DryingRackBlockEntity extends BlockEntity {
             turns[h] = t.getInt("turns");
             caught[h] = t.getInt("caught");
             done[h] = t.getBoolean("done");
+            skill[h] = t.contains("skill") ? t.getInt("skill") : UNKNOWN;
             owner[h] = t.hasUUID("owner") ? t.getUUID("owner") : null;
         }
     }

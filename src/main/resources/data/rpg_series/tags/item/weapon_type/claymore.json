@@ -1,0 +1,52 @@
+{
+  "values": [
+    {
+      "id": "mod_template:ward_greatsword",
+      "required": false
+    },
+    {
+      "id": "mod_template:root_greatsword",
+      "required": false
+    },
+    {
+      "id": "mod_template:black_greatsword",
+      "required": false
+    },
+    {
+      "id": "mod_template:royal_greatsword",
+      "required": false
+    },
+    {
+      "id": "mod_template:blade_of_adventure",
+      "required": false
+    },
+    {
+      "id": "mod_template:blade_of_gul",
+      "required": false
+    },
+    {
+      "id": "mod_template:godsplitter",
+      "required": false
+    },
+    {
+      "id": "mod_template:nerud_greatsword",
+      "required": false
+    },
+    {
+      "id": "mod_template:smolder",
+      "required": false
+    },
+    {
+      "id": "mod_template:worlds_edge",
+      "required": false
+    },
+    {
+      "id": "mod_template:stonebreaker",
+      "required": false
+    },
+    {
+      "id": "mod_template:wrathbringer",
+      "required": false
+    }
+  ]
+}

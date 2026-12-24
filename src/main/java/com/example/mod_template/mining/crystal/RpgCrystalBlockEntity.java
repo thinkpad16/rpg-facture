@@ -484,7 +484,7 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
         Block.popResource(sl, worldPosition, coreStack);
         Block.popResource(sl, worldPosition, rawStack);
 
-        ProfessionXp.awardMining(player, tier.ordinal(), ProfessionXp.crystalMining(tier.ordinal(), q.level()));
+        ProfessionXp.awardMining(player, tier, false, ProfessionXp.crystalMining(tier.ordinal(), q.level()));
         sl.playSound(null, worldPosition, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.95f, legendary ? 1.4f : 1.1f);
         int rgb = RpgCrystalBlock.tierColorRgb(tier);
         Vector3f col = new Vector3f(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);

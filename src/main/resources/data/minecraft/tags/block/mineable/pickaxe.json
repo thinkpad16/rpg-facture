@@ -49,6 +49,9 @@
     "mod_template:jeweler_vise_upgrade",
     "mod_template:mortar",
     "mod_template:alembic",
-    "mod_template:transmutation_circle"
+    "mod_template:transmutation_circle",
+    "mod_template:meteor_rock",
+    "mod_template:meteor_star_ore",
+    "mod_template:star_lantern"
   ]
 }

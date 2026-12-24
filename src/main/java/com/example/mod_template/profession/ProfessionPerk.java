@@ -1,6 +1,7 @@
 package com.example.mod_template.profession;
 
-import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * A single node of the perk chart.
@@ -14,7 +15,8 @@ import org.jetbrains.annotations.Nullable;
  * @param name         default (Ukrainian) name
  * @param description  default (Ukrainian) description, values per rank written as "5/10/15%"
  * @param classChoice  true for the perk that picks the class itself
- * @param requiresPerk optional prerequisite perk id that must be learned (rank >= 1) before buying this perk
+ * @param requiresAny  prerequisite perk ids: at least one must be learned (rank >= 1) before buying this perk (empty: none).
+ *                     A perk that only improves other perks names all of them, so it can never be bought to do nothing
  */
 public record ProfessionPerk(
     String id,
@@ -26,7 +28,7 @@ public record ProfessionPerk(
     String name,
     String description,
     boolean classChoice,
-    @Nullable String requiresPerk
+    List<String> requiresAny
 ) {
     public ProfessionPerk(
         String id,
@@ -39,11 +41,24 @@ public record ProfessionPerk(
         String description,
         boolean classChoice
     ) {
-        this(id, profession, branch, column, rankLevels, icon, name, description, classChoice, null);
+        this(id, profession, branch, column, rankLevels, icon, name, description, classChoice, List.of());
     }
 
     public int unlockLevel() {
         return rankLevels[0];
+    }
+
+    /** Whether one of the prerequisites is learned, by the given ranks (true when there is none). */
+    public boolean requirementMet(ToIntFunction<String> rankOf) {
+        if (requiresAny.isEmpty()) {
+            return true;
+        }
+        for (String id : requiresAny) {
+            if (rankOf.applyAsInt(id) > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int maxRank() {

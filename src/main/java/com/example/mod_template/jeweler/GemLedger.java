@@ -112,8 +112,12 @@ public final class GemLedger {
 
     /** True when the player wears two rings and a necklace made by one jeweler with «Гарнітур». */
     public static boolean matchedSet(Player p) {
+        return matchedSet(worn(p));
+    }
+
+    static boolean matchedSet(List<ItemStack> worn) {
         Map<String, Integer> byMaker = new HashMap<>();
-        for (ItemStack s : worn(p)) {
+        for (ItemStack s : worn) {
             CustomData d = s.get(DataComponents.CUSTOM_DATA);
             if (d == null) {
                 continue;

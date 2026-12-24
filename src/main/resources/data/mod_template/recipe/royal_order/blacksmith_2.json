@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:iron_chestplate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:iron_helmet"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_flux",
+    "count": 1
+  },
+  "profession": "blacksmith",
+  "level": 30,
+  "quality": 2
+}

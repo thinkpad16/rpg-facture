@@ -1050,7 +1050,7 @@ public final class SmithSelfTest {
         return result;
     }
 
-    private static void heatMaterialsForWeld(ForgeAnvilBlockEntity anvil, long now) {
+    static void heatMaterialsForWeld(ForgeAnvilBlockEntity anvil, long now) {
         for (ItemStack m : anvil.materials()) {
             if (ForgeWork.requiresWeldHeat(m)) {
                 var prof = ForgeMetalLogic.profileFor(m);
@@ -1070,7 +1070,7 @@ public final class SmithSelfTest {
     private static int sharpenGrade = 3;
     private static int oilGrade = 3;
 
-    private static void lay(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, List<ItemStack> materials) {
+    static void lay(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, List<ItemStack> materials) {
         player.setShiftKeyDown(true);
         for (ItemStack m : materials) {
             ItemStack hand = m.copy();
@@ -1081,7 +1081,7 @@ public final class SmithSelfTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
-    private static void use(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, ItemStack hand) {
+    static void use(ServerLevel level, ServerPlayer player, ForgeAnvilBlockEntity anvil, BlockPos pos, ItemStack hand) {
         player.setItemInHand(InteractionHand.MAIN_HAND, hand);
         AnvilWork.use(hand, level, pos, player, InteractionHand.MAIN_HAND, anvil);
         // Strike packets arrive after the initial interaction, with the hammer still equipped.
@@ -1090,14 +1090,14 @@ public final class SmithSelfTest {
         }
     }
 
-    private static void clearAnvil(ForgeAnvilBlockEntity anvil) {
+    static void clearAnvil(ForgeAnvilBlockEntity anvil) {
         anvil.materials().clear();
         anvil.setWork(ItemStack.EMPTY);
         anvil.setChoice(0);
         anvil.setStriker(null);
     }
 
-    private static ForgeAnvilBlockEntity placeAnvil(ServerLevel level, BlockPos back) {
+    static ForgeAnvilBlockEntity placeAnvil(ServerLevel level, BlockPos back) {
         level.setBlock(back.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(back.relative(Direction.EAST).below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(back, ModBlocks.FORGE_ANVIL.defaultBlockState().setValue(ForgeAnvilBlock.FACING, Direction.EAST)
@@ -1193,7 +1193,7 @@ public final class SmithSelfTest {
     private static int demoIn;
 
     /** All materials a recipe wants, with these stars applied to metal &amp; alloy (0 plain). */
-    private static List<ItemStack> recipeMats(Item piece, int stars) {
+    static List<ItemStack> recipeMats(Item piece, int stars) {
         ForgingRecipe r = ForgingRecipes.SERVER.forResult(piece);
         List<ItemStack> out = new ArrayList<>();
         if (r == null) {

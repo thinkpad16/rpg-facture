@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:raw_sunbrass"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:sunbrass_ingot",
+    "count": 1
+  },
+  "level": 0,
+  "ticks": 120,
+  "xp": 35,
+  "color": "FFB830"
+}

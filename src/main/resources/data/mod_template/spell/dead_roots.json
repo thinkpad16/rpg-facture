@@ -1,0 +1,113 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.15,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "spell_engine:immobilize",
+          "duration": 1.5
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:roots",
+            "appearance": {},
+            "batch": {
+              "count": 8.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.0,
+              "max_speed": 0.05,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:smoke_medium",
+            "appearance": {
+              "color": 1784432383
+            },
+            "batch": {
+              "count": 6.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.08
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/dead_root",
+            "light_emission": "NONE",
+            "scale": 1.1,
+            "duration": 34,
+            "initial": [
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": -1.0,
+                "z": 0.0
+              },
+              {
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": 1.0,
+                "z": 0.0
+              },
+              {
+                "start": 26,
+                "end": 34,
+                "easing": "EASE_IN_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": -1.0,
+                "z": 0.0
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.roots.break",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 8.0,
+      "hosting_item": false
+    }
+  }
+}

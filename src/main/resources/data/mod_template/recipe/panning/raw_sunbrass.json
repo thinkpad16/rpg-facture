@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:panning",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:pannable"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:raw_sunbrass",
+    "count": 1
+  },
+  "chance": 0.018,
+  "level": 0
+}

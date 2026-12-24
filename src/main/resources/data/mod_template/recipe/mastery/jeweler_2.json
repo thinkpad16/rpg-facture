@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:mastery",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_wire"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:queens_tear"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_glitter",
+    "count": 1
+  },
+  "profession": "jeweler",
+  "level": 2,
+  "coins": 1000,
+  "xp": 450000
+}

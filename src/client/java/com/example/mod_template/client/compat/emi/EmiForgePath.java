@@ -105,6 +105,9 @@ final class EmiForgePath {
                         "farm_review_" + (tick / 24) + ".png", mc.getMainRenderTarget(),
                         message -> ModTemplate.LOGGER.info("Farm preview {}", message.getString()));
                 }
+                if (EmiAuditShots.ON) {
+                    EmiAuditShots.tick(mc);
+                }
                 if (SELF_TEST && CAPTURE && mc.level != null && mc.player != null && checkTicks >= 130) {
                     captureGuide(mc, checkTicks - 130);
                 }
@@ -224,6 +227,11 @@ final class EmiForgePath {
             this.result = EmiStack.of(recipe.result());
         }
 
+        /** Rows close up on a long path, so the card stays clear of EMI's own strip below it. */
+        private int rowH() {
+            return Math.min(ROW_H, (142 - TOP - 4) / steps.size());
+        }
+
         private boolean open() {
             Minecraft mc = Minecraft.getInstance();
             return mc.player != null && Unlocks.canForge(mc.player, recipe.result());
@@ -245,7 +253,7 @@ final class EmiForgePath {
 
         @Override
         public int getDisplayHeight() {
-            return open() ? Math.min(158, TOP + steps.size() * ROW_H + 4) : 64;
+            return open() ? TOP + steps.size() * rowH() + 4 : 64;
         }
 
         @Override
@@ -276,7 +284,7 @@ final class EmiForgePath {
 
             for (int i = 0; i < steps.size(); i++) {
                 Step s = steps.get(i);
-                int y = TOP + i * ROW_H;
+                int y = TOP + i * rowH();
                 // 0 = done, 1 = now, 2 = later, 3 = nothing lit yet (first stage is the start)
                 int state = curIdx < 0 ? (i == 0 && !ruined ? 1 : 2) : i < curIdx ? 0 : i == curIdx ? 1 : 2;
                 boolean startHint = curIdx < 0 && i == 0 && !ruined;
@@ -290,7 +298,7 @@ final class EmiForgePath {
                         Component.translatable(ForgeWork.requiredFlame(live).nameKey()),
                         ForgeWork.effectiveMinForgeTemp(live, profile), ForgeWork.effectiveMaxForgeTemp(live, profile));
                 }
-                w.add(new RowWidget(4, y, W - 8, ROW_H - 1, i + 1, s, state, startHint, recipe, action));
+                w.add(new RowWidget(4, y, W - 8, rowH() - 1, i + 1, s, state, startHint, recipe, action));
                 w.addSlot(stationOf(s), 24, y).drawBack(false);
                 EmiStack side = sideItem(s);
                 if (side != null) {
@@ -382,14 +390,14 @@ final class EmiForgePath {
                 g.fill(x, y, x + 2, y + h, 0xFFE86A18);
             }
             int chip = state == 0 ? 0xFF4A9A52 : state == 1 ? 0xFFE8A022 : 0xFF6B5A48;
-            g.fill(x + 3, y + 2, x + 17, y + h - 2, chip);
+            g.fill(x + 3, y + 1, x + 17, y + h - 1, chip);
             String n = Integer.toString(num);
-            g.drawString(font, n, x + 10 - font.width(n) / 2, y + 5, 0xFFFFFFFF, true);
+            g.drawString(font, n, x + 10 - font.width(n) / 2, y + (h - 8) / 2, 0xFFFFFFFF, true);
             int tx = x + 44;
             int right = x + w - 26;
             int nameCol = state == 0 ? 0xFF4A6A4A : state == 1 ? 0xFF6A2A08 : EmiForgeWidgets.COL_TEXT;
             Component nm = nameC();
-            g.drawString(font, nm, tx, y + 2, nameCol, false);
+            g.drawString(font, nm, tx, y + 1, nameCol, false);
             int after = tx + font.width(nm) + 6;
             Component tag = null;
             if (state == 1) {
@@ -399,13 +407,13 @@ final class EmiForgePath {
             }
             if (tag != null) {
                 int tc = state == 1 ? 0xFFB02800 : 0xFF3A8A42;
-                g.drawString(font, tag, after, y + 2, tc, false);
+                g.drawString(font, tag, after, y + 1, tc, false);
             }
             Component act = doC();
             int avail = right - tx - 2;
-            float sc = Math.min(0.85f, avail / (float) Math.max(1, font.width(act)));
+            float sc = Math.min(h < 18 ? 0.78f : 0.85f, avail / (float) Math.max(1, font.width(act)));
             g.pose().pushPose();
-            g.pose().translate(tx, y + 11, 0);
+            g.pose().translate(tx, y + h - 7, 0);
             g.pose().scale(sc, sc, 1f);
             g.drawString(font, act, 0, 0, state == 2 ? EmiForgeWidgets.COL_MUTED : 0xFF3A2A18, false);
             g.pose().popPose();

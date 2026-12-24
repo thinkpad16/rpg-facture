@@ -349,7 +349,7 @@ public final class RpgOreBlock extends BaseEntityBlock implements LiquidBlockCon
         if (singleNode && !regenerating && level instanceof ServerLevel serverLevel
             && player instanceof net.minecraft.server.level.ServerPlayer sp
             && tool.is(ItemTags.PICKAXES) && RpgOreBlockEntity.getPickaxeLevel(tool) >= tier.requiredPickaxeLevel()) {
-            com.example.mod_template.profession.ProfessionXp.awardMining(sp, tier.ordinal(),
+            com.example.mod_template.profession.ProfessionXp.awardMining(sp, tier, false,
                 com.example.mod_template.profession.ProfessionXp.singleNodeMining(tier.ordinal()));
         }
         super.playerDestroy(level, player, pos, state, blockEntity, tool);

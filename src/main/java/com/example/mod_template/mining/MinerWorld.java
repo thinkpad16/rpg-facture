@@ -62,7 +62,7 @@ public final class MinerWorld {
             && (at.getY() < p.level().getSeaLevel() || p.level().getBrightness(LightLayer.SKY, at) == 0);
     }
 
-    private static void tick(MinecraftServer server, ServerPlayer p) {
+    static void tick(MinecraftServer server, ServerPlayer p) {
         var data = ProfessionService.get(p);
         boolean miner = data.isChosen(Profession.MINER) && !p.isSpectator() && p.isAlive();
         boolean under = miner && underground(p);

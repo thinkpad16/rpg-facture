@@ -37,6 +37,16 @@ public final class ProfessionProgress {
     private record Pending(ProfessionPerk perk, PerkSide side) {
     }
 
+    /** Mastery after level 100: the rank that counts now and the experience towards the next one. */
+    public record Mastered(int rank, long xp) {
+        public static final Mastered NONE = new Mastered(0, 0);
+    }
+
+    public static Mastered mastery(@Nullable Profession profession) {
+        ProfessionProgress p = profession == null ? null : SESSION.get(profession);
+        return p == null ? Mastered.NONE : p.mastered;
+    }
+
     private final Profession profession;
     /** Whether the player took up this profession (at most {@link TalentRules#MAX_PROFESSIONS}). */
     private boolean chosen;
@@ -49,6 +59,11 @@ public final class ProfessionProgress {
     private int spentRight;
     /** Level kept from an earlier time this profession was forgotten (comes back when taken up again). */
     private int kept;
+    private Mastered mastered = Mastered.NONE;
+    /** False until the server's first word: that one is the player's old progress, not a reward. */
+    private boolean synced;
+    private long lastGain;
+    private long lastGainAt;
 
     public ProfessionProgress(Profession profession, boolean chosen, int level, long xp, long xpNeeded) {
         this.profession = profession;
@@ -131,6 +146,7 @@ public final class ProfessionProgress {
 
     /** Forgets this profession: 25 % of the level is lost (the rest is kept for later), class and talents are reset and the spent points return to the pools. */
     public void abandon() {
+        long seen = totalXp();
         kept = PlayerProfessions.keptAfterForget(level);
         chosen = false;
         level = 0;
@@ -140,7 +156,36 @@ public final class ProfessionProgress {
         pending.clear();
         spentLeft = 0;
         spentRight = 0;
-        send(ProfessionActionPayload.ABANDON, List.of());
+        send(ProfessionActionPayload.ABANDON, List.of(), seen);
+    }
+
+    /** All experience of this profession: what a confirmed price is tied to. */
+    public long totalXp() {
+        return PlayerProfessions.cumulativeXp(level, xp);
+    }
+
+    /** The price of resetting the talents right now, by the server's own formula. */
+    public PlayerProfessions.RespecQuote respecQuote() {
+        return PlayerProfessions.respecQuote(level, xp);
+    }
+
+    /** Whether any talent is learned (the free oath too). */
+    public boolean hasTalents() {
+        return !ranks.isEmpty();
+    }
+
+    /** The same rule as {@link PlayerProfessions#canRespec}. */
+    public boolean canRespec() {
+        return chosen && level >= PlayerProfessions.RESPEC_MIN_LEVEL && hasTalents();
+    }
+
+    /**
+     * Asks the server to reset the talents at the price worked out from {@code seenXp}. Nothing changes here until the
+     * server's answer: a refusal must not look like a loss.
+     */
+    public void requestRespec(long seenXp) {
+        pending.clear();
+        send(ProfessionActionPayload.RESPEC, List.of(), seenXp);
     }
 
     private static long xpNeededFor(int level) {
@@ -291,12 +336,10 @@ public final class ProfessionProgress {
 
     /** True when this perk has a prerequisite perk that has not yet been learned (or planned). */
     public boolean requiresMissing(ProfessionTree tree, ProfessionPerk perk) {
-        String reqId = perk.requiresPerk();
-        if (reqId == null) {
-            return false;
-        }
-        ProfessionPerk req = PlayerProfessions.findPerk(tree, reqId);
-        return req != null && rank(req) <= 0;
+        return !perk.requirementMet(id -> {
+            ProfessionPerk req = PlayerProfessions.findPerk(tree, id);
+            return req == null ? 0 : rank(req);
+        });
     }
 
     /** True when the other side of this perk's floor is lit (learned or planned): this side has gone dark. */
@@ -353,15 +396,47 @@ public final class ProfessionProgress {
         return side;
     }
 
-    /** Takes back the last planned rank of this perk. Undoing a class choice drops every planned class perk. */
+    /**
+     * Takes back the last planned rank of this perk, and every planned rank that is no longer possible without it (the
+     * server takes a plan whole or not at all, so one orphan would make it refuse everything).
+     */
     public boolean unlearn(ProfessionPerk perk) {
         for (int i = pending.size() - 1; i >= 0; i--) {
             if (pending.get(i).perk().id().equals(perk.id())) {
                 pending.remove(i);
+                replan();
                 return true;
             }
         }
         return false;
+    }
+
+    /** Plans the same ranks again from the confirmed ones, in an order the server accepts; drops what no longer fits. */
+    private void replan() {
+        ProfessionTree tree = ProfessionTrees.get(profession);
+        if (tree == null || pending.isEmpty()) {
+            return;
+        }
+        List<Pending> left = new ArrayList<>(pending);
+        pending.clear();
+        boolean moved = true;
+        while (moved) {
+            moved = false;
+            for (var it = left.iterator(); it.hasNext(); ) {
+                Pending p = it.next();
+                if (canLearnNow(tree, p.perk())) {
+                    pending.add(p);
+                    it.remove();
+                    moved = true;
+                }
+            }
+        }
+    }
+
+    /** Puts a plan back exactly as {@link #pending()} gave it. */
+    public void restorePlan(List<ProfessionPerk> plan) {
+        pending.clear();
+        plan.forEach(this::learn);
     }
 
     /** Drops every planned rank of this perk; returns how many were dropped. */
@@ -429,19 +504,51 @@ public final class ProfessionProgress {
             }
             PlayerProfessions.Entry e = data.get(profession);
             ProfessionProgress p = SESSION.computeIfAbsent(profession, k -> new ProfessionProgress(k, false, 0, 0, 0));
+            long before = p.totalXp();
+            boolean counted = p.synced && p.chosen && e.chosen();
+            p.synced = true;
             p.chosen = e.chosen();
             p.level = e.level();
             p.kept = e.kept();
             p.xp = e.xp();
             p.xpNeeded = e.xpNeeded();
+            p.mastered = new Mastered(e.mastery(), e.masteryXp());
             p.ranks.clear();
             p.ranks.putAll(e.ranks());
             p.spentLeft = e.spent(PerkSide.LEFT);
             p.spentRight = e.spent(PerkSide.RIGHT);
+            if (counted) {
+                p.noteGain(p.totalXp() - before);
+            } else {
+                p.lastGain = 0;
+            }
             if (!p.chosen) {
                 p.pending.clear();
+            } else {
+                p.replan();
             }
         }
+    }
+
+    /** Rewards that come within this time of each other are one sum: a run of quick harvests reads as one reward. */
+    private static final long GAIN_WINDOW_MS = 5_000L;
+
+    private void noteGain(long delta) {
+        if (delta < 0) {
+            lastGain = 0; // a respec or an admin command: the old reward says nothing any more
+        } else if (delta > 0) {
+            long now = net.minecraft.Util.getMillis();
+            lastGain = now - lastGainAt <= GAIN_WINDOW_MS ? lastGain + delta : delta;
+            lastGainAt = now;
+        }
+    }
+
+    /**
+     * Experience the last reward really added, by what the server says the player has before and after (bonuses and the
+     * level cap included); 0 when there was none this session. Shown only on the chart, never while playing.
+     */
+    public long lastGain() {
+        return lastGain;
     }
 
     /** Forgets everything (on leaving a world): the next world sends its own progress. */
@@ -455,7 +562,11 @@ public final class ProfessionProgress {
     }
 
     private void send(int action, List<String> perks) {
-        ProfessionActionPayload payload = new ProfessionActionPayload(action, profession.id(), perks);
+        send(action, perks, ProfessionActionPayload.ANY_XP);
+    }
+
+    private void send(int action, List<String> perks, long seenXp) {
+        ProfessionActionPayload payload = new ProfessionActionPayload(action, profession.id(), perks, seenXp);
         if (ClientPlayNetworking.canSend(ProfessionActionPayload.TYPE)) {
             ClientPlayNetworking.send(payload);
         }

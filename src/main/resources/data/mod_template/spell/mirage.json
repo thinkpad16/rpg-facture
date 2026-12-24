@@ -1,0 +1,114 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.15,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "delay": 8
+  },
+  "impacts": [
+    {
+      "school": "spell_power:arcane",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.6,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 1558763775
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          },
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4039663871
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:mirage_flail",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.6,
+            "duration": 12,
+            "initial": [
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": 0.9,
+                "z": 0.0
+              },
+              {
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": 70.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 8,
+                "easing": "EASE_IN_QUAD",
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": -140.0
+              },
+              {
+                "start": 8,
+                "end": 12,
+                "easing": "LINEAR",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_arcane_release",
+        "volume": 0.5,
+        "pitch": 1.5
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:potato"
+      },
+      "count": 32
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:beetroot"
+      },
+      "count": 32
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_honey",
+    "count": 2
+  },
+  "profession": "farmer",
+  "level": 90,
+  "quality": 4
+}

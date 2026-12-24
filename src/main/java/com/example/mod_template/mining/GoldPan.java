@@ -4,6 +4,8 @@ import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionXp;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import com.example.mod_template.registry.ModItems;
 import com.example.mod_template.unlock.Unlocks;
 import java.util.ArrayList;
@@ -31,6 +33,9 @@ import net.minecraft.world.level.Level;
  */
 public final class GoldPan extends Item {
 
+    /** Finds that carry stars. */
+    public static final net.minecraft.tags.TagKey<Item> PAN_GRADED = net.minecraft.tags.TagKey.create(
+        net.minecraft.core.registries.Registries.ITEM, com.example.mod_template.ModTemplate.id("graded_finds"));
     public static final int GRAINS = 24;
     public static final int SCOOPS = 6;
 
@@ -39,7 +44,7 @@ public final class GoldPan extends Item {
     }
 
     static boolean washable(ItemStack stack) {
-        return stack.is(Items.GRAVEL) || stack.is(Items.SAND) || stack.is(Items.RED_SAND);
+        return StationRecipes.taking(StationRecipe.Kind.PANNING, stack) != null;
     }
 
     @Override
@@ -59,7 +64,7 @@ public final class GoldPan extends Item {
             return InteractionResultHolder.fail(pan);
         }
         if (!player.getAbilities().instabuild && !ProfessionXp.practises(sp, Profession.MINER)) {
-            sp.displayClientMessage(Component.translatable("message.mod_template.pan.not_miner"), true);
+            com.example.mod_template.profession.Refuse.profession(sp, "message.mod_template.pan.not_miner");
             return InteractionResultHolder.fail(pan);
         }
         int level0 = Unlocks.effectiveLevel(sp, Profession.MINER);
@@ -89,6 +94,10 @@ public final class GoldPan extends Item {
             return;
         }
         ItemStack gravel = player.getItemInHand(other);
+        int level = Unlocks.effectiveLevel(player, Profession.MINER);
+        // everything this stuff can hold for a miner of this level; read before the scoops are taken away
+        List<StationRecipe> finds = StationRecipes.of(StationRecipe.Kind.PANNING).stream().map(h -> h.value())
+            .filter(f -> f.takes(gravel) && f.numbers().level() <= level).toList();
         int scoops = Math.min(SCOOPS, gravel.getCount());
         if (scoops <= 0) {
             return;
@@ -96,19 +105,17 @@ public final class GoldPan extends Item {
         if (!player.getAbilities().instabuild) {
             gravel.shrink(scoops);
         }
-        int level = Unlocks.effectiveLevel(player, Profession.MINER);
         float k = grade >= 3 ? 1.25f : grade == 2 ? 1f : 0.65f;
         List<ItemStack> found = new ArrayList<>();
         var r = player.getRandom();
         for (int i = 0; i < scoops; i++) {
-            if (r.nextFloat() < 0.16f * k) add(found, new ItemStack(Items.FLINT));
-            if (r.nextFloat() < 0.08f * k) add(found, new ItemStack(Items.IRON_NUGGET));
-            if (r.nextFloat() < 0.04f * k) add(found, new ItemStack(Items.GOLD_NUGGET));
-            if (r.nextFloat() < 0.018f * k) add(found, graded(ModItems.rawFor(RpgOreTier.SUNBRASS), grade, r));
-            if (level >= 10 && r.nextFloat() < 0.0085f * k) add(found, graded(ModItems.rawFor(RpgOreTier.GLACITE), grade, r));
-            if (level >= 30 && r.nextFloat() < 0.0028f * k) add(found, graded(ModItems.coreFor(RpgOreTier.SUNBRASS), grade, r));
-            if (level >= 30 && r.nextFloat() < 0.0022f * k) add(found, new ItemStack(Items.EMERALD));
-            if (level >= 30 && r.nextFloat() < 0.0012f * k) add(found, new ItemStack(Items.DIAMOND));
+            for (StationRecipe find : finds) {
+                if (r.nextFloat() < find.numbers().chance() * k) {
+                    for (int n = find.result().getCount(); n > 0; n--) {
+                        add(found, graded(find.result(), grade, r));
+                    }
+                }
+            }
         }
         ItemStack pan = player.getItemInHand(other == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         if (!player.getAbilities().instabuild && !Mining.spareTool(player)) {
@@ -127,8 +134,12 @@ public final class GoldPan extends Item {
             .withStyle(grade >= 2 ? ChatFormatting.GOLD : ChatFormatting.GRAY), true);
     }
 
-    private static ItemStack graded(Item item, int grade, net.minecraft.util.RandomSource rnd) {
-        ItemStack s = new ItemStack(item);
+    /** One found thing; ores and stones that carry stars get them by the wash. */
+    private static ItemStack graded(ItemStack find, int grade, net.minecraft.util.RandomSource rnd) {
+        ItemStack s = find.copyWithCount(1);
+        if (!s.is(PAN_GRADED)) {
+            return s;
+        }
         OreQuality q = grade >= 3
             ? (rnd.nextFloat() < 0.12f ? OreQuality.SELECT : OreQuality.STANDARD)
             : grade == 2 ? OreQuality.STANDARD : OreQuality.FRACTURED;

@@ -1,5 +1,6 @@
 package com.example.mod_template.farmer;
 
+import com.example.mod_template.ModTemplate;
 import com.example.mod_template.cook.CookRules;
 import com.example.mod_template.profession.PlayerProfessions;
 import com.example.mod_template.profession.Profession;
@@ -153,6 +154,18 @@ final class FarmerPerksSelfTest {
         return "neighbours grown " + grown + "/8, without the perk " + plain + "/8" + verdict(grown == 8 && plain == 0);
     }
 
+    /** Light is counted on a thread of its own: waits until it knows about the blocks placed a moment ago. */
+    private static void settleLight(ServerLevel level, BlockPos pos) {
+        var engine = level.getChunkSource().getLightEngine();
+        var done = engine.waitForPendingTasks(pos.getX() >> 4, pos.getZ() >> 4);
+        engine.tryScheduleUpdate();
+        try {
+            done.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            ModTemplate.LOGGER.warn("Self-test: light was not ready in time", e);
+        }
+    }
+
     /** «Календар сівби» on lit crops and «Теплі грядки» on crops in a sealed dark room, both near the farmer. */
     private static String growth(ServerLevel level, ServerPlayer player, PlayerProfessions data, BlockPos me) {
         BlockPos lit = me.offset(-4, 0, -4);
@@ -171,6 +184,8 @@ final class FarmerPerksSelfTest {
             level.setBlock(p, Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7), Block.UPDATE_CLIENTS);
             level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+        settleLight(level, dark);
+        settleLight(level, lit);
         // planting seeds by hand in the dark: vanilla refuses, warm beds allow
         FarmerPerks.forgetWarmSpots(level, dark.offset(-1, 0, -1), dark.offset(1, 0, 1));
         int plantedPlain = plant(level, player, dark);
@@ -182,7 +197,7 @@ final class FarmerPerksSelfTest {
 
         data.forceRank(Profession.FARMER, "sowing_calendar", 3);
         int touchedCalendar = 0;
-        for (int i = 0; i < 600; i++) {
+        for (int i = 0; i < 3000; i++) { // long enough that no growth at all is not mere bad luck
             touchedCalendar += FarmerPerks.growAround(level, player, FarmerPerks.at(FarmerPerks.SOWING_CALENDAR_PERCENT, 3), 0);
         }
         int litAges = ages(level, lit);
@@ -206,7 +221,7 @@ final class FarmerPerksSelfTest {
         for (BlockPos p : BlockPos.betweenClosed(dark.offset(-1, -1, -1), dark.offset(1, 0, 1))) {
             level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        return "player " + player.blockPosition().subtract(me).toShortString() + ", crops touched " + touchedCalendar + "/" + touchedWarm + ", light " + litLight + "/" + darkLight + "; 10 min with the calendar: lit wheat +" + litAges + " stages, dark +"
+        return "player " + player.blockPosition().subtract(me).toShortString() + ", crops touched " + touchedCalendar + "/" + touchedWarm + ", light " + litLight + "/" + darkLight + "; 50 min with the calendar: lit wheat +" + litAges + " stages, dark +"
             + darkAfterCalendar + "; seeds planted in the dark: plain " + plantedPlain + "/9, warm beds " + plantedWarm
             + "/9; 10 min with warm beds: dark +" + darkAges + ", still alive " + alive + "/9"
             + verdict(litAges > 0 && darkAfterCalendar == 0 && darkAges > 3 && darkLight < 8 && litLight >= 9
@@ -280,7 +295,17 @@ final class FarmerPerksSelfTest {
             ok &= bottles[r] >= 40 && combs[r] >= 120 && starredBottles[r] + starredCombs[r] > 0;
         }
         ok &= starredBottles[2] + starredCombs[2] >= starredBottles[0] + starredCombs[0];
-        return "honey with stars by keeper rank 0/1/2: " + starredBottles[0] + "/" + bottles[0] + ", " + starredBottles[1] + "/"
+        // the rare stars by rank, on a sample the hives above are too few for
+        int[][] rare = new int[3][2];
+        for (int rank = 0; rank <= 2; rank++) {
+            for (int i = 0; i < 20_000; i++) {
+                int stars = Pedigree.roll(level.random, rank, RanchWork.hiveCare(rank)).level();
+                rare[rank][0] += stars == 3 ? 1 : 0;
+                rare[rank][1] += stars == 4 ? 1 : 0;
+            }
+        }
+        ok &= rare[0][0] == 0 && rare[0][1] == 0 && rare[1][0] > 0 && rare[1][1] == 0 && rare[2][0] > rare[1][0] && rare[2][1] > 0;
+        return "of 20000 hives ★★★/★★★★ by rank " + java.util.Arrays.deepToString(rare) + ", honey with stars by keeper rank 0/1/2: " + starredBottles[0] + "/" + bottles[0] + ", " + starredBottles[1] + "/"
             + bottles[1] + ", " + starredBottles[2] + "/" + bottles[2] + "; combs " + starredCombs[0] + "/" + combs[0] + ", "
             + starredCombs[1] + "/" + combs[1] + ", " + starredCombs[2] + "/" + combs[2] + verdict(ok);
     }

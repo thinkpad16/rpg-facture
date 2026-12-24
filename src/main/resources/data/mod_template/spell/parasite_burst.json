@@ -1,0 +1,131 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "target_conditions": [
+          {
+            "entity_predicate_id": "mod_template:stacks",
+            "entity_predicate_param": "mod_template:infested|5"
+          }
+        ]
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.8,
+          "knockback": 0.4
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:dripping_blood",
+            "appearance": {},
+            "batch": {
+              "count": 20.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:infested",
+          "apply_mode": "REMOVE",
+          "remove": {
+            "id": "mod_template:infested",
+            "selector": "ALL",
+            "select_beneficial": false
+          }
+        }
+      }
+    }
+  ],
+  "area_impact": {
+    "radius": 2.5,
+    "area": {
+      "distance_dropoff": "NONE",
+      "vertical_range_multiplier": 0.8
+    },
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:magic_spell",
+          "appearance": {
+            "motion": "DECELERATE",
+            "color": 3761257215
+          },
+          "batch": {
+            "count": 34.0,
+            "shape": "SPHERE",
+            "anchor": "ENTITY",
+            "min_speed": 0.15,
+            "max_speed": 0.5
+          }
+        },
+        {
+          "id": "spell_engine:roots",
+          "appearance": {},
+          "batch": {
+            "count": 6.0,
+            "shape": "PILLAR",
+            "anchor": "ENTITY",
+            "min_speed": 0.0,
+            "max_speed": 0.05,
+            "vertical_origin": 0.1
+          }
+        },
+        {
+          "id": "spell_engine:area_effect_293",
+          "appearance": {
+            "color": 3222807728,
+            "facing": "GROUND",
+            "scale": 2.4
+          },
+          "batch": {
+            "count": 1.0,
+            "shape": "NONE",
+            "anchor": "GROUND"
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:generic_poison_impact",
+      "volume": 0.9
+    },
+    "execute_action_type": "DAMAGE"
+  },
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "type": "mod_template:research",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:moss_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:reed_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:resin_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:bamboo_powder"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:potion",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\": \"item.mod_template.research.deep_breath\"}",
+      "minecraft:potion_contents": {
+        "custom_color": 3837144,
+        "custom_effects": [
+          {
+            "id": "minecraft:water_breathing",
+            "duration": 14400,
+            "amplifier": 0
+          },
+          {
+            "id": "minecraft:dolphins_grace",
+            "duration": 4800,
+            "amplifier": 0
+          }
+        ]
+      }
+    }
+  },
+  "level": 30,
+  "xp": 900
+}

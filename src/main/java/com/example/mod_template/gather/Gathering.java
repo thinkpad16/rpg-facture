@@ -70,10 +70,10 @@ public final class Gathering {
 
     /** «Повелитель Хащ»: whether a plant is lucky for its whole harvest, rolled at the first click. */
     private static final Map<Long, Lucky> LUCKY = new HashMap<>();
-    /** Misses since the player's last finished harvest (counted whether forgiven or not). */
-    private static final Map<UUID, Integer> MISSES = new HashMap<>();
+    /** The plants each player missed on and has not finished yet (a miss counts whether forgiven or not). */
+    private static final Map<UUID, java.util.Set<Long>> MISSED = new HashMap<>();
     /** Players whose next minigame is easier («Шлях мисливця»). */
-    private static final java.util.Set<UUID> EASED = new java.util.HashSet<>();
+    static final java.util.Set<UUID> EASED = new java.util.HashSet<>();
     /** Players whose rare plants are marked now («Дикий інстинкт»): until which game tick. */
     static final Map<UUID, Long> INSTINCT = new HashMap<>();
     private static final Map<UUID, Long> NOTICE = new HashMap<>();
@@ -131,8 +131,7 @@ public final class Gathering {
     public static boolean begin(ServerPlayer player, GatherKind kind, int tier, BlockPos pos) {
         if (!player.getAbilities().instabuild) {
             if (!open(player, kind, tier)) {
-                notice(player, Component.translatable("message.mod_template.gather.locked",
-                    kind.level(tier)).withStyle(ChatFormatting.RED));
+                com.example.mod_template.profession.Refuse.level(player, "message.mod_template.gather.locked", Profession.GATHERER, kind.level(tier));
                 return false;
             }
             if (!kind.tool().matches(player.getMainHandItem())) {
@@ -141,7 +140,7 @@ public final class Gathering {
                 return false;
             }
         }
-        long key = pos.asLong() ^ ((long) player.level().dimension().location().hashCode() << 40);
+        long key = plantKey(player, pos);
         long now = player.level().getGameTime();
         Lucky l = LUCKY.get(key);
         if (l == null || l.until() < now) {
@@ -161,12 +160,15 @@ public final class Gathering {
         return true;
     }
 
+    private static long plantKey(ServerPlayer player, BlockPos pos) {
+        return pos.asLong() ^ ((long) player.level().dimension().location().hashCode() << 40);
+    }
+
     public static void end() {
         Context c = current;
         current = null;
         if (c != null && c.finished) {
-            long key = c.pos.asLong() ^ ((long) c.player.level().dimension().location().hashCode() << 40);
-            LUCKY.remove(key);
+            LUCKY.remove(plantKey(c.player, c.pos));
         }
     }
 
@@ -189,7 +191,11 @@ public final class Gathering {
         if (c == null) {
             return false;
         }
-        MISSES.merge(c.player.getUUID(), 1, Integer::sum);
+        java.util.Set<Long> missed = MISSED.computeIfAbsent(c.player.getUUID(), u -> new java.util.HashSet<>());
+        if (missed.size() > 64) {
+            missed.clear(); // plants missed on and left for good
+        }
+        missed.add(plantKey(c.player, c.pos));
         int percent = at(LIGHT_HAND, rank(c.player, "light_hand"));
         if (EASED.contains(c.player.getUUID())) {
             percent += HUNTER_EASE;
@@ -250,7 +256,9 @@ public final class Gathering {
             tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
         // «Шлях мисливця»: a clean (no miss) harvest eases the next minigame; the eased one is spent either way
-        boolean clean = MISSES.remove(player.getUUID()) == null;
+        // (misses on a plant left unfinished do not spoil the next one)
+        java.util.Set<Long> missed = MISSED.get(player.getUUID());
+        boolean clean = missed == null || !missed.remove(plantKey(player, c.pos));
         EASED.remove(player.getUUID());
         if (clean && rank(player, "hunters_path") > 0) {
             EASED.add(player.getUUID());
@@ -316,6 +324,7 @@ public final class Gathering {
         }
         if (chance(p, at(RARE_FIND, rank(p, "rare_find")))) {
             rare = true;
+            q = Math.max(q, typicalCap);
         }
         HerbQuality.writeToStack(stack, HerbQuality.byLevel(Math.max(have, q)));
 

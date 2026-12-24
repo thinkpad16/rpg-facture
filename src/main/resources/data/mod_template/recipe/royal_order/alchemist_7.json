@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:powders"
+      },
+      "count": 48
+    }
+  ],
+  "result": {
+    "id": "mod_template:phoenix_ash",
+    "count": 1
+  },
+  "profession": "alchemist",
+  "level": 70,
+  "quality": 3
+}

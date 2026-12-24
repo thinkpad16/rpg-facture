@@ -1,0 +1,117 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 5.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "target_override": "CASTER",
+        "aoe_source_override": "CASTER",
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:area_effect_714",
+          "appearance": {
+            "color": 1558219440,
+            "facing": "GROUND",
+            "scale_with": "RANGE"
+          },
+          "batch": {
+            "count": 1.0,
+            "shape": "NONE",
+            "anchor": "GROUND"
+          }
+        }
+      ]
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "area": {
+      "include_caster": true
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:emerald_guard",
+          "duration": 5.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:area_circle_1",
+            "appearance": {
+              "scale": 0.8,
+              "playback_speed": 2.0,
+              "attachment": "POSITION",
+              "color": 1558219519
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.2,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:sign_shield",
+            "appearance": {
+              "scale": 0.8,
+              "attachment": "POSITION",
+              "color": 2096146687
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.75,
+              "max_speed": 0.75
+            }
+          },
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 1558219519
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_healing_impact_3",
+        "volume": 0.5
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 6.0,
+      "hosting_item": false
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:crossbow"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_flux",
+    "count": 1
+  },
+  "profession": "blacksmith",
+  "level": 35,
+  "quality": 2
+}

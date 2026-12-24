@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:scarletcap_mushroom"
+      },
+      "count": 12
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:mist_moss_clump"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_rose",
+    "count": 1
+  },
+  "profession": "gatherer",
+  "level": 30,
+  "quality": 2
+}

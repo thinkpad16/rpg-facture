@@ -1,0 +1,82 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "ROLL",
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "release": {
+    "sound": {
+      "id": "spell_engine:speed_boost",
+      "volume": 0.5,
+      "pitch": 1.2
+    }
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "STASH_EFFECT",
+    "stash_effect": {
+      "id": "mod_template:wanderlust",
+      "duration": 5.0,
+      "consume": 1,
+      "triggers": [
+        {
+          "type": "MELEE_IMPACT",
+          "equipment_condition": "MAINHAND"
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.5,
+          "knockback": 0.6
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2412838911
+            },
+            "batch": {
+              "count": 18.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          },
+          {
+            "id": "minecraft:sweep_attack",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "shape": "NONE",
+              "anchor": "ENTITY",
+              "min_speed": 0,
+              "max_speed": 0
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_claymore_impact",
+        "volume": 0.8
+      }
+    }
+  ]
+}

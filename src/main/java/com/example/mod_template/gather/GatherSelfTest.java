@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -163,9 +164,27 @@ public final class GatherSelfTest {
         ok &= dryOk && taken;
         out.add("drying rack: hung " + hung + ", turns caught " + caught + ", dried " + DryingRackBlockEntity.isDried(dried)
             + ", quality " + HerbQuality.readFromStack(dried).id() + ", taken back " + taken + (dryOk && taken ? " ok" : " FAIL"));
+        // the owner is away when it is dry: the quality still rises by their skill, the experience waits and is paid once
+        java.util.UUID away = java.util.UUID.randomUUID();
+        rack.use(player, InteractionHand.MAIN_HAND, fresh, hit);
+        CompoundTag saved = rack.saveWithoutMetadata(level.registryAccess());
+        saved.getList("hooks", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).putUUID("owner", away);
+        rack.loadWithComponents(saved, level.registryAccess());
+        for (int t = 0; t < 2000 && !rack.dried(0); t++) {
+            DryingRackBlockEntity.serverTick(level, r, level.getBlockState(r), rack);
+            if (rack.curled(0)) {
+                rack.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, hit);
+            }
+        }
+        boolean awayQuality = rack.dried(0) && HerbQuality.readFromStack(rack.stack(0)) == HerbQuality.CHOICE;
+        var owed = com.example.mod_template.profession.OwedXp.get(level.getServer());
+        java.util.Map<String, Integer> waiting = owed.take(away);
+        boolean awayOk = awayQuality && Integer.valueOf(6).equals(waiting.get("gatherer")) && owed.take(away).isEmpty();
+        ok &= awayOk;
+        out.add("rack without its owner: quality " + awayQuality + ", owed " + waiting + (awayOk ? " ok" : " FAIL"));
         level.setBlock(r, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 
-        // the rack never lifts above the plant's own ceiling (tier I: Standard, II: Choice, III+: Pristine)
+        // the rack never lifts above the plant's usual best (tier I: Standard, II+: Choice); Pristine stays
         ItemStack t1 = new ItemStack(GatherKind.HERB.drop(0));
         HerbQuality.writeToStack(t1, HerbQuality.STANDARD);
         ItemStack t2 = new ItemStack(GatherKind.HERB.drop(1));
@@ -173,11 +192,14 @@ public final class GatherSelfTest {
         ItemStack t3 = new ItemStack(GatherKind.HERB.drop(2));
         HerbQuality.writeToStack(t3, HerbQuality.CHOICE);
         boolean rackCap = DryingRackBlockEntity.lifted(t1, 3) == 1 && DryingRackBlockEntity.lifted(t2, 3) == 2
-            && DryingRackBlockEntity.lifted(t3, 3) == 3 && DryingRackBlockEntity.lifted(t3, 0) == 2;
+            && DryingRackBlockEntity.lifted(t3, 3) == 2 && DryingRackBlockEntity.lifted(t3, 0) == 2;
+        HerbQuality.writeToStack(t3, HerbQuality.PRISTINE);
+        rackCap &= DryingRackBlockEntity.lifted(t3, 0) == 3 && DryingRackBlockEntity.lifted(t3, 3) == 3;
         ok &= rackCap;
         out.add("rack ceiling " + rackCap + (rackCap ? " ok" : " FAIL"));
 
-        // the ceiling of the plant's tier and the x2.5 count cap, with every quality and amount perk learned
+        // perks lift an ordinary herb only to its tier's typical grade (★ in I, ★★ above); a PRISTINE won in the game stays
+        // the x2.5 count cap, with every quality and amount perk learned
         String[][] all = {{"heart_of_grove", "1"}, {"quiet_hand", "3"}, {"rare_find", "2"}, {"herbalist_oath", "1"},
             {"weather_sense", "1"}, {"warden_oath", "1"}, {"lone_wolf", "2"}, {"double_basket", "2"},
             {"flower_tongue", "2"}, {"night_harvest", "1"}};
@@ -189,21 +211,25 @@ public final class GatherSelfTest {
         data.setLevel(Profession.GATHERER, 100); // every tier open
         int[] best = new int[3];
         int most = 0;
+        boolean kept = true;
         int base = 4;
         for (int tier = 0; tier < 3; tier++) {
             if (Gathering.begin(player, GatherKind.HERB, tier, pos)) {
                 Gathering.harvested(player, 0);
                 for (int i = 0; i < 400; i++) {
                     ItemStack drop = new ItemStack(GatherKind.HERB.drop(tier), base);
-                    HerbQuality.writeToStack(drop, HerbQuality.PRISTINE); // even a perfect minigame is clamped
+                    HerbQuality.writeToStack(drop, HerbQuality.STANDARD);
                     ItemStack got = Gathering.drop(drop);
                     best[tier] = Math.max(best[tier], HerbQuality.readFromStack(got).level());
                     most = Math.max(most, got.getCount());
                 }
+                ItemStack won = new ItemStack(GatherKind.HERB.drop(tier), base);
+                HerbQuality.writeToStack(won, HerbQuality.PRISTINE);
+                kept &= HerbQuality.readFromStack(Gathering.drop(won)) == HerbQuality.PRISTINE;
                 Gathering.end();
             }
         }
-        boolean cap = best[0] == 1 && best[1] == 2 && best[2] == 3 && most > base && most <= base * 5 / 2;
+        boolean cap = kept && best[0] == 1 && best[1] == 2 && best[2] == 2 && most > base && most <= base * 5 / 2;
         ok &= cap;
         data.setLevel(Profession.GATHERER, 1);
         out.add("ceiling: tier I best " + best[0] + ", II " + best[1] + ", III " + best[2] + ", most " + most + " of " + base

@@ -46,6 +46,8 @@ public final class CookSealScreen extends Screen {
     private int strayAt = -100;
     private int sentAt = -1;
     private int grade = -1;
+    /** What is won and what is lost, told before the runes light up; a click starts them. */
+    private boolean intro = true;
 
     public CookSealScreen(CookSeal.Start start) {
         super(Component.translatable("screen.mod_template.cook_seal"));
@@ -112,7 +114,7 @@ public final class CookSealScreen extends Screen {
 
     @Override
     public boolean shouldCloseOnEsc() {
-        return false;
+        return intro; // once the runes light up the seal is played to the end
     }
 
     private float scale() {
@@ -133,6 +135,9 @@ public final class CookSealScreen extends Screen {
 
     @Override
     public void tick() {
+        if (intro) {
+            return;
+        }
         ticks++;
         if (sentAt >= 0) {
             if (ticks - sentAt > 36) {
@@ -172,6 +177,11 @@ public final class CookSealScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (sentAt >= 0 || button != 0) {
+            return true;
+        }
+        if (intro) {
+            intro = false;
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 1.2f);
             return true;
         }
         float s = scale();
@@ -228,6 +238,11 @@ public final class CookSealScreen extends Screen {
 
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
+        if (intro) {
+            drawRules(g);
+            g.pose().popPose();
+            return;
+        }
         if (run.phase() == LegendFinale.PHASE_MEMORY_SHOW || run.phase() == LegendFinale.PHASE_MEMORY_INPUT) {
             drawRunes(g, t, s, ox, oy, breathe);
         } else {
@@ -258,6 +273,26 @@ public final class CookSealScreen extends Screen {
         g.drawCenteredString(font, title, width / 2, 34, 0xFFFFFFFF);
         g.drawCenteredString(font, hint, width / 2, Math.round(oy + gridH * s) + pad + 8, 0xFFFFFFFF);
         g.pose().popPose();
+    }
+
+    private void drawRules(GuiGraphics g) {
+        int w = Math.min(width - 20, 300);
+        int x0 = width / 2 - w / 2;
+        java.util.List<net.minecraft.util.FormattedCharSequence> lines = new ArrayList<>();
+        for (String key : new String[] {"share", "runes.watch", "sparks.hint", "later"}) {
+            lines.addAll(font.split(Component.translatable("screen.mod_template.cook_seal." + key), w - 16));
+        }
+        int h = 42 + lines.size() * 11;
+        int y = Math.max(4, height / 2 - h / 2);
+        g.fill(x0 - 1, y - 1, x0 + w + 1, y + h + 1, 0xFFC89838);
+        g.fill(x0, y, x0 + w, y + h, 0xF41A1208);
+        g.drawCenteredString(font, this.title, width / 2, y + 8, 0xFFE8C060);
+        int yy = y + 23;
+        for (var line : lines) {
+            g.drawCenteredString(font, line, width / 2, yy, 0xFFE8DCC0);
+            yy += 11;
+        }
+        g.drawCenteredString(font, Component.translatable("screen.mod_template.cook_seal.start"), width / 2, yy + 4, 0xFF9CDC78);
     }
 
     private void drawRunes(GuiGraphics g, float t, float s, float ox, float oy, float breathe) {

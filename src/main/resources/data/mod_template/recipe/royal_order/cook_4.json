@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:pumpkin_pie"
+      },
+      "count": 12
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_saffron",
+    "count": 1
+  },
+  "profession": "cook",
+  "level": 45,
+  "quality": 3
+}

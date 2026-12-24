@@ -1,0 +1,37 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:forge_heart_ember"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_flux"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:leather"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:star_repair_kit",
+    "count": 2
+  },
+  "profession": "blacksmith",
+  "level": 60,
+  "coins": 400,
+  "xp": 900
+}

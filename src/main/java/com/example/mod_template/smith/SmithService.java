@@ -79,13 +79,12 @@ public final class SmithService {
     }
 
     /**
-     * Reserve forged equipment and ore smelting for their respective profession stations. A recipe a server's admin
+     * Reserve forged equipment for the smith and the jeweler. A recipe a server's admin
      * added or replaced with DataRewriter stays: they meant it to be there.
      */
     static void removeOldRecipes(MinecraftServer server, boolean resend) {
         List<RecipeHolder<?>> kept = new ArrayList<>();
         int removed = 0;
-        int smelting = 0;
         for (RecipeHolder<?> h : server.getRecipeManager().getRecipes()) {
             if (com.example.mod_template.compat.RecipeRewrites.added(h.id())) {
                 kept.add(h);
@@ -93,10 +92,6 @@ public final class SmithService {
             }
             RecipeType<?> type = h.value().getType();
             ItemStack out = h.value().getResultItem(server.registryAccess());
-            if (com.example.mod_template.mining.crucible.CrucibleRecipes.replaces(h.value(), out)) {
-                smelting++;
-                continue;
-            }
             if ((type == RecipeType.CRAFTING || type == RecipeType.SMITHING) && !out.isEmpty()
                 && (ForgingRecipes.SERVER.isForged(out.getItem()) || ForgingRecipes.JEWEL_SERVER.isForged(out.getItem()))) {
                 removed++;
@@ -104,14 +99,13 @@ public final class SmithService {
             }
             kept.add(h);
         }
-        if (removed + smelting > 0) {
+        if (removed > 0) {
             server.getRecipeManager().replaceRecipes(kept);
             if (resend) {
                 server.getPlayerList().broadcastAll(new ClientboundUpdateRecipesPacket(server.getRecipeManager().getOrderedRecipes()));
             }
         }
         ModTemplate.LOGGER.info("Forging: {} crafting and smithing recipes of forged pieces taken out", removed);
-        ModTemplate.LOGGER.info("Mining: {} smelting and blasting recipes replaced by the crucible", smelting);
     }
 
     static void sendBook(ServerPlayer player) {

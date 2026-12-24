@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:wheat"
+      },
+      "count": 96
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_honey",
+    "count": 1
+  },
+  "profession": "farmer",
+  "level": 65,
+  "quality": 3
+}

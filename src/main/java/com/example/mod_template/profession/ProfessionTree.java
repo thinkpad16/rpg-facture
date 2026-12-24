@@ -38,6 +38,17 @@ public record ProfessionTree(
         return out;
     }
 
+    /** The level from which this perk can really be bought: its own, or later when every prerequisite opens later. */
+    public int opensAt(ProfessionPerk perk) {
+        int ways = Integer.MAX_VALUE;
+        for (ProfessionPerk other : perks) {
+            if (perk.requiresAny().contains(other.id())) {
+                ways = Math.min(ways, opensAt(other));
+            }
+        }
+        return ways == Integer.MAX_VALUE ? perk.unlockLevel() : Math.max(perk.unlockLevel(), ways);
+    }
+
     /** Whether the floor at this unlock level has perks on both sides (a left-or-right choice). */
     public boolean hasSideChoice(int level) {
         boolean left = false;

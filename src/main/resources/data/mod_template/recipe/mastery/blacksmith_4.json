@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:mastery",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_flux"
+      },
+      "count": 8
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:forge_heart_ember"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_embers",
+    "count": 1
+  },
+  "profession": "blacksmith",
+  "level": 4,
+  "coins": 2000,
+  "xp": 800000
+}

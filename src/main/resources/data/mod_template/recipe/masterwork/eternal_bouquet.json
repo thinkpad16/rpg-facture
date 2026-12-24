@@ -1,0 +1,37 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:firebird_feather"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_rose"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_dust"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "tag": "minecraft:small_flowers"
+      },
+      "count": 6
+    }
+  ],
+  "result": {
+    "id": "mod_template:eternal_bouquet",
+    "count": 1
+  },
+  "profession": "gatherer",
+  "level": 60,
+  "coins": 400,
+  "xp": 900
+}

@@ -32,6 +32,59 @@ public final class AlchemySelfTest {
     private AlchemySelfTest() {
     }
 
+    private static void later(ServerLevel level, int ticks) {
+        ((net.minecraft.world.level.storage.ServerLevelData) level.getLevelData()).setGameTime(level.getGameTime() + ticks);
+    }
+
+    private static void sneakUse(ServerPlayer player, CircleBlockEntity circle) {
+        player.setShiftKeyDown(true);
+        circle.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(false);
+    }
+
+    /** «Рівноцінний обмін»: the shown price is the charged price, a held button does not confirm, level 100 takes only its rest. */
+    private static boolean exchangeCheck(ServerLevel level, ServerPlayer player, PlayerProfessions data, CircleBlockEntity circle,
+                                         List<String> out) {
+        level.setDayTime(level.getDayTime() + 24000L); // a day of its own: the limit of this one may be spent by earlier runs
+        data.setLevel(Profession.ALCHEMIST, 90);
+        data.learnAll(Profession.ALCHEMIST, List.of("transmuter_seal", "equivalent_exchange"));
+        player.setExperienceLevels(0);
+        player.setExperiencePoints(0);
+        player.giveExperiencePoints(400);
+        long before = PlayerProfessions.cumulativeXp(data.level(Profession.ALCHEMIST), data.get(Profession.ALCHEMIST).xp());
+        later(level, 40);
+        sneakUse(player, circle);
+        boolean shownOnly = points(player) == 400;
+        later(level, 4);
+        sneakUse(player, circle);
+        boolean heldOnly = points(player) == 400;
+        later(level, 12);
+        player.giveExperiencePoints(80); // more points than were shown: the agreed 400 are taken, not 480
+        sneakUse(player, circle);
+        long gained = PlayerProfessions.cumulativeXp(data.level(Profession.ALCHEMIST), data.get(Profession.ALCHEMIST).xp()) - before;
+        boolean paid = gained == 100 && Math.abs(points(player) - 80) <= 1;
+
+        // ten experience short of level 100
+        data.setLevel(Profession.ALCHEMIST, 99);
+        data.addXp(Profession.ALCHEMIST, data.get(Profession.ALCHEMIST).xpNeeded() - 10);
+        player.giveExperiencePoints(320);
+        later(level, 40);
+        sneakUse(player, circle);
+        later(level, 12);
+        sneakUse(player, circle);
+        boolean rest = data.level(Profession.ALCHEMIST) == 100 && Math.abs(points(player) - 360) <= 1;
+        boolean ok = shownOnly && heldOnly && paid && rest;
+        out.add("exchange: shown " + shownOnly + ", held " + heldOnly + ", 400 points -> " + gained + ", left " + points(player)
+            + " after the last ten to 100" + (ok ? " ok" : " FAIL"));
+        player.setExperienceLevels(0);
+        player.setExperiencePoints(0);
+        return ok;
+    }
+
+    private static int points(ServerPlayer p) {
+        return CircleBlockEntity.spendableXp(p.experienceLevel, p.experienceProgress, p.getXpNeededForNextLevel());
+    }
+
     public static String run(ServerLevel level, ServerPlayer player, BlockPos pos) {
         PlayerProfessions data = ProfessionService.get(player);
         for (Profession p : data.chosenProfessions()) {
@@ -195,7 +248,7 @@ public final class AlchemySelfTest {
         circle.use(player, InteractionHand.MAIN_HAND, herbIn);
         circle.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         circle.played(player, 2);
-        net.minecraft.world.item.Item wanted = CircleBlockEntity.essenceOf(GatherKind.HERB, -1);
+        net.minecraft.world.item.Item wanted = CircleBlockEntity.essenceOf(AlchemyContent.powder(GatherKind.HERB));
         boolean essenceMade = wanted != null && find(player, wanted).getCount() == 1 && circle.item(0).isEmpty();
         // dissolve: 10 chests give back 30% of their planks (3 of each of 8)
         circle.use(player, InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST, 10));
@@ -215,7 +268,8 @@ public final class AlchemySelfTest {
         boolean maxProtected = player.totalExperience == beforeExchange;
         player.giveExperiencePoints(-40);
         out.add("max level exchange protected " + maxProtected);
-        boolean circleOk = swapOk && essenceMade && dissolved && maxProtected;
+        boolean exchanged = exchangeCheck(level, player, data, circle, out);
+        boolean circleOk = swapOk && essenceMade && dissolved && maxProtected && exchanged;
         ok &= circleOk;
         out.add("circle: reagent 4->3 " + swapOk + ", essence " + essenceMade + ", dissolve " + planks + (circleOk ? " ok" : " FAIL"));
 
@@ -333,7 +387,11 @@ public final class AlchemySelfTest {
                 var coatLeft = WeaponOil.coat(player.getMainHandItem());
                 boolean acted = switch (oilKind) {
                     case WeaponOil.POISON -> victim.hasEffect(MobEffects.POISON);
-                    case WeaponOil.FIRE -> victim.getRemainingFireTicks() > 0;
+                    case WeaponOil.FIRE -> victim.getRemainingFireTicks() <= 0 // no plain burning: it lends the weapon fire spell power
+                        && (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("spell_power")
+                        || player.getMainHandItem().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,
+                            net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers().stream()
+                            .anyMatch(e -> e.attribute().getRegisteredName().equals("spell_power:fire") && e.modifier().amount() > 0));
                     case WeaponOil.FROST -> victim.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
                     case WeaponOil.WEAKNESS -> victim.hasEffect(MobEffects.WEAKNESS);
                     default -> dealtDamage > 2.2f;

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "mod_template:bloodforged_tower_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:glacier_bulwark_shield",
+      "required": false
+    }
+  ]
+}

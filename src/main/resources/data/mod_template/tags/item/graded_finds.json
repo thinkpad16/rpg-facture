@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:raw_sunbrass",
+    "mod_template:glacite_shard",
+    "mod_template:sunbrass_core"
+  ]
+}

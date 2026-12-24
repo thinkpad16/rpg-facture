@@ -50,7 +50,7 @@ public final class Polishing {
             return false;
         }
         if (!player.getAbilities().instabuild && Mining.rank(player, "faceting") <= 0) {
-            player.displayClientMessage(Component.translatable("message.mod_template.polish.locked"), true);
+            com.example.mod_template.profession.Refuse.talent(player, "message.mod_template.polish.locked", com.example.mod_template.profession.Profession.MINER, "faceting");
             return true;
         }
         if (polished(held) || OreQuality.read(held) == OreQuality.PURE) {
@@ -88,7 +88,7 @@ public final class Polishing {
         int cur = OreQuality.read(stack).level();
         boolean upgraded = cur < OreQuality.PURE.level() && (grade >= 3 || (grade == 2 && player.getRandom().nextBoolean()));
         if (!upgraded) {
-            ProfessionXp.award(player, Profession.MINER, 25);
+            // the stone stays and may be tried again at once, so a failed try pays nothing
             player.level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.65f, 0.78f);
             player.displayClientMessage(Component.translatable("message.mod_template.polish.failed")
                 .withStyle(ChatFormatting.YELLOW), true);

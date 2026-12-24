@@ -70,8 +70,16 @@ public final class ClientGather {
                         Component.translatable("gather.mod_template.tool." + place.kind().tool().id()), level)
                     .withStyle(open ? ChatFormatting.DARK_GREEN : ChatFormatting.RED));
             }
+            int essence = com.example.mod_template.alchemy.Alchemy.essenceTier(stack);
+            if (essence >= 0) {
+                lines.add(1, Component.translatable("tooltip.mod_template.essence_use",
+                    com.example.mod_template.alchemy.Alchemy.essencePercent(essence)).withStyle(ChatFormatting.GOLD));
+            }
             if (DryingRackBlockEntity.isDried(stack)) {
                 lines.add(1, Component.translatable("tooltip.mod_template.dried").withStyle(ChatFormatting.GOLD));
+                if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("florafare")) {
+                    lines.add(2, Component.translatable("tooltip.mod_template.dried.spice").withStyle(ChatFormatting.GRAY));
+                }
             } else if (stack.is(GatherContent.DRYING_RACK_ITEM)) {
                 lines.add(Component.translatable("tooltip.mod_template.drying_rack").withStyle(ChatFormatting.GRAY));
             }

@@ -1,0 +1,92 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.12,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:frozen_moment",
+          "duration": 2.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:sign_hourglass",
+            "appearance": {
+              "scale": 0.8,
+              "attachment": "POSITION",
+              "color": 3907307775
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.75,
+              "max_speed": 0.75
+            }
+          },
+          {
+            "id": "spell_engine:area_circle_1",
+            "appearance": {
+              "scale": 0.8,
+              "playback_speed": 2.0,
+              "attachment": "POSITION",
+              "color": 3907307775
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.2,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3907307775
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.bell.use",
+        "volume": 0.5,
+        "pitch": 0.6
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 8.0,
+      "hosting_item": false
+    }
+  }
+}

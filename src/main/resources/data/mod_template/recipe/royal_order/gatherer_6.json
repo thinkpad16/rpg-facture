@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:golden_sedge_plume"
+      },
+      "count": 12
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:spatterdock_cup"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:firebird_feather",
+    "count": 1
+  },
+  "profession": "gatherer",
+  "level": 60,
+  "quality": 3
+}

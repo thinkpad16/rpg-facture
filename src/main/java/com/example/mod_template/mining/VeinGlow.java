@@ -33,7 +33,7 @@ public final class VeinGlow {
     private static final int ECHO_DURATION_TICKS = 50;  // 2.5 seconds soft wisp linger
     private static final int ECHO_MAX_WISPS = 2;
 
-    private static final Map<UUID, Long> ECHO_AT = new HashMap<>();
+    static final Map<UUID, Long> ECHO_AT = new HashMap<>();
 
     private VeinGlow() {
     }
@@ -205,7 +205,7 @@ public final class VeinGlow {
     }
 
     /** «Шепіт каменю» (the jeweler's): every vein within the radius. */
-    public static void whisper(ServerPlayer player, int radius) {
+    public static int whisper(ServerPlayer player, int radius) {
         List<BlockPos> blocks = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
         for (RpgOreBlockEntity be : MiningContent.veinsNear(player.level(), player.blockPosition(), radius)) {
@@ -213,28 +213,32 @@ public final class VeinGlow {
             colors.add(color(be));
         }
         send(player, blocks, colors, 50);
+        return blocks.size();
     }
 
     /** Every two seconds: the rare veins near a miner with «Драконяче чуття» or «Серце Гори». */
     static void sense(ServerPlayer player) {
+        List<RpgOreBlockEntity> veins = rareVeins(player);
+        send(player, veins.stream().map(be -> be.getBlockPos()).toList(), veins.stream().map(VeinGlow::color).toList(), 50);
+    }
+
+    static List<RpgOreBlockEntity> rareVeins(ServerPlayer player) {
         int dragon = Mining.rank(player, "dragon_sense");
         boolean heart = Mining.rank(player, "heart_of_mountain") > 0;
         int radius = Math.max(dragon >= 2 ? 32 : dragon == 1 ? 16 : 0, heart ? 24 : 0);
         if (radius == 0) {
-            return;
+            return List.of();
         }
-        List<BlockPos> blocks = new ArrayList<>();
-        List<Integer> colors = new ArrayList<>();
+        List<RpgOreBlockEntity> out = new ArrayList<>();
         for (RpgOreBlockEntity be : MiningContent.veinsNear(player.level(), player.blockPosition(), radius)) {
             int tier = be.getTier().ordinal();
             double d = Math.sqrt(be.getBlockPos().distSqr(player.blockPosition()));
             boolean byDragon = dragon > 0 && tier >= 3 && d <= (dragon >= 2 ? 32 : 16);
             boolean byHeart = heart && tier >= 2 && d <= 24;
             if (byDragon || byHeart) {
-                blocks.add(be.getBlockPos());
-                colors.add(color(be));
+                out.add(be);
             }
         }
-        send(player, blocks, colors, 50);
+        return out;
     }
 }

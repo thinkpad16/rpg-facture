@@ -223,7 +223,8 @@ public final class ForgeHearthBlockEntity extends BlockEntity {
                                 }
                             }
                         }
-                        float resist = com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(forgeLvl);
+                        float resist = com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(forgeLvl)
+                            * com.example.mod_template.smith.SmithPerks.scorchFactor(stack);
                         float delta = ForgeMetalLogic.scorchDeltaPerTick(nextItemTemp, scorchOver, resist);
                         int stageBefore = com.example.mod_template.smith.ForgeWork.scorchStage(
                             com.example.mod_template.smith.ForgeWork.scorch(stack));

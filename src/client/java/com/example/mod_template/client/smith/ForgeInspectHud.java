@@ -79,6 +79,9 @@ public final class ForgeInspectHud {
         }
     }
 
+    /** A card says at most this: the goal with its progress, the action, what stops it or the risk. */
+    private static final int MAX_ROWS = 3;
+
     private static final class Card {
         final ItemStack icon;
         final Component title;
@@ -162,6 +165,13 @@ public final class ForgeInspectHud {
             null, (int) (mc.level.getGameTime() & 0x7FFFFFFF), x, y, size[0], size[1], true, title));
     }
 
+    /** For the dev check: how many lines the card of the block hit has, 0 without a card. */
+    public static int rows(BlockHitResult hit) {
+        Minecraft mc = Minecraft.getInstance();
+        Card card = blockCard(mc, hit, 0);
+        return card == null ? 0 : card.rows.size();
+    }
+
     @Nullable
     private static Card blockCard(Minecraft mc, BlockHitResult hit, float partial) {
         if (hit.getType() != HitResult.Type.BLOCK || mc.player.getEyePosition().distanceToSqr(hit.getLocation()) > 14.44) {
@@ -226,14 +236,11 @@ public final class ForgeInspectHud {
         Card card = new Card(icon, Component.translatable("hud.mod_template.inspect.hearth"), right,
             flame == ForgeFlame.COAL ? ForgeUi.COL_GOLD : flame.primaryRgb(), tempCol, anyBlank ? 1 : -1);
         card.theme = ForgeUi.PlaqueTheme.forFlame(flame);
-        if (flame != ForgeFlame.COAL) {
-            int mins = Math.max(1, (hearth.flameTicks() + 1199) / 1200);
-            card.rows.add(new Row(
-                Component.translatable("hud.mod_template.inspect.hearth.flame_badge",
-                    Component.translatable(flame.nameKey())),
-                Component.translatable("hud.mod_template.inspect.hearth.flame_meta", mins, Math.round(flame.maxBlastTempC())),
-                flame.primaryRgb(), ForgeUi.COL_CREAM));
-        }
+        Row flameRow = flame == ForgeFlame.COAL ? null : new Row(
+            Component.translatable("hud.mod_template.inspect.hearth.flame_badge", Component.translatable(flame.nameKey())),
+            Component.translatable("hud.mod_template.inspect.hearth.flame_meta",
+                Math.max(1, (hearth.flameTicks() + 1199) / 1200), Math.round(flame.maxBlastTempC())),
+            flame.primaryRgb(), ForgeUi.COL_CREAM);
 
         ForgeHearthBlock.HearthPart part = state.getValue(ForgeHearthBlock.PART);
         boolean holdingInfusion = ForgeFlame.fromInfusionItem(held) != null;
@@ -333,7 +340,12 @@ public final class ForgeInspectHud {
         } else {
             hintKey = any ? "hud.mod_template.inspect.hearth.active" : "hud.mod_template.inspect.hearth.put";
         }
-        card.rows.add(new Row(Component.translatable(hintKey), ForgeUi.COL_MUTED));
+        if (card.rows.size() < MAX_ROWS) {
+            card.rows.add(new Row(Component.translatable(hintKey), ForgeUi.COL_MUTED));
+        }
+        if (flameRow != null && card.rows.size() < MAX_ROWS) {
+            card.rows.add(0, flameRow);
+        }
         return card;
     }
 
@@ -496,15 +508,20 @@ public final class ForgeInspectHud {
                         needsMidQuench ? ForgeWork.QUENCH_MIN_C : minF, maxF, overF, false)));
 
                 // Required Hammer readout (Light Forge Hammer vs Heavy Sledgehammer — zero manual calibration!)
+                float scorch = ForgeWork.scorch(work);
+                boolean singed = scorch >= ForgeWork.SCORCH_SINGED;
                 Component hLeft = Component.translatable("hud.mod_template.inspect.anvil.req_hammer",
                     reqHammerStack.getHoverName());
-                card.rows.add(new Row(hLeft,
+                Row hammerRow = new Row(hLeft,
                     hammerOk ? Component.translatable("hud.mod_template.inspect.anvil.spec_ok")
                         : Component.translatable("hud.mod_template.inspect.anvil.hammer_swap"),
                     hammerOk ? ForgeUi.COL_GREEN : (needsHeavy ? ForgeUi.COL_GOLD : ForgeUi.COL_CYAN),
-                    hammerOk ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+                    hammerOk ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN);
+                if (!hammerOk || !singed) { // a singed blank with the right hammer: the scale matters more
+                    card.rows.add(hammerRow);
+                }
 
-                if (w != null && w.smith()) {
+                if (w != null && w.smith() && (hammerOk || !singed)) {
                     int cap = ForgeWork.remainingStarCap(w.material(), ForgeWork.scorch(work));
                     int peak = ForgeWork.maxMaterialStar(work);
                     float md = ForgeWork.materialDifficulty(w.material(), peak);
@@ -516,8 +533,7 @@ public final class ForgeInspectHud {
                         md >= 0.45f ? Component.translatable("hud.mod_template.inspect.anvil.legend_hard") : Component.empty(),
                         mCol, 0xFFE088FF));
                 }
-                float scorch = ForgeWork.scorch(work);
-                if (scorch >= ForgeWork.SCORCH_SINGED) {
+                if (singed) {
                     card.rows.add(new Row(
                         Component.translatable("hud.mod_template.forge.scorch_badge", Math.round(scorch * 100)),
                         scorch >= ForgeWork.SCORCH_BURNT ? ForgeUi.COL_RED : ForgeUi.COL_WARN));
@@ -597,7 +613,7 @@ public final class ForgeInspectHud {
                 card.rows.add(new Row(Component.translatable(ready.size() > 1 ? "hud.mod_template.inspect.anvil.forge_multi"
                     : "hud.mod_template.inspect.anvil.forge"), ForgeUi.COL_GREEN));
             }
-            if (open) {
+            if (open && cold == null) { // a cold metal first; the rest matters once it is hot
                 if (mc.player != null && !mc.player.getAbilities().instabuild && Unlocks.level(mc.player, Profession.BLACKSMITH) == 0) {
                     card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.anvil.no_stars"), ForgeUi.COL_WARN));
                 } else {
@@ -632,7 +648,14 @@ public final class ForgeInspectHud {
             if (mc.player != null && !Unlocks.canForge(mc.player, r.result())) {
                 card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.anvil.locked", r.level()), ForgeUi.COL_RED));
             }
-            for (ForgingRecipe.Part part : miss) {
+            int room = MAX_ROWS - card.rows.size();
+            for (int i = 0; i < miss.size(); i++) {
+                ForgingRecipe.Part part = miss.get(i);
+                if (i == room - 1 && miss.size() > room) { // the rest of the list in the last line
+                    card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.missing",
+                        formatParts(miss.subList(i, miss.size()))), ForgeUi.COL_CREAM));
+                    break;
+                }
                 ItemStack pic = part.picture();
                 Component name = pic.isEmpty() ? Component.literal(part.key()) : pic.getHoverName();
                 card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.missing", name),

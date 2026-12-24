@@ -60,7 +60,7 @@ public final class SmithOil {
         ItemStack target = piece.get();
         boolean mandatory = ForgeWork.needsOil(target);
         if (!mandatory && !SmithWorld.practises(p)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.oil.not_smith"), true);
+            com.example.mod_template.profession.Refuse.profession(p, "message.mod_template.oil.not_smith");
             return;
         }
         if (!oilable(target)) {

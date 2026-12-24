@@ -171,7 +171,7 @@ public final class ProfessionUnlocks {
         for (int i = 0; i < sockets.length; i++) {
             add(out, sockets[i], new ItemStack(Items.GOLD_INGOT),
                 Component.translatable("ui.mod_template.unlocks.socket", i + 1),
-                Component.translatable("ui.mod_template.unlocks.note.socket"), "1");
+                Component.translatable(i == 0 ? "ui.mod_template.unlocks.note.socket" : "ui.mod_template.unlocks.note.socket2"), "1");
         }
         Component piece = Component.translatable("ui.mod_template.unlocks.note.jewelcraft");
         for (ForgingRecipe r : ForgingRecipes.JEWEL_CLIENT.all()) {

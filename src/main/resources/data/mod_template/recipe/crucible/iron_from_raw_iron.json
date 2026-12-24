@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:raw_iron"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:iron_ingot",
+    "count": 1
+  },
+  "level": 0,
+  "ticks": 110,
+  "xp": 28,
+  "color": "FF9642"
+}

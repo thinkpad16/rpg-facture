@@ -7,6 +7,8 @@ import com.example.mod_template.mining.crucible.CrucibleRecipes;
 import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.registry.ModBlocks;
 import com.example.mod_template.registry.ModItems;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -132,11 +134,14 @@ public final class EmiMining {
             EmiStack.of(Items.COAL_BLOCK),
             EmiStack.of(Items.LAVA_BUCKET)
         ));
-        for (CrucibleRecipes.Entry entry : CrucibleRecipes.all()) {
-            CrucibleCard card = new CrucibleCard(entry, fuels);
+        for (var holder : StationRecipes.of(StationRecipe.Kind.CRUCIBLE)) {
+            StationRecipe entry = holder.value();
+            CrucibleCard card = new CrucibleCard(holder.id(), entry, fuels);
             registry.addRecipe(card);
-            CRUCIBLE_BY_ITEM.put(entry.raw(), card);
-            CRUCIBLE_BY_ITEM.putIfAbsent(entry.ingot(), card);
+            for (var ore : entry.input().ingredient().getItems()) {
+                CRUCIBLE_BY_ITEM.put(ore.getItem(), card);
+            }
+            CRUCIBLE_BY_ITEM.putIfAbsent(entry.result().getItem(), card);
             if (firstCrucible == null) {
                 firstCrucible = card;
             }
@@ -161,19 +166,22 @@ public final class EmiMining {
     // ------------------------------------------------------------------ Crucible Smelting Card (136px)
 
     private static final class CrucibleCard implements EmiRecipe {
-        private final CrucibleRecipes.Entry entry;
+        private final StationRecipe entry;
+        private final EmiIngredient ore;
+        private final EmiStack ingot;
         private final EmiIngredient fuels;
         private final List<EmiIngredient> inputs;
         private final List<EmiStack> outputs;
         private final ResourceLocation id;
 
-        CrucibleCard(CrucibleRecipes.Entry entry, EmiIngredient fuels) {
+        CrucibleCard(ResourceLocation recipe, StationRecipe entry, EmiIngredient fuels) {
             this.entry = entry;
             this.fuels = fuels;
-            this.inputs = List.of(EmiStack.of(entry.raw()), fuels);
-            this.outputs = List.of(EmiStack.of(entry.ingot()));
-            ResourceLocation rawId = BuiltInRegistries.ITEM.getKey(entry.raw());
-            this.id = ModTemplate.id("/crucible_smelt/" + rawId.getPath());
+            this.ore = EmiIngredient.of(entry.input().ingredient());
+            this.ingot = EmiStack.of(entry.result());
+            this.inputs = List.of(ore, fuels);
+            this.outputs = List.of(ingot);
+            this.id = recipe; // the recipe's own id: the editor finds it from the card
         }
 
         @Override public EmiRecipeCategory getCategory() { return CRUCIBLE_CATEGORY; }
@@ -185,17 +193,27 @@ public final class EmiMining {
         @Override public int getDisplayWidth() { return CARD_W; }
         @Override public int getDisplayHeight() { return CRUCIBLE_H; }
 
+        /** The vein this ore comes from, null for the game's own ores. */
+        private static RpgOreTier oreTier(StationRecipe entry) {
+            for (RpgOreTier t : RpgOreTier.values()) {
+                if (entry.takes(new net.minecraft.world.item.ItemStack(ModItems.rawFor(t)))) {
+                    return t;
+                }
+            }
+            return null;
+        }
+
         @Override
         public void addWidgets(WidgetHolder w) {
             EmiForgeWidgets.addCardBackdrop(w, CARD_W, CRUCIBLE_H);
-            int sec = Math.max(1, Math.round(entry.meltTicks() / 20f));
+            int sec = Math.max(1, Math.round(CrucibleRecipes.meltTicks(entry, 1) / 20f));
             EmiForgeWidgets.addBanner(w, CARD_W,
                 Component.translatable("emi.mod_template.mining.crucible.title"),
                 Component.translatable("emi.mod_template.mining.crucible.batch_badge", sec),
                 0xFFFFD86A);
 
             // Recessed visual foundry flow panel (y = 18..64)
-            int molten = entry.moltenRgb();
+            int molten = entry.numbers().rgb(0xFF8A28);
             w.addDrawable(6, 18, CARD_W - 12, 46, (g, mx, my, d) -> {
                 EmiForgeWidgets.drawDioramaFrame(g, 0, 0, CARD_W - 12, 46, molten);
                 float phase = ((System.currentTimeMillis() % 1800L) / 1800f);
@@ -209,10 +227,10 @@ public final class EmiMining {
             });
 
             // Input ore + fuel slots -> Crucible station -> Output ingot
-            w.addSlot(EmiStack.of(entry.raw()), 16, 32);
+            w.addSlot(ore, 16, 32);
             w.addSlot(fuels, 46, 32);
             w.addSlot(EmiStack.of(ModBlocks.CRUCIBLE_SMELTER), 131, 32).catalyst(true);
-            w.addSlot(EmiStack.of(entry.ingot()), 214, 32).recipeContext(this);
+            w.addSlot(ingot, 214, 32).recipeContext(this);
 
             // Bonus ingot chip indicator
             w.addDrawable(238, 30, 34, 22, (g, mx, my, d) -> {
@@ -250,11 +268,11 @@ public final class EmiMining {
 
             // Bottom quick-jump bar (y = 117..131)
             EmiForgeWidgets.addSectionRule(w, 114, CARD_W);
-            var level = Component.translatable("emi.mod_template.mining.crucible.level", Math.max(1, entry.requiredMinerLevel()));
+            var level = Component.translatable("emi.mod_template.mining.crucible.level", Math.max(1, entry.numbers().level()));
             w.addDrawable(101, 117, 72, 14, (g, mx, my, d) ->
                 g.drawCenteredString(Minecraft.getInstance().font, level, 36, 3, 0xFFFFDC86));
-            if (entry.tier() != null) {
-                RpgOreTier t = entry.tier();
+            RpgOreTier t = oreTier(entry);
+            if (t != null) {
                 w.add(new EmiForgeWidgets.NavButtonWidget(6, 117, 94, 14,
                     Component.translatable("emi.mod_template.mining.btn.vein"),
                     () -> veinRecipe(t), VEINS_CATEGORY));
@@ -361,8 +379,8 @@ public final class EmiMining {
                 g.fill(0, 0, CARD_W - 12, 20, 0xFF281A10);
                 g.fill(0, 0, CARD_W - 12, 1, 0xFFFFD848);
                 g.fill(0, 19, CARD_W - 12, 20, 0xFF5A4022);
-                g.drawCenteredString(font, Component.translatable("emi.mod_template.mining.vein.seal"),
-                    (CARD_W - 12) / 2, 6, 0xFFFFDF58);
+                EmiForgeWidgets.drawFitCentered(g, font, Component.translatable("emi.mod_template.mining.vein.seal"),
+                    (CARD_W - 12) / 2, 6, CARD_W - 20, 0xFFFFDF58, true);
             });
 
             // Compact mining & quality note (y = 92..116)
@@ -384,19 +402,22 @@ public final class EmiMining {
     // ------------------------------------------------------------------ Gold Pan Card (144px)
 
     private static final class PanCard implements EmiRecipe {
-        private final List<EmiIngredient> inputs = List.of(
-            EmiIngredient.of(List.of(EmiStack.of(Items.GRAVEL), EmiStack.of(Items.SAND), EmiStack.of(Items.RED_SAND))),
-            EmiStack.of(Items.WATER_BUCKET)
-        );
-        private final List<EmiStack> outputs = List.of(
-            EmiStack.of(Items.FLINT),
-            EmiStack.of(Items.IRON_NUGGET),
-            EmiStack.of(Items.GOLD_NUGGET),
-            EmiStack.of(ModItems.rawFor(RpgOreTier.SUNBRASS)),
-            EmiStack.of(ModItems.rawFor(RpgOreTier.GLACITE)),
-            EmiStack.of(Items.EMERALD),
-            EmiStack.of(Items.DIAMOND)
-        );
+        private final List<StationRecipe> finds = StationRecipes.of(StationRecipe.Kind.PANNING).stream().map(h -> h.value())
+            .sorted(java.util.Comparator.comparing((StationRecipe f) -> -f.numbers().chance())).toList();
+        private final List<EmiIngredient> inputs = List.of(washed(), EmiStack.of(Items.WATER_BUCKET));
+        private final List<EmiStack> outputs = finds.stream().map(f -> EmiStack.of(f.result())).toList();
+
+        private EmiIngredient washed() {
+            List<EmiStack> all = new ArrayList<>();
+            for (StationRecipe f : finds) {
+                for (var s : f.input().ingredient().getItems()) {
+                    if (all.stream().noneMatch(e -> e.getKey() == s.getItem())) {
+                        all.add(EmiStack.of(s));
+                    }
+                }
+            }
+            return EmiIngredient.of(all);
+        }
 
         @Override public EmiRecipeCategory getCategory() { return TOOLS_CATEGORY; }
         @Override public ResourceLocation getId() { return ModTemplate.id("/mining_tools/gold_pan"); }
@@ -427,9 +448,12 @@ public final class EmiMining {
             w.addSlot(inputs.get(0), 36, 34);
             w.addSlot(EmiStack.of(Items.WATER_BUCKET), 58, 34);
 
-            // 7 visual river-loot slots (compact row)
-            for (int i = 0; i < outputs.size(); i++) {
-                w.addSlot(outputs.get(i), 120 + i * 21, 34).recipeContext(this);
+            // the river-loot slots (compact row)
+            for (int i = 0; i < Math.min(8, outputs.size()); i++) {
+                StationRecipe.Numbers n = finds.get(i).numbers();
+                w.addSlot(outputs.get(i), 120 + i * 18, 34).recipeContext(this)
+                    .appendTooltip(Component.translatable("emi.mod_template.mining.pan.chance",
+                        String.format(java.util.Locale.ROOT, "%.2f", n.chance() * 100), n.level()).withStyle(ChatFormatting.GRAY));
             }
 
             // Tier unlock milestones strip (y = 70..88)
@@ -438,8 +462,8 @@ public final class EmiMining {
                 g.fill(0, 0, CARD_W - 12, 18, 0xFF261E16);
                 g.fill(0, 0, CARD_W - 12, 1, 0xFF4EC8EC);
                 g.fill(0, 17, CARD_W - 12, 18, 0xFF140E0A);
-                g.drawCenteredString(font, Component.translatable("emi.mod_template.mining.pan.tiers"),
-                    (CARD_W - 12) / 2, 5, 0xFFAEEBFF);
+                EmiForgeWidgets.drawFitCentered(g, font, Component.translatable("emi.mod_template.mining.pan.tiers"),
+                    (CARD_W - 12) / 2, 5, CARD_W - 20, 0xFFAEEBFF, true);
             });
 
             EmiForgeWidgets.addWrappedText(w,
@@ -508,8 +532,8 @@ public final class EmiMining {
                 g.fill(0, 0, CARD_W - 12, 18, 0xFF22162A);
                 g.fill(0, 0, CARD_W - 12, 1, 0xFFC272F4);
                 g.fill(0, 17, CARD_W - 12, 18, 0xFF140E0A);
-                g.drawCenteredString(font, Component.translatable("emi.mod_template.mining.polish.rule"),
-                    (CARD_W - 12) / 2, 5, 0xFFE8D0FF);
+                EmiForgeWidgets.drawFitCentered(g, font, Component.translatable("emi.mod_template.mining.polish.rule"),
+                    (CARD_W - 12) / 2, 5, CARD_W - 20, 0xFFE8D0FF, true);
             });
 
             EmiForgeWidgets.addWrappedText(w,
@@ -592,8 +616,8 @@ public final class EmiMining {
                 g.fill(0, 0, CARD_W - 12, 18, 0xFF2B1318);
                 g.fill(0, 0, CARD_W - 12, 1, 0xFFFF5A68);
                 g.fill(0, 17, CARD_W - 12, 18, 0xFF140A0C);
-                g.drawCenteredString(font, Component.translatable("emi.mod_template.mining.crystals.warn"),
-                    (CARD_W - 12) / 2, 5, 0xFFFFB2B8);
+                EmiForgeWidgets.drawFitCentered(g, font, Component.translatable("emi.mod_template.mining.crystals.warn"),
+                    (CARD_W - 12) / 2, 5, CARD_W - 20, 0xFFFFB2B8, true);
             });
 
             EmiForgeWidgets.addWrappedText(w,

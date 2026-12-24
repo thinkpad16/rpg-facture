@@ -1,11 +1,13 @@
 package com.example.mod_template.alchemy;
 
 import com.example.mod_template.craft.CraftGame;
-import com.example.mod_template.gather.GatherKind;
 import com.example.mod_template.herb.HerbQuality;
+import com.example.mod_template.profession.PlayerProfessions;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionService;
 import com.example.mod_template.profession.ProfessionXp;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -18,9 +20,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -37,24 +37,87 @@ import org.jetbrains.annotations.Nullable;
 public final class CircleBlockEntity extends StationBlockEntity {
 
     public static final int RUNES = 5;
-    /** Powders in, powders out, of a reagent transmutation. */
-    public static final int REAGENT_IN = 4;
-    public static final int REAGENT_OUT = 3;
-    /** Pristine powders for one essence (12 with «Великий трансмутатор»). */
-    public static final int ESSENCE_COST = 16;
-    public static final int ESSENCE_COST_GREAT = 12;
+    /** The talents of the circle's own recipes ({@code data/mod_template/recipe/transmutation/}). */
+    static final String SWAP = "ore_to_metal";
+    static final String ESSENCE = "metal_to_gem";
+    static final String OPUS = "magnum_opus";
     /** The most alchemist experience «Рівноцінний обмін» gives in a game day, and player points per one given. */
     public static final int EXCHANGE_DAILY_CAP = 1000;
     public static final int EXCHANGE_RATE = 4;
-    /** The first tier (0-based) whose plants can give a pristine powder: the default essence tier. */
-    static final int ESSENCE_TIER = 2;
 
     public CircleBlockEntity(BlockPos pos, BlockState state) {
         super(AlchemyContent.CIRCLE_BE, pos, state, 1);
     }
 
-    /** What a transmutation takes and gives. */
-    public record Plan(int cost, List<ItemStack> out) {
+    /** What a transmutation takes and gives; {@code recipe} null for taking a crafted thing apart. */
+    public record Plan(int cost, List<ItemStack> out, @Nullable StationRecipe recipe) {
+    }
+
+    /** What one work of a recipe takes: a quarter less for an essence with «Великий трансмутатор». */
+    public static int cost(StationRecipe recipe, boolean great) {
+        int count = recipe.input().count();
+        return great && recipe.numbers().talent().equals(ESSENCE) ? Math.max(1, count * 3 / 4) : count;
+    }
+
+    private static boolean great(ServerPlayer p) {
+        return p.getAbilities().instabuild || Alchemy.rank(p, "great_transmuter") > 0;
+    }
+
+    /** The talent a recipe needs: its own, or the circle's. */
+    private static String talent(StationRecipe recipe) {
+        return recipe.numbers().talent().isBlank() ? "transmuter_seal" : recipe.numbers().talent();
+    }
+
+    private static boolean knows(ServerPlayer p, StationRecipe recipe) {
+        return p.getAbilities().instabuild || Alchemy.rank(p, talent(recipe)) > 0;
+    }
+
+    /** Whether the thing in the other hand asks for this recipe: its result, or an essence of the same tier. */
+    private static boolean asks(ItemStack pattern, StationRecipe recipe) {
+        if (pattern.isEmpty()) {
+            return false;
+        }
+        int held = Alchemy.essenceTier(pattern);
+        return pattern.is(recipe.result().getItem()) || held >= 0 && held == Alchemy.essenceTier(recipe.result());
+    }
+
+    /**
+     * The recipe the circle would work by: the one the other hand asks for, or else the first that needs no sample (one
+     * the player knows before one they do not).
+     */
+    @Nullable
+    static StationRecipe choose(ServerPlayer p, ItemStack in) {
+        ItemStack pattern = p.getOffhandItem();
+        StationRecipe first = null;
+        for (var h : StationRecipes.of(StationRecipe.Kind.TRANSMUTATION)) {
+            StationRecipe r = h.value();
+            if (!r.takes(in) || in.is(r.result().getItem())) {
+                continue;
+            }
+            if (asks(pattern, r)) {
+                return r;
+            }
+            if (!r.numbers().sample() && (first == null || !knows(p, first) && knows(p, r))) {
+                first = r;
+            }
+        }
+        return first;
+    }
+
+    private static boolean ready(ServerPlayer p, ItemStack in, StationRecipe r) {
+        return knows(p, r) && in.getCount() >= cost(r, great(p))
+            && HerbQuality.readFromStack(in).level() >= r.numbers().quality();
+    }
+
+    /** For tests: the essence a powder becomes with nothing in the other hand, null when it has none. */
+    @Nullable
+    static net.minecraft.world.item.Item essenceOf(net.minecraft.world.item.Item powder) {
+        for (var h : StationRecipes.of(StationRecipe.Kind.TRANSMUTATION)) {
+            if (h.value().numbers().talent().equals(ESSENCE) && h.value().takes(new ItemStack(powder))) {
+                return h.value().result().getItem();
+            }
+        }
+        return null;
     }
 
     @Override
@@ -63,20 +126,32 @@ public final class CircleBlockEntity extends StationBlockEntity {
     }
 
     private long lastTakeTick = -100L;
-    private java.util.UUID pendingExchangePlayer = null;
-    private long pendingExchangeUntil = 0L;
+
+    /** An exchange shown to a player at one circle and not confirmed yet. */
+    private record Pending(CircleBlockEntity circle, ExchangeOffer offer) {
+    }
+
+    /** At most one per player, by the player object itself: leaving the game or dying ends the offer. */
+    private static final java.util.Map<ServerPlayer, Pending> OFFERS = new java.util.WeakHashMap<>();
+
+    /** Laying something on the circle or taking it off ends every offer made at it. */
+    private void dropOffers() {
+        OFFERS.values().removeIf(o -> o.circle() == this);
+    }
 
     @Override
     protected boolean serverUse(ServerPlayer p, InteractionHand hand, ItemStack held) {
         ItemStack in = items.get(0);
-        boolean magnumStar = Alchemy.rank(p, "magnum_opus") > 0 && (held.is(Items.NETHER_STAR) || in.is(Items.NETHER_STAR));
-        boolean open = p.getAbilities().instabuild || Alchemy.rank(p, "transmuter_seal") > 0 || magnumStar;
+        // a recipe with a talent of its own opens the circle for what it takes
+        boolean open = p.getAbilities().instabuild || Alchemy.rank(p, "transmuter_seal") > 0
+            || knowsFor(p, held) || knowsFor(p, in);
         if (!held.isEmpty()) {
             if (!open) {
-                p.displayClientMessage(Component.translatable("message.mod_template.circle.locked"), true);
+                com.example.mod_template.profession.Refuse.talent(p, "message.mod_template.circle.locked", com.example.mod_template.profession.Profession.ALCHEMIST, "transmuter_seal");
                 return true;
             }
             if (putInto(0, p, hand, held, 64)) {
+                dropOffers();
                 level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 0.6f, 1.3f);
             }
             return true;
@@ -87,10 +162,10 @@ public final class CircleBlockEntity extends StationBlockEntity {
                 give(p, in.copy());
                 items.set(0, ItemStack.EMPTY);
                 lastTakeTick = now;
-                pendingExchangePlayer = null;
+                dropOffers();
                 sync();
             } else if (Alchemy.rank(p, "equivalent_exchange") > 0 && now - lastTakeTick >= 20L) {
-                // Separate taking from XP spending: 1s guard after taking + explicit 2-step confirmation (Stage B).
+                // Taking is kept apart from spending: a second of guard, then the exact forecast, then a press of its own.
                 exchange(p);
             }
             return true;
@@ -99,7 +174,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
             return false;
         }
         if (!open) {
-            p.displayClientMessage(Component.translatable("message.mod_template.circle.locked"), true);
+            com.example.mod_template.profession.Refuse.talent(p, "message.mod_template.circle.locked", com.example.mod_template.profession.Profession.ALCHEMIST, "transmuter_seal");
             return true;
         }
         if (plan(p, in, null) == null) {
@@ -110,6 +185,11 @@ public final class CircleBlockEntity extends StationBlockEntity {
         float ease = CraftGame.ease(Alchemy.level(p)) + runeEase(p);
         startGame(p, CraftGame.RUNES, runes, ease, 0x9B6BFF);
         return true;
+    }
+
+    private static boolean knowsFor(ServerPlayer p, ItemStack stack) {
+        StationRecipe r = stack.isEmpty() ? null : choose(p, stack);
+        return r != null && knows(p, r);
     }
 
     /** «Чисті руни»: the rune game is 10/20% easier. */
@@ -124,41 +204,45 @@ public final class CircleBlockEntity extends StationBlockEntity {
     private void exchange(ServerPlayer p) {
         if (!ProfessionXp.practises(p, Profession.ALCHEMIST)) return;
         var entry = ProfessionService.get(p).get(Profession.ALCHEMIST);
-        if (entry.level() >= Profession.MAX_LEVEL) {
-            p.displayClientMessage(Component.translatable("message.mod_template.circle.max_level"), true);
-            return;
-        }
         long day = p.level().getDayTime() / 24000L;
         AlchemistData data = AlchemistData.of(p);
         int left = data.exchangeLeft(day, EXCHANGE_DAILY_CAP);
-        if (left <= 0) {
-            p.displayClientMessage(Component.translatable("message.mod_template.circle.exchange_cap", EXCHANGE_DAILY_CAP), true);
-            return;
-        }
-        if (entry.level() == Profession.MAX_LEVEL - 1) {
-            left = (int) Math.min(left, entry.xpNeeded() - entry.xp());
-        }
         // Enchanting can change levels without updating totalExperience.
-        int gain = Math.min(left, spendableXp(p.experienceLevel, p.experienceProgress, p.getXpNeededForNextLevel()) / EXCHANGE_RATE);
-        if (gain <= 0) {
-            p.displayClientMessage(Component.translatable("message.mod_template.circle.no_xp"), true);
-            return;
-        }
+        int points = spendableXp(p.experienceLevel, p.experienceProgress, p.getXpNeededForNextLevel());
+        long toMax = PlayerProfessions.cumulativeXp(Profession.MAX_LEVEL, 0)
+            - PlayerProfessions.cumulativeXp(entry.level(), entry.xp());
+        int gain = ExchangeOffer.gain(points, left, toMax);
         long now = level.getGameTime();
-        if (!p.getUUID().equals(pendingExchangePlayer) || now > pendingExchangeUntil) {
-            pendingExchangePlayer = p.getUUID();
-            pendingExchangeUntil = now + 100L; // 5-second confirmation window
-            p.displayClientMessage(Component.translatable("message.mod_template.circle.exchange_confirm",
-                gain * EXCHANGE_RATE, gain, left).withStyle(ChatFormatting.YELLOW), true);
+        Pending standing = OFFERS.get(p);
+        ExchangeOffer offer = standing != null && standing.circle() == this ? standing.offer() : null;
+        ExchangeOffer.Click click = ExchangeOffer.click(offer, now, day, gain);
+        if (click == ExchangeOffer.Click.HELD) {
+            OFFERS.put(p, new Pending(this, offer.clicked(now)));
             return;
         }
-        pendingExchangePlayer = null;
-        pendingExchangeUntil = 0L;
-        p.giveExperiencePoints(-gain * EXCHANGE_RATE);
-        data.takeExchange(day, gain);
-        ProfessionXp.awardExchange(p, gain);
+        OFFERS.remove(p);
+        if (gain <= 0) {
+            p.displayClientMessage(toMax <= 0 ? Component.translatable("message.mod_template.circle.max_level")
+                : left <= 0 ? Component.translatable("message.mod_template.circle.exchange_cap", EXCHANGE_DAILY_CAP)
+                : Component.translatable("message.mod_template.circle.no_xp", EXCHANGE_RATE), true);
+            return;
+        }
+        if (click == ExchangeOffer.Click.SHOW) {
+            ExchangeOffer fresh = new ExchangeOffer(gain, day, now, now);
+            OFFERS.put(p, new Pending(this, fresh));
+            p.displayClientMessage(Component.translatable("message.mod_template.circle.exchange_confirm",
+                fresh.price(), gain, left).withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
+        // the reward first: only what was really added is paid for and counted against the day
+        int added = ProfessionXp.awardExchange(p, offer.gain());
+        if (added <= 0) {
+            return;
+        }
+        p.giveExperiencePoints(-added * EXCHANGE_RATE);
+        data.takeExchange(day, added);
         level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.8f, 0.7f);
-        p.displayClientMessage(Component.translatable("message.mod_template.circle.exchanged", gain * EXCHANGE_RATE, gain)
+        p.displayClientMessage(Component.translatable("message.mod_template.circle.exchanged", added * EXCHANGE_RATE, added)
             .withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
@@ -178,12 +262,13 @@ public final class CircleBlockEntity extends StationBlockEntity {
      */
     @Nullable
     public static Plan plan(ServerPlayer p, ItemStack in, @Nullable RandomSource random) {
-        if (in.is(Items.NETHER_STAR) && (Alchemy.rank(p, "magnum_opus") > 0 || p.getAbilities().instabuild)) {
-            return new Plan(1, List.of(new ItemStack(AlchemyContent.PHILOSOPHERS_STONE)));
+        StationRecipe recipe = choose(p, in);
+        if (recipe != null) {
+            // something missing: say so, never take the thing apart instead
+            return ready(p, in, recipe) ? work(p, in, recipe, random) : null;
         }
-        GatherKind kind = AlchemyContent.powderKind(in.getItem());
-        if (kind != null) {
-            return reagent(p, in, kind, random);
+        if (AlchemyContent.isPowder(in.getItem())) {
+            return null;
         }
         int solvent = Alchemy.rank(p, "solvent");
         if (solvent > 0 || p.getAbilities().instabuild) {
@@ -192,104 +277,64 @@ public final class CircleBlockEntity extends StationBlockEntity {
         return null;
     }
 
+    /** The talent's name exactly as the chart shows it. */
+    private static Component perk(String id) {
+        var perk = PlayerProfessions.findPerk(com.example.mod_template.profession.ProfessionTrees.get(Profession.ALCHEMIST), id);
+        return Component.translatableWithFallback(perk.nameKey(), perk.name());
+    }
+
     /** Actionable failure diagnosis for the Transmutation Circle (UX: replaces generic "unknown" with exact next step). */
     public static Component diagnoseFailure(ServerPlayer p, ItemStack in) {
         boolean creative = p.getAbilities().instabuild;
-        if (in.is(Items.NETHER_STAR) && !creative && Alchemy.rank(p, "magnum_opus") <= 0) {
-            return Component.translatable("message.mod_template.circle.need_magnum_opus").withStyle(ChatFormatting.YELLOW);
+        StationRecipe recipe = choose(p, in);
+        if (recipe != null) {
+            String talent = talent(recipe);
+            if (!knows(p, recipe)) {
+                String key = switch (talent) {
+                    case OPUS -> "message.mod_template.circle.need_magnum_opus";
+                    case SWAP -> "message.mod_template.circle.need_swap_talent";
+                    case ESSENCE -> "message.mod_template.circle.need_essence_talent";
+                    default -> "message.mod_template.circle.need_talent";
+                };
+                return Component.translatable(key, perk(talent)).withStyle(ChatFormatting.YELLOW);
+            }
+            int need = cost(recipe, great(p));
+            if (HerbQuality.readFromStack(in).level() < recipe.numbers().quality()) {
+                return Component.translatable("message.mod_template.circle.pattern").withStyle(ChatFormatting.YELLOW);
+            }
+            if (in.getCount() < need) {
+                return Component.translatable(talent.equals(ESSENCE) ? "message.mod_template.circle.need_essence_count"
+                    : talent.equals(SWAP) ? "message.mod_template.circle.need_powder_count"
+                    : "message.mod_template.circle.need_count", need, in.getCount()).withStyle(ChatFormatting.YELLOW);
+            }
         }
-        GatherKind kind = AlchemyContent.powderKind(in.getItem());
-        if (kind != null) {
-            int swap = creative ? 3 : Alchemy.rank(p, "ore_to_metal");
-            int essence = creative ? 1 : Alchemy.rank(p, "metal_to_gem");
-            boolean great = creative || Alchemy.rank(p, "great_transmuter") > 0;
-            ItemStack pattern = p.getOffhandItem();
-            GatherKind target = pattern.isEmpty() ? null : AlchemyContent.powderKind(pattern.getItem());
-            HerbQuality quality = HerbQuality.readFromStack(in);
-            int n = in.getCount();
-            if (target != null && target != kind) {
-                if (swap <= 0) {
-                    return Component.translatable("message.mod_template.circle.need_swap_talent").withStyle(ChatFormatting.YELLOW);
-                }
-                if (n < REAGENT_IN) {
-                    return Component.translatable("message.mod_template.circle.need_powder_count", REAGENT_IN, n).withStyle(ChatFormatting.YELLOW);
-                }
-            }
-            int need = great ? ESSENCE_COST_GREAT : ESSENCE_COST;
-            if (quality == HerbQuality.PRISTINE) {
-                if (essence <= 0) {
-                    return Component.translatable("message.mod_template.circle.need_essence_talent").withStyle(ChatFormatting.YELLOW);
-                }
-                if (n < need) {
-                    return Component.translatable("message.mod_template.circle.need_essence_count", need, n).withStyle(ChatFormatting.YELLOW);
-                }
-            }
+        if (AlchemyContent.isPowder(in.getItem())) {
             return Component.translatable("message.mod_template.circle.pattern").withStyle(ChatFormatting.YELLOW);
         }
         if (!creative && Alchemy.rank(p, "solvent") <= 0) {
-            return Component.translatable("message.mod_template.circle.need_solvent").withStyle(ChatFormatting.YELLOW);
+            return Component.translatable("message.mod_template.circle.need_solvent", perk("solvent")).withStyle(ChatFormatting.YELLOW);
         }
         return Component.translatable("message.mod_template.circle.unknown").withStyle(ChatFormatting.YELLOW);
     }
 
-    /** Reagent transmutation (powder into another plant's powder) or an essence out of pristine powders. */
-    @Nullable
-    private static Plan reagent(ServerPlayer p, ItemStack in, GatherKind kind, @Nullable RandomSource random) {
+    /** As many works of a recipe as the stack holds; what it makes keeps the grade of a gathered plant or powder. */
+    private static Plan work(ServerPlayer p, ItemStack in, StationRecipe recipe, @Nullable RandomSource random) {
         boolean creative = p.getAbilities().instabuild;
-        int swap = creative ? 3 : Alchemy.rank(p, "ore_to_metal");
-        int essence = creative ? 1 : Alchemy.rank(p, "metal_to_gem");
-        boolean great = creative || Alchemy.rank(p, "great_transmuter") > 0;
-        ItemStack pattern = p.getOffhandItem();
-        GatherKind target = pattern.isEmpty() ? null : AlchemyContent.powderKind(pattern.getItem());
-        HerbQuality quality = HerbQuality.readFromStack(in);
-        int n = in.getCount();
-        if (target != null && target != kind) {
-            if (swap <= 0 || n < REAGENT_IN) {
-                return null;
-            }
-            int batches = n / REAGENT_IN;
-            // only «Перетворення реагентів» spares an input on a swap; «Рівновага стихій» is for one-way processes
-            int cost = PowderSwap.cost(n, swap, random);
-            return new Plan(cost, powders(target, batches * REAGENT_OUT, quality));
-        }
-        int need = great ? ESSENCE_COST_GREAT : ESSENCE_COST;
-        if (essence <= 0 || quality != HerbQuality.PRISTINE || n < need) {
-            return null;
-        }
-        Item made = essenceOf(kind, Alchemy.essenceTier(pattern));
-        if (made == null) {
-            return null;
-        }
-        int count = n / need;
-        int cost = random == null ? count * need : saved(count * need, p, random);
-        return new Plan(cost, stacks(made, count));
-    }
-
-    /** The essence of a plant at the tier a held essence names (not below the first tier of pristine powders), null when it has none. */
-    @Nullable
-    static Item essenceOf(GatherKind kind, int held) {
-        int first = Math.max(ESSENCE_TIER, held);
-        for (int tier = first; tier < kind.tiers() && tier <= 3; tier++) {
-            try {
-                Item item = kind.extra(tier);
-                if (item != null) {
-                    return item;
-                }
-            } catch (RuntimeException ignored) {
-                // this plant has no essence at this tier
+        int need = cost(recipe, great(p));
+        int works = in.getCount() / need;
+        String talent = recipe.numbers().talent();
+        // only «Перетворення реагентів» spares an input on a swap; «Рівновага стихій» is for one-way processes
+        int cost = talent.equals(SWAP) && need == PowderSwap.IN
+            ? PowderSwap.cost(in.getCount(), creative ? 3 : Alchemy.rank(p, SWAP), random)
+            : talent.equals(ESSENCE) && random != null ? saved(works * need, p, random) : works * need;
+        List<ItemStack> out = stacks(recipe.result(), works * recipe.result().getCount());
+        if (AlchemyContent.isPowder(recipe.result().getItem())) {
+            HerbQuality quality = HerbQuality.readFromStack(in);
+            if (quality != HerbQuality.STANDARD) {
+                out.forEach(s -> HerbQuality.writeToStack(s, quality));
             }
         }
-        return null;
-    }
-
-    private static List<ItemStack> powders(GatherKind kind, int count, HerbQuality quality) {
-        List<ItemStack> out = new ArrayList<>(stacks(AlchemyContent.powder(kind), count));
-        if (quality != HerbQuality.STANDARD) {
-            for (ItemStack s : out) {
-                HerbQuality.writeToStack(s, quality);
-            }
-        }
-        return out;
+        return new Plan(cost, out, recipe);
     }
 
     private static int roll(float n, @Nullable RandomSource random) {
@@ -310,11 +355,11 @@ public final class CircleBlockEntity extends StationBlockEntity {
         return Math.max(1, cost - spared);
     }
 
-    private static List<ItemStack> stacks(Item item, int count) {
+    private static List<ItemStack> stacks(ItemStack item, int count) {
         List<ItemStack> out = new ArrayList<>();
         while (count > 0) {
-            int k = Math.min(item.getDefaultMaxStackSize(), count);
-            out.add(new ItemStack(item, k));
+            int k = Math.min(item.getMaxStackSize(), count);
+            out.add(item.copyWithCount(k));
             count -= k;
         }
         return out;
@@ -345,8 +390,8 @@ public final class CircleBlockEntity extends StationBlockEntity {
                     out.add(options[0].copyWithCount(k));
                 }
             }
-            return out.isEmpty() && random == null ? new Plan(units * result.getCount(), List.of())
-                : out.isEmpty() ? null : new Plan(units * result.getCount(), merge(out));
+            return out.isEmpty() && random == null ? new Plan(units * result.getCount(), List.of(), null)
+                : out.isEmpty() ? null : new Plan(units * result.getCount(), merge(out), null);
         }
         return null;
     }
@@ -386,11 +431,12 @@ public final class CircleBlockEntity extends StationBlockEntity {
             return;
         }
         int cost = plan.cost();
-        // A fully consumed stack reports AIR after shrink, so classify the work first.
-        boolean swap = AlchemyContent.powderKind(in.getItem()) != null
-            && AlchemyContent.powderKind(plan.out().get(0).getItem()) != null;
-        int xp = swap ? PowderSwap.xp(grade, cost, plan.out().stream().mapToInt(ItemStack::getCount).sum())
-            : 4 + 2 * grade + Math.min(20, cost / 4);
+        int made = plan.out().stream().mapToInt(ItemStack::getCount).sum();
+        StationRecipe recipe = plan.recipe();
+        boolean swap = recipe != null && recipe.numbers().talent().equals(SWAP);
+        int xp = recipe == null ? 4 + 2 * grade + Math.min(20, cost / 4) // taking things apart stays small: it can be done over and over
+            : swap ? PowderSwap.xp(grade, cost, made)
+            : Math.round(recipe.numbers().xp() * made / recipe.result().getCount() * Alchemy.gradeShare(grade));
         in.shrink(cost);
         for (ItemStack s : plan.out()) {
             give(p, s.copy());

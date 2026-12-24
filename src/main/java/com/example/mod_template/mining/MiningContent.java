@@ -218,7 +218,7 @@ public final class MiningContent {
      * «Король-під-Горою» (Lv 100): once per Minecraft day, Shift+RMB with a pickaxe grants 3 minutes of
      * «Благословення надр» (reveals all veins within 40 blocks + +15% ore/gem yield) AND wakes any eternal veins in 32b.
      */
-    private static InteractionResultHolder<ItemStack> awaken(Player player, Level level, net.minecraft.world.InteractionHand hand) {
+    static InteractionResultHolder<ItemStack> awaken(Player player, Level level, net.minecraft.world.InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (level.isClientSide || !player.isShiftKeyDown() || !held.is(ItemTags.PICKAXES) || Mining.rank(player, "king_under_mountain") <= 0) {
             return InteractionResultHolder.pass(held);

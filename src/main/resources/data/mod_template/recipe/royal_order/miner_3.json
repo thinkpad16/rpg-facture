@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:glacite_ingot"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_nugget",
+    "count": 1
+  },
+  "profession": "miner",
+  "level": 35,
+  "quality": 3
+}

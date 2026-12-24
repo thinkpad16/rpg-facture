@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:golden_helmet"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:golden_axe"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_flux",
+    "count": 2
+  },
+  "profession": "blacksmith",
+  "level": 50,
+  "quality": 3
+}

@@ -1,0 +1,52 @@
+{
+  "values": [
+    {
+      "id": "mod_template:scrap_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:grove_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:sunlord_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:root_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:atom_smasher",
+      "required": false
+    },
+    {
+      "id": "mod_template:petrified_maul",
+      "required": false
+    },
+    {
+      "id": "mod_template:talratha_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:world_breaker",
+      "required": false
+    },
+    {
+      "id": "mod_template:abyssal_maul",
+      "required": false
+    },
+    {
+      "id": "mod_template:frostpeak_warhammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:sunbreaker_great_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:verdant_titan_maul",
+      "required": false
+    }
+  ]
+}

@@ -161,7 +161,7 @@ public final class SmithWorld {
         }
         boolean mandatory = ForgeWork.needsSharpen(held);
         if (!mandatory && !practises(p)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.sharpen.not_smith"), true);
+            com.example.mod_template.profession.Refuse.profession(p, "message.mod_template.sharpen.not_smith");
             return;
         }
         var target = ForgeWork.targetItem(held);
@@ -196,7 +196,7 @@ public final class SmithWorld {
         p.level().playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.7f, 1.0f);
     }
 
-    /** A sharpened edge: advances mandatory unsharpened blades to oiling, or refreshes +3/5/8% dmg & 10% repair. */
+    /** A sharpened edge: advances mandatory unsharpened blades to oiling, or refreshes +2/3/4% dmg & 10% repair. */
     static void sharpened(ServerPlayer p, InteractionHand hand, int grade) {
         ItemStack w = p.getItemInHand(hand);
         if (!sharpenable(w)) {
@@ -337,10 +337,11 @@ public final class SmithWorld {
             smith.displayClientMessage(Component.translatable("message.mod_template.field_repair.wait"), true);
             return;
         }
+        float share = SmithPerks.fieldRepairShare(SmithPerks.rank(smith, "spikes"));
         for (EquipmentSlot slot : armor) {
             ItemStack a = ally.getItemBySlot(slot);
             if (a.isDamageableItem()) {
-                a.setDamageValue(Math.max(0, a.getDamageValue() - Math.max(1, Math.round(a.getMaxDamage() * 0.30f))));
+                a.setDamageValue(Math.max(0, a.getDamageValue() - Math.max(1, Math.round(a.getMaxDamage() * share))));
             }
         }
         if (!smith.getAbilities().instabuild) {

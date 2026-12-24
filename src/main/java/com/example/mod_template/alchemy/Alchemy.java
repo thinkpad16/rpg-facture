@@ -155,6 +155,44 @@ public final class Alchemy {
         return level;
     }
 
+    /** What a crafting game's grade 0..3 does to the experience of the work: ×0.6 / 0.8 / 1 / 1.2. */
+    public static float gradeShare(int grade) {
+        return 0.6f + 0.2f * Math.max(0, Math.min(3, grade));
+    }
+
+    /**
+     * Experience for stirring a batch, by the level its recipe opens at: 20 for the first brews, 1559 for a level 90 one
+     * (level 100 is about six thousand brews, each of the best recipe open).
+     */
+    public static int brewXp(int recipeLevel, int grade) {
+        return Math.round((20f + 0.19f * recipeLevel * recipeLevel) * gradeShare(grade));
+    }
+
+    /**
+     * The lowest level of the table's own recipes that brew this drink (the same item with the same effects); 0 when none
+     * does. Plain brewing stand mixes are left out: without a gathered ingredient they never come out clear.
+     */
+    public static int levelOf(net.minecraft.world.level.Level level, ItemStack drink) {
+        int best = -1;
+        for (var holder : level.getRecipeManager().getAllRecipesFor(net.ledok.potions_ld.recipe.PotionBrewingRecipeType.INSTANCE)) {
+            ItemStack made = holder.value().getResultItem(level.registryAccess());
+            if (LEVELS.containsKey(holder.id().toString()) && made.is(drink.getItem()) && effects(made).equals(effects(drink))) {
+                int l = recipeLevel(holder.id());
+                best = best < 0 ? l : Math.min(best, l);
+            }
+        }
+        return Math.max(0, best);
+    }
+
+    private static java.util.Set<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> effects(ItemStack stack) {
+        java.util.Set<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> out = new java.util.HashSet<>();
+        PotionContents pc = stack.get(DataComponents.POTION_CONTENTS);
+        if (pc != null) {
+            pc.getAllEffects().forEach(e -> out.add(e.getEffect()));
+        }
+        return out;
+    }
+
     public static int openingAt(int level) {
         int n = 0;
         for (Map.Entry<String, Integer> e : LEVELS.entrySet()) {

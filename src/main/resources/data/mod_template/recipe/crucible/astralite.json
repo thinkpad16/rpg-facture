@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:astralite_fragment"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:astralite_ingot",
+    "count": 1
+  },
+  "level": 45,
+  "ticks": 165,
+  "xp": 110,
+  "color": "B858FF"
+}

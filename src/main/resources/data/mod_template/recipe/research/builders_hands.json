@@ -1,0 +1,65 @@
+{
+  "type": "mod_template:research",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:moss_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:reed_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:resin_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:bamboo_powder"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:potion",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\": \"item.mod_template.research.builders_hands\"}",
+      "minecraft:potion_contents": {
+        "custom_color": 14196832,
+        "custom_effects": [
+          {
+            "id": "minecraft:haste",
+            "duration": 14400,
+            "amplifier": 0
+          },
+          {
+            "id": "minecraft:slow_falling",
+            "duration": 14400,
+            "amplifier": 0
+          }
+        ]
+      }
+    }
+  },
+  "level": 65,
+  "xp": 1950
+}

@@ -3,10 +3,9 @@ package com.example.mod_template.client.compat.emi;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.alchemy.AlchemyContent;
 import com.example.mod_template.alchemy.CircleBlockEntity;
-import com.example.mod_template.gather.GatherKind;
 import com.example.mod_template.herb.HerbQuality;
-import com.example.mod_template.herb.RpgHerbTier;
-import com.example.mod_template.registry.ModItems;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -18,9 +17,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * EMI category for the Alchemist's Transmutation Circle (<= 158px tall):
@@ -44,61 +41,30 @@ final class EmiCircle implements EmiRecipe {
         registry.addCategory(CATEGORY);
         registry.addWorkstation(CATEGORY, CIRCLE);
 
-        // 1. Powder swaps: 4x any powder -> 3x target powder (holding target in offhand)
-        List<Item> powders = new ArrayList<>();
-        for (GatherKind kind : GatherKind.values()) {
-            Item p = AlchemyContent.powder(kind);
-            if (p != null && !powders.contains(p)) {
-                powders.add(p);
-            }
-        }
-        List<EmiStack> anyPowder4 = new ArrayList<>();
-        for (Item p : powders) {
-            anyPowder4.add(EmiStack.of(new ItemStack(p, CircleBlockEntity.REAGENT_IN)));
-        }
-        EmiIngredient anyPowderIn = EmiIngredient.of(anyPowder4);
-        for (Item target : powders) {
-            var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(target);
-            registry.addRecipe(new EmiCircle(
-                ModTemplate.id("/circle/swap/" + key.getPath()),
-                anyPowderIn,
-                EmiStack.of(target),
-                EmiStack.of(new ItemStack(target, CircleBlockEntity.REAGENT_OUT)),
-                Component.translatable("emi.mod_template.circle.swap_sub"),
-                Component.translatable("emi.mod_template.circle.swap_note")
-            ));
-        }
-
-        // 2. Mushroom Essences: 16 (12 with Great Transmuter) Pristine Mushroom Powder -> Golden Mycelium / Abyssal Spores
-        Item mushPowder = AlchemyContent.powder(GatherKind.HERB);
-        if (mushPowder != null) {
-            ItemStack pristineIn = new ItemStack(mushPowder, CircleBlockEntity.ESSENCE_COST);
-            HerbQuality.writeToStack(pristineIn, HerbQuality.PRISTINE);
-            for (RpgHerbTier t : new RpgHerbTier[] { RpgHerbTier.AMBERMOREL, RpgHerbTier.GLOOMSHROOM }) {
-                Item ess = ModItems.essenceFor(t);
-                if (ess != null) {
-                    registry.addRecipe(new EmiCircle(
-                        ModTemplate.id("/circle/essence/" + t.id()),
-                        EmiStack.of(pristineIn),
-                        EmiStack.of(ess),
-                        EmiStack.of(ess),
-                        Component.translatable("emi.mod_template.circle.essence_sub"),
-                        Component.translatable("emi.mod_template.circle.essence_note",
-                            CircleBlockEntity.ESSENCE_COST, CircleBlockEntity.ESSENCE_COST_GREAT)
-                    ));
+        for (var holder : StationRecipes.of(StationRecipe.Kind.TRANSMUTATION)) {
+            StationRecipe r = holder.value();
+            List<EmiStack> in = new ArrayList<>();
+            for (ItemStack s : r.input().ingredient().getItems()) {
+                ItemStack one = s.copyWithCount(Math.min(s.getMaxStackSize(), r.input().count()));
+                if (r.numbers().quality() > 0) {
+                    HerbQuality.writeToStack(one, HerbQuality.byLevel(r.numbers().quality()));
                 }
+                in.add(EmiStack.of(one));
             }
+            // one of the circle's own works, or a recipe a pack added
+            String own = switch (r.numbers().talent()) {
+                case "ore_to_metal" -> "swap";
+                case "metal_to_gem" -> "essence";
+                case "magnum_opus" -> "opus";
+                default -> "other";
+            };
+            boolean sample = r.numbers().sample() || own.equals("essence");
+            registry.addRecipe(new EmiCircle(holder.id(), EmiIngredient.of(in),
+                sample ? EmiStack.of(r.result().copyWithCount(1)) : CIRCLE, EmiStack.of(r.result()),
+                Component.translatable("emi.mod_template.circle." + own + "_sub"),
+                Component.translatable("emi.mod_template.circle." + own + "_note",
+                    r.input().count(), CircleBlockEntity.cost(r, true))));
         }
-
-        // 3. Magnum Opus: Nether Star -> Philosopher's Stone
-        registry.addRecipe(new EmiCircle(
-            ModTemplate.id("/circle/magnum_opus"),
-            EmiStack.of(Items.NETHER_STAR),
-            EmiStack.of(AlchemyContent.CIRCLE.asItem()),
-            EmiStack.of(AlchemyContent.PHILOSOPHERS_STONE),
-            Component.translatable("emi.mod_template.circle.opus_sub"),
-            Component.translatable("emi.mod_template.circle.opus_note")
-        ));
     }
 
     private EmiCircle(ResourceLocation id, EmiIngredient input, EmiStack catalyst, EmiStack output, Component subtitle, Component note) {
@@ -136,8 +102,8 @@ final class EmiCircle implements EmiRecipe {
         w.addSlot(output, 208, 29).recipeContext(this);
         w.addDrawable(6, 64, WIDTH - 12, 44, (g, x, y, d) -> {
             var font = Minecraft.getInstance().font;
-            g.drawCenteredString(font, note, 119, 6, 0xFFECE4C9);
-            g.drawCenteredString(font, Component.translatable("emi.mod_template.circle.how"), 119, 24, 0xFFC59BFF);
+            EmiForgeWidgets.drawFitCentered(g, font, note, 119, 6, WIDTH - 20, 0xFF3A2A18, false);
+            EmiForgeWidgets.drawFitCentered(g, font, Component.translatable("emi.mod_template.circle.how"), 119, 24, WIDTH - 20, 0xFF6A35A8, false);
         });
     }
 }

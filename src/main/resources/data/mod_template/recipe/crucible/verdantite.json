@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:verdantite_chunk"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:verdantite_ingot",
+    "count": 1
+  },
+  "level": 25,
+  "ticks": 150,
+  "xp": 80,
+  "color": "3CE080"
+}

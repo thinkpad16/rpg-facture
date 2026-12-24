@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:star_fragment"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:star_steel_ingot",
+    "count": 1
+  },
+  "level": 30,
+  "ticks": 200,
+  "xp": 180,
+  "color": "8FE6FF"
+}

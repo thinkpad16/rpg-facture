@@ -96,8 +96,7 @@ public final class Jewelcraft {
             return;
         }
         if (Unlocks.effectiveLevel(p, Profession.JEWELER) < recipe.level()) {
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.locked", recipe.level())
-                .withStyle(ChatFormatting.RED), true);
+            com.example.mod_template.profession.Refuse.level(p, "message.mod_template.jewelcraft.locked", Profession.JEWELER, recipe.level());
             return;
         }
         if (!ForgingRecipes.missing(recipe, carried(p)).isEmpty() && !p.getAbilities().instabuild) {
@@ -105,7 +104,7 @@ public final class Jewelcraft {
             return;
         }
         int[] token = new int[1];
-        float ease = JewelerWork.ease(p, table, 0f);
+        float ease = JewelerWork.ease(p, table, JewelerWork.rank(p, "artificer_oath") > 0 ? 0.1f : 0f);
         token[0] = CraftGame.start(p, pos, CraftGame.ENGRAVE, recipe.strikes(), ease,
             color(recipe), new CraftGame.Host() {
                 @Override
@@ -224,7 +223,7 @@ public final class Jewelcraft {
             piece = build(recipe, base, p.getRandom(), grade, ItemLevels.characterLevel(p), cap, stars + 1);
             stars = CropQuality.readFromStack(piece).level();
         }
-        com.example.mod_template.craft.Maker.sign(piece, p);
+        com.example.mod_template.craft.Maker.sign(piece, com.example.mod_template.craft.Maker.signature(p, com.example.mod_template.profession.Profession.JEWELER));
         // its sockets: one, two at ★★★★ (★★★ with «Друге гніздо», or a masterpiece)
         Jewel.setSockets(piece, masterpiece ? 2 : Jewel.maxSockets(piece, JewelerWork.rank(p, "recharge")));
         if (!focus.isEmpty()) {
@@ -247,14 +246,7 @@ public final class Jewelcraft {
             }
         }
         JewelerWork.give(p, piece);
-        int xp = switch (recipe.tier()) {
-            case 1 -> 100;
-            case 2 -> 200;
-            case 3 -> 330;
-            case 4 -> 500;
-            default -> 750;
-        };
-        ProfessionXp.award(p, Profession.JEWELER, JewelerWork.xp(p, Math.round(xp * (0.6f + 0.2f * grade))));
+        ProfessionXp.award(p, Profession.JEWELER, JewelerWork.xp(p, JewelerWork.pieceXp(recipe.level(), grade)));
         p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.1f + 0.1f * grade);
         p.displayClientMessage(Component.translatable("message.mod_template.jewelcraft.made", piece.getHoverName(),
             "★".repeat(Math.max(1, stars))).withStyle(ChatFormatting.AQUA), true);

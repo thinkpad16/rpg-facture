@@ -49,7 +49,8 @@ public abstract class StationBlockEntity extends BlockEntity implements CraftGam
 
     /** True while a game is played here (the client sees it too: the block shows it). */
     public boolean inGame() {
-        return level != null && token != 0 && level.getGameTime() - gameAt < BUSY_TICKS;
+        return level != null && token != 0 && (level.isClientSide ? level.getGameTime() - gameAt < BUSY_TICKS
+            : CraftGame.pending(token, level.getGameTime()));
     }
 
     /** A click on the block, with what is in the hand (empty for a bare hand). Both sides; true when handled. */
@@ -84,6 +85,15 @@ public abstract class StationBlockEntity extends BlockEntity implements CraftGam
     @Override
     public boolean waiting(int t) {
         return t == token;
+    }
+
+    @Override
+    public void cancelled(ServerPlayer p, int t) {
+        if (t == token) {
+            token = 0;
+            player = null;
+            sync();
+        }
     }
 
     @Override

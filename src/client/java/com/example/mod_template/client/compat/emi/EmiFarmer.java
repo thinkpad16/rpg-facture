@@ -64,7 +64,7 @@ final class EmiFarmer implements EmiRecipe {
     @Override public List<EmiStack> getOutputs() { return List.of(); }
     @Override public boolean supportsRecipeTree() { return false; }
     @Override public int getDisplayWidth() { return WIDTH; }
-    @Override public int getDisplayHeight() { return 158; }
+    @Override public int getDisplayHeight() { return 141; }
 
     @Override public void addWidgets(WidgetHolder w) {
         int page = PAGES.indexOf(this);
@@ -74,33 +74,33 @@ final class EmiFarmer implements EmiRecipe {
             Component.literal((page + 1) + "/" + size), 0xFFA3E98A);
         for (int i = 0; i < icons.size(); i++) {
             int row = i;
-            int y = 16 + i * 24;
+            int y = 16 + i * 21;
             var heading = Component.translatable(key + i);
             var detail = Component.translatable(key + i + ".hint");
-            w.addDrawable(3, y, WIDTH - 6, 23, (g, mx, my, delta) -> {
+            w.addDrawable(3, y, WIDTH - 6, 20, (g, mx, my, delta) -> {
                 var font = Minecraft.getInstance().font;
-                g.fill(0, 0, WIDTH - 6, 23, row % 2 == 0 ? 0x60FFFFFF : 0x20A37A52);
-                g.fill(0, 0, 13, 23, 0xFF345940);
-                g.drawCenteredString(font, Integer.toString(row + 1), 6, 7, 0xFFFFFFFF);
+                g.fill(0, 0, WIDTH - 6, 20, row % 2 == 0 ? 0x60FFFFFF : 0x20A37A52);
+                g.fill(0, 0, 13, 20, 0xFF345940);
+                g.drawCenteredString(font, Integer.toString(row + 1), 6, 6, 0xFFFFFFFF);
                 g.pose().pushPose();
-                g.pose().translate(38, 2, 0);
+                g.pose().translate(38, 1, 0);
                 float scale = Math.min(1f, 247f / Math.max(1, Math.max(font.width(heading), font.width(detail))));
                 g.pose().scale(scale, scale, 1);
                 g.drawString(font, heading, 0, 0, 0xFF17432C, false);
-                g.drawString(font, detail, 0, 11, 0xFF503727, false);
+                g.drawString(font, detail, 0, 10, 0xFF503727, false);
                 g.pose().popPose();
             });
-            w.addSlot(icons.get(i), 19, y + 2);
+            w.addSlot(icons.get(i), 19, y + 1);
         }
-        w.add(new EmiForgeWidgets.NavButtonWidget(4, 138, 60, 16, Component.translatable(KEY + "prev"),
+        w.add(new EmiForgeWidgets.NavButtonWidget(4, 123, 60, 15, Component.translatable(KEY + "prev"),
             () -> PAGES.get((page + size - 1) % size), null));
-        w.add(new EmiForgeWidgets.NavButtonWidget(232, 138, 60, 16, Component.translatable(KEY + "next"),
+        w.add(new EmiForgeWidgets.NavButtonWidget(232, 123, 60, 15, Component.translatable(KEY + "next"),
             () -> PAGES.get((page + 1) % size), null));
         if (page >= SELECTION && page <= 6 && EmiGrafting.hasPairs) {
-            w.add(new EmiForgeWidgets.NavButtonWidget(68, 138, 160, 16,
+            w.add(new EmiForgeWidgets.NavButtonWidget(68, 123, 160, 15,
                 Component.translatable("emi.mod_template.graft.pairs"), null, EmiGrafting.CATEGORY));
         } else {
-            w.add(new EmiForgeWidgets.NavButtonWidget(68, 138, 160, 16, Component.translatable(KEY + "back"),
+            w.add(new EmiForgeWidgets.NavButtonWidget(68, 123, 160, 15, Component.translatable(KEY + "back"),
                 () -> EmiProfessions.guideRecipe(EmiProfessions.Guide.FARM), null));
         }
     }

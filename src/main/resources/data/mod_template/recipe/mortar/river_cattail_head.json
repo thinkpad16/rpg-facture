@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:mortar",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:river_cattail_head"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:reed_powder",
+    "count": 1
+  },
+  "amount": 0.5,
+  "xp": 2
+}

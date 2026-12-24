@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:bamboo_powder"
+      },
+      "count": 12
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_quicksilver",
+    "count": 1
+  },
+  "profession": "alchemist",
+  "level": 45,
+  "quality": 3
+}

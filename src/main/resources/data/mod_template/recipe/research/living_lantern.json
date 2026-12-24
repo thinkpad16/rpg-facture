@@ -1,0 +1,65 @@
+{
+  "type": "mod_template:research",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:moss_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:reed_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:resin_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:bamboo_powder"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:potion",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\": \"item.mod_template.research.living_lantern\"}",
+      "minecraft:potion_contents": {
+        "custom_color": 16771216,
+        "custom_effects": [
+          {
+            "id": "minecraft:glowing",
+            "duration": 18000,
+            "amplifier": 0
+          },
+          {
+            "id": "minecraft:night_vision",
+            "duration": 24000,
+            "amplifier": 0
+          }
+        ]
+      }
+    }
+  },
+  "level": 50,
+  "xp": 1500
+}

@@ -1,85 +1,42 @@
 package com.example.mod_template.mining.crucible;
 
-import com.example.mod_template.ore.RpgOreTier;
-import com.example.mod_template.registry.ModItems;
-import java.util.ArrayList;
+import com.example.mod_template.ModTemplate;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Smeltable ore catalog for the Miner's 3D {@link CrucibleSmelterBlock} («Плавильня Шахтаря»).
- * Kept isolated in {@code mining.crucible} so it stays clean, testable, and easy to tune or toggle for servers.
+ * What the Miner's {@link CrucibleSmelterBlock} («Плавильня Шахтаря») smelts: the {@code mod_template:crucible} recipes
+ * ({@code data/mod_template/recipe/crucible/}). {@code ticks} is the base batch duration (6–9s), {@code xp} is Miner XP
+ * per smelted ore, {@code color} tints the molten metal inside the bowl. Furnaces still smelt metals (capped at ★★ by
+ * FurnaceStarsMixin); the crucible keeps ★★★/★★★★.
  */
 public final class CrucibleRecipes {
 
-    /**
-     * One raw ore → ingot smelting definition:
-     * {@code meltTicks} is the base batch duration (6–9s), {@code xpPerOre} is Miner XP per smelted ore,
-     * {@code moltenRgb} tints the 3D rising molten metal pool inside the crucible bowl.
-     */
-    public record Entry(Item raw, Item ingot, @Nullable RpgOreTier tier, int meltTicks, int xpPerOre, int moltenRgb) {
-        public int requiredMinerLevel() {
-            return Math.max(5, tier == null ? 5 : com.example.mod_template.mining.Mining.level(tier, false));
-        }
-    }
+    /** Metals that always carry stars: poured from an ore without any they are ★★. */
+    public static final TagKey<Item> GRADED_METALS = TagKey.create(Registries.ITEM, ModTemplate.id("graded_metals"));
 
     private CrucibleRecipes() {
     }
 
-    /** One shared catalog for raw metals and Silk Touch ore blocks, initialized after item registration. */
-    public static List<Entry> all() {
-        return Catalog.ENTRIES;
-    }
-
-    private static final class Catalog {
-        static final List<Entry> ENTRIES = buildEntries();
-    }
-
-    private static List<Entry> buildEntries() {
-        List<Entry> list = new ArrayList<>(15);
-        list.add(new Entry(ModItems.rawFor(RpgOreTier.SUNBRASS), ModItems.ingotFor(RpgOreTier.SUNBRASS),
-            RpgOreTier.SUNBRASS, 120, 35, 0xFFB830));
-        list.add(new Entry(ModItems.rawFor(RpgOreTier.GLACITE), ModItems.ingotFor(RpgOreTier.GLACITE),
-            RpgOreTier.GLACITE, 135, 55, 0x48D8FF));
-        list.add(new Entry(ModItems.rawFor(RpgOreTier.VERDANTITE), ModItems.ingotFor(RpgOreTier.VERDANTITE),
-            RpgOreTier.VERDANTITE, 150, 80, 0x3CE080));
-        list.add(new Entry(ModItems.rawFor(RpgOreTier.ASTRALITE), ModItems.ingotFor(RpgOreTier.ASTRALITE),
-            RpgOreTier.ASTRALITE, 165, 110, 0xB858FF));
-        list.add(new Entry(ModItems.rawFor(RpgOreTier.DRACONITE), ModItems.ingotFor(RpgOreTier.DRACONITE),
-            RpgOreTier.DRACONITE, 180, 145, 0xFF3E26));
-        addMetal(list, Items.COPPER_INGOT, 100, 22, 0xF2843C,
-            Items.RAW_COPPER, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE);
-        addMetal(list, Items.IRON_INGOT, 110, 28, 0xFF9642,
-            Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
-        addMetal(list, Items.GOLD_INGOT, 110, 34, 0xFFDA48,
-            Items.RAW_GOLD, Items.GOLD_ORE, Items.DEEPSLATE_GOLD_ORE, Items.NETHER_GOLD_ORE);
-        return List.copyOf(list);
-    }
-
-    private static void addMetal(List<Entry> list, Item ingot, int ticks, int xp, int color, Item... inputs) {
-        for (Item input : inputs) list.add(new Entry(input, ingot, null, ticks, xp, color));
-    }
-
-    /** Vanilla Furnace / Blast Furnace remain usable for metals (capped at max ★★ by FurnaceStarsMixin); Crucible preserves ★★★/★★★★. */
-    public static boolean replaces(net.minecraft.world.item.crafting.Recipe<?> recipe, ItemStack result) {
-        return false;
+    public static List<StationRecipe> all() {
+        return StationRecipes.of(StationRecipe.Kind.CRUCIBLE).stream().map(h -> h.value()).toList();
     }
 
     @Nullable
-    public static Entry forRaw(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return null;
-        }
-        Item item = stack.getItem();
-        for (Entry e : all()) {
-            if (e.raw() == item) {
-                return e;
-            }
-        }
-        return null;
+    public static StationRecipe forRaw(ItemStack stack) {
+        return StationRecipes.taking(StationRecipe.Kind.CRUCIBLE, stack);
+    }
+
+    /** How long a batch of this many ores melts, before the miner's own speed. */
+    public static int meltTicks(StationRecipe recipe, int ores) {
+        return Math.max(20, recipe.numbers().ticks()) + Math.max(0, ores - 1) * 10;
     }
 
     /** Fuel burn ticks granted by an item inserted into the Crucible Smelter firebox (+20% fuel efficiency vs vanilla). */

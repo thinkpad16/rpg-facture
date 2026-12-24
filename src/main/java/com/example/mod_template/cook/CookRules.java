@@ -109,7 +109,7 @@ public final class CookRules {
                 net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, copy,
                     t -> t.putString(MealSynergy.KEY, cook));
             }
-            if (stars == CropQuality.FOUR_STARS && complexity >= 2 && !bonus.masterpiece()) {
+            if (stars == CropQuality.FOUR_STARS && complexity >= 2) {
                 // a legendary dish is won in the Seal of Legend; until then it is ★★★ awaiting it
                 CookSeal.mark(copy);
             }
@@ -284,11 +284,12 @@ public final class CookRules {
         int ceiling = Math.min(mix.max(), Math.min(CropQuality.MAX_STARS, maxStars(e.level())));
         s = Math.min(s, ceiling);
         boolean master = false;
-        // «Шедевр шефа»: once a day guarantees a ★★★★ opportunity, still requiring CookSeal («Печать легенди»)
+        // «Шедевр шефа»: once a day a dish surely reaches ★★★★, and like every legendary dish still wins them in the Seal of
+        // Legend. The mark on the dish tells whoever takes it to count the day's use.
         if (e.rank("chefs_masterpiece") > 0 && ceiling >= CropQuality.MAX_STARS
             && HarvestDiary.of(sp).harvestsToday(HarvestDiary.gameDay(sp.server), MASTERPIECE_KEY) == 0) {
+            master = s < CropQuality.MAX_STARS; // a dish that is ★★★★ by itself does not spend the day's use
             s = CropQuality.MAX_STARS;
-            master = false; // Legendary food always goes through the Seal of Legend finale!
         }
         CookBonus bonus = bonus(e, s, station, drink, r);
         boolean signs = e.rank(MealSynergy.KNIGHTS_BANQUET) > 0 || e.rank(MealSynergy.TABLE_SONG) > 0;
@@ -296,7 +297,7 @@ public final class CookRules {
             signs ? sp.getGameProfile().getName() : "");
     }
 
-    public static final String MASTERPIECE_KEY = "cook:masterpiece";
+    public static final String MASTERPIECE_KEY = HarvestDiary.ONCE + "cook:masterpiece";
 
     /**
      * What the cook's perks add to a dish: only a stronger, longer or cleaner FloraFare buff — the cook gives no effects
@@ -358,11 +359,15 @@ public final class CookRules {
         ProfessionXp.award(cook, Profession.COOK, xp);
     }
 
-    /** A cook takes starred food out of an oven: «Ідеальне обсмаження» for meat and fish, and experience. */
-    public static void ovenTaken(ServerPlayer cook, ItemStack stack) {
+    /** «Ідеальне обсмаження»: meat and fish out of an oven may gain a star. */
+    public static void sear(ServerPlayer cook, ItemStack stack) {
         if (isMeat(stack) && rank(cook, "perfect_sear") > 0 && cook.getRandom().nextInt(100) < PERFECT_SEAR) {
             upgrade(stack);
         }
+    }
+
+    /** A cook has taken starred food out of an oven: experience by its stars. */
+    public static void ovenTaken(ServerPlayer cook, ItemStack stack) {
         pay(cook, key(stack) + ":oven", 0, CropQuality.readFromStack(stack));
     }
 

@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:verdantite_ingot"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_nugget",
+    "count": 2
+  },
+  "profession": "miner",
+  "level": 50,
+  "quality": 3
+}

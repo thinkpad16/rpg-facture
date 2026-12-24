@@ -6,6 +6,9 @@
     "potions_ld:alchemy_table",
     "mod_template:decor_forge_hearth_wood",
     "mod_template:jeweler_table",
-    "mod_template:drying_rack"
+    "mod_template:drying_rack",
+    "mod_template:masterwork_table",
+    "mod_template:order_board",
+    "mod_template:research_stand"
   ]
 }

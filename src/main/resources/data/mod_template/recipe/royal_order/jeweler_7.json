@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:cut_astralite"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "mod_template:queens_tear",
+    "count": 1
+  },
+  "profession": "jeweler",
+  "level": 65,
+  "quality": 3
+}

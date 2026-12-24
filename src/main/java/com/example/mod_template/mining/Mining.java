@@ -54,8 +54,7 @@ public final class Mining {
         if (open(player, tier, eternal)) {
             return true;
         }
-        player.displayClientMessage(Component.translatable("message.mod_template.mining.locked", level(tier, eternal))
-            .withStyle(ChatFormatting.RED), true);
+        com.example.mod_template.profession.Refuse.level(player, "message.mod_template.mining.locked", Profession.MINER, level(tier, eternal));
         return false;
     }
 

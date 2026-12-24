@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 16
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:resin_powder"
+      },
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "mod_template:phoenix_ash",
+    "count": 1
+  },
+  "profession": "alchemist",
+  "level": 60,
+  "quality": 3
+}

@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "mod_template:ornate_blade",
+      "required": false
+    },
+    {
+      "id": "mod_template:spectral_blade",
+      "required": false
+    },
+    {
+      "id": "mod_template:chain_blade",
+      "required": false
+    }
+  ]
+}

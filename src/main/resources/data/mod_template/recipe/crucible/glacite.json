@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:crucible",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:glacite_shard"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:glacite_ingot",
+    "count": 1
+  },
+  "level": 10,
+  "ticks": 135,
+  "xp": 55,
+  "color": "48D8FF"
+}

@@ -545,6 +545,12 @@ final class EmiForgeWidgets {
         g.pose().popPose();
     }
 
+    /** Centered text that never leaves its strip: shrunk when the translation is wider than {@code maxWidth}. */
+    static void drawFitCentered(GuiGraphics g, Font font, Component text, int cx, int y, int maxWidth, int color, boolean shadow) {
+        float scale = Math.min(1f, maxWidth / (float) Math.max(1, font.width(text)));
+        drawTinyCentered(g, font, text, cx, y + (1f - scale) * 4f, color, scale, shadow);
+    }
+
     /** Draws a dark high-contrast callout pill badge centered horizontally at {@code cx} inside a diorama. */
     static void drawPillTag(GuiGraphics g, Font font, int cx, int y, Component text, int accentRgb, int textColor) {
         int tw = font.width(text);

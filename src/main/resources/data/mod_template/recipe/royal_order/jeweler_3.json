@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:cut_glacite"
+      },
+      "count": 3
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_wire",
+    "count": 1
+  },
+  "profession": "jeweler",
+  "level": 35,
+  "quality": 2
+}

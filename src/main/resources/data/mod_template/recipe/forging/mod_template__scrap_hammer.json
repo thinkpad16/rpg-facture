@@ -1,0 +1,35 @@
+{
+  "type": "mod_template:forging",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:registry_contains",
+      "registry": "minecraft:item",
+      "values": [
+        "mod_template:scrap_hammer"
+      ]
+    }
+  ],
+  "result": "mod_template:scrap_hammer",
+  "kind": "weapon",
+  "tier": 2,
+  "level": 10,
+  "strikes": 8,
+  "metal": {
+    "item": "minecraft:iron_ingot",
+    "count": 5
+  },
+  "parts": [
+    {
+      "item": "minecraft:stick",
+      "count": 2
+    },
+    {
+      "item": "minecraft:chain",
+      "count": 1
+    },
+    {
+      "item": "minecraft:flint",
+      "count": 2
+    }
+  ]
+}

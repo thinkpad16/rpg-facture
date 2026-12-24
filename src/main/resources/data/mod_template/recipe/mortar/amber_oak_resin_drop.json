@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:mortar",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:amber_oak_resin_drop"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:resin_powder",
+    "count": 1
+  },
+  "amount": 1,
+  "xp": 3.5
+}

@@ -23,6 +23,7 @@
     "FarmTrampleMixin",
     "FurnaceStarsMixin",
     "FurnaceTakeMixin",
+    "FurnaceQuickMoveMixin",
     "PickedIntoInventoryMixin",
     "PickedItemsMixin",
     "StemBlockMixin",
@@ -61,7 +62,13 @@
     "WeaponOilMixin",
     "SmithShotMixin",
     "SmithShieldMixin",
-    "SmithUnbreakableMixin"
+    "SmithUnbreakableMixin",
+    "PlayerListSave",
+    "PublicBoardMixin",
+    "StarfallPvpMixin",
+    "StarfallDamageMixin",
+    "compat.EdenPvpMixin",
+    "compat.EdenPvpDamageMixin"
   ],
   "injectors": {
     "defaultRequire": 1

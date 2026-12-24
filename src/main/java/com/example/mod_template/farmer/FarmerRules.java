@@ -197,11 +197,17 @@ public final class FarmerRules {
             int base = ProfessionXp.crop(crop.tier(), best.level());
             int calloused = CALLOUSED_HANDS_PERCENT[clamp(ProfessionService.get(farmer).get(Profession.FARMER)
                 .rank("calloused_hands"), CALLOUSED_HANDS_PERCENT)];
-            int xp = HarvestDiary.apply(base, tired, diversity, bonemealed) * (100 + calloused) / 100;
+            int xp = withPercent(HarvestDiary.apply(base, tired, diversity, bonemealed), calloused, farmer.getRandom().nextInt(100));
             ProfessionXp.award(farmer, Profession.FARMER, early ? Math.max(1, xp / 2) : xp);
         } else {
             ProfessionXp.award(farmer, Profession.FARMER, ProfessionXp.UNKNOWN_CROP_XP);
         }
+    }
+
+    /** {@code value} plus {@code percent}; what is left of the whole point comes as its chance ({@code roll} 0..99), so it is never lost. */
+    public static int withPercent(int value, int percent, int roll) {
+        int hundredths = value * (100 + percent);
+        return hundredths / 100 + (roll < hundredths % 100 ? 1 : 0);
     }
 
     /** A ripe harvest takes fertility from the tended farmland under the crop: one step by hand, two by a machine. */

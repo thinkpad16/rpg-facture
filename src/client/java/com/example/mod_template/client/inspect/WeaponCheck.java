@@ -1,0 +1,521 @@
+package com.example.mod_template.client.inspect;
+
+import com.example.mod_template.ModTemplate;
+import com.example.mod_template.weapon.RpgShields;
+import com.example.mod_template.weapon.RpgWeapons;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.bettercombat.api.AttackHand;
+import net.bettercombat.api.EntityPlayer_BetterCombat;
+import net.bettercombat.logic.WeaponRegistry;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.spell_engine.api.spell.Spell;
+import net.spell_engine.api.spell.container.SpellContainer;
+import net.spell_engine.api.spell.container.SpellContainerHelper;
+import net.spell_engine.api.spell.registry.SpellRegistry;
+import net.spell_engine.compat.MeleeCompat;
+import net.spell_engine.internals.SpellTriggers;
+
+/**
+ * Dev-only, on with the environment variable {@code FALLEN_EDEN_WEAPONS=1} (or {@code swings} for the second part alone, or the weapons' ids with commas): strikes with every weapon that has a passive
+ * of its own, then swings one weapon of each type through Better Combat; watches what the passive does to the target, the one next to it and the wielder, shoots each and writes
+ * {@code run/mod_template/weapon_selftest.txt}. Changes the player and the world: a disposable world only.
+ */
+public final class WeaponCheck {
+    private static final int HITS = 7;
+    private static final int LENGTH = 64;
+    private static final int SWINGS = 260;
+    /** One weapon of every type, swung by the client's own attack key through Better Combat. */
+    private static final List<String> SWUNG = List.of("ward_greatsword", "ornate_blade", "fae_council_dagger", "scar_of_the_jungle_god", "krell_axe",
+        "ward_spear", "riven", "scrap_battlestaff", "crystal_staff", "world_breaker", "ward_flail");
+
+    /** One weapon under test; the notes are what was seen happening. */
+    private static final class Case {
+        final Item item;
+        final List<Holder.Reference<Spell>> spells = new ArrayList<>();
+        final Set<String> onTarget = new TreeSet<>();
+        final Set<String> onOther = new TreeSet<>();
+        final Set<String> onPlayer = new TreeSet<>();
+        final Set<String> entities = new TreeSet<>();
+        final Map<String, Integer> damage = new TreeMap<>();
+        int blows;
+        final Set<String> swings = new TreeSet<>();
+        final List<String> clouds = new ArrayList<>();
+        boolean real;
+        float healed;
+        boolean burning;
+        double moved;
+        double near = 99;
+        double far;
+        double up;
+
+        Case(Item item) {
+            this.item = item;
+        }
+    }
+
+    private static final List<Case> CASES = new ArrayList<>();
+    private static final List<String> LINES = new ArrayList<>();
+    private static final Map<Spell.Trigger, Float> CHANCES = new LinkedHashMap<>();
+    private static int wait = 100;
+    private static int at = -1;
+    private static int tick;
+    private static int fails;
+    private static int after;
+    private static BlockPos base;
+    private static Monster target;
+    private static Monster other;
+    private static Vec3 stood;
+    private static boolean combo;
+    private static Function<net.minecraft.world.entity.player.Player, MeleeCompat.Attack> realAttack;
+    private static float health;
+
+    private WeaponCheck() {
+    }
+
+    public static void register() {
+        if (System.getenv("FALLEN_EDEN_WEAPONS") == null) {
+            return;
+        }
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (at >= 0 && at < CASES.size() && (entity == target || entity == other) && source.getEntity() instanceof ServerPlayer) {
+                CASES.get(at).damage.merge((entity == target ? "" : "other:") + source.getMsgId(), 1, Integer::sum);
+            }
+            return true;
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getPlayerList().getPlayers().isEmpty() || Minecraft.getInstance().getOverlay() != null || --wait > 0 || after < 0) {
+                return;
+            }
+            try {
+                step(server, server.getPlayerList().getPlayers().get(0));
+            } catch (RuntimeException | LinkageError e) {
+                ModTemplate.LOGGER.error("WEAPONS FAIL a step threw", e);
+                LINES.add("FAIL a step threw " + e + " at " + (at >= 0 && at < CASES.size() ? name(CASES.get(at).item) : at));
+                fails++;
+                tick = SWINGS;
+            }
+        });
+    }
+
+    private static String name(Item item) {
+        return BuiltInRegistries.ITEM.getKey(item).getPath();
+    }
+
+    private static void client(Runnable run) {
+        Minecraft.getInstance().execute(run);
+    }
+
+    private static void shot(String name) {
+        client(() -> Screenshot.grab(Minecraft.getInstance().gameDirectory, "weapon_" + name + ".png", Minecraft.getInstance().getMainRenderTarget(), m -> { }));
+    }
+
+    private static void prepare(MinecraftServer server, ServerPlayer p) {
+        client(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.guiScale().set(3);
+            mc.options.pauseOnLostFocus = false;
+            mc.resizeDisplay();
+            mc.setScreen(null);
+        });
+        ServerLevel level = p.serverLevel();
+        server.setDifficulty(net.minecraft.world.Difficulty.EASY, true); // in a peaceful world the targets vanish
+        server.tickRateManager().setTickRate(40);
+        level.setDayTime(6000L);
+        p.setGameMode(GameType.SURVIVAL);
+        p.setInvulnerable(false);
+        p.getInventory().clearContent();
+        base = new BlockPos(p.getBlockX(), 200, p.getBlockZ());
+        for (BlockPos pos : BlockPos.betweenClosed(base.offset(-9, -1, -9), base.offset(9, -1, 9))) {
+            level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+        realAttack = (Function) MeleeCompat.attackProperties;
+        MeleeCompat.attackProperties = (Function) (player -> {
+            Case c = at >= 0 && at < CASES.size() ? CASES.get(at) : null;
+            if (c == null || !c.real) {
+                return new MeleeCompat.Attack(combo, false);
+            }
+            AttackHand hand = ((EntityPlayer_BetterCombat) player).getCurrentAttack();
+            c.swings.add(hand == null ? "none" : hand.combo().current() + "/" + hand.combo().total() + " " + hand.attack().animation().replace("bettercombat:", ""));
+            return realAttack.apply((net.minecraft.world.entity.player.Player) player);
+        });
+
+        SpellRegistry.from(level);
+        Set<String> seen = new TreeSet<>();
+        List<Item> all = new ArrayList<>();
+        RpgWeapons.SERIES.forEach(e -> all.add(e.item()));
+        RpgWeapons.NAMED.forEach(e -> all.add(e.item()));
+        RpgShields.ALL.forEach(e -> all.add(BuiltInRegistries.ITEM.get(e.id())));
+        for (Item item : all) {
+            ItemStack stack = new ItemStack(item);
+            SpellContainer container = SpellContainerHelper.containerFromItemStack(stack);
+            Case c = new Case(item);
+            List<String> ids = container == null ? List.of() : container.spell_ids();
+            for (String id : ids) {
+                Holder.Reference<Spell> spell = SpellRegistry.from(level).getHolder(ResourceLocation.parse(id)).orElse(null);
+                if (spell == null) {
+                    fail(name(item) + ": spell " + id + " does not exist");
+                } else if (id.startsWith(ModTemplate.MOD_ID)) {
+                    c.spells.add(spell);
+                }
+            }
+            if (c.spells.isEmpty()) {
+                fail(name(item) + " has no passive: " + ids);
+            }
+            LINES.add("item " + name(item) + " " + ids + " tooltip: " + String.join(" / ", stack.getTooltipLines(Item.TooltipContext.of(level), p, TooltipFlag.NORMAL)
+                .stream().map(t -> t.getString()).filter(t -> !t.isBlank()).toList()));
+            if (seen.add(c.spells.toString())) {
+                CASES.add(c);
+            }
+        }
+        int passives = CASES.size();
+        if ("swings".equals(System.getenv("FALLEN_EDEN_WEAPONS"))) {
+            CASES.clear();
+        }
+        for (String id : SWUNG) {
+            Case c = new Case(BuiltInRegistries.ITEM.get(ModTemplate.id(id)));
+            c.real = true;
+            for (String spell : SpellContainerHelper.containerFromItemStack(new ItemStack(c.item)).spell_ids()) {
+                if (spell.startsWith(ModTemplate.MOD_ID)) {
+                    c.spells.add(SpellRegistry.from(level).getHolder(ResourceLocation.parse(spell)).orElseThrow());
+                }
+            }
+            CASES.add(c);
+        }
+        String only = System.getenv("FALLEN_EDEN_WEAPONS");
+        if (!only.equals("1") && !only.equals("swings")) {
+            CASES.removeIf(c -> !List.of(only.split(",")).contains(name(c.item)));
+        }
+        LINES.add("weapons " + all.size() + ", different passives to try " + passives);
+    }
+
+    private static void fail(String what) {
+        fails++;
+        LINES.add("FAIL " + what);
+    }
+
+    private static Monster husk(ServerLevel level, Case c, double dx, double dz) {
+        Monster husk = is(c, "rotten_wounds") ? EntityType.VINDICATOR.create(level) : EntityType.HUSK.create(level); // the undead know no poison
+        if (husk instanceof net.minecraft.world.entity.monster.Zombie zombie) {
+            zombie.setBaby(false);
+        }
+        boolean pushed = c.spells.stream().anyMatch(s -> s.value().impacts.stream().anyMatch(i -> i.action.type == Spell.Impact.Action.Type.VELOCITY));
+        husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(pushed ? 0 : 1);
+        husk.moveTo(base.getX() + 0.5 + dx, base.getY(), base.getZ() + 0.5 + dz, 180, 0);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
+        husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        husk.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(0);
+        husk.setHealth(400);
+        husk.setPersistenceRequired();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            husk.setItemSlot(slot, ItemStack.EMPTY);
+        }
+        level.addFreshEntity(husk);
+        return husk;
+    }
+
+    private static boolean has(Case c, Predicate<Spell.Trigger> test) {
+        return c.spells.stream().anyMatch(s -> s.value().passive != null && s.value().passive.triggers.stream().anyMatch(test));
+    }
+
+    private static boolean onKill(Case c) {
+        return has(c, t -> t.target_conditions != null && t.target_conditions.stream().anyMatch(x -> x.health_percent_below == 0f)) || is(c, "blood_hex");
+    }
+
+    private static boolean is(Case c, String passive) {
+        return c.spells.stream().anyMatch(s -> s.key().location().getPath().equals(passive));
+    }
+
+    private static void begin(ServerPlayer p, Case c) {
+        ServerLevel level = p.serverLevel();
+        for (Entity e : level.getEntities(p, new AABB(base).inflate(30))) {
+            e.discard();
+        }
+        p.removeAllEffects();
+        p.clearFire();
+        p.teleportTo(level, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0, 12);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.getFoodData().setFoodLevel(12);
+        p.setHealth(10);
+        health = 10;
+        boolean shield = has(c, t -> t.type == Spell.Trigger.Type.SHIELD_BLOCK);
+        p.setItemSlot(EquipmentSlot.MAINHAND, shield ? ItemStack.EMPTY : new ItemStack(c.item));
+        p.setItemSlot(EquipmentSlot.OFFHAND, shield ? new ItemStack(c.item) : ItemStack.EMPTY);
+        target = husk(level, c, 0, 2.6);
+        other = husk(level, c, 1.3, 3.4);
+        stood = null;
+        if (onKill(c) && !is(c, "blood_hex")) {
+            target.setHealth(0.5f);
+        }
+        if (is(c, "blood_scent")) {
+            target.setHealth(60);
+        }
+        for (Holder.Reference<Spell> spell : c.spells) {
+            if (spell.value().passive != null) {
+                for (Spell.Trigger t : spell.value().passive.triggers) {
+                    CHANCES.put(t, t.chance);
+                    t.chance = 1;
+                }
+            }
+        }
+        client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+    }
+
+    private static void strike(ServerPlayer p, Case c, int n) {
+        ServerLevel level = p.serverLevel();
+        stood = p.position();
+        health = p.getHealth();
+        if (is(c, "council_verdict")) {
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200));
+        }
+        if (is(c, "furnace_heat") && n >= 3) {
+            target.igniteForSeconds(5);
+        }
+        if (has(c, t -> t.type == Spell.Trigger.Type.SHIELD_BLOCK)) {
+            SpellTriggers.onShieldBlock(p, level.damageSources().mobAttack(target), 4);
+            return;
+        }
+        if (has(c, t -> t.type == Spell.Trigger.Type.DAMAGE_TAKEN) && n % 2 == 0) {
+            p.invulnerableTime = 0;
+            p.hurt(level.damageSources().mobAttack(target), 1);
+            health = p.getHealth();
+        }
+        if (n % 2 == 0 && has(c, t -> t.type == Spell.Trigger.Type.DAMAGE_TAKEN)) {
+            return; // struck this time, strikes back the next
+        }
+        if (has(c, t -> t.type == Spell.Trigger.Type.ROLL)) {
+            SpellTriggers.onRoll(p);
+        }
+        for (Spell.Impact.Action.Type wanted : new Spell.Impact.Action.Type[] {Spell.Impact.Action.Type.DAMAGE, Spell.Impact.Action.Type.HEAL}) {
+            if (n == 0 && has(c, t -> t.type == Spell.Trigger.Type.SPELL_IMPACT_SPECIFIC && t.impact != null && wanted.name().equals(t.impact.impact_type))) {
+                Holder.Reference<Spell> active = SpellRegistry.from(level).holders().filter(s -> s.value().type == Spell.Type.ACTIVE
+                    && !s.value().impacts.isEmpty() && s.value().impacts.get(0).action.type == wanted).findFirst().orElseThrow();
+                for (Spell.Trigger.Stage stage : Spell.Trigger.Stage.values()) {
+                    SpellTriggers.onSpellImpactSpecific(p, wanted == Spell.Impact.Action.Type.HEAL ? p : target, active, active.value().impacts.get(0), true, stage);
+                }
+            }
+        }
+        if (has(c, t -> t.type == Spell.Trigger.Type.MELEE_IMPACT) || has(c, t -> t.type == Spell.Trigger.Type.ROLL)) {
+            if (!target.isAlive()) {
+                return;
+            }
+            if (is(c, "blood_hex") && n == HITS - 1) {
+                target.setHealth(0.5f);
+            }
+            combo = n % 3 == 2 || onKill(c);
+            target.invulnerableTime = 0;
+            other.invulnerableTime = 0;
+            c.blows++;
+            p.attack(target);
+        }
+    }
+
+    private static void watch(ServerPlayer p, Case c) {
+        effects(target, c.onTarget);
+        effects(other, c.onOther);
+        effects(p, c.onPlayer);
+        c.burning |= target.getRemainingFireTicks() > 0 || other.getRemainingFireTicks() > 0;
+        c.healed = Math.max(c.healed, p.getHealth() - health);
+        c.moved = Math.max(c.moved, stood == null ? 0 : p.position().distanceTo(stood));
+        for (Monster h : List.of(target, other)) {
+            if (h.isAlive()) {
+                c.near = Math.min(c.near, h.distanceTo(p));
+                c.far = Math.max(c.far, h.distanceTo(p));
+                c.up = Math.max(c.up, h.getY() - base.getY());
+            }
+        }
+        for (Entity e : p.serverLevel().getEntities(p, new AABB(base).inflate(30))) {
+            if (e != target && e != other) {
+                c.entities.add(e.getClass().getSimpleName());
+                if (e instanceof net.spell_engine.entity.SpellCloud && (e.tickCount == 1 || e.tickCount == 10) && c.clouds.size() < 10) {
+                    c.clouds.add(String.format(java.util.Locale.ROOT, "%d@%d %.2f %.2f %.2f", e.getId(), e.tickCount, e.getX() - p.getX(), e.getY() - base.getY(), e.getZ() - p.getZ()));
+                }
+            }
+        }
+    }
+
+    private static void effects(LivingEntity entity, Set<String> into) {
+        for (MobEffectInstance e : entity.getActiveEffects()) {
+            String id = e.getEffect().unwrapKey().orElseThrow().location().toString();
+            for (int i = 0; i <= Math.min(9, e.getAmplifier()); i++) {
+                into.add(id + (i == 0 ? "" : "x" + (i + 1)));
+            }
+        }
+    }
+
+    private static void judge(Case c) {
+        List<String> missing = new ArrayList<>();
+        int all = c.damage.values().stream().mapToInt(Integer::intValue).sum();
+        int spellHits = c.real ? all - c.damage.getOrDefault("player", 0) - c.damage.getOrDefault("other:player", 0) + 1 : all - c.blows;
+        for (Holder.Reference<Spell> spell : c.spells) {
+            String id = spell.key().location().getPath();
+            for (Spell.Impact impact : spell.value().impacts) {
+                boolean ok = switch (impact.action.type) {
+                    case DAMAGE -> spellHits > 0;
+                    case HEAL -> c.healed > 0.05f;
+                    case FIRE -> c.burning;
+                    case TELEPORT -> c.moved > 0.5;
+                    case CUSTOM -> !"mod_template:step_back".equals(impact.action.custom.handler) || c.moved > 0.5;
+                    case STATUS_EFFECT -> {
+                        String effect = impact.action.status_effect.effect_id;
+                        yield c.onTarget.contains(effect) || c.onOther.contains(effect) || c.onPlayer.contains(effect);
+                    }
+                    default -> true;
+                };
+                if (!ok) {
+                    missing.add(id + ":" + impact.action.type + (impact.action.status_effect == null ? "" : " " + impact.action.status_effect.effect_id));
+                }
+            }
+        }
+        if (c.real) {
+            var attributes = WeaponRegistry.getAttributes(new ItemStack(c.item));
+            int total = attributes == null ? 0 : attributes.attacks().length;
+            boolean dealt = c.damage.getOrDefault("player", 0) > 0;
+            if (attributes == null || !dealt || c.swings.contains("none") || c.swings.stream().noneMatch(x -> x.matches("(\\d+)/\\1 .*"))) {
+                missing.add("Better Combat: attacks " + total + " swings " + c.swings);
+            }
+            LINES.add("bc   " + name(c.item) + " range " + (attributes == null ? "?" : attributes.rangeBonus()) + " two-handed " + (attributes != null && attributes.isTwoHanded()) + " attacks " + total + " swings " + c.swings);
+        } else if (is(c, "blood_hex") && !c.onOther.contains("mod_template:blood_hex")) {
+            missing.add("the hex did not jump to the next one");
+        }
+        String seen = String.format(java.util.Locale.ROOT, "%s %s | blows %d damage %s | target %s | other %s | me %s heal %.1f moved %.1f | dist %.1f..%.1f up %.1f fire %s | %s",
+            name(c.item), c.spells.stream().map(s -> s.key().location().getPath()).toList(), c.blows, c.damage, c.onTarget, c.onOther, c.onPlayer, c.healed, c.moved,
+            c.near, c.far, c.up, c.burning, c.clouds.isEmpty() ? c.entities : c.entities + " " + c.clouds);
+        if (missing.isEmpty()) {
+            LINES.add("ok   " + seen);
+        } else {
+            fail("missing " + missing + " :: " + seen);
+        }
+        CHANCES.forEach((t, chance) -> t.chance = chance);
+        CHANCES.clear();
+    }
+
+    private static void step(MinecraftServer server, ServerPlayer p) {
+        if (at < 0) {
+            prepare(server, p);
+            at = 0;
+            tick = 0;
+            return;
+        }
+        if (at >= CASES.size()) {
+            tabs(server, p);
+            return;
+        }
+        Case c = CASES.get(at);
+        if (tick == 0) {
+            begin(p, c);
+        } else if (tick == 10) {
+            shot("hold_" + name(c.item));
+        } else if (tick == 11) {
+            client(() -> Minecraft.getInstance().options.setCameraType(c.real ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON));
+        } else if (c.real && tick >= 14 && tick < SWINGS - 20) {
+            if (is(c, "council_verdict")) {
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200));
+            }
+            stood = stood == null ? p.position() : stood;
+            client(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                KeyMapping.click(KeyBindingHelper.getBoundKeyOf(mc.options.keyAttack));
+            });
+        } else if (!c.real && tick >= 14 && tick < 14 + HITS * 3 && (tick - 14) % 3 == 0) {
+            strike(p, c, (tick - 14) / 3);
+        }
+        int length = c.real ? SWINGS : LENGTH;
+        if (tick > 0 && tick < length) {
+            watch(p, c);
+        }
+        if (!c.real && (tick == 24 || tick == 38)) {
+            shot((tick == 24 ? "fx1_" : "fx2_") + name(c.item));
+        }
+        if (c.real && tick >= 20 && tick <= 60 && tick % 10 == 0) {
+            shot("swing_" + name(c.item) + "_" + tick);
+        }
+        if (++tick > length || c.real && c.swings.stream().anyMatch(x -> x.matches("(\\d+)/\\1 .*")) && tick > 130) {
+            judge(c);
+            at++;
+            tick = 0;
+        }
+    }
+
+    /** Both creative tabs, then the report. */
+    private static void tabs(MinecraftServer server, ServerPlayer p) {
+        after++;
+        if (after == 1) {
+            p.setGameMode(GameType.CREATIVE);
+        } else if (after == 20 || after == 50) {
+            var key = after == 20 ? RpgWeapons.SERIES_TAB : RpgWeapons.NAMED_TAB;
+            client(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                CreativeModeInventoryScreen screen = new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false);
+                mc.setScreen(screen);
+                try { // the pointer out of the way, so that no tooltip hides the tab
+                    for (String axis : List.of("xpos", "ypos")) {
+                        var field = net.minecraft.client.MouseHandler.class.getDeclaredField(axis);
+                        field.setAccessible(true);
+                        field.setDouble(mc.mouseHandler, 1);
+                    }
+                } catch (ReflectiveOperationException e) {
+                    ModTemplate.LOGGER.warn("The pointer stays", e);
+                }
+                CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(key);
+                ((net.fabricmc.fabric.api.client.itemgroup.v1.FabricCreativeInventoryScreen) screen).setSelectedItemGroup(tab);
+            });
+        } else if (after == 40 || after == 70) {
+            shot(after == 40 ? "tab_series" : "tab_named");
+        } else if (after == 80) {
+            after = -1;
+            server.tickRateManager().setTickRate(20);
+            LINES.add("FAIL lines: " + fails);
+            Path file = Minecraft.getInstance().gameDirectory.toPath().resolve(ModTemplate.MOD_ID).resolve("weapon_selftest.txt");
+            try {
+                Files.createDirectories(file.getParent());
+                Files.write(file, LINES, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                ModTemplate.LOGGER.error("Could not write the weapon report", e);
+            }
+            ModTemplate.LOGGER.info("WEAPONS done, fails {}", fails);
+        }
+    }
+}

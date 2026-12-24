@@ -29,6 +29,8 @@ public class PotionBrewingEmiRecipe implements EmiRecipe {
     private final List<EmiIngredient> inputs;
     private final EmiStack output;
     private final int cookingTime;
+    /** The plant whose powder (or itself) goes in, for the ribbon; null when none does. */
+    private final net.minecraft.world.item.Item plant;
 
     public PotionBrewingEmiRecipe(EmiRecipeCategory category, RecipeHolder<PotionBrewingRecipe> holder) {
         this.category = category;
@@ -41,6 +43,13 @@ public class PotionBrewingEmiRecipe implements EmiRecipe {
             this.inputs.add(EmiIngredient.of(ci.ingredient(), ci.count()));
         }
         this.output = EmiStack.of(recipe.output());
+        net.minecraft.world.item.Item from = null;
+        for (EmiIngredient in : inputs) {
+            if (from == null && !in.getEmiStacks().isEmpty()) {
+                from = EmiChain.plantOf(in.getEmiStacks().get(0).getItemStack().getItem());
+            }
+        }
+        this.plant = from;
     }
 
     @Override
@@ -75,7 +84,7 @@ public class PotionBrewingEmiRecipe implements EmiRecipe {
 
     @Override
     public int getDisplayHeight() {
-        return 106;
+        return plant == null ? 106 : 128;
     }
 
     @Override
@@ -98,5 +107,8 @@ public class PotionBrewingEmiRecipe implements EmiRecipe {
             .appendTooltip(Component.translatable("message.mod_template.table.boiling"));
         widgets.addFillingArrow(98, 30, Math.max(1, cookingTime) * 50);
         widgets.addSlot(output, 141, 25).large(true).recipeContext(this);
+        if (plant != null) {
+            widgets.add(new EmiChain(105, getDisplayWidth(), plant, EmiChain.BREW));
+        }
     }
 }

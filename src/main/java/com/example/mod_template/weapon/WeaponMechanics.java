@@ -1,0 +1,147 @@
+package com.example.mod_template.weapon;
+
+import com.example.mod_template.ModTemplate;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.spell_engine.api.entity.SpellEntityPredicates;
+import net.spell_engine.api.spell.Spell;
+import net.spell_engine.api.spell.event.SpellHandlers;
+import net.spell_engine.api.spell.registry.SpellRegistry;
+import net.spell_engine.internals.SpellExecution;
+import net.spell_engine.internals.impact.SpellImpacts;
+import net.spell_power.api.SpellPower;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
+/** What the weapon passives need beyond Spell Engine's own words: conditions on charges and health, the hex, the step back. */
+public final class WeaponMechanics {
+    private static final float STEP_BACK = 5f;
+
+    /** How full the target's health was before the last weapon blow: a passive fires only after the damage is done. */
+    private static final Map<Entity, Float> HEALTH_BEFORE = new WeakHashMap<>();
+    /** Who hexed the target, for the burst at its death. */
+    private static final Map<Entity, UUID> HEX_OWNER = new WeakHashMap<>();
+    /** Bursts wait for the next tick, so that one death inside another's damage never recurses. */
+    private static final List<Burst> BURSTS = new ArrayList<>();
+
+    private static final List<LivingEntity> STEPS_BACK = new ArrayList<>();
+
+    private record Burst(ServerLevel level, LivingEntity body, UUID owner) {
+    }
+
+    private WeaponMechanics() {
+    }
+
+    static void init() {
+        SpellEntityPredicates.register(ModTemplate.id("health_before"), in ->
+            in.param() != null && HEALTH_BEFORE.getOrDefault(in.entity(), 0f) >= Float.parseFloat(in.param()) - 1e-4f);
+        SpellEntityPredicates.register(ModTemplate.id("stacks"), in -> hasStacks(in.entity(), in.param()));
+        SpellEntityPredicates.register(ModTemplate.id("caster_stacks"), in -> hasStacks(in.other(), in.param()));
+
+        SpellHandlers.registerCustomImpact(ModTemplate.id("hex_owner"), (spell, power, caster, target, context) -> {
+            if (target != null) {
+                HEX_OWNER.put(target, caster.getUUID());
+            }
+            return new SpellHandlers.ImpactResult(target != null, false);
+        });
+        SpellHandlers.registerCustomImpact(ModTemplate.id("step_back"), (spell, power, caster, target, context) -> {
+            STEPS_BACK.add(caster); // on the next tick: the blast around the old place goes first
+            return new SpellHandlers.ImpactResult(true, false);
+        });
+
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (source.getEntity() instanceof LivingEntity && source.isDirect()) {
+                HEALTH_BEFORE.put(entity, entity.getHealth() / Math.max(1f, entity.getMaxHealth()));
+            }
+            return true;
+        });
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            UUID owner = HEX_OWNER.remove(entity);
+            if (owner != null && entity.hasEffect(WeaponEffects.BLOOD_HEX.entry) && entity.level() instanceof ServerLevel level) {
+                BURSTS.add(new Burst(level, entity, owner));
+            }
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!STEPS_BACK.isEmpty()) {
+                List<LivingEntity> steps = List.copyOf(STEPS_BACK);
+                STEPS_BACK.clear();
+                steps.stream().filter(LivingEntity::isAlive).forEach(WeaponMechanics::stepBack);
+            }
+            if (BURSTS.isEmpty()) {
+                return;
+            }
+            List<Burst> due = List.copyOf(BURSTS);
+            BURSTS.clear();
+            due.forEach(WeaponMechanics::burst);
+        });
+    }
+
+    private static void burst(Burst burst) {
+        if (!(burst.level.getEntity(burst.owner) instanceof LivingEntity owner) || !owner.isAlive()) {
+            return;
+        }
+        SpellRegistry.from(burst.level).getHolder(ModTemplate.id("blood_hex_burst")).ifPresent(entry -> {
+            Spell spell = entry.value();
+            SpellImpacts.lookupAndPerformAreaImpact(spell.area_impact, entry, owner, burst.body, burst.body, spell.impacts,
+                new SpellExecution.ImpactContext().power(SpellPower.getSpellPower(spell.school, owner)).position(burst.body.position()), false);
+        });
+    }
+
+    /** param: "effect|stacks" - the entity carries the effect with at least that many stacks. */
+    private static boolean hasStacks(Entity entity, String param) {
+        if (!(entity instanceof LivingEntity living) || param == null) {
+            return false;
+        }
+        int bar = param.indexOf('|');
+        Holder<MobEffect> effect = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(param.substring(0, bar))).orElse(null);
+        MobEffectInstance instance = effect == null ? null : living.getEffect(effect);
+        return instance != null && instance.getAmplifier() + 1 >= Integer.parseInt(param.substring(bar + 1));
+    }
+
+    /** Moves the wielder back from where they look, up to the first wall, and only onto ground they can stand on. */
+    private static void stepBack(LivingEntity caster) {
+        float yaw = caster.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 back = new Vec3(Mth.sin(yaw), 0, -Mth.cos(yaw));
+        Vec3 best = null;
+        for (float d = 1f; d <= STEP_BACK; d += 0.5f) {
+            Vec3 at = standing(caster, caster.position().add(back.scale(d)));
+            if (at == null) {
+                break;
+            }
+            best = at;
+        }
+        if (best == null) {
+            return;
+        }
+        caster.teleportTo(best.x, best.y, best.z);
+        caster.fallDistance = 0f;
+    }
+
+    private static Vec3 standing(LivingEntity caster, Vec3 at) {
+        for (int dy : new int[] {0, 1, -1}) {
+            Vec3 pos = at.add(0, dy, 0);
+            AABB box = caster.getDimensions(caster.getPose()).makeBoundingBox(pos);
+            if (caster.level().noCollision(caster, box) && !caster.level().containsAnyLiquid(box)
+                && !caster.level().getBlockState(BlockPos.containing(pos.x, pos.y - 0.1, pos.z)).getCollisionShape(caster.level(), BlockPos.containing(pos.x, pos.y - 0.1, pos.z)).isEmpty()) {
+                return pos;
+            }
+        }
+        return null;
+    }
+}

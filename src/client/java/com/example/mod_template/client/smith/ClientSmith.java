@@ -165,7 +165,14 @@ public final class ClientSmith {
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             if (!lines.isEmpty()) {
                 String maker = com.example.mod_template.craft.Maker.nameOf(stack);
+                if (maker.isEmpty()) {
+                    maker = com.example.mod_template.craft.MadeBy.nameOf(stack);
+                }
                 if (!maker.isEmpty()) {
+                    var brand = com.example.mod_template.craft.Maker.brand(com.example.mod_template.craft.Maker.signatureOf(stack));
+                    if (brand != null) {
+                        lines.add(1, com.example.mod_template.royal.Mastery.brandLine(brand));
+                    }
                     lines.add(1, Component.translatable("tooltip.mod_template.maker", maker).withStyle(ChatFormatting.GRAY));
                 }
                 addLines(stack, lines);

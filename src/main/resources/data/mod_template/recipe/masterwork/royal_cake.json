@@ -1,0 +1,37 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:black_truffle"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_saffron"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:cake"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sweet_berries"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_cake",
+    "count": 2
+  },
+  "profession": "cook",
+  "level": 60,
+  "coins": 400,
+  "xp": 900
+}

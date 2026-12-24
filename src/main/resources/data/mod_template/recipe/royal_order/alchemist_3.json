@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:reed_powder"
+      },
+      "count": 12
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:resin_powder"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_quicksilver",
+    "count": 1
+  },
+  "profession": "alchemist",
+  "level": 35,
+  "quality": 2
+}

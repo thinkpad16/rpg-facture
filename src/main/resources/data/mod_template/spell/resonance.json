@@ -1,0 +1,138 @@
+{
+  "school": "spell_power:frost",
+  "range": 20.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "DAMAGE",
+          "critical": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.7,
+        "sound": {
+          "id": "minecraft:block.amethyst_block.chime",
+          "volume": 1.0,
+          "pitch": 1.4
+        },
+        "extra_launch_count": 2,
+        "extra_launch_delay": 0
+      },
+      "projectile": {
+        "homing_angle": 4.0,
+        "perks": {
+          "pierce": 0
+        },
+        "hitbox": {
+          "width": 0.5,
+          "height": 0.5,
+          "length": 1.0
+        },
+        "client_data": {
+          "light_level": 10,
+          "travel_particles": [
+            {
+              "id": "spell_engine:snowflake",
+              "appearance": {},
+              "batch": {
+                "count": 1.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.03
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 0.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/crystal_shard",
+                  "scale": 0.9
+                }
+              }
+            ]
+          }
+        },
+        "homing_angles": [
+          12.0,
+          25.0,
+          40.0,
+          60.0
+        ]
+      },
+      "direct_towards_target": true,
+      "direction_offsets": [
+        {
+          "pitch": -80.0
+        },
+        {
+          "yaw": 70.0,
+          "pitch": -50.0
+        },
+        {
+          "yaw": -70.0,
+          "pitch": -50.0
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.3,
+          "knockback": 0.1
+        },
+        "min_power": 7.0
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_frost",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2413363199
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.5
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.amethyst_cluster.break",
+        "volume": 0.8,
+        "pitch": 1.2
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 1.0,
+      "hosting_item": false
+    }
+  }
+}

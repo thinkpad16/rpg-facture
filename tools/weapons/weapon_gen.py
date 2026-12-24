@@ -1,0 +1,111 @@
+"""Writes the RPG weapons' spells, tags, combat presets, item models, forging recipes and names from the tables next to it.
+
+  python tools/weapons/weapon_gen.py [--art FOLDER]   (FOLDER: the owner's art, with remnant_rpg_addon and rpg_series_addon_40; only to copy it again)
+"""
+import json, os, re, shutil, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import catalog as C, passives as S, names as N
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main', 'resources')
+MOD = 'mod_template'
+PRESET = {'claw': 'claw', 'heal_staff': 'staff'}
+TAG = {'claw': 'dagger', 'scythe': 'glaive', 'battlestaff': 'glaive', 'staff': 'damage_staff', 'heal_staff': 'healing_staff'}
+BASE = {'claymore': 'claymore', 'sword': 'handheld', 'dagger': 'dagger', 'double_axe': 'double_axe', 'spear': 'spear', 'scythe': 'scythe',
+        'battlestaff': 'staff', 'staff': 'staff', 'heal_staff': 'staff'}
+V, M = 'minecraft:', 'mod_template:'
+# forged series: metal and the parts every piece of the series shares, then what each type adds
+METAL = {'scrap': V + 'iron_ingot', 'ward': V + 'iron_ingot', 'grove': M + 'verdantite_ingot', 'sunlord': V + 'netherite_ingot', 'root': M + 'verdantite_ingot', 'waste': V + 'netherite_ingot'}
+THEME = {'scrap': {V + 'flint': 2}, 'ward': {V + 'diamond': 3, V + 'iron_nugget': 2}, 'grove': {V + 'bone': 2, V + 'amethyst_shard': 2},
+         'sunlord': {V + 'gold_ingot': 1, V + 'blaze_powder': 2}, 'root': {V + 'nether_wart': 3, V + 'fermented_spider_eye': 1}, 'waste': {V + 'rabbit_hide': 1, V + 'quartz': 2}}
+SHAPE = {'claymore': (5, {V + 'stick': 1, V + 'leather': 2}), 'double_axe': (5, {V + 'stick': 2, V + 'leather': 1}), 'scythe': (4, {V + 'stick': 2, V + 'string': 1}),
+         'battlestaff': (3, {V + 'stick': 3, V + 'leather': 1}), 'hammer': (5, {V + 'stick': 2, V + 'chain': 1}), 'mace': (4, {V + 'stick': 1, V + 'chain': 2}),
+         'spear': (3, {V + 'stick': 2, V + 'leather': 1})}
+
+def rows():
+    for key, tier, st, lvl, strikes, pas, rs in C.SERIES:
+        for id, pic, typ, uk, en in rs: yield id, pic, typ, uk, en, (key, st, lvl, strikes)
+    for id, typ, pas, uk, en in C.NAMED: yield id, id, typ, uk, en, None
+def out(path, data):
+    p = os.path.join(ROOT, path); os.makedirs(os.path.dirname(p), exist_ok=True)
+    s = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
+    if os.path.exists(p) and open(p, encoding='utf8').read() == s: return
+    open(p, 'w', encoding='utf8', newline='\n').write(s)
+
+def art(top):
+    src = top + '/remnant_rpg_addon'; more = top + '/rpg_series_addon_40'
+    tex = os.path.join(ROOT, 'assets', MOD, 'textures', 'item', 'weapon'); os.makedirs(tex, exist_ok=True)
+    fix = lambda s, pic, id: s.replace('remnant_rpg:item/base/', MOD + ':item/weapon_base/').replace('remnant_rpg:item/' + pic, MOD + ':item/weapon/' + id)
+    for f in os.listdir(src + '/2d_display_jsons/base'):
+        s = open(src + '/2d_display_jsons/base/' + f, encoding='utf8').read()
+        out(f'assets/{MOD}/models/item/weapon_base/{f}', json.loads(fix(s, '\0', '')))
+    for id, pic, typ, *_ in rows():
+        if not os.path.exists(f'{src}/2d_textures/{pic}.png') and not os.path.exists(f'{src}/assets/remnant_rpg/models/item/{pic}.json'):
+            fix2 = lambda s: json.loads(s.replace('rpg_addon:item/' + pic, MOD + ':item/weapon/' + id))
+            m = fix2(open(f'{more}/assets/rpg_addon/models/item/{pic}.json', encoding='utf8').read()); m.pop('groups', None); m.pop('credit', None)
+            if typ == 'shield':
+                m['overrides'] = [{'predicate': {'blocking': 1}, 'model': f'{MOD}:item/{id}_blocking'}]
+                b = json.load(open(f'{more}/2d_display_jsons/{pic}_blocking.json', encoding='utf8')); b['parent'] = f'{MOD}:item/{id}'; out(f'assets/{MOD}/models/item/{id}_blocking.json', b)
+            shutil.copyfile(f'{more}/assets/rpg_addon/textures/item/{pic}.png', f'{tex}/{id}.png')
+            assert 'rpg_addon' not in json.dumps(m), id
+            out(f'assets/{MOD}/models/item/{id}.json', m); continue
+        solid = f'{src}/assets/remnant_rpg/models/item/{pic}.json'; flat = f'{src}/2d_display_jsons/{pic}.json'
+        if os.path.exists(solid):
+            m = json.loads(fix(open(solid, encoding='utf8').read(), pic, id)); m.pop('groups', None); m.pop('credit', None)
+            shutil.copyfile(f'{src}/assets/remnant_rpg/textures/item/{pic}.png', f'{tex}/{id}.png')
+        else:
+            m = json.loads(fix(open(flat, encoding='utf8').read(), pic, id)) if os.path.exists(flat) else \
+                {'parent': f'{MOD}:item/weapon_base/{BASE[typ]}_32', 'textures': {'layer0': f'{MOD}:item/weapon/{id}'}}
+            shutil.copyfile(f'{src}/2d_textures/{pic}.png', f'{tex}/{id}.png')
+        assert 'remnant' not in json.dumps(m), id
+        out(f'assets/{MOD}/models/item/{id}.json', m)
+
+def data():
+    tags = {}
+    for id, pic, typ, uk, en, forged in rows():
+        tags.setdefault(TAG.get(typ, typ), []).append(id)
+        if typ != 'shield': out(f'data/{MOD}/weapon_attributes/{id}.json', {'parent': 'bettercombat:' + PRESET.get(typ, typ)})
+        if id in C.STAFFS:
+            out(f'data/{MOD}/tags/spell/weapon/{id}.json', {'values': [{'id': '#paladins:weapon/' + p if p == 'holy_staff' else '#wizards:weapon/' + p, 'required': False} for p in C.STAFFS[id]]})
+        if forged:
+            key, st, lvl, strikes = forged; n, shape = SHAPE[typ]; parts = dict(shape)
+            for k, v in THEME[key].items(): parts[k] = parts.get(k, 0) + v
+            if id == 'ward_pike': parts[V + 'stick'] += 1
+            n -= METAL[key].endswith('netherite_ingot') or METAL[key].startswith(M)
+            out(f'data/{MOD}/recipe/forging/{MOD}__{id}.json', {'type': M + 'forging',
+                'fabric:load_conditions': [{'condition': 'fabric:registry_contains', 'registry': 'minecraft:item', 'values': [M + id]}],
+                'result': M + id, 'kind': 'weapon', 'tier': st, 'level': lvl, 'strikes': strikes, 'metal': {'item': METAL[key], 'count': n},
+                'parts': [{'item': k, 'count': v} for k, v in parts.items()]})
+    for t, ids in tags.items():
+        out(f'data/rpg_series/tags/item/weapon_type/{t}.json', {'values': [{'id': M + i, 'required': False} for i in ids]})
+    for id, sp in S.P.items(): out(f'data/{MOD}/spell/{id}.json', sp)
+
+def lang():
+    keys = {}
+    for t, v in N.TABS.items(): keys[f'itemGroup.{MOD}.{t}'] = v
+    for id, pic, typ, uk, en, _ in rows(): keys[f'item.{MOD}.{id}'] = (uk, en)
+    for id, (uk, en, duk, den) in N.EFFECTS.items():
+        keys[f'effect.{MOD}.{id}'] = (uk, en); keys[f'effect.{MOD}.{id}.description'] = (duk, den)
+    partner = {v: k for k, v in C.PARTNERS.items()}; partner['blood_hex_burst'] = 'blood_hex'
+    for id in S.P:
+        uk, en, duk, den = N.PASSIVES[partner.get(id, id)]
+        keys[f'spell.{MOD}.{id}.name'] = (uk, en)
+        if id not in partner: keys[f'spell.{MOD}.{id}.description'] = (duk, den)
+    for i, f in enumerate(('uk_ua', 'en_us')):
+        p = os.path.join(ROOT, 'assets', MOD, 'lang', f + '.json'); s = open(p, encoding='utf8', newline='').read(); nl = '\r\n' if '\r\n' in s else '\n'
+        new = []
+        for k, v in keys.items():
+            line = '  ' + json.dumps(k) + ': ' + json.dumps(v[i], ensure_ascii=False)
+            s, n = re.subn(r'^  ' + re.escape(json.dumps(k)) + r': .*?(,?)(?=\r?$)', lambda m: line + m.group(1), s, count=1, flags=re.M)
+            if not n: new.append(line)
+        if new:
+            end = s.rstrip().rindex('}'); body = s[:end].rstrip()
+            s = body + ',' + nl + (',' + nl).join(new) + nl + '}' + nl
+        json.loads(s); open(p, 'w', encoding='utf8', newline='').write(s)
+
+if __name__ == '__main__':
+    used = {s[5] for s in C.SERIES} | {r[2] for r in C.NAMED}
+    assert len(used) == 55 and used == set(N.PASSIVES), used ^ set(N.PASSIVES)
+    assert set(S.P) == used | set(C.PARTNERS.values()) | {'blood_hex_burst'}, set(S.P) ^ used
+    if '--art' in sys.argv: art(sys.argv[sys.argv.index('--art') + 1])
+    data(); lang()
+    print('weapons', len(list(rows())), 'spells', len(S.P), 'effects', len(N.EFFECTS))

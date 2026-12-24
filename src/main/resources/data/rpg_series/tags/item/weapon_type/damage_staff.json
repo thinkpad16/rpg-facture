@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "mod_template:crystal_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:dreamcatcher",
+      "required": false
+    },
+    {
+      "id": "mod_template:labyrinth_staff",
+      "required": false
+    }
+  ]
+}

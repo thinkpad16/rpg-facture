@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:pumpkin_pie"
+      },
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "mod_template:black_truffle",
+    "count": 2
+  },
+  "profession": "cook",
+  "level": 90,
+  "quality": 4
+}

@@ -67,6 +67,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     private int batchQuality = 1;
     private int stirGrade = -1;
     private int[] brewer = new int[0];
+    private String brewerName = "";
     private long stirUntil = 0;
     private int stirToken = 0;
     private int handLevel = 0;
@@ -291,6 +292,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             tag.putInt("mod_template.batch_quality", batchQuality);
             tag.putInt("mod_template.stir_grade", stirGrade);
             tag.putIntArray("mod_template.brewer", brewer);
+            tag.putString("mod_template.brewer_name", brewerName);
             tag.putInt("mod_template.hand_level", handLevel);
             tag.putInt("mod_template.essence_tier", essenceTier);
             if (activeRecipe != null) {
@@ -310,6 +312,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             batchQuality = tag.contains("mod_template.batch_quality") ? tag.getInt("mod_template.batch_quality") : 1;
             stirGrade = tag.contains("mod_template.stir_grade") ? tag.getInt("mod_template.stir_grade") : -1;
             brewer = tag.getIntArray("mod_template.brewer");
+            brewerName = tag.getString("mod_template.brewer_name");
             handLevel = tag.getInt("mod_template.hand_level");
             essenceTier = tag.contains("mod_template.essence_tier") ? tag.getInt("mod_template.essence_tier") : -1;
             if (tag.contains("alchemy_table.max_progress")) {
@@ -350,7 +353,8 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
                     serverLevel.sendParticles(ParticleTypes.WITCH, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 2, 0.2, 0.05, 0.2, 0.0);
                 }
             }
-            if (level.getGameTime() < entity.stirUntil) {
+            if (level.getGameTime() < entity.stirUntil
+                || com.example.mod_template.craft.CraftGame.pending(entity.stirToken, level.getGameTime())) {
                 setChanged(level, pos, state);
                 return;
             }
@@ -546,6 +550,10 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
         if (entity.essenceTier >= 0) {
             com.example.mod_template.alchemy.Alchemy.applyEssence(resultItem, entity.essenceTier);
         }
+        if (grade == com.example.mod_template.alchemy.PotionGrade.PERFECT) {
+            com.example.mod_template.craft.MadeBy.sign(resultItem, entity.brewerName);
+        }
+        entity.brewerName = "";
         entity.essenceTier = -1;
         entity.stirGrade = -1;
         entity.brewer = new int[0];
@@ -585,14 +593,15 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             || !com.example.mod_template.alchemy.Alchemy.practises(player)) {
             return false;
         }
-        if (level.getGameTime() < stirUntil) {
+        if (level.getGameTime() < stirUntil
+            || com.example.mod_template.craft.CraftGame.pending(stirToken, level.getGameTime())) {
             player.displayClientMessage(Component.translatable("message.mod_template.alchemy.busy"), true);
             return true;
         }
         int need = com.example.mod_template.alchemy.Alchemy.recipeLevel(activeRecipe.id());
         int mine = com.example.mod_template.alchemy.Alchemy.level(player);
         if (mine < need) {
-            player.displayClientMessage(Component.translatable("message.mod_template.table.too_hard", need), true);
+            com.example.mod_template.profession.Refuse.level(player, "message.mod_template.table.too_hard", com.example.mod_template.profession.Profession.ALCHEMIST, need);
             return true;
         }
         handLevel = Math.max(handLevel, mine);
@@ -611,11 +620,21 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     }
 
     @Override
+    public void cancelled(net.minecraft.server.level.ServerPlayer player, int token) {
+        if (token == stirToken) {
+            stirUntil = 0;
+            stirToken = 0;
+            setChanged();
+        }
+    }
+
+    @Override
     public void played(net.minecraft.server.level.ServerPlayer player, int grade) {
         stirGrade = grade;
         stirUntil = 0;
         stirToken = 0;
         brewer = com.example.mod_template.alchemy.Alchemy.Brewer.of(player).pack();
+        brewerName = com.example.mod_template.craft.Maker.signature(player, com.example.mod_template.profession.Profession.ALCHEMIST);
         String id = activeRecipe.id().toString();
         var journal = com.example.mod_template.alchemy.AlchemistData.of(player);
         boolean known = journal.knows(id);
@@ -627,7 +646,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
             progress += Math.round((maxProgress - progress) * 0.15f * journalRank);
         }
         com.example.mod_template.profession.ProfessionXp.award(player, com.example.mod_template.profession.Profession.ALCHEMIST,
-            3 + com.example.mod_template.alchemy.Alchemy.recipeLevel(activeRecipe.id()) / 10 + 2 * grade);
+            com.example.mod_template.alchemy.Alchemy.brewXp(com.example.mod_template.alchemy.Alchemy.recipeLevel(activeRecipe.id()), grade));
         level.playSound(null, worldPosition, grade >= 2 ? SoundEvents.BREWING_STAND_BREW : SoundEvents.GENERIC_SPLASH,
             SoundSource.BLOCKS, 0.8f, grade >= 2 ? 1.3f : 0.9f);
         player.displayClientMessage(Component.translatable("message.mod_template.table.stirred." + grade), true);

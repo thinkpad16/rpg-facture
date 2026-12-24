@@ -16,7 +16,6 @@ import java.util.Map;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.ledok.potions_ld.recipe.CountedIngredient;
 import net.ledok.potions_ld.recipe.PotionBrewingRecipeType;
 import net.minecraft.ChatFormatting;
@@ -27,7 +26,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FastColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -48,10 +46,6 @@ public final class ClientAlchemy {
         BlockEntityRenderers.register(AlchemyContent.MORTAR_BE, c -> ClientAlchemy::renderMortar);
         BlockEntityRenderers.register(AlchemyContent.ALEMBIC_BE, c -> ClientAlchemy::renderAlembic);
         BlockEntityRenderers.register(AlchemyContent.CIRCLE_BE, c -> ClientAlchemy::renderCircle);
-        for (var e : AlchemyContent.powders().entrySet()) {
-            int color = AlchemyContent.powderColor(e.getKey());
-            ColorProviderRegistry.ITEM.register((stack, layer) -> layer == 0 ? FastColor.ARGB32.opaque(color) : -1, e.getValue());
-        }
         ItemTooltipCallback.EVENT.register(ClientAlchemy::tooltip);
         BrewLooks.register();
         AlchemyClientCheck.register();

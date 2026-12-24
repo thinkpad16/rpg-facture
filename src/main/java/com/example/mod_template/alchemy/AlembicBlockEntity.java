@@ -85,11 +85,14 @@ public final class AlembicBlockEntity extends StationBlockEntity {
             return true;
         }
         if (!p.getAbilities().instabuild && Alchemy.rank(p, "distillation") <= 0) {
-            p.displayClientMessage(Component.translatable("message.mod_template.alembic.locked"), true);
+            com.example.mod_template.profession.Refuse.talent(p, "message.mod_template.alembic.locked", com.example.mod_template.profession.Profession.ALCHEMIST, "distillation");
             return true;
         }
         if (!elixir(p) && !pair()) {
-            p.displayClientMessage(Component.translatable("message.mod_template.alembic.pair"), true);
+            // three potions that would make the Elixir, but today's is already made: say so instead of asking for a pair
+            boolean spent = Alchemy.rank(p, "elixir_of_eternity") > 0 && firstEffects().size() == 3;
+            p.displayClientMessage(Component.translatable(spent ? "message.mod_template.alembic.elixir_spent"
+                : "message.mod_template.alembic.pair"), true);
             return true;
         }
         startGame(p, CraftGame.DISTILL, DISTILL_TICKS, CraftGame.ease(Alchemy.level(p)), color(items.get(0)));
@@ -184,12 +187,16 @@ public final class AlembicBlockEntity extends StationBlockEntity {
             elixir.set(DataComponents.ITEM_NAME, Component.translatable("item.mod_template.elixir_of_eternity"));
             elixir.set(DataComponents.RARITY, Rarity.EPIC);
             elixir.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            int best = 0;
             for (int i = 0; i < 3; i++) {
+                best = Math.max(best, Alchemy.levelOf(level, items.get(i)));
                 items.set(i, ItemStack.EMPTY);
             }
             AlchemistData.of(p).takeElixirDay(p.level().getDayTime() / 24000L);
+            com.example.mod_template.craft.MadeBy.sign(elixir, com.example.mod_template.craft.Maker.signature(p, com.example.mod_template.profession.Profession.ALCHEMIST));
             give(p, elixir);
-            ProfessionXp.award(p, Profession.ALCHEMIST, 40);
+            // as much as two brews of its best potion
+            ProfessionXp.award(p, Profession.ALCHEMIST, 2 * Alchemy.brewXp(best, grade));
             level.playSound(null, worldPosition, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 0.8f, 1.2f);
             p.displayClientMessage(Component.translatable("message.mod_template.alembic.elixir").withStyle(ChatFormatting.GOLD), true);
             return;
@@ -198,6 +205,7 @@ public final class AlembicBlockEntity extends StationBlockEntity {
             return;
         }
         ItemStack out = items.get(0).copyWithCount(1);
+        int recipe = Alchemy.levelOf(level, out);
         items.set(0, ItemStack.EMPTY);
         items.set(1, ItemStack.EMPTY);
         if (!items.get(2).isEmpty()) {
@@ -206,7 +214,8 @@ public final class AlembicBlockEntity extends StationBlockEntity {
         }
         concentrate(out, grade, p.getRandom());
         give(p, out);
-        ProfessionXp.award(p, Profession.ALCHEMIST, 5 + 2 * grade);
+        // half of what brewing the potion gives
+        ProfessionXp.award(p, Profession.ALCHEMIST, Math.max(5 + 2 * grade, Alchemy.brewXp(recipe, grade) / 2));
         level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.8f, 1.1f);
         p.displayClientMessage(Component.translatable("message.mod_template.alembic.done", out.getHoverName())
             .withStyle(ChatFormatting.AQUA), true);

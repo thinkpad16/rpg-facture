@@ -26,6 +26,8 @@ public final class HarvestDiary {
     public static final int DIVERSITY_STEP_PERCENT = 10;
     public static final int DIVERSITY_MAX_PERCENT = 100;
     public static final int BONEMEAL_PERCENT = 25;
+    /** Prefix of the marks of talents that work once a day. */
+    public static final String ONCE = "once:";
     private static final long TICKS_PER_DAY = 24000L;
 
     public static final Codec<HarvestDiary> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -73,8 +75,9 @@ public final class HarvestDiary {
         return gameDay == day ? harvests.getOrDefault(crop, 0) : 0;
     }
 
+    /** How many kinds of work were done today; the once-a-day marks ({@code "once:…"}) are not a kind of work. */
     public int cropsToday(long gameDay) {
-        return gameDay == day ? harvests.size() : 0;
+        return gameDay == day ? (int) harvests.keySet().stream().filter(k -> !k.startsWith(ONCE)).count() : 0;
     }
 
     public void clear() {

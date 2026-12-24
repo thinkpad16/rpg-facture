@@ -27,6 +27,7 @@ public final class ClientJewelcraft {
 
     public static void register() {
         ItemTooltipCallback.EVENT.register(ClientJewelcraft::offenseLine);
+        ItemTooltipCallback.EVENT.register(ClientJewelcraft::socketLine);
         ClientPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.Book.TYPE,
             (payload, context) -> {
                 ForgingRecipes.JEWEL_CLIENT.loadJson(payload.recipes());
@@ -61,6 +62,26 @@ public final class ClientJewelcraft {
             lines.add(at, Component.translatable(open ? "tooltip.mod_template.jewelcraft.open" : "tooltip.mod_template.jewelcraft.locked",
                 r.level()).withStyle(open ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_RED));
         });
+    }
+
+    /** A piece's sockets told apart: with a gem, open, and those a jeweler may still add (by this player's own talent). */
+    private static void socketLine(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,
+                                   net.minecraft.world.item.TooltipFlag flag, List<Component> lines) {
+        if (lines.isEmpty() || !com.example.mod_template.jeweler.GemLink.on()) {
+            return;
+        }
+        int have = com.example.mod_template.jeweler.GemLink.sockets(stack);
+        if (have <= 0 && (Jewel.stars(stack) <= 0 || !Jewel.gear(stack))) {
+            return; // not a crafted piece: nothing to say about its sockets
+        }
+        int filled = com.example.mod_template.jeweler.GemLink.filled(stack);
+        var line = Component.translatable("tooltip.mod_template.jewel.sockets", filled, have - filled);
+        int more = Jewel.maxSockets(stack, com.example.mod_template.client.profession.ProfessionProgress
+            .learnedRank(Profession.JEWELER, "recharge")) - have;
+        if (more > 0) {
+            line.append(" · ").append(Component.translatable("tooltip.mod_template.jewel.sockets_more", more));
+        }
+        lines.add(line.withStyle(ChatFormatting.DARK_AQUA));
     }
 
     /** One line on a gem or a socketed piece that touches attack damage or speed: what the worn gems give after the caps. */

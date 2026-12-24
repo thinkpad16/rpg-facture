@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_grain"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:hay_block"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_golden",
+    "count": 1
+  },
+  "profession": "farmer",
+  "level": 30,
+  "coins": 150,
+  "xp": 300
+}

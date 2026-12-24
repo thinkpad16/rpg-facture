@@ -34,9 +34,9 @@ final class ProgressionAuditTest {
                     assertTrue(perk.rankLevels()[r] > perk.rankLevels()[r - 1],
                         "Non-monotonic rank levels for " + prof + "." + perk.id());
                 }
-                if (perk.requiresPerk() != null) {
-                    assertNotNull(PlayerProfessions.findPerk(tree, perk.requiresPerk()),
-                        "Missing prerequisite " + perk.requiresPerk() + " for " + prof + "." + perk.id());
+                for (String required : perk.requiresAny()) {
+                    assertNotNull(PlayerProfessions.findPerk(tree, required),
+                        "Missing prerequisite " + required + " for " + prof + "." + perk.id());
                 }
                 totalPerks++;
             }

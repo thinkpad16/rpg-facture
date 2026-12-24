@@ -1,0 +1,65 @@
+{
+  "type": "mod_template:research",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:moss_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:reed_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:resin_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:bamboo_powder"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:potion",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": "{\"translate\": \"item.mod_template.research.feather_step\"}",
+      "minecraft:potion_contents": {
+        "custom_color": 15266040,
+        "custom_effects": [
+          {
+            "id": "minecraft:slow_falling",
+            "duration": 7200,
+            "amplifier": 0
+          },
+          {
+            "id": "minecraft:jump_boost",
+            "duration": 7200,
+            "amplifier": 1
+          }
+        ]
+      }
+    }
+  },
+  "level": 25,
+  "xp": 750
+}

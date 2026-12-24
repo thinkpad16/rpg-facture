@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:cookie"
+      },
+      "count": 32
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:bread"
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_saffron",
+    "count": 1
+  },
+  "profession": "cook",
+  "level": 35,
+  "quality": 2
+}

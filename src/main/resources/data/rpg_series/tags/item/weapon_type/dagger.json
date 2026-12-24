@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "mod_template:fae_council_dagger",
+      "required": false
+    },
+    {
+      "id": "mod_template:feral_judgement",
+      "required": false
+    },
+    {
+      "id": "mod_template:scar_of_the_jungle_god",
+      "required": false
+    }
+  ]
+}

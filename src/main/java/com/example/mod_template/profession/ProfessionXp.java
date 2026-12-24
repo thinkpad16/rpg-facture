@@ -101,25 +101,22 @@ public final class ProfessionXp {
      * Gentle over-level XP taper matching Blacksmith: farming ore tiers far below your current Miner level
      * smoothly tapers down to 0.35× so players progress deeper into caves instead of grinding Sunbrass to Lv 100.
      */
-    public static float miningTaper(ServerPlayer player, int tierIndex) {
-        int minerLvl = com.example.mod_template.unlock.Unlocks.level(player, Profession.MINER);
-        int tierUnlock = switch (Math.max(0, Math.min(4, tierIndex))) {
-            case 0 -> 1;
-            case 1 -> 10;
-            case 2 -> 25;
-            case 3 -> 45;
-            default -> 65;
-        };
-        int over = Math.max(0, minerLvl - (tierUnlock + 30));
+    public static float miningTaper(int minerLevel, int opensAt) {
+        int over = Math.max(0, minerLevel - (Math.max(1, opensAt) + 30));
         return Math.max(0.35f, 1.0f - over * 0.02f);
     }
 
-    /** Awards tapered Miner XP for any tier-indexed ore, crystal, or crystal spider reward. */
-    public static void awardMining(ServerPlayer player, int tierIndex, int rawXp) {
+    /**
+     * Awards tapered Miner XP for any tier's ore, crystal, or crystal spider reward. An eternal vein opens later than a
+     * wild one, so its reward starts to fade just as much later.
+     */
+    public static void awardMining(ServerPlayer player, com.example.mod_template.ore.RpgOreTier tier, boolean eternal, int rawXp) {
         if (rawXp <= 0) {
             return;
         }
-        int scaled = Math.max(15, Math.round(rawXp * miningTaper(player, tierIndex)));
+        int scaled = Math.max(15, Math.round(rawXp * miningTaper(
+            com.example.mod_template.unlock.Unlocks.level(player, Profession.MINER),
+            com.example.mod_template.mining.Mining.level(tier, eternal))));
         award(player, Profession.MINER, scaled);
     }
 
@@ -168,7 +165,12 @@ public final class ProfessionXp {
      * only a new level is announced (one chat line and a sound). Returns the levels gained.
      */
     public static int award(ServerPlayer player, Profession profession, int amount) {
-        return award(player, profession, amount, true);
+        return award(player, profession, amount, true).levels();
+    }
+
+    /** What one award really did: levels gained, and experience added (after bonuses and the cap at level 100). */
+    private record Award(int levels, long added) {
+        static final Award NONE = new Award(0, 0L);
     }
 
     /**
@@ -176,32 +178,31 @@ public final class ProfessionXp {
      * (0 when not chosen, automated, or already at level 100). Preserves all side effects of {@link #award}.
      */
     public static long awardDelta(ServerPlayer player, Profession profession, int amount) {
-        if (amount <= 0 || !practises(player, profession)) {
-            return 0L;
-        }
-        PlayerProfessions data = ProfessionService.get(player);
-        PlayerProfessions.Entry beforeEntry = data.get(profession);
-        long beforeCum = PlayerProfessions.cumulativeXp(beforeEntry.level(), beforeEntry.xp());
-        award(player, profession, amount, true);
-        PlayerProfessions.Entry afterEntry = data.get(profession);
-        long afterCum = PlayerProfessions.cumulativeXp(afterEntry.level(), afterEntry.xp());
-        return Math.max(0L, afterCum - beforeCum);
+        return award(player, profession, amount, true).added();
     }
 
-    /** Fixed-rate conversion is capped before payment and must not receive crafting bonuses. */
-    public static void awardExchange(ServerPlayer player, int amount) {
-        award(player, Profession.ALCHEMIST, amount, false);
+    /**
+     * Fixed-rate conversion: no crafting bonuses. Returns the experience really added — the price is charged for exactly
+     * that much, so payment, daily limit and reward cannot drift apart.
+     */
+    public static int awardExchange(ServerPlayer player, int amount) {
+        return (int) award(player, Profession.ALCHEMIST, amount, false).added();
     }
 
-    private static int award(ServerPlayer player, Profession profession, int amount, boolean bonuses) {
+    private static Award award(ServerPlayer player, Profession profession, int amount, boolean bonuses) {
         if (amount <= 0 || !practises(player, profession)) {
-            return 0;
+            return Award.NONE;
         }
         PlayerProfessions data = ProfessionService.get(player);
         int before = data.level(profession);
         if (before >= Profession.MAX_LEVEL) {
-            return 0;
+            if (bonuses) { // work, not experience bought with materials
+                data.addMasteryXp(profession, amount);
+                ProfessionService.changed(player);
+            }
+            return Award.NONE;
         }
+        long total = PlayerProfessions.cumulativeXp(before, data.get(profession).xp());
         int inspired = bonuses && player.hasEffect(com.example.mod_template.cook.CookContent.INSPIRED)
             ? com.example.mod_template.cook.CookContent.INSPIRED_PERCENT : 0;
         int insight = bonuses ? com.example.mod_template.alchemy.ProfessionEffects.xpPercent(player) : 0;
@@ -220,7 +221,8 @@ public final class ProfessionXp {
             }
             celebrate(player, name, profession, e.level(), TalentRules.pointsForLevel(e.level()) - pointsBefore, opened);
         }
-        return gained;
+        PlayerProfessions.Entry after = data.get(profession);
+        return new Award(gained, Math.max(0L, PlayerProfessions.cumulativeXp(after.level(), after.xp()) - total));
     }
 
     private static void celebrate(ServerPlayer player, Component name, Profession profession, int level, int points,

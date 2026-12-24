@@ -73,7 +73,7 @@ final class EmiGrafting implements EmiRecipe {
     @Override public List<EmiStack> getOutputs() { return List.of(); }
     @Override public boolean supportsRecipeTree() { return false; }
     @Override public int getDisplayWidth() { return WIDTH; }
-    @Override public int getDisplayHeight() { return 144; }
+    @Override public int getDisplayHeight() { return 141; }
 
     @Override public void addWidgets(WidgetHolder w) {
         EmiForgeWidgets.addCardBackdrop(w, WIDTH, getDisplayHeight());
@@ -95,7 +95,7 @@ final class EmiGrafting implements EmiRecipe {
         w.addSlot(fruitA, 192, 28).appendTooltip(Component.translatable(KEY + "preview"));
         w.addSlot(fruitB, 214, 28).appendTooltip(Component.translatable(KEY + "preview"));
         EmiForgeWidgets.addActions(w, WIDTH, 50, "graft", 5);
-        w.add(new EmiForgeWidgets.NavButtonWidget(5, 123, WIDTH - 10, 16, Component.translatable(KEY + "back"),
+        w.add(new EmiForgeWidgets.NavButtonWidget(5, 121, WIDTH - 10, 16, Component.translatable(KEY + "back"),
             () -> EmiFarmer.start(true), null));
     }
 }

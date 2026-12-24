@@ -16,13 +16,9 @@ import org.jetbrains.annotations.Nullable;
  * tooltip, AppleSkin) through one method; a mixin hands its answer here, so a starred dish shows and gives the stronger
  * buff everywhere, and synergies still see the same food.
  *
- * <p>Plain food (no stars) gives no effects at all, only its food points: effects start at ★, whoever cooked it and
- * whatever it was made of ({@link #forStack}).
- *
- * <p>Per star: the buff lasts 25% longer and its attributes and extra health are 25% stronger. Legendary food (★★★★)
- * lasts twice as long, every buff of it is +100% stronger and its effects one level higher. Food points and saturation
- * +10% per star. The cook's {@link CookBonus} power is added to the star bonus, not multiplied with it (★★★★ with all
- * perks +60% is ×2.6). A one-ingredient transformation ({@link #TRANSFORMED_KEY}) keeps its stars but counts ★★★★ as ★★★
+ * <p>The buff of the recipe is what ★★★★ gives; fewer stars give a part of it ({@link #STAR_STRENGTH},
+ * {@link #STAR_DURATION}): plain food 10% of the strength for 20% of the time. The cook's {@link CookBonus} power
+ * multiplies the star part (★★★★ with all perks +60% is ×1.6). A one-ingredient transformation ({@link #TRANSFORMED_KEY}) keeps its stars but counts ★★★★ as ★★★
  * for power and effect level: the legendary buff needs a real dish or the Cook's Seal.
  */
 public final class FloraFareStars {
@@ -162,7 +158,7 @@ public final class FloraFareStars {
     }
 
     static FoodBuffData scale(FoodBuffData base, ItemStack stack, int stars, CookBonus bonus, String item, boolean transformed) {
-        double time = durationFactor(stars, transformed) * (1.0 + Math.max(0, bonus.durationPercent()) / 100.0);
+        double time = durationFactor(stars, transformed) * (1.0 + (Math.max(0, bonus.durationPercent()) + Seasoning.percent(bonus.spices())) / 100.0);
         double power = power(stars, bonus.powerPercent(), transformed);
         double food = 1.0 + stars * FOOD_PERCENT_PER_STAR / 100.0;
         int duration = Math.max(20, (int) Math.round(base.duration() * time));
@@ -195,7 +191,7 @@ public final class FloraFareStars {
         for (FoodBuffData.AttributeData attr : base.attributes()) {
             b.addAttribute(attr.attributeId(), attr.amount() * (attr.amount() > 0 ? power : 1), attr.operation());
         }
-        // the cook adds no effects of his own: spices, Absorption, the masterpiece's effects, luck, speed, healing and
+        // the cook adds no effects of his own: Absorption, the masterpiece's effects, luck, speed, healing and
         // «Натхнення» of older dishes are no longer given (only FloraFare's buff, made stronger)
         return b.build();
     }

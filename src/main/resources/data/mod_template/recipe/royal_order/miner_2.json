@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:iron_ingot"
+      },
+      "count": 32
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:gold_ingot"
+      },
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_nugget",
+    "count": 1
+  },
+  "profession": "miner",
+  "level": 30,
+  "quality": 2
+}

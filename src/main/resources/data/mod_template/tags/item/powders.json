@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:mushroom_powder",
+    "mod_template:moss_powder",
+    "mod_template:lily_powder",
+    "mod_template:reed_powder",
+    "mod_template:resin_powder",
+    "mod_template:bamboo_powder"
+  ]
+}

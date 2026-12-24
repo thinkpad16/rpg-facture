@@ -1,0 +1,19 @@
+{
+  "type": "mod_template:transmutation",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:mushroom_powder"
+      },
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "mod_template:abyssal_spores",
+    "count": 1
+  },
+  "talent": "metal_to_gem",
+  "quality": 3,
+  "sample": true,
+  "xp": 60
+}

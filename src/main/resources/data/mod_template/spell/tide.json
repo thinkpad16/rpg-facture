@@ -1,0 +1,124 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.5,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.2,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "range_mechanic": "MELEE",
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "minecraft:splash",
+          "appearance": {},
+          "batch": {
+            "count": 40.0,
+            "shape": "CONE",
+            "anchor": "ENTITY",
+            "min_speed": 0.4,
+            "max_speed": 0.8,
+            "angle": 50.0,
+            "alignment": "LOOK"
+          }
+        },
+        {
+          "id": "spell_engine:magic_spark",
+          "appearance": {
+            "motion": "DECELERATE",
+            "color": 2143873279
+          },
+          "batch": {
+            "count": 26.0,
+            "shape": "CONE",
+            "anchor": "ENTITY",
+            "min_speed": 0.4,
+            "max_speed": 0.7,
+            "angle": 50.0,
+            "alignment": "LOOK"
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "minecraft:entity.player.splash.high_speed",
+      "volume": 0.6
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "area": {
+      "angle_degrees": 120.0,
+      "vertical_range_multiplier": 0.6
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.25,
+          "knockback": 0.5
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:splash",
+            "appearance": {},
+            "batch": {
+              "count": 24.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.3
+            }
+          },
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2143873279
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "VELOCITY",
+        "velocity": {
+          "frame": "LOOK",
+          "push": {
+            "x": 0.0,
+            "y": 0.28,
+            "z": 0.85
+          },
+          "intent": "HARMFUL"
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 4.0,
+      "hosting_item": false
+    }
+  }
+}

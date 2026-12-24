@@ -682,7 +682,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
 
     private void pumpBellows(Level level, BlockPos pos, ForgeHearthBlockEntity hearth, Player player) {
         if (!level.isClientSide) {
-            hearth.pumpBellows(1f + 0.20f * com.example.mod_template.smith.SmithPerks.rank(player, "forge_bellows"));
+            hearth.pumpBellows(com.example.mod_template.smith.SmithPerks.bellowsBoost(player));
             level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.24f, 0.72f + level.random.nextFloat() * 0.08f);
             level.playSound(null, pos, SoundEvents.BREEZE_INHALE, SoundSource.BLOCKS, 0.28f, 0.72f + level.random.nextFloat() * 0.08f);
             if (hearth.isLit()) {

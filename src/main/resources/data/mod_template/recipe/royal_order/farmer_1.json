@@ -1,0 +1,24 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:wheat"
+      },
+      "count": 64
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:carrot"
+      },
+      "count": 32
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_grain",
+    "count": 1
+  },
+  "profession": "farmer",
+  "level": 30,
+  "quality": 2
+}

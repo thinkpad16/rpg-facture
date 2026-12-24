@@ -1,0 +1,53 @@
+{
+  "parent": "mod_template:item/bloodforged_tower_shield",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        45,
+        135,
+        0
+      ],
+      "translation": [
+        3.5,
+        11,
+        -2
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        45,
+        135,
+        0
+      ],
+      "translation": [
+        13.5,
+        3,
+        5
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -95,
+        -5
+      ],
+      "translation": [
+        -1,
+        -2,
+        0
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        85,
+        5
+      ],
+      "translation": [
+        -1,
+        -2,
+        0
+      ]
+    }
+  }
+}

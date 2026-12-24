@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_saffron"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "count": 16
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_spice",
+    "count": 1
+  },
+  "profession": "cook",
+  "level": 30,
+  "coins": 150,
+  "xp": 300
+}

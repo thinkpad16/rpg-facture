@@ -63,6 +63,21 @@ final class AlchemyClientCheck {
     private static void run(Minecraft mc) {
         List<String> out = new ArrayList<>();
         boolean ok = true;
+
+        // a text of the world names the key «use» is bound to, a window's text keeps the mouse button
+        String line = "message.mod_template.oil.no_weapon";
+        String window = "screen.mod_template.jewelcraft.footer_guide";
+        var use = mc.options.keyUse;
+        var bound = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(use);
+        use.setKey(use.getDefaultKey());
+        String before = Component.translatable(line).getString();
+        String windowBefore = Component.translatable(window).getString();
+        use.setKey(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.k"));
+        String after = Component.translatable(line).getString();
+        boolean keys = !after.equals(before) && after.contains("[K]") && Component.translatable(window).getString().equals(windowBefore);
+        use.setKey(bound);
+        ok &= keys;
+        out.add("bound keys: «" + before + "» → «" + after + "»" + (keys ? " (ok)" : " (FAIL)"));
         Item.TooltipContext ctx = Item.TooltipContext.of(mc.level);
         float tps = ctx.tickRate();
 
@@ -133,7 +148,7 @@ final class AlchemyClientCheck {
             String id = WeaponOil.id(kind);
             ItemStack s = new ItemStack(oil);
             List<String> lines = text(mc, s, ctx);
-            Object amount = kind == WeaponOil.BLESSED ? WeaponOil.blessedPercent(1) : WeaponOil.seconds(kind, 1);
+            Object amount = WeaponOil.amount(kind, 1);
             String says = Component.translatable("tooltip.mod_template.oil." + id, amount).getString();
             boolean b = sprites(mc, s).contains(ModTemplate.MOD_ID + ":item/" + id + "_oil") && lines.contains(says);
             oilsOk &= b;

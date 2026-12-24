@@ -1,0 +1,32 @@
+"""Writes docs/WEAPONS_UK.md, the owner's list of the RPG weapons: python -X utf8 -B tools/weapons/guide.py"""
+import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import catalog as C, names as N
+TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); SP = TOP + '/src/main/resources/data/mod_template/spell/'
+TYPE = {'claymore': 'дворучний меч', 'sword': 'меч', 'dagger': 'кинджал', 'claw': 'кігті', 'double_axe': 'дворучна сокира', 'spear': 'спис', 'scythe': 'коса', 'battlestaff': 'бойовий посох',
+        'staff': 'посох шкоди', 'heal_staff': 'посох зцілення', 'hammer': 'молот', 'mace': 'булава', 'shield': 'щит'}
+JAVA = open(TOP + '/src/main/java/com/example/mod_template/weapon/WeaponEffects.java', encoding='utf8').read()
+def strength(id):  # the first attribute of the effect, as a share
+    m = re.search(r'"' + id + r'"[^;]*?times\([^,]+,\s*(-?[\d.]+)f?\)', JAVA, re.S); return num(abs(float(m[1])) * 100) + '%' if m else 'частину'
+num = lambda x: ('%.2f' % x).rstrip('0').rstrip('.')
+def words(p):
+    d = json.load(open(SP + p + '.json', encoding='utf8')); acts = [i['action'] for i in d.get('impacts', [])]; eff = [a['status_effect'] for a in acts if a.get('status_effect')]
+    trig = d['passive']['triggers'][0]; dl = d.get('deliver', {})
+    pct = lambda kind: next((num(a[kind].get('spell_power_coefficient', 0) * 100) + '% сили' for a in acts if a.get(kind)), '?')
+    cloud = (dl.get('clouds') or [dl.get('cloud') or {}])[0]
+    val = {'damage': pct('damage'), 'heal': pct('heal'), 'trigger_chance': num(trig.get('chance', 1) * 100) + '%', 'cloud_duration': num(cloud.get('time_to_live_seconds', 0)), 'impact_range': num(d.get('area_impact', {}).get('radius', 0)),
+           'effect_duration': num(eff[0].get('duration', 0)) if eff else '?', 'effect_duration_1': num(eff[1].get('duration', 0)) if len(eff) > 1 else '?', 'effect_amplifier_cap': str(int(eff[0].get('amplifier_cap', 0)) + 1) if eff else '?',
+           'stash_duration': num(dl.get('stash_effect', {}).get('duration', 0))}
+    text = re.sub(r'\{([^}|]+)(\|[^}]*)?\}', lambda m: val.get(m[1], '…') if m[1] != 'effect' else strength(m[2].split(':')[1].split('|')[0]), N.PASSIVES[p][2]).replace('%%', '%')
+    cd = d.get('cost', {}).get('cooldown', {}).get('duration'); return f'**{N.PASSIVES[p][0]}.** {text}' + (f' Відновлення {num(cd)} с.' if cd else '')
+L = ['# Зброя в стилі RPG Series', '', 'Дві вкладки творчого режиму: серії (кує коваль) та іменна зброя. Усе підключено як аддон: навички зброї, пасивки Spell Engine, комбо й дальність Better Combat, типи зброї RPG Series.', '',
+     '- Потрібен Spell Engine (і Better Combat для комбо); щитам ще Shield API. Без Spell Engine мод запускається, а цієї зброї просто немає.',
+     '- Числа зброї: `config/mod_template/weapons.json`, щитів: `config/mod_template/shields.json`, ефектів: `config/mod_template/weapon_effects.json`.',
+     '- «Остання атака в комбо» рахується за комбо Better Combat. У списа й молота в комбо одна атака, тому там частоту тримає відновлення.', '',
+     '## Серії: кує коваль', '', '| Рівень коваля | Зброя | ID | Пасивка |', '|---|---|---|---|']
+for key, tier, st, lvl, strikes, pas, rs in C.SERIES:
+    for id, pic, typ, uk, en in rs: L.append(f'| {lvl} | {uk} ({TYPE[typ]}) | `mod_template:{id}` | {N.PASSIVES[pas][0]} |')
+L += ['', '**Пасивки серій**', ''] + ['- ' + words(p) for p in dict.fromkeys(s[5] for s in C.SERIES)]
+L += ['', '## Іменна зброя: без рецептів і без луту', '', 'Видай її босам або зроби рецепт у редакторі. Команда: `/give @p mod_template:<id>`.', '', '| Зброя | ID | Пасивка |', '|---|---|---|']
+L += [f'| {uk} ({TYPE[typ]}) | `mod_template:{id}` | {words(pas)} |' for id, typ, pas, uk, en in C.NAMED]
+open(TOP + '/docs/WEAPONS_UK.md', 'w', encoding='utf8', newline='\n').write('\n'.join(L) + '\n'); print(len(L))

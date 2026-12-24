@@ -136,10 +136,12 @@ public final class CrucibleSmelterBlock extends HorizontalDirectionalBlock imple
         }
 
         // 2. Load Raw Ore Batch (1 or Shift+RMB up to 8 identical-star ores)
-        CrucibleRecipes.Entry entry = CrucibleRecipes.forRaw(stack);
+        com.example.mod_template.station.StationRecipe entry = CrucibleRecipes.forRaw(stack);
         if (entry != null) {
             if (!level.isClientSide && player instanceof ServerPlayer sp) {
-                if (entry.tier() != null && !sp.isCreative() && !Mining.check(sp, entry.tier(), false)) {
+                if (com.example.mod_template.unlock.Unlocks.effectiveLevel(sp, Profession.MINER) < entry.numbers().level()) {
+                    com.example.mod_template.profession.Refuse.level(sp, "message.mod_template.crucible.locked", Profession.MINER,
+                        entry.numbers().level());
                     level.playSound(null, pos, SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.5f, 0.65f);
                     return ItemInteractionResult.SUCCESS;
                 }
@@ -258,6 +260,11 @@ public final class CrucibleSmelterBlock extends HorizontalDirectionalBlock imple
         float ease = CraftGame.ease(Unlocks.effectiveLevel(sp, Profession.MINER));
         int[] token = new int[1];
         token[0] = CraftGame.start(sp, pos, CraftGame.SMELT, 3, ease, rgb, new CraftGame.Host() {
+            @Override
+            public void cancelled(ServerPlayer p, int t) {
+                be.releasePourLock(p);
+            }
+
             @Override
             public void played(ServerPlayer p, int grade) {
                 ItemStack ingots = be.finishPour(p, grade);

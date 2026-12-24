@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 16
+    }
+  ],
+  "result": {
+    "id": "mod_template:royal_quicksilver",
+    "count": 1
+  },
+  "profession": "alchemist",
+  "level": 30,
+  "quality": 2
+}

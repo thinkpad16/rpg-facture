@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:panning",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:pannable"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "minecraft:flint",
+    "count": 1
+  },
+  "chance": 0.16,
+  "level": 0
+}

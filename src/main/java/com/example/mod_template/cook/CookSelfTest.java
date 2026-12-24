@@ -87,6 +87,66 @@ public final class CookSelfTest {
         out.add("grid bread " + CropQuality.readFromStack(bread).level() + "★ (+" + (xpAfter - xp) + " xp)");
         menu.removed(player);
 
+        // shift-click pays like a plain click
+        CraftingMenu quick = new CraftingMenu(0, player.getInventory(), ContainerLevelAccess.create(level, pos));
+        for (int i = 1; i <= 3; i++) {
+            quick.getSlot(i).set(starred(Items.WHEAT, 2, 3));
+        }
+        long quickXp = data.get(Profession.COOK).xp() + data.get(Profession.COOK).level() * 1_000_000L;
+        quick.clicked(0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+        quickXp = data.get(Profession.COOK).xp() + data.get(Profession.COOK).level() * 1_000_000L - quickXp;
+        quick.removed(player);
+        boolean quickOk = quickXp > 0;
+        ok &= quickOk;
+        out.add("shift-click pays " + quickXp + " xp" + (quickOk ? " ok" : " FAIL"));
+
+        // «Ідеальне обсмаження» on a shift-click: about a quarter of the ★ meat arrives as ★★
+        data.forceRank(Profession.COOK, "perfect_sear", 1);
+        int seared = 0;
+        for (int i = 0; i < 200; i++) {
+            player.getInventory().clearContent();
+            var box = new net.minecraft.world.SimpleContainer(3);
+            box.setItem(2, starred(Items.COOKED_BEEF, 1, 1));
+            var oven = new net.minecraft.world.inventory.FurnaceMenu(0, player.getInventory(), box,
+                new net.minecraft.world.inventory.SimpleContainerData(4));
+            oven.clicked(2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+            for (ItemStack st : player.getInventory().items) {
+                seared += st.is(Items.COOKED_BEEF) && CropQuality.readFromStack(st).level() == 2 ? 1 : 0;
+            }
+        }
+        data.forceRank(Profession.COOK, "perfect_sear", 0);
+        boolean searOk = seared > 25 && seared < 80;
+        ok &= searOk;
+        out.add("sear by shift-click " + seared + "/200" + (searOk ? " ok" : " FAIL"));
+
+        // «Шедевр шефа»: one dish a day short of ★★★★ is lifted to the Seal, the next one of the same day is not
+        player.getInventory().clearContent();
+        data.setLevel(Profession.COOK, 100);
+        data.forceRank(Profession.COOK, "chefs_masterpiece", 1);
+        CraftingMenu master = new CraftingMenu(0, player.getInventory(), ContainerLevelAccess.create(level, pos));
+        master.getSlot(1).set(starred(Items.WHEAT, 3, 4));
+        master.getSlot(2).set(starred(Items.WHEAT, 3, 3));
+        master.getSlot(3).set(starred(Items.WHEAT, 3, 3));
+        master.clicked(0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+        master.removed(player);
+        int lifted = 0;
+        int usual = 0;
+        for (ItemStack st : player.getInventory().items) {
+            if (st.is(Items.BREAD)) {
+                if (CookSeal.isPending(st)) {
+                    lifted += st.getCount();
+                } else {
+                    usual += st.getCount();
+                }
+            }
+        }
+        data.forceRank(Profession.COOK, "chefs_masterpiece", 0);
+        data.setLevel(Profession.COOK, 95);
+        player.getInventory().clearContent();
+        boolean masterOk = lifted == 1 && usual == 2;
+        ok &= masterOk;
+        out.add("masterpiece: to the seal " + lifted + ", as usual " + usual + (masterOk ? " ok" : " FAIL"));
+
         // a legendary dish awaits its seal: a whole stack crafted at once (shift-click) is one seal
         CraftingMenu legendMenu = new CraftingMenu(0, player.getInventory(), ContainerLevelAccess.create(level, pos));
         for (int i = 1; i <= 3; i++) {
@@ -128,9 +188,9 @@ public final class CookSelfTest {
             && CookSeal.share(64, 1) == 0;
         // turning one product into another keeps ★★★★ without a seal
         ItemStack carriedBeef = CookRules.carry(starred(Items.BEEF, 1, 4), new ItemStack(Items.COOKED_BEEF));
-        // ... but it never gets the ★★★★ buff: it counts as ★★★ (x1.75), not x2
+        // ... but it never gets the ★★★★ buff: it counts as ★★★ (75% of the recipe), not 100%
         boolean carried = !CookSeal.isPending(carriedBeef) && FloraFareStars.isTransformed(carriedBeef)
-            && FloraFareStars.power(4, 0, true) == 1.75 && Math.abs(FloraFareStars.power(4, 60, false) - 2.6) < 1e-9;
+            && FloraFareStars.power(4, 0, true) == 0.75 && Math.abs(FloraFareStars.power(4, 60, false) - 1.6) < 1e-9;
         boolean seal = previewPending && pendingBread == 4 && won == 2 && fourBread == 2 && threeBread == 2 && lostOk && carried && shares;
         ok &= seal;
         out.add("legendary bread: preview awaits seal " + previewPending + ", shift-click " + pendingBread + " awaiting, good seal → "

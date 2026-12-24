@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:mastery",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:royal_nugget"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:mountain_eye"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_steel_ingot"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:trace_crystal",
+    "count": 1
+  },
+  "profession": "miner",
+  "level": 1,
+  "coins": 500,
+  "xp": 300000
+}

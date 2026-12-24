@@ -109,6 +109,15 @@ public final class WeaponOil extends Item {
         return Math.round(t * (1f + Math.max(0, essence) / 100f));
     }
 
+    /** The number of an oil's tooltip line: percent for blessed and fire oil (which sets nothing alight), seconds for the rest. */
+    public static int amount(int kind, int grade) {
+        return switch (kind) {
+            case BLESSED -> blessedPercent(grade);
+            case FIRE -> (int) Math.round(RPG_ATTR_VAL[FIRE][Math.max(0, Math.min(3, grade))] * 100);
+            default -> seconds(kind, grade);
+        };
+    }
+
     /** RPG attribute modifier ID applied by each weapon oil kind while coated (removed when hits expire). */
     private static final String[] RPG_ATTR_ID = {
         "critical_strike:damage",   // POISON: +crit damage
@@ -290,8 +299,7 @@ public final class WeaponOil extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         int grade = PotionGrade.read(stack).level();
-        Object amount = kind == BLESSED ? blessedPercent(grade) : seconds(kind, grade);
-        lines.add(Component.translatable("tooltip.mod_template.oil." + id(kind), amount).withStyle(color(kind)));
+        lines.add(Component.translatable("tooltip.mod_template.oil." + id(kind), amount(kind, grade)).withStyle(color(kind)));
         lines.add(Component.translatable("tooltip.mod_template.oil.hits", hits(grade, 0, 0)).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.mod_template.oil.how").withStyle(ChatFormatting.DARK_GRAY));
     }

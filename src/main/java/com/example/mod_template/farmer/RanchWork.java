@@ -63,12 +63,21 @@ public final class RanchWork {
         CropQuality best = CropQuality.NONE;
         final java.util.Set<ItemStack> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         int products;
+        /** «Лагідна рука»: rolled once for the whole fleece. */
+        @Nullable Boolean doubleWool;
 
         Work(ServerPlayer farmer, @Nullable Animal animal, Kind kind, int pedigree) {
             this.farmer = farmer;
             this.animal = animal;
             this.kind = kind;
             this.pedigree = pedigree;
+        }
+
+        boolean doublesWool(int rank) {
+            if (doubleWool == null) {
+                doubleWool = farmer.getRandom().nextInt(100) < GENTLE_HAND_PERCENT[clamp(rank, GENTLE_HAND_PERCENT)];
+            }
+            return doubleWool;
         }
     }
 
@@ -107,6 +116,11 @@ public final class RanchWork {
         return true;
     }
 
+    /** A hive is not fed: the beekeeper's skill stands for the feed, ★★★ from rank 1 and ★★★★ from rank 2. */
+    static int hiveCare(int keeper) {
+        return keeper <= 0 ? 0 : keeper == 1 ? 4 : 5;
+    }
+
     /** An item the animal just gave: stars by its pedigree and the farmer's perks. */
     public static void produced(ItemStack stack) {
         Work w = current;
@@ -121,12 +135,11 @@ public final class RanchWork {
         if (w.kind == Kind.SLAUGHTER && meatOrHide(stack)) {
             stack.grow(Math.max(0, Math.min(stack.getMaxStackSize() - stack.getCount(),
                 BUTCHER_EXTRA[clamp(e.rank("butcher"), BUTCHER_EXTRA)])));
-        } else if (w.products == 0 && w.kind == Kind.TEND && stack.is(net.minecraft.tags.ItemTags.WOOL)
-            && w.farmer.getRandom().nextInt(100) < GENTLE_HAND_PERCENT[clamp(e.rank("gentle_hand"), GENTLE_HAND_PERCENT)]) {
+        } else if (w.kind == Kind.TEND && stack.is(net.minecraft.tags.ItemTags.WOOL) && w.doublesWool(e.rank("gentle_hand"))) {
             stack.grow(Math.max(0, Math.min(stack.getCount(), stack.getMaxStackSize() - stack.getCount())));
         }
         CropQuality stars = w.products > 0 ? w.best : Pedigree.roll(w.farmer.getRandom(), w.pedigree,
-            w.animal == null ? 0 : HerdCare.care(w.animal));
+            w.animal == null ? hiveCare(w.pedigree) : HerdCare.care(w.animal));
         if (stars == CropQuality.NONE && e.rank("herd_master") > 0) {
             stars = CropQuality.ONE_STAR;
         }

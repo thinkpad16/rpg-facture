@@ -1,0 +1,18 @@
+{
+  "type": "mod_template:royal_order",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:cut_glacite"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:queens_tear",
+    "count": 1
+  },
+  "profession": "jeweler",
+  "level": 60,
+  "quality": 3
+}

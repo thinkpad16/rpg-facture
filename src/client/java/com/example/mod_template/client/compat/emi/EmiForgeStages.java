@@ -97,9 +97,9 @@ final class EmiForgeStages {
     };
 
     private static final int STAGE_W = 304;
-    private static final int STAGE_H = 158;
+    private static final int STAGE_H = 142;
     private static final int CARD_W = 264;
-    private static final int VIEW_H = 82;
+    private static final int VIEW_H = 66;
 
     private static final Map<Stage, EmiRecipe> STAGE_MAP = new EnumMap<>(Stage.class);
     private static final Map<Item, EmiRecipe> HEAT_BY_METAL = new HashMap<>();
@@ -423,7 +423,7 @@ final class EmiForgeStages {
             int width = getDisplayWidth();
             int innerW = width - 8;
             SceneController ctrl = new SceneController(steps.size());
-            int barY = 138;
+            int barY = 122;
             int navY = barY + 2;
 
             EmiForgeWidgets.addCardBackdrop(w, width, STAGE_H);
@@ -438,7 +438,7 @@ final class EmiForgeStages {
             w.add(new SceneViewportWidget(4, 28, innerW, VIEW_H, stage, ctrl, showReach, tintRgb));
 
             // 3. Single synced active-step panel + right-hand warning/tip icon badge (ZERO stacked text walls!)
-            w.add(new ActiveStepPanel(4, 112, innerW, steps, ctrl,
+            w.add(new ActiveStepPanel(4, 96, innerW, steps, ctrl,
                 note(), noteWarning));
 
             // 4. Unified compact bottom bar: Prev | [inputs › output] + [optional shortcut] | Next
@@ -523,7 +523,7 @@ final class EmiForgeStages {
 
         @Override
         public int getDisplayHeight() {
-            int afterRows = 16 + ForgeFlame.values().length * 21;
+            int afterRows = 16 + ForgeFlame.values().length * 19;
             int noteH = new CalloutStripWidget(4, afterRows, FLAMES_W - 8,
                 Component.translatable("emi.mod_template.flames.footer"), false).height();
             return afterRows + noteH + 2 + 13 + 3;
@@ -533,7 +533,7 @@ final class EmiForgeStages {
         public void addWidgets(WidgetHolder w) {
             int width = getDisplayWidth();
             int innerW = width - 8;
-            int afterRows = 16 + ForgeFlame.values().length * 21;
+            int afterRows = 16 + ForgeFlame.values().length * 19;
             CalloutStripWidget note = new CalloutStripWidget(4, afterRows, innerW,
                 Component.translatable("emi.mod_template.flames.footer"), false);
             int navY = afterRows + note.height() + 2;
@@ -550,7 +550,7 @@ final class EmiForgeStages {
                 final int deep = fl.deepRgb() | 0xFF000000;
                 final int maxC = Math.round(fl.maxBlastTempC());
                 final int shift = ForgeWork.flameTempOffset(fl);
-                final int rowH = 20;
+                final int rowH = 19;
                 final int idx = fl.id();
                 w.addDrawable(4, y, innerW, rowH, (g, mx, my, d) -> {
                     Font font = Minecraft.getInstance().font;
@@ -601,7 +601,7 @@ final class EmiForgeStages {
                 } else if (fl == ForgeFlame.DRAGON) {
                     flSlot.appendTooltip(Component.translatable("emi.mod_template.flames.alt_dragon").withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
-                y += 21;
+                y += 19;
             }
 
             w.add(note);

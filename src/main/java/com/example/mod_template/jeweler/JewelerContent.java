@@ -95,13 +95,15 @@ public final class JewelerContent {
             || Jewel.socketable(held) && player.isShiftKeyDown();
     }
 
-    private static void tick(ServerPlayer p) {
+    /** Returns how many veins the jeweler was shown. */
+    static int tick(ServerPlayer p) {
         if (!ProfessionService.get(p).isChosen(Profession.JEWELER)) {
-            return;
+            return 0;
         }
         int whisper = JewelerWork.rank(p, "stone_whisper");
         if (whisper > 0) {
-            com.example.mod_template.mining.VeinGlow.whisper(p, whisper >= 2 ? 32 : 16);
+            return com.example.mod_template.mining.VeinGlow.whisper(p, whisper >= 2 ? 32 : 16);
         }
+        return 0;
     }
 }

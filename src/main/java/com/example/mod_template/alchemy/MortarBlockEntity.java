@@ -2,10 +2,11 @@ package com.example.mod_template.alchemy;
 
 import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.gather.DryingRackBlockEntity;
-import com.example.mod_template.gather.GatherKind;
 import com.example.mod_template.herb.HerbQuality;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionXp;
+import com.example.mod_template.station.StationRecipe;
+import com.example.mod_template.station.StationRecipes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -18,6 +19,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The mortar and pestle. Lay a stack of gathered plants in it (mushrooms, moss, lilies, reeds, resin, bamboo) and grind
@@ -26,8 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class MortarBlockEntity extends StationBlockEntity {
 
-    /** Powder per plant by tier. */
-    static final float[] YIELD = {0.5f, 1f, 2f, 3f};
+    /** «Ступка й товкач»: more powder, percent a rank. */
+    static final int BONUS = 10;
     public static final int PULSES = 8;
 
     public MortarBlockEntity(BlockPos pos, BlockState state) {
@@ -36,14 +38,14 @@ public final class MortarBlockEntity extends StationBlockEntity {
 
     @Override
     protected boolean accepts(ItemStack held) {
-        return Alchemy.grindKind(held) != null;
+        return recipe(held) != null;
     }
 
     @Override
     protected boolean serverUse(ServerPlayer p, InteractionHand hand, ItemStack held) {
         ItemStack in = items.get(0);
         if (!held.isEmpty()) {
-            if (Alchemy.grindKind(held) == null) {
+            if (recipe(held) == null) {
                 if (!in.isEmpty() || AlchemyContent.isPowder(held.getItem())) {
                     p.displayClientMessage(Component.translatable("message.mod_template.mortar.not_herb"), true);
                     return true;
@@ -67,59 +69,85 @@ public final class MortarBlockEntity extends StationBlockEntity {
             return true;
         }
         if (!Alchemy.practises(p)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.alchemy.not_alchemist"), true);
+            com.example.mod_template.profession.Refuse.profession(p, "message.mod_template.alchemy.not_alchemist");
             return true;
         }
-        GatherKind kind = Alchemy.grindKind(in);
-        startGame(p, CraftGame.GRIND, PULSES, CraftGame.ease(Alchemy.level(p)), AlchemyContent.powderColor(kind));
+        StationRecipe recipe = recipe(in);
+        if (recipe == null) {
+            p.displayClientMessage(Component.translatable("message.mod_template.mortar.not_herb"), true);
+            return true;
+        }
+        startGame(p, CraftGame.GRIND, PULSES, CraftGame.ease(Alchemy.level(p)), color(recipe));
         return true;
+    }
+
+    /** The {@code mod_template:mortar} recipe that takes this stack, null when it does not grind. */
+    @Nullable
+    public static StationRecipe recipe(ItemStack stack) {
+        return StationRecipes.taking(StationRecipe.Kind.MORTAR, stack);
+    }
+
+    private static int color(StationRecipe recipe) {
+        return recipe.numbers().rgb(AlchemyContent.powderColor(AlchemyContent.powderKind(recipe.result().getItem())));
     }
 
     /** How much powder a stack grinds into for a grade (before «Ступка й товкач»), as a fraction. */
     public static float powderFor(ItemStack in, int grade) {
-        float n = in.getCount() * YIELD[Math.min(3, Alchemy.grindTier(in))];
+        StationRecipe recipe = recipe(in);
+        return recipe == null ? 0 : powderFor(recipe, in, grade);
+    }
+
+    static float powderFor(StationRecipe recipe, ItemStack in, int grade) {
+        float n = in.getCount() * recipe.numbers().amount();
         if (DryingRackBlockEntity.isDried(in)) {
             n *= 1.5f;
         }
         return grade <= 0 ? n * 0.75f : n;
     }
 
+    /** Experience for a grind: the recipe's a plant, ×0.6..1.2 by the grade; {@code roll} in [0, 1) decides the fraction. */
+    public static int grindXp(int plants, float xpPerPlant, int grade, float roll) {
+        // tenths, whole numbers: 8 × 1.6 must be the same 12.8 as eight times 1.6
+        int tenths = plants * (Math.round(xpPerPlant * 10) * (6 + 2 * Math.max(0, Math.min(3, grade))) / 10);
+        return tenths / 10 + (roll * 10 < tenths % 10 ? 1 : 0);
+    }
+
     @Override
     protected void finish(ServerPlayer p, int grade) {
         ItemStack in = items.get(0);
-        GatherKind kind = Alchemy.grindKind(in);
-        if (kind == null) {
+        StationRecipe recipe = recipe(in);
+        if (recipe == null) {
             return;
         }
-        float n = powderFor(in, grade);
+        ItemStack made = recipe.result();
+        float n = powderFor(recipe, in, grade) * (100 + BONUS * Alchemy.rank(p, "mortar_pestle")) / 100f;
         // Honest probabilistic rounding for any batch size (fixes 8x1 vs 1x8 split-batch exploit!).
         int count = (int) n + (p.getRandom().nextFloat() < n - (int) n ? 1 : 0);
-        int mortarBonus = Alchemy.rank(p, "mortar_pestle");
-        if (mortarBonus > 0 && (in.getCount() >= 2 || n >= 1.0f)) {
-            count += mortarBonus;
-        }
         int inQ = HerbQuality.readFromStack(in).level();
         int quality = grade >= 2 ? inQ : Math.max(0, inQ - (grade == 0 ? 1 : (p.getRandom().nextBoolean() ? 1 : 0)));
         items.set(0, ItemStack.EMPTY);
         int left = count;
         while (left > 0) {
-            ItemStack powder = new ItemStack(AlchemyContent.powder(kind), Math.min(64, left));
+            ItemStack powder = made.copyWithCount(Math.min(made.getMaxStackSize(), left));
             left -= powder.getCount();
             if (quality != HerbQuality.STANDARD.level()) {
                 HerbQuality.writeToStack(powder, HerbQuality.byLevel(quality));
             }
             give(p, powder);
         }
-        // Linear XP per ground plant so batching 8 and grinding 8x1 award equal XP (no split-stack exploit).
-        int grindXp = Math.min(48, Math.max(1, Math.round(in.getCount() * (1.2f + 0.4f * grade))));
-        ProfessionXp.award(p, Profession.ALCHEMIST, grindXp);
+        // The same XP per plant however the stack is split: no cap and no rounding up, the fraction is a chance.
+        ProfessionXp.award(p, Profession.ALCHEMIST, grindXp(in.getCount(), recipe.numbers().xp(), grade, p.getRandom().nextFloat()));
         level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.1f);
         if (level instanceof ServerLevel sl) {
-            sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(AlchemyContent.powder(kind))),
+            sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, made.copyWithCount(1)),
                 worldPosition.getX() + 0.5, worldPosition.getY() + 0.4, worldPosition.getZ() + 0.5, 16, 0.15, 0.1, 0.15, 0.05);
         }
+        if (count <= 0) {
+            p.displayClientMessage(Component.translatable("message.mod_template.mortar.none").withStyle(ChatFormatting.YELLOW), true);
+            return;
+        }
         p.displayClientMessage(Component.translatable("message.mod_template.mortar.done", count,
-            AlchemyContent.powder(kind).getDescription()).withStyle(ChatFormatting.GREEN), true);
+            made.getHoverName()).withStyle(ChatFormatting.GREEN), true);
     }
 
     @Override

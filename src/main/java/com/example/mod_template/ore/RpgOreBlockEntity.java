@@ -952,7 +952,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                     try {
                         int baseXp = com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), 0);
                         com.example.mod_template.profession.ProfessionXp.awardMining(player,
-                            tier.ordinal(), Math.round(baseXp * 1.35f));
+                            tier, isRegenerating(), Math.round(baseXp * 1.35f));
                         completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing, true, player);
                     } finally {
                         com.example.mod_template.mining.Mining.end();
@@ -980,7 +980,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
                 com.example.mod_template.mining.Mining.begin(player);
                 try {
-                    com.example.mod_template.profession.ProfessionXp.awardMining(player, tier.ordinal(),
+                    com.example.mod_template.profession.ProfessionXp.awardMining(player, tier, isRegenerating(),
                         com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
                     completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing, false, player);
                 } finally {
@@ -1065,7 +1065,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                 }
                 com.example.mod_template.mining.Mining.begin(player);
                 try {
-                    com.example.mod_template.profession.ProfessionXp.awardMining(player, tier.ordinal(),
+                    com.example.mod_template.profession.ProfessionXp.awardMining(player, tier, isRegenerating(),
                         com.example.mod_template.profession.ProfessionXp.mining(tier.ordinal(), cluster.nodes().size(), vs.misses));
                     completeAndShatter(serverLevel, held, tier, cluster, layout, vs, soundPos, hitFacing, false, player);
                 } finally {
@@ -1301,7 +1301,7 @@ public class RpgOreBlockEntity extends BlockEntity {
                 spawnDrop(serverLevel, dropPos, dropVel, out);
             }
             if (miner != null) {
-                com.example.mod_template.profession.ProfessionXp.awardMining(miner, tier.ordinal(),
+                com.example.mod_template.profession.ProfessionXp.awardMining(miner, tier, true,
                     com.example.mod_template.profession.ProfessionXp.singleNodeMining(tier.ordinal()));
             }
             int xp = Math.max(0, Math.round(tierSettings.baseXp() * 0.5f));
