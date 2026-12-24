@@ -1,6 +1,7 @@
 """Names and descriptions of the RPG weapons' passives, effects and tabs: key -> (uk, en). {tokens} are filled by Spell Engine."""
 def e(id): return '{effect|mod_template:%s|0||abs}' % id
-TABS = {'rpg_weapon_series': ('Зброя: серії', 'Weapons: Series'), 'rpg_weapon_named': ('Зброя: іменна', 'Weapons: Named')}
+TABS = {'rpg_weapon_series': ('Зброя: серії', 'Weapons: Series'), 'rpg_weapon_named': ('Зброя: іменна', 'Weapons: Named'),
+        'rpg_weapon_series_2': ('Зброя: нові серії', 'Weapons: New Series'), 'rpg_weapon_named_2': ('Зброя: нова іменна', 'Weapons: New Named')}
 HIT, HIT_EN = 'При влучанні в ближньому бою: ', 'On melee hit: '
 CH = '{trigger_chance}'
 PASSIVES = {
@@ -73,3 +74,86 @@ EFFECTS = {
  'emerald_guard': ('Смарагдова варта', 'Emerald Guard', 'Щит, що поглинає шкоду.', 'A shield that absorbs damage.'),
  'rebellion': ('Стяг повстання', 'Banner of Rebellion', 'Атакує швидше.', 'Attacks faster.'),
 }
+
+END, END_EN = 'Остання атака в комбо ', 'The last attack in a combo '
+HURT, HURT_EN = 'Коли вас ранять: ', 'When hurt: '
+D, T, CL = '{damage}', '{effect_duration}', '{cloud_duration}'
+PASSIVES.update({
+ # series
+ 'drill': ('Вишкіл', 'Drill', 'При влучанні: ' + CH + ' шанс збільшити вашу шкоду на ' + e('drilled') + ' на ' + T + ' с.', 'On hit: ' + CH + ' chance to increase your damage by ' + e('drilled') + ' for ' + T + ' seconds.'),
+ 'thorns': ('Шипи', 'Barbs', HURT + CH + ' шанс уколоти нападника поруч: ' + D + ' шкоди й кровотеча на ' + T + ' с.', HURT_EN + CH + ' chance to prick a nearby attacker, dealing ' + D + ' damage and causing bleeding for ' + T + ' seconds.'),
+ 'feint': ('Фінт', 'Feint', END + 'прискорює ваш рух на ' + e('feint') + ' на ' + T + ' с.', END_EN + 'increases your movement speed by ' + e('feint') + ' for ' + T + ' seconds.'),
+ 'bone_call': ('Поклик кісток', 'Call of Bones', 'Знищення ворога кидає кістяний уламок у найближчого: ' + D + ' шкоди.', 'Defeating an enemy hurls a bone shard at the nearest one, dealing ' + D + ' damage.'),
+ 'smith_script': ('Ковальське письмо', "Smith's Script", HIT + CH + ' шанс, що рунічна копія зброї полетить у ціль і завдасть ' + D + ' шкоди.', HIT_EN + CH + ' chance for a runic copy of the weapon to fly at the target, dealing ' + D + ' damage.'),
+ 'ghost_trace': ('Слід духа', 'Trace of the Ghost', 'Перекат лишає на вашому місці духа, що раз завдає ' + D + ' шкоди ворогам поруч.', 'Rolling leaves a ghost in your place that strikes nearby enemies once, dealing ' + D + ' damage.'),
+ # claymores
+ 'heavy_stone': ('Тяжкий камінь', 'Heavy Stone', END + 'здіймає каміння, що падає біля цілі: ' + D + ' шкоди.', END_EN + 'lifts rocks that crash down around the target, dealing ' + D + ' damage.'),
+ 'deep_bite': ('Глибокий укус', 'Deep Bite', 'Кожне четверте влучання завдає ще 30%% шкоди вашої атаки й спричиняє тяжку кровотечу на 6 с.', 'Every fourth hit deals an additional 30%% of your attack damage and causes heavy bleeding for 6 seconds.'),
+ 'dread': ('Жах', 'Dread', 'Знищення ворога лякає інших поруч: вони завдають на ' + e('dread') + ' менше шкоди ' + T + ' с.', 'Defeating an enemy terrifies the others nearby: they deal ' + e('dread') + ' less damage for ' + T + ' seconds.'),
+ 'united': ('Нерозлучність', 'United', END + 'лишає на землі знак на ' + CL + ' с. Ви й союзники на ньому отримуєте на ' + e('united') + ' менше шкоди.', END_EN + 'leaves a seal on the ground for ' + CL + ' seconds. You and allies on it take ' + e('united') + ' less damage.'),
+ 'weightless': ('Невагомість', 'Weightlessness', END + 'завдає ще ' + D + ' шкоди й піднімає ціль у повітря на ' + T + ' с.', END_EN + 'deals an additional ' + D + ' damage and lifts the target into the air for ' + T + ' seconds.'),
+ # swords and sickles
+ 'radiant_edge': ('Осяйне лезо', 'Radiant Edge', 'Після заклинання ваша наступна атака завдає ще ' + D + ' чарівної шкоди. Заряд тримається {stash_duration} с.', 'After casting a spell your next attack deals an additional ' + D + ' arcane damage. The charge lasts {stash_duration} seconds.'),
+ 'blade_dance': ('Танець клинків', 'Blade Dance', END + 'закручує навколо вас два порізи по ' + D + ' шкоди.', END_EN + 'whirls two cuts around you, dealing ' + D + ' damage each.'),
+ 'faded_sun': ('Згасле сонце', 'Faded Sun', 'Влучання гасять ціль. Шосте вибухає тьмою: 90%% шкоди вашої атаки й сліпота на 3 с усім поруч.', 'Hits dim the target. The sixth one bursts into darkness, dealing 90%% of your attack damage and blinding everyone nearby for 3 seconds.'),
+ 'cursed_blood': ('Прокляття крові', 'Cursed Blood', END + 'лишає слід, що за мить вибухає вогнем: ' + D + ' шкоди й підпал.', END_EN + 'leaves a mark that bursts into flame a moment later, dealing ' + D + ' damage and igniting enemies.'),
+ 'cold_venom': ('Холодна отрута', 'Cold Venom', HIT + CH + ' шанс отруїти ціль на ' + T + ' с. Влучання по отруєних завдають ще 40%% шкоди вашої атаки.', HIT_EN + CH + ' chance to poison the target for ' + T + ' seconds. Hitting poisoned targets deals an additional 40%% of your attack damage.'),
+ 'brambles': ('Терня', 'Brambles', 'Влучання обплітають ціль на 4 с: вона стікає кров\'ю й рухається на ' + e('brambles') + ' повільніше.', 'Hits entangle the target for 4 seconds: it bleeds and moves ' + e('brambles') + ' slower.'),
+ 'stardust': ('Зоряний пил', 'Stardust', END + 'розсипає зорі, що за мить вибухають: ' + D + ' шкоди.', END_EN + 'scatters stars that explode a moment later, dealing ' + D + ' damage.'),
+ # daggers
+ 'black_flame': ('Чорне полум\'я', 'Black Flame', HIT + CH + ' шанс охопити ціль чорним полум\'ям на ' + T + ' с: вона горить і не може зцілюватися.', HIT_EN + CH + ' chance to engulf the target in black flame for ' + T + ' seconds: it burns and cannot heal.'),
+ 'calling': ('Поклик', 'Calling', 'Після перекату ваше наступне влучання кличе два світлі клинки, що летять у ціль: по 30%% шкоди вашої атаки.', 'After a roll your next hit calls two blades of light that fly at the target, dealing 30%% of your attack damage each.'),
+ 'blood_thread': ('Кривава нитка', 'Blood Thread', HIT + CH + ' шанс кинути криваве лезо, що пронизує ворогів: ' + D + ' шкоди й кровотеча на ' + T + ' с.', HIT_EN + CH + ' chance to throw a blade of blood that pierces enemies, dealing ' + D + ' damage and causing bleeding for ' + T + ' seconds.'),
+ 'crimson_rot': ('Багряна гниль', 'Crimson Decay', 'Кожне влучання накопичує гниль (до {effect_amplifier_cap}) на ' + T + ' с. Що її більше, то швидше ціль втрачає здоров\'я.', 'Every hit builds up decay (up to {effect_amplifier_cap}) for ' + T + ' seconds. The more of it, the faster the target loses health.'),
+ # claws and fists
+ 'claw_tracks': ('Слід пазурів', 'Claw Tracks', END + 'пускає по землі три сліди пазурів, що завдають по ' + D + ' шкоди.', END_EN + 'sends three claw tracks along the ground, dealing ' + D + ' damage each.'),
+ 'hound_dash': ('Ривок гончака', "Hound's Dash", 'Перекат ранить усіх ворогів, повз яких ви пройшли: 45%% шкоди вашої атаки.', 'Rolling wounds every enemy you pass, dealing 45%% of your attack damage.'),
+ 'from_above': ('Удар згори', 'Strike from Above', 'Влучання в стрибку завдає ще ' + D + ' шкоди.', 'Hitting while in the air deals an additional ' + D + ' damage.'),
+ 'bear_roar': ('Ведмежий рик', "Bear's Roar", HURT + CH + ' шанс рикнути: ворогів поруч відкидає, а ваша шкода зростає на ' + e('bear_rage') + ' на ' + T + ' с.', HURT_EN + CH + ' chance to roar, knocking back nearby enemies and increasing your damage by ' + e('bear_rage') + ' for ' + T + ' seconds.'),
+ 'plague_touch': ('Моровий дотик', 'Plague Touch', 'Влучання отруюють ціль на ' + T + ' с. Знищення ворога переносить отруту на всіх поруч.', 'Hits poison the target for ' + T + ' seconds. Defeating an enemy spreads the poison to everyone nearby.'),
+ 'mad_flame': ('Полум\'я безуму', 'Flame of Madness', HIT + CH + ' шанс на жовте полум\'я: ' + T + ' с ціль горить і завдає на ' + e('mad_flame') + ' менше шкоди.', HIT_EN + CH + ' chance to call a yellow flame: for ' + T + ' seconds the target burns and deals ' + e('mad_flame') + ' less damage.'),
+ 'snake_bite': ('Укус змії', 'Snake Bite', HIT + CH + ' шанс, що примарна змія вкусить ціль: ' + D + ' шкоди й сильна отрута на ' + T + ' с.', HIT_EN + CH + ' chance for a phantom snake to bite the target, dealing ' + D + ' damage and applying strong poison for ' + T + ' seconds.'),
+ 'dragon_breath': ('Подих дракона', "Dragon's Breath", HIT + CH + ' шанс дихнути вогнем перед собою: ' + D + ' шкоди й підпал.', HIT_EN + CH + ' chance to breathe fire ahead of you, dealing ' + D + ' damage and igniting enemies.'),
+ # axes
+ 'ruler_storm': ('Буря володаря', "Ruler's Storm", END + 'здіймає навколо вас вихор: ' + D + ' шкоди й поштовх.', END_EN + 'raises a storm around you, dealing ' + D + ' damage and knocking enemies back.'),
+ 'dead_lightning': ('Мертва блискавка', 'Dead Lightning', HIT + CH + ' шанс на чорно-золоту блискавку: ' + D + ' шкоди, а ціль ' + T + ' с завдає на ' + e('death_touch') + ' менше.', HIT_EN + CH + ' chance to call black and gold lightning, dealing ' + D + ' damage; for ' + T + ' seconds the target deals ' + e('death_touch') + ' less.'),
+ 'execution': ('Страта', 'Execution', 'Влучання по цілі, у якої менш ніж 20%% здоров\'я, завдає ще ' + D + ' шкоди.', 'Hitting a target below 20%% health deals an additional ' + D + ' damage.'),
+ 'anchor_drop': ('Кинути якір', 'Drop Anchor', END + 'гатить якорем об землю: ' + D + ' шкоди й приголомшення на ' + T + ' с усім біля цілі.', END_EN + 'slams the anchor into the ground, dealing ' + D + ' damage and stunning everyone around the target for ' + T + ' seconds.'),
+ # spears
+ 'blood_thirst': ('Спрага', 'Thirst', '25%% шанс спричинити кровотечу на 5 с. Влучання по цілі, що стікає кров\'ю, зцілює вас на {heal}.', '25%% chance to cause bleeding for 5 seconds. Hitting a bleeding target heals you by {heal}.'),
+ 'blood_communion': ('Криваве причастя', 'Blood Communion', END + 'спричиняє вибух крові: ' + D + ' шкоди й кровотеча на ' + T + ' с усім біля цілі.', END_EN + 'causes an explosion of blood, dealing ' + D + ' damage and making everyone around the target bleed for ' + T + ' seconds.'),
+ 'lava_drops': ('Краплі лави', 'Lava Drops', HIT + CH + ' шанс розбризкати лаву на ' + CL + ' с: ' + D + ' шкоди двічі на секунду й підпал.', HIT_EN + CH + ' chance to splash lava for ' + CL + ' seconds, dealing ' + D + ' damage twice a second and igniting enemies.'),
+ 'golden_boughs': ('Золоті гілки', 'Golden Boughs', END + 'пускає світлий промінь, що пронизує всіх попереду: ' + D + ' шкоди.', END_EN + 'sends a ray of light that pierces everyone ahead, dealing ' + D + ' damage.'),
+ 'palisade': ('Частокіл', 'Palisade', HIT + CH + ' шанс, що з землі під ціллю вистромляться списи: ' + D + ' шкоди й кровотеча на ' + T + ' с.', HIT_EN + CH + ' chance for spears to thrust from the ground under the target, dealing ' + D + ' damage and causing bleeding for ' + T + ' seconds.'),
+ # glaives
+ 'mirror_strike': ('Дзеркальний удар', 'Mirror Strike', 'Кожне третє влучання повторюється: ще 60%% шкоди вашої атаки.', 'Every third hit is repeated, dealing an additional 60%% of your attack damage.'),
+ 'rally': ('Згуртування', 'Rally', END + 'збільшує шкоду вас і союзників поруч на ' + e('rally') + ' на ' + T + ' с.', END_EN + 'increases the damage of you and nearby allies by ' + e('rally') + ' for ' + T + ' seconds.'),
+ 'blood_flame': ('Криваве полум\'я', 'Bloodflame', END + 'лишає два вогняні порізи навхрест: по ' + D + ' шкоди й підпал.', END_EN + 'leaves two crossed cuts of fire, dealing ' + D + ' damage each and igniting enemies.'),
+ 'stone_heart': ('Кам\'яне серце', 'Heart of Stone', 'Коли вас ранять, а здоров\'я менш ніж 40%%, ви ' + T + ' с отримуєте на ' + e('stone_heart') + ' менше шкоди.', 'When hurt below 40%% health, you take ' + e('stone_heart') + ' less damage for ' + T + ' seconds.'),
+ 'night_watch': ('Нічна варта', 'Night Watch', 'Уночі влучання завдають ще ' + D + ' темної шкоди.', 'At night hits deal an additional ' + D + ' soul damage.'),
+ 'moon_ripple': ('Місячна хвиля', 'Moon Ripple', END + 'пускає навколо вас кільце холодного світла: ' + D + ' шкоди й сповільнення на ' + T + ' с.', END_EN + 'sends out a ring of cold light, dealing ' + D + ' damage and slowing enemies for ' + T + ' seconds.'),
+ # scythes, the bow
+ 'grave_mist': ('Могильний туман', 'Grave Mist', 'Знищення ворога лишає туман на ' + CL + ' с. Вороги в ньому завдають на ' + e('grave_chill') + ' менше шкоди й повільнішають.', 'Defeating an enemy leaves a mist for ' + CL + ' seconds. Enemies in it deal ' + e('grave_chill') + ' less damage and move slower.'),
+ 'obsidian_shards': ('Уламки обсидіану', 'Obsidian Shards', HIT + CH + ' шанс, що чотири скалки розлетяться навсібіч і завдадуть по ' + D + ' шкоди.', HIT_EN + CH + ' chance for four shards to fly in every direction, dealing ' + D + ' damage each.'),
+ 'red_leaves': ('Червоне листя', 'Red Leaves', 'При влучанні стрілою: ' + CH + ' шанс випустити ще дві стріли-листки, що завдають по ' + D + ' шкоди.', 'On arrow hit: ' + CH + ' chance to launch two leaf arrows, dealing ' + D + ' damage each.'),
+})
+EFFECTS.update({
+ 'drilled': ('Вишкіл', 'Drill', 'Завдає більше шкоди.', 'Deals more damage.'),
+ 'feint': ('Фінт', 'Feint', 'Рухається швидше.', 'Moves faster.'),
+ 'hound_bite': ('Глибокий укус', 'Deep Bite', 'Четвертий заряд рве рану.', 'The fourth charge tears the wound.'),
+ 'dread': ('Жах', 'Dread', 'Завдає менше шкоди.', 'Deals less damage.'),
+ 'united': ('Нерозлучність', 'United', 'Отримує менше шкоди.', 'Takes less damage.'),
+ 'radiant_edge': ('Осяйне лезо', 'Radiant Edge', 'Наступна атака завдасть чарівної шкоди.', 'The next attack deals arcane damage.'),
+ 'faded_sun': ('Згасле сонце', 'Faded Sun', 'Шосте влучання вибухне тьмою.', 'The sixth hit bursts into darkness.'),
+ 'brambles': ('Терня', 'Brambles', 'Рухається повільніше.', 'Moves slower.'),
+ 'black_flame': ('Чорне полум\'я', 'Black Flame', 'Не може зцілюватися.', 'Cannot heal.'),
+ 'calling': ('Поклик', 'Calling', 'Наступна атака кличе світлі клинки.', 'The next attack calls blades of light.'),
+ 'crimson_rot': ('Багряна гниль', 'Crimson Decay', 'Втрачає здоров\'я.', 'Loses health over time.'),
+ 'bear_rage': ('Ведмежа лють', "Bear's Rage", 'Завдає більше шкоди.', 'Deals more damage.'),
+ 'mad_flame': ('Безум', 'Madness', 'Завдає менше шкоди.', 'Deals less damage.'),
+ 'death_touch': ('Дотик смерті', 'Touch of Death', 'Завдає менше шкоди.', 'Deals less damage.'),
+ 'mirror_strike': ('Дзеркальний удар', 'Mirror Strike', 'Третій заряд повторює удар.', 'The third charge repeats the hit.'),
+ 'rally': ('Згуртування', 'Rally', 'Завдає більше шкоди.', 'Deals more damage.'),
+ 'stone_heart': ('Кам\'яне серце', 'Heart of Stone', 'Отримує менше шкоди.', 'Takes less damage.'),
+ 'grave_chill': ('Могильний холод', 'Grave Chill', 'Завдає менше шкоди й рухається повільніше.', 'Deals less damage and moves slower.'),
+})

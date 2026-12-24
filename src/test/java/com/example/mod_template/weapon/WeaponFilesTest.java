@@ -28,6 +28,10 @@ class WeaponFilesTest {
     private static final Pattern SERIES = Pattern.compile("series\\(\\d, \"(\\w+)\", \"(\\w+)\"((?:, \"\\w+\")+)\\)");
     private static final Pattern NAMED = Pattern.compile("named\\(\"(\\w+)\", \"(\\w+)\"((?:, \"\\w+\")+)\\)");
 
+    private static final Pattern SERIES_2 = Pattern.compile("series2\\(\\d, \"(\\w+)\", \"(\\w+)\"((?:, \"\\w+\")+)\\)");
+    private static final Pattern NAMED_2 = Pattern.compile("named2\\(\"(\\w+)\", \"(\\w+)\"((?:, \"\\w+\")+)\\)");
+    private static final Pattern BOWS = Pattern.compile("bow\\((\\w+), \"(\\w+)\", .*?((?:, \"\\w+\")+)\\)");
+
     private static JsonObject json(Path path) throws IOException {
         return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
     }
@@ -43,11 +47,16 @@ class WeaponFilesTest {
     }
 
     private static Map<String, List<String>> named() throws IOException {
-        return list(NAMED, "RpgWeapons.java", 2);
+        Map<String, List<String>> out = list(NAMED, "RpgWeapons.java", 2);
+        out.putAll(list(NAMED_2, "RpgWeapons.java", 2));
+        out.put("red_bough_bow", list(BOWS, "WeaponBows.java", 2).get("red_bough_bow"));
+        return out;
     }
 
     private static Map<String, List<String>> all() throws IOException {
         Map<String, List<String>> out = list(SERIES, "RpgWeapons.java", 2);
+        out.putAll(list(SERIES_2, "RpgWeapons.java", 2));
+        out.putAll(list(BOWS, "WeaponBows.java", 2));
         out.putAll(named());
         return out;
     }
@@ -61,7 +70,7 @@ class WeaponFilesTest {
     @Test
     void everyWeaponHasItsModelTextureNameAndPassives() throws IOException {
         Map<String, List<String>> all = all();
-        assertEquals(66, all.size());
+        assertEquals(66 + 65, all.size());
         JsonObject uk = json(RES.resolve("assets/mod_template/lang/uk_ua.json"));
         JsonObject en = json(RES.resolve("assets/mod_template/lang/en_us.json"));
         Set<String> spells = names("data/mod_template/spell");
@@ -70,6 +79,14 @@ class WeaponFilesTest {
             assertTrue(Files.exists(RES.resolve("assets/mod_template/models/item/" + id + ".json")), id + " model");
             assertTrue(Files.exists(RES.resolve("assets/mod_template/textures/item/weapon/" + id + ".png")), id + " texture");
             assertTrue(uk.has("item.mod_template." + id) && en.has("item.mod_template." + id), id + " name");
+            if (id.endsWith("_bow")) {
+                for (int i = 0; i < 3; i++) {
+                    assertTrue(Files.exists(RES.resolve("assets/mod_template/models/item/" + id + "_pulling_" + i + ".json"))
+                        && Files.exists(RES.resolve("assets/mod_template/textures/item/weapon/" + id + "_pulling_" + i + ".png")), id + " drawing frame " + i);
+                }
+            } else {
+                assertTrue(Files.exists(RES.resolve("data/mod_template/weapon_attributes/" + id + ".json")), id + " swing");
+            }
             for (String passive : e.getValue()) {
                 assertTrue(spells.contains(passive), id + " passive " + passive);
             }
@@ -81,6 +98,7 @@ class WeaponFilesTest {
         Set<String> used = new TreeSet<>();
         all().values().forEach(used::addAll);
         used.add("blood_hex_burst"); // called by the hex itself
+        used.add("hound_dash_cut"); // called by the dash
         assertEquals(names("data/mod_template/spell"), used);
 
         Set<String> own = new HashSet<>();
@@ -95,17 +113,21 @@ class WeaponFilesTest {
     }
 
     @Test
-    void namedWeaponsAreLeftToTheOwnerAndSeriesAreForged() throws IOException {
+    void onlyTheFirstSeriesAreForged() throws IOException {
         StringBuilder recipes = new StringBuilder();
         try (Stream<Path> files = Files.walk(RES.resolve("data/mod_template/recipe"))) {
             for (Path p : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 recipes.append(Files.readString(p));
             }
         }
-        for (String id : named().keySet()) {
+        Set<String> forged = list(SERIES, "RpgWeapons.java", 2).keySet();
+        for (String id : all().keySet()) {
+            if (forged.contains(id)) {
+                continue;
+            }
             assertFalse(recipes.indexOf("\"mod_template:" + id + "\"") >= 0, id + " must have no recipe");
         }
-        for (String id : list(SERIES, "RpgWeapons.java", 2).keySet()) {
+        for (String id : forged) {
             assertTrue(recipes.indexOf("\"mod_template:" + id + "\"") >= 0, id + " must be forged");
         }
     }
@@ -119,7 +141,7 @@ class WeaponFilesTest {
                 visit(json(p), id -> {
                     String path = id.substring("mod_template:".length()).replaceAll("\\|.*", ""); // "effect|stacks"
                     boolean known = effects.contains(path) || Files.exists(assets.resolve("models/" + path + ".json")) || Files.exists(assets.resolve("models/item/" + path + ".json"))
-                        || Set.of("health_before", "stacks", "caster_stacks", "hex_owner", "step_back").contains(path);
+                        || Set.of("health_before", "stacks", "caster_stacks", "hex_owner", "step_back", "dash", "near", "night", "airborne").contains(path);
                     assertTrue(known, p.getFileName() + " names " + id);
                 });
             }

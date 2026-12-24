@@ -1,6 +1,26 @@
 {
   "values": [
     {
+      "id": "mod_template:arena_butcher",
+      "required": false
+    },
+    {
+      "id": "mod_template:old_ruler_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:dead_knight_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:headsman_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:rusty_anchor",
+      "required": false
+    },
+    {
       "id": "mod_template:scrap_axe",
       "required": false
     },

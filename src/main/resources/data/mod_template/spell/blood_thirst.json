@@ -1,0 +1,66 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "target_conditions": [
+          {
+            "entity_predicate_id": "mod_template:stacks",
+            "entity_predicate_param": "spell_engine:bleed|1"
+          }
+        ]
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "HEAL",
+        "heal": {
+          "spell_power_coefficient": 0.15
+        },
+        "apply_to_caster": true
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "attachment": "POSITION",
+              "color": 4029696767
+            },
+            "batch": {
+              "count": 12.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.08,
+              "max_speed": 0.12,
+              "pre_travel": 5.0,
+              "invert": true
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:leeching_impact",
+        "volume": 0.4
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 1.0,
+      "hosting_item": false
+    }
+  }
+}

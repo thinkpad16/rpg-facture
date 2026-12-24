@@ -1,0 +1,64 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.25,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "spell_engine:bleed",
+          "duration": 5.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:dripping_blood",
+            "appearance": {},
+            "batch": {
+              "count": 14.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.02,
+              "max_speed": 0.1,
+              "vertical_origin": 0.6
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_spear_stab",
+        "volume": 0.5,
+        "pitch": 0.8
+      }
+    }
+  ],
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

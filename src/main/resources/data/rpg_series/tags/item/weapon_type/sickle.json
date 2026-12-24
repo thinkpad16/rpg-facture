@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "mod_template:outlaw_shotel",
+      "required": false
+    },
+    {
+      "id": "mod_template:bone_festive_sickle",
+      "required": false
+    },
+    {
+      "id": "mod_template:bone_ivory_sickle",
+      "required": false
+    },
+    {
+      "id": "mod_template:bone_forked_axe",
+      "required": false
+    },
+    {
+      "id": "mod_template:rune_sickle",
+      "required": false
+    },
+    {
+      "id": "mod_template:faded_sun_shotel",
+      "required": false
+    }
+  ]
+}

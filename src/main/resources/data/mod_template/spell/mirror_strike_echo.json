@@ -1,0 +1,124 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "caster_conditions": [
+          {
+            "entity_predicate_id": "mod_template:stacks",
+            "entity_predicate_param": "mod_template:mirror_strike|3"
+          }
+        ]
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "delay": 4
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.6,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4039135487
+            },
+            "batch": {
+              "count": 12.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/mirror_cut",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.4,
+            "duration": 12,
+            "initial": [
+              {
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": 60.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": -150.0
+              },
+              {
+                "start": 7,
+                "end": 12,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_shing_a",
+        "volume": 0.7,
+        "pitch": 1.1
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:mirror_strike",
+          "apply_mode": "REMOVE",
+          "remove": {
+            "id": "mod_template:mirror_strike",
+            "selector": "ALL",
+            "select_beneficial": true
+          }
+        },
+        "apply_to_caster": true
+      }
+    }
+  ],
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

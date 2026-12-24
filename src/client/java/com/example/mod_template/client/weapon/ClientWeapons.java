@@ -19,7 +19,8 @@ import java.util.List;
 /** What the RPG weapons show on the client: particles of their effects and the claws worn on the fist. Only with Spell Engine. */
 public final class ClientWeapons {
     /** Claws: a flat icon in slots, a gauntlet in the hand. */
-    private static final List<String> CLAWS = List.of("feral_judgement", "scar_of_the_jungle_god");
+    private static final List<String> CLAWS = List.of("feral_judgement", "scar_of_the_jungle_god", "arena_caestus", "arena_star", "beast_paw", "hound_talons", "hawk_talons",
+        "red_bear_paw", "venom_hand", "hand_of_madness", "snake_maw", "joined_dragon");
 
     private ClientWeapons() {
     }
@@ -46,6 +47,25 @@ public final class ClientWeapons {
         bursting(WeaponEffects.PREY_MARK, 0xFF8A3A);
         CustomParticleStatusEffect.register(WeaponEffects.FROZEN_MOMENT.effect, new StunParticleSpawner(SpellEngineParticles.magic_star.id()));
         CustomParticleStatusEffect.register(WeaponEffects.SLUMBER.effect, new StunParticleSpawner(SpellEngineParticles.magic_star.id()));
+
+        rising(WeaponEffects.FEINT, 0xBFE8FF);
+        rising(WeaponEffects.DRILLED, 0xE8C07A);
+        rising(WeaponEffects.RALLY, 0xFF7058);
+        rising(WeaponEffects.BEAR_RAGE, 0xE84A38);
+        floating(WeaponEffects.UNITED, 0xFFE9A8, 0.8f);
+        floating(WeaponEffects.STONE_HEART, 0xB8A080, 1f);
+        floating(WeaponEffects.RADIANT_EDGE, 0xA8D0FF, 1f);
+        floating(WeaponEffects.CALLING, 0xFFF0B0, 1f);
+        floating(WeaponEffects.HOUND_BITE, 0xE03038, 0.5f);
+        floating(WeaponEffects.MIRROR_STRIKE, 0xF0C050, 0.5f);
+        floating(WeaponEffects.DREAD, 0xC89A70, 0.8f);
+        floating(WeaponEffects.FADED_SUN, 0x8A80A8, 0.6f);
+        floating(WeaponEffects.BRAMBLES, 0x6A8A3A, 0.6f);
+        floating(WeaponEffects.BLACK_FLAME, 0x5A4A78, 1.2f);
+        floating(WeaponEffects.MAD_FLAME, 0xFFD028, 1f);
+        floating(WeaponEffects.DEATH_TOUCH, 0xE8C040, 0.7f);
+        floating(WeaponEffects.GRAVE_CHILL, 0x8AA898, 0.8f);
+        floating(WeaponEffects.CRIMSON_ROT, 0xE04A2A, 0.8f);
 
         ModelLoadingPlugin.register(context -> {
             for (String claw : CLAWS) {

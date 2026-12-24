@@ -1,0 +1,165 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "target_conditions": [
+          {
+            "health_percent_below": 0.0
+          }
+        ]
+      },
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "target_conditions": [
+          {
+            "health_percent_below": 0.0
+          }
+        ],
+        "spell": {
+          "archetype": "MELEE",
+          "type": "ACTIVE"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 3.0,
+          "area": {
+            "vertical_range_multiplier": 0.8
+          }
+        },
+        "time_to_live_seconds": 2.0,
+        "impact_tick_interval": 10,
+        "client_data": {
+          "light_level": 0,
+          "particles": [
+            {
+              "id": "spell_engine:smoke_large",
+              "appearance": {
+                "color": 2318418175
+              },
+              "batch": {
+                "count": 1.2,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.01,
+                "max_speed": 0.04,
+                "vertical_origin": 0.1
+              }
+            },
+            {
+              "id": "spell_engine:magic_skull",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 3632302335
+              },
+              "batch": {
+                "count": 0.3,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.05,
+                "vertical_origin": 0.2
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:poison_cloud_spawn",
+            "volume": 0.8,
+            "pitch": 0.9
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:magic_spell",
+                "appearance": {
+                  "motion": "DECELERATE",
+                  "color": 3090696447
+                },
+                "batch": {
+                  "count": 34.0,
+                  "shape": "SPHERE",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.15,
+                  "max_speed": 0.45
+                }
+              },
+              {
+                "id": "spell_engine:area_effect_293",
+                "appearance": {
+                  "color": 2686990512,
+                  "facing": "GROUND",
+                  "scale": 3.0
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "minecraft:poison",
+          "duration": 5.0,
+          "amplifier": 1
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3225966847
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.15
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

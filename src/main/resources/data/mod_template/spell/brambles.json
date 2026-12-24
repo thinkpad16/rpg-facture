@@ -1,0 +1,98 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:brambles",
+          "duration": 4.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:roots",
+            "appearance": {},
+            "batch": {
+              "count": 4.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.0,
+              "max_speed": 0.05,
+              "vertical_origin": 0.1
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/bramble_coil",
+            "light_emission": "NONE",
+            "scale": 1.2,
+            "duration": 24,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": 0.4,
+                "y": -0.7,
+                "z": 0.4
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 5,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": -0.4,
+                "y": 0.7,
+                "z": -0.4
+              },
+              {
+                "start": 18,
+                "end": 24,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.9,
+                "y": -0.9,
+                "z": -0.9
+              }
+            ],
+            "positioning": {
+              "vertical": 0.0
+            },
+            "follow_entity": true
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.sweet_berry_bush.place",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "spell_engine:bleed",
+          "duration": 4.0
+        }
+      }
+    }
+  ]
+}

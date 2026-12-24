@@ -1,0 +1,142 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.15,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "school": "spell_power:lightning",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.45,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3904913663
+            },
+            "batch": {
+              "count": 18.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.45
+            }
+          },
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 707014911
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.4
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/dead_lightning",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.2,
+            "duration": 14,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.6,
+                "y": 0.0,
+                "z": -0.6
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 2,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.6,
+                "y": 0.0,
+                "z": 0.6
+              },
+              {
+                "start": 4,
+                "end": 6,
+                "easing": "LINEAR",
+                "operation": "scale",
+                "x": -0.4,
+                "y": 0.0,
+                "z": -0.4
+              },
+              {
+                "start": 6,
+                "end": 8,
+                "easing": "LINEAR",
+                "operation": "scale",
+                "x": 0.4,
+                "y": 0.0,
+                "z": 0.4
+              },
+              {
+                "start": 9,
+                "end": 14,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": 0.0,
+                "z": -0.95
+              }
+            ],
+            "positioning": {
+              "vertical": 0.0
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_lightning_release",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:death_touch",
+          "duration": 5.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

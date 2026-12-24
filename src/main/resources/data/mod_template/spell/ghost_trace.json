@@ -1,0 +1,186 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "ROLL",
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 2.5,
+          "area": {
+            "vertical_range_multiplier": 0.9
+          }
+        },
+        "time_to_live_seconds": 1.0,
+        "impact_tick_interval": 16,
+        "client_data": {
+          "light_level": 6,
+          "particles": [
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 2412308735
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "PIPE",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.08,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:generic_soul_casting",
+            "volume": 0.5,
+            "pitch": 1.3
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:area_effect_293",
+                "appearance": {
+                  "color": 1873860784,
+                  "facing": "GROUND",
+                  "scale": 2.5
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/ghost",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.15,
+                "duration": 20,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.4,
+                    "y": -0.4,
+                    "z": -0.4
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 4,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.4,
+                    "y": 0.4,
+                    "z": 0.4
+                  },
+                  {
+                    "start": 8,
+                    "end": 16,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 360.0,
+                    "z": 0.0
+                  },
+                  {
+                    "start": 14,
+                    "end": 20,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.5,
+                    "y": 0.2,
+                    "z": -0.5
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        },
+        "despawn": {
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:magic_spell",
+                "appearance": {
+                  "motion": "DECELERATE",
+                  "color": 3219716351
+                },
+                "batch": {
+                  "count": 24.0,
+                  "shape": "SPHERE",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.15,
+                  "max_speed": 0.4
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "school": "spell_power:soul",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.4,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2681794815
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_soul_release",
+        "volume": 0.5,
+        "pitch": 1.2
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 4.0,
+      "hosting_item": false
+    }
+  }
+}

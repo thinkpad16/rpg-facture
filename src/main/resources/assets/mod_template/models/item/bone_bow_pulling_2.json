@@ -1,0 +1,6 @@
+{
+  "parent": "mod_template:item/bone_bow",
+  "textures": {
+    "layer0": "mod_template:item/weapon/bone_bow_pulling_2"
+  }
+}

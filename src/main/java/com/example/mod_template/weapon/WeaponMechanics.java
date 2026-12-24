@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.spell_engine.api.entity.SpellEntityPredicates;
@@ -21,17 +22,23 @@ import net.spell_engine.api.spell.event.SpellHandlers;
 import net.spell_engine.api.spell.registry.SpellRegistry;
 import net.spell_engine.internals.SpellExecution;
 import net.spell_engine.internals.impact.SpellImpacts;
+import net.spell_engine.internals.target.EntityRelations;
+import net.spell_engine.internals.target.SpellTarget;
 import net.spell_power.api.SpellPower;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-/** What the weapon passives need beyond Spell Engine's own words: conditions on charges and health, the hex, the step back. */
+/** What the weapon passives need beyond Spell Engine's own words: conditions on charges, health, night and flight, the hex, the step back, the dash. */
 public final class WeaponMechanics {
     private static final float STEP_BACK = 5f;
+    private static final int DASH_TICKS = 12;
+    private static final double DASH_REACH = 1.2;
 
     /** How full the target's health was before the last weapon blow: a passive fires only after the damage is done. */
     private static final Map<Entity, Float> HEALTH_BEFORE = new WeakHashMap<>();
@@ -41,6 +48,21 @@ public final class WeaponMechanics {
     private static final List<Burst> BURSTS = new ArrayList<>();
 
     private static final List<LivingEntity> STEPS_BACK = new ArrayList<>();
+
+    /** Rolls that wound whoever they pass. */
+    private static final List<Dash> DASHES = new ArrayList<>();
+
+    private static final class Dash {
+        final LivingEntity caster;
+        final Set<Entity> passed = new HashSet<>();
+        AABB at;
+        int left = DASH_TICKS;
+
+        Dash(LivingEntity caster) {
+            this.caster = caster;
+            this.at = caster.getBoundingBox();
+        }
+    }
 
     private record Burst(ServerLevel level, LivingEntity body, UUID owner) {
     }
@@ -54,6 +76,17 @@ public final class WeaponMechanics {
         SpellEntityPredicates.register(ModTemplate.id("stacks"), in -> hasStacks(in.entity(), in.param()));
         SpellEntityPredicates.register(ModTemplate.id("caster_stacks"), in -> hasStacks(in.other(), in.param()));
 
+        SpellEntityPredicates.register(ModTemplate.id("near"), in -> in.other() != null && in.param() != null
+            && in.entity().distanceTo(in.other()) <= Float.parseFloat(in.param()));
+        SpellEntityPredicates.register(ModTemplate.id("night"), in -> in.entity().level().isNight());
+        SpellEntityPredicates.register(ModTemplate.id("airborne"), in -> in.entity() instanceof LivingEntity e && !e.onGround() && !e.isInWater()
+            && !e.onClimbable() && !e.isPassenger() && !(e instanceof Player player && player.getAbilities().flying));
+
+        SpellHandlers.registerCustomImpact(ModTemplate.id("dash"), (spell, power, caster, target, context) -> {
+            DASHES.removeIf(d -> d.caster == caster);
+            DASHES.add(new Dash(caster));
+            return new SpellHandlers.ImpactResult(true, false);
+        });
         SpellHandlers.registerCustomImpact(ModTemplate.id("hex_owner"), (spell, power, caster, target, context) -> {
             if (target != null) {
                 HEX_OWNER.put(target, caster.getUUID());
@@ -83,6 +116,7 @@ public final class WeaponMechanics {
                 STEPS_BACK.clear();
                 steps.stream().filter(LivingEntity::isAlive).forEach(WeaponMechanics::stepBack);
             }
+            DASHES.removeIf(WeaponMechanics::dash);
             if (BURSTS.isEmpty()) {
                 return;
             }
@@ -90,6 +124,29 @@ public final class WeaponMechanics {
             BURSTS.clear();
             due.forEach(WeaponMechanics::burst);
         });
+    }
+
+    /** One tick of a roll; true when it is over. */
+    private static boolean dash(Dash dash) {
+        LivingEntity caster = dash.caster;
+        if (!caster.isAlive() || caster.isRemoved() || !(caster.level() instanceof ServerLevel level)) {
+            return true;
+        }
+        AABB now = caster.getBoundingBox();
+        boolean jumped = now.getCenter().distanceToSqr(dash.at.getCenter()) > 9; // teleported, not rolled
+        AABB path = (jumped ? now : now.minmax(dash.at)).inflate(DASH_REACH, 0.3, DASH_REACH);
+        dash.at = now;
+        SpellRegistry.from(level).getHolder(ModTemplate.id("hound_dash_cut")).ifPresent(entry -> {
+            Spell spell = entry.value();
+            for (LivingEntity passed : level.getEntitiesOfClass(LivingEntity.class, path, e -> e != caster && e.isAlive() && !dash.passed.contains(e))) {
+                if (EntityRelations.actionAllowed(SpellTarget.FocusMode.AREA, SpellTarget.Intent.HARMFUL, caster, passed) && caster.hasLineOfSight(passed)) {
+                    dash.passed.add(passed);
+                    SpellImpacts.performImpacts(level, caster, passed, caster, entry, spell.impacts, new SpellExecution.ImpactContext()
+                        .power(SpellPower.getSpellPower(spell.school, caster)).position(caster.position()).target(SpellTarget.FocusMode.AREA));
+                }
+            }
+        });
+        return --dash.left <= 0;
     }
 
     private static void burst(Burst burst) {

@@ -4,11 +4,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import catalog as C, names as N
 TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); SP = TOP + '/src/main/resources/data/mod_template/spell/'
 TYPE = {'claymore': 'дворучний меч', 'sword': 'меч', 'dagger': 'кинджал', 'claw': 'кігті', 'double_axe': 'дворучна сокира', 'spear': 'спис', 'scythe': 'коса', 'battlestaff': 'бойовий посох',
-        'staff': 'посох шкоди', 'heal_staff': 'посох зцілення', 'hammer': 'молот', 'mace': 'булава'}
+        'staff': 'посох шкоди', 'heal_staff': 'посох зцілення', 'hammer': 'молот', 'mace': 'булава', 'sickle': 'серп', 'glaive': 'глефа', 'fist': 'кулак', 'short_bow': 'короткий лук'}
 JAVA = open(TOP + '/src/main/java/com/example/mod_template/weapon/WeaponEffects.java', encoding='utf8').read()
 def strength(id):  # the first attribute of the effect, as a share
-    m = re.search(r'"' + id + r'"[^;]*?times\([^,]+,\s*(-?[\d.]+)f?\)', JAVA, re.S); return num(abs(float(m[1])) * 100) + '%' if m else 'частину'
-num = lambda x: ('%.2f' % x).rstrip('0').rstrip('.')
+    m = re.search(r'"' + id + r'"[^;]*?(?:times\([^,]+,\s*|force\()(-?[\d.]+)f?\)', JAVA, re.S); return num(abs(float(m[1])) * 100) + '%' if m else 'частину'
+num = lambda x: ('%.2f' % x).rstrip('0').rstrip('.').replace('.', ',')
 def words(p):
     d = json.load(open(SP + p + '.json', encoding='utf8')); acts = [i['action'] for i in d.get('impacts', [])]; eff = [a['status_effect'] for a in acts if a.get('status_effect')]
     trig = d['passive']['triggers'][0]; dl = d.get('deliver', {})
@@ -19,9 +19,9 @@ def words(p):
            'stash_duration': num(dl.get('stash_effect', {}).get('duration', 0))}
     text = re.sub(r'\{([^}|]+)(\|[^}]*)?\}', lambda m: val.get(m[1], '…') if m[1] != 'effect' else strength(m[2].split(':')[1].split('|')[0]), N.PASSIVES[p][2]).replace('%%', '%')
     cd = d.get('cost', {}).get('cooldown', {}).get('duration'); return f'**{N.PASSIVES[p][0]}.** {text}' + (f' Відновлення {num(cd)} с.' if cd else '')
-L = ['# Зброя в стилі RPG Series', '', 'Дві вкладки творчого режиму: серії (кує коваль) та іменна зброя. Усе підключено як аддон: навички зброї, пасивки Spell Engine, комбо й дальність Better Combat, типи зброї RPG Series.', '',
+L = ['# Зброя в стилі RPG Series', '', 'Чотири вкладки творчого режиму: серії (кує коваль), іменна зброя, нові серії та нова іменна (без рецептів). Усе підключено як аддон: навички зброї, пасивки Spell Engine, комбо й дальність Better Combat, типи зброї RPG Series.', '',
      '- Потрібен Spell Engine (і Better Combat для комбо). Без Spell Engine мод запускається, а цієї зброї просто немає.',
-     '- Числа зброї: `config/mod_template/weapons.json`, ефектів: `config/mod_template/weapon_effects.json`.',
+     '- Числа зброї: `config/mod_template/weapons.json`, луків: `config/mod_template/weapon_bows.json`, ефектів: `config/mod_template/weapon_effects.json`.',
      '- «Остання атака в комбо» рахується за комбо Better Combat. У списа й молота в комбо одна атака, тому там частоту тримає відновлення.', '',
      '## Серії: кує коваль', '', '| Рівень коваля | Зброя | ID | Пасивка |', '|---|---|---|---|']
 for key, tier, st, lvl, strikes, pas, rs in C.SERIES:
@@ -29,4 +29,11 @@ for key, tier, st, lvl, strikes, pas, rs in C.SERIES:
 L += ['', '**Пасивки серій**', ''] + ['- ' + words(p) for p in dict.fromkeys(s[5] for s in C.SERIES)]
 L += ['', '## Іменна зброя: без рецептів і без луту', '', 'Видай її босам або зроби рецепт у редакторі. Команда: `/give @p mod_template:<id>`.', '', '| Зброя | ID | Пасивка |', '|---|---|---|']
 L += [f'| {uk} ({TYPE[typ]}) | `mod_template:{id}` | {words(pas)} |' for id, typ, pas, uk, en in C.NAMED]
+L += ['', '## Нові серії: без рецептів і без луту', '', '| Серія | Зброя | ID | Пасивка |', '|---|---|---|---|']
+SER = {'outlaw': 'Вольниця', 'arena': 'Арена', 'duelist': 'Фехтувальники', 'bone': 'Кістяна', 'rune': 'Рунописна', 'ghost': 'Духи'}
+for key, tier, pas, rs in C.SERIES2:
+    for id, pic, typ, uk, en in rs: L.append(f'| {SER[key]} | {uk} ({TYPE[typ]}) | `mod_template:{id}` | {N.PASSIVES[pas][0]} |')
+L += ['', '**Пасивки нових серій**', ''] + ['- ' + words(s[2]) for s in C.SERIES2]
+L += ['', '## Нова іменна зброя: без рецептів і без луту', '', '| Зброя | ID | Пасивка |', '|---|---|---|']
+L += [f'| {uk} ({TYPE[typ]}) | `mod_template:{id}` | {words(pas)} |' for id, pic, typ, pas, uk, en in C.NAMED2]
 open(TOP + '/docs/WEAPONS_UK.md', 'w', encoding='utf8', newline='\n').write('\n'.join(L) + '\n'); print(len(L))

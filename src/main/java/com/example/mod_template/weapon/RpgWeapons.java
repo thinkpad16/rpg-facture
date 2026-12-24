@@ -4,6 +4,7 @@ import com.example.mod_template.ModTemplate;
 import com.example.mod_template.ore.RpgOreTier;
 import com.example.mod_template.registry.ModItems;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -32,7 +33,8 @@ import java.util.function.Supplier;
 /**
  * The RPG weapons, made the way the RPG Series mods make theirs: Spell Engine weapon entries with the usual tier values, a
  * weapon skill by type and one passive of our own. Six forged series share a passive each; the named weapons have
- * their own and no recipe (the owner hands them out). Names, spells, tags and models come from tools/weapons/weapon_gen.py.
+ * their own and no recipe (the owner hands them out). The second pack, in tabs of its own, has no recipes at all; its bows are in
+ * {@link WeaponBows}. Names, spells, tags and models come from tools/weapons/weapon_gen.py.
  *
  * <p>Loaded only when Spell Engine is installed - see {@link com.example.mod_template.ModTemplate}.
  */
@@ -41,14 +43,21 @@ public final class RpgWeapons {
     public static final List<Weapon.Entry> SERIES = new ArrayList<>();
     /** The named weapons, by type. */
     public static final List<Weapon.Entry> NAMED = new ArrayList<>();
+    /** The second pack: series and named weapons, none of them forged. */
+    public static final List<Weapon.Entry> NEW_SERIES = new ArrayList<>();
+    public static final List<Weapon.Entry> NEW_NAMED = new ArrayList<>();
 
     public static final ResourceKey<CreativeModeTab> SERIES_TAB = tabKey("rpg_weapon_series");
     public static final ResourceKey<CreativeModeTab> NAMED_TAB = tabKey("rpg_weapon_named");
+    public static final ResourceKey<CreativeModeTab> NEW_SERIES_TAB = tabKey("rpg_weapon_series_2");
+    public static final ResourceKey<CreativeModeTab> NEW_NAMED_TAB = tabKey("rpg_weapon_named_2");
 
     private static final ConfigManager<ConfigFile.Equipment> ITEM_CONFIG =
         new ConfigManager<>("weapons", new ConfigFile.Equipment()).builder().setDirectory(ModTemplate.MOD_ID).sanitize(true).build();
     private static final ConfigManager<ConfigFile.Effects> EFFECT_CONFIG =
         new ConfigManager<>("weapon_effects", new ConfigFile.Effects()).builder().setDirectory(ModTemplate.MOD_ID).sanitize(true).build();
+
+    static final Supplier<Ingredient> NAMED_REPAIR = () -> Ingredient.of(ModItems.ingotFor(RpgOreTier.DRACONITE));
 
     private RpgWeapons() {
     }
@@ -60,11 +69,19 @@ public final class RpgWeapons {
         EFFECT_CONFIG.save();
         WeaponMechanics.init();
         list();
+        secondPack();
         tab(SERIES_TAB, "ward_greatsword");
         tab(NAMED_TAB, "godsplitter");
+        tab(NEW_SERIES_TAB, "ghost_glaive");
+        tab(NEW_NAMED_TAB, "star_mother_wing");
         Weapon.register(ITEM_CONFIG.value.weapons, SERIES, SERIES_TAB);
         Weapon.register(ITEM_CONFIG.value.weapons, NAMED, NAMED_TAB);
+        Weapon.register(ITEM_CONFIG.value.weapons, NEW_SERIES, NEW_SERIES_TAB);
+        Weapon.register(ITEM_CONFIG.value.weapons, NEW_NAMED, NEW_NAMED_TAB);
         ITEM_CONFIG.save();
+        if (FabricLoader.getInstance().isModLoaded("ranged_weapon_api")) {
+            WeaponBows.init();
+        }
     }
 
     private static void list() {
@@ -142,6 +159,99 @@ public final class RpgWeapons {
         named("mace", "mirage_flail", "mirage");
     }
 
+    private static void secondPack() {
+        series2(1, "spear", "outlaw_spear", "drill");
+        series2(1, "sword", "outlaw_shamshir", "drill");
+        series2(1, "sickle", "outlaw_shotel", "drill");
+        series2(1, "dagger", "outlaw_knife", "drill");
+        series2(1, "claymore", "outlaw_cleaver", "drill");
+
+        series2(2, "fist", "arena_caestus", "thorns");
+        series2(2, "fist", "arena_star", "thorns");
+        series2(2, "spear", "arena_spear", "thorns");
+        series2(2, "double_axe", "arena_butcher", "thorns");
+
+        series2(2, "dagger", "duelist_dirk", "feint");
+        series2(2, "dagger", "duelist_parrier", "feint");
+        series2(2, "dagger", "duelist_gilded_dagger", "feint");
+        series2(2, "sword", "duelist_flexible_sword", "feint");
+
+        series2(3, "sword", "bone_flowing_blade", "bone_call");
+        series2(3, "sickle", "bone_festive_sickle", "bone_call");
+        series2(3, "sickle", "bone_ivory_sickle", "bone_call");
+        series2(3, "sickle", "bone_forked_axe", "bone_call");
+
+        series2(3, "spear", "rune_spear", "smith_script");
+        series2(3, "sickle", "rune_sickle", "smith_script");
+
+        series2(3, "sword", "ghost_sword", "ghost_trace");
+        series2(3, "glaive", "ghost_glaive", "ghost_trace");
+
+        named2("claymore", "meteor_shard", "heavy_stone");
+        named2("claymore", "hound_fang", "deep_bite", "deep_bite_tear");
+        named2("claymore", "horned_hunter_cleaver", "dread");
+        named2("claymore", "twin_vow", "united");
+        named2("claymore", "onyx_blade", "weightless");
+        named2("sword", "moon_school_sword", "radiant_edge");
+        named2("sword", "dancer_blade", "blade_dance");
+        named2("sickle", "faded_sun_shotel", "faded_sun", "faded_sun_burst");
+        named2("sword", "cursed_blood_blade", "cursed_blood");
+        named2("sword", "serpent_spine", "cold_venom", "cold_venom_strike");
+        named2("sword", "thorn_vine", "brambles");
+        named2("sword", "star_mother_wing", "stardust");
+        named2("dagger", "nightblack_knife", "black_flame");
+        named2("dagger", "beckoning_blade", "calling", "calling_blades");
+        named2("dagger", "blood_sting", "blood_thread");
+        named2("dagger", "scorpion_sting", "crimson_rot");
+        named2("claw", "beast_paw", "claw_tracks");
+        named2("claw", "hound_talons", "hound_dash");
+        named2("claw", "hawk_talons", "from_above");
+        named2("claw", "red_bear_paw", "bear_roar");
+        named2("claw", "venom_hand", "plague_touch", "plague_spread");
+        named2("claw", "hand_of_madness", "mad_flame");
+        named2("claw", "snake_maw", "snake_bite");
+        named2("fist", "joined_dragon", "dragon_breath");
+        named2("double_axe", "old_ruler_axe", "ruler_storm");
+        named2("double_axe", "dead_knight_axe", "dead_lightning");
+        named2("double_axe", "headsman_axe", "execution");
+        named2("double_axe", "rusty_anchor", "anchor_drop");
+        named2("spear", "blood_imp_fork", "blood_thirst", "blood_thirst_cut");
+        named2("spear", "blood_trident", "blood_communion");
+        named2("spear", "lava_candlestick", "lava_drops");
+        named2("spear", "golden_tree_spear", "golden_boughs");
+        named2("spear", "piercer_spear", "palisade");
+        named2("glaive", "black_steel_twins", "mirror_strike", "mirror_strike_echo");
+        named2("glaive", "captain_standard", "rally");
+        named2("glaive", "crimson_pole", "blood_flame");
+        named2("glaive", "gargoyle_halberd", "stone_heart");
+        named2("glaive", "night_rider_glaive", "night_watch");
+        named2("glaive", "moon_halberd", "moon_ripple");
+        named2("scythe", "burial_scythe", "grave_mist");
+        named2("scythe", "obsidian_edge", "obsidian_shards");
+    }
+
+    private static void series2(int tier, String type, String id, String... passives) {
+        NEW_SERIES.add(entry(type, id, tier(tier), repair2(tier), passives));
+    }
+
+    private static void named2(String type, String id, String... passives) {
+        Weapon.Entry entry = entry(type, id, Equipment.Tier.TIER_5, NAMED_REPAIR, passives);
+        entry.rarity = Rarity.RARE;
+        NEW_NAMED.add(entry);
+    }
+
+    static Supplier<Ingredient> repair2(int tier) {
+        return tier < 3 ? () -> Ingredient.of(Items.IRON_INGOT) : () -> Ingredient.of(ModItems.ingotFor(RpgOreTier.VERDANTITE));
+    }
+
+    static Equipment.Tier tier(int tier) {
+        return switch (tier) {
+            case 1 -> Equipment.Tier.TIER_1;
+            case 2 -> Equipment.Tier.TIER_2;
+            default -> Equipment.Tier.TIER_3;
+        };
+    }
+
     private static void series(int tier, String type, String id, String... passives) {
         Supplier<Ingredient> repair = switch (id.substring(0, id.indexOf('_'))) {
             case "grove", "root" -> () -> Ingredient.of(ModItems.ingotFor(RpgOreTier.VERDANTITE));
@@ -149,15 +259,11 @@ public final class RpgWeapons {
             case "waste" -> () -> Ingredient.of(Items.NETHERITE_INGOT);
             default -> () -> Ingredient.of(Items.IRON_INGOT);
         };
-        SERIES.add(entry(type, id, switch (tier) {
-            case 1 -> Equipment.Tier.TIER_1;
-            case 2 -> Equipment.Tier.TIER_2;
-            default -> Equipment.Tier.TIER_3;
-        }, repair, passives));
+        SERIES.add(entry(type, id, tier(tier), repair, passives));
     }
 
     private static void named(String type, String id, String... passives) {
-        Weapon.Entry entry = entry(type, id, Equipment.Tier.TIER_5, () -> Ingredient.of(ModItems.ingotFor(RpgOreTier.DRACONITE)), passives);
+        Weapon.Entry entry = entry(type, id, Equipment.Tier.TIER_5, NAMED_REPAIR, passives);
         entry.rarity = Rarity.RARE;
         NAMED.add(entry);
     }
@@ -168,10 +274,12 @@ public final class RpgWeapons {
             case "claymore" -> Weapons.claymoreWithSkill(mod, id, tier, repair);
             case "sword" -> Weapons.swordWithSkill(mod, id, tier, repair);
             case "dagger" -> Weapons.daggerWithSkill(mod, id, tier, repair);
-            case "claw" -> Weapons.dagger(mod, id, tier, repair).spellContainer(skill(WeaponSkills.SWIPE));
+            case "claw", "fist" -> Weapons.dagger(mod, id, tier, repair).spellContainer(skill(WeaponSkills.SWIPE));
             case "double_axe" -> Weapons.doubleAxeWithSkill(mod, id, tier, repair);
             case "spear" -> Weapons.spearWithSkill(mod, id, tier, repair);
             case "scythe", "battlestaff" -> Weapons.glaive(mod, id, tier, repair).spellContainer(skill(WeaponSkills.WHIRLWIND));
+            case "sickle" -> Weapons.sickleWithSkill(mod, id, tier, repair);
+            case "glaive" -> Weapons.glaiveWithSkill(mod, id, tier, repair);
             case "hammer" -> Weapons.hammerWithSkill(mod, id, tier, repair);
             case "mace" -> Weapons.maceWithSkill(mod, id, tier, repair);
             case "staff" -> Weapons.damageStaff(mod, id, tier, repair, schools(id)).spellContainer(SpellContainers.forMagicWeapon());

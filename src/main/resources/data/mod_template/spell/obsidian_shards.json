@@ -1,0 +1,130 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 8.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.15,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.9,
+        "sound": {
+          "id": "minecraft:block.glass.break",
+          "volume": 0.9,
+          "pitch": 0.6
+        },
+        "extra_launch_count": 3,
+        "extra_launch_delay": 0
+      },
+      "projectile": {
+        "homing_angle": 0.0,
+        "perks": {
+          "pierce": 2
+        },
+        "hitbox": {
+          "width": 0.8,
+          "height": 0.8,
+          "length": 1.0
+        },
+        "client_data": {
+          "light_level": 10,
+          "travel_particles": [
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 1244948735
+              },
+              "batch": {
+                "count": 1.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.03
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 0.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/obsidian_shard",
+                  "scale": 1.1
+                }
+              }
+            ]
+          }
+        }
+      },
+      "direction_offsets": [
+        {
+          "yaw": 0.0
+        },
+        {
+          "yaw": 90.0
+        },
+        {
+          "yaw": 180.0
+        },
+        {
+          "yaw": -90.0
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.35,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 1783662847
+            },
+            "batch": {
+              "count": 12.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.glass.break",
+        "volume": 0.6,
+        "pitch": 0.8
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 2.0,
+      "hosting_item": false
+    }
+  }
+}

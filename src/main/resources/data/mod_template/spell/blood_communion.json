@@ -1,0 +1,150 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.3,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:dripping_blood",
+            "appearance": {},
+            "batch": {
+              "count": 12.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.25
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "spell_engine:bleed",
+          "duration": 4.0
+        }
+      }
+    }
+  ],
+  "area_impact": {
+    "radius": 2.5,
+    "area": {
+      "distance_dropoff": "NONE",
+      "vertical_range_multiplier": 0.8
+    },
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:magic_spell",
+          "appearance": {
+            "motion": "DECELERATE",
+            "color": 3760208127
+          },
+          "batch": {
+            "count": 36.0,
+            "shape": "SPHERE",
+            "anchor": "ENTITY",
+            "min_speed": 0.15,
+            "max_speed": 0.5
+          }
+        },
+        {
+          "id": "spell_engine:dripping_blood",
+          "appearance": {},
+          "batch": {
+            "count": 30.0,
+            "shape": "SPHERE",
+            "anchor": "ENTITY",
+            "min_speed": 0.1,
+            "max_speed": 0.45
+          }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/blood_sigil",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.6,
+          "duration": 30,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.8,
+              "y": 0.0,
+              "z": -0.8
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 4,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.8,
+              "y": 0.0,
+              "z": 0.8
+            },
+            {
+              "start": 22,
+              "end": 30,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": 0.0,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 30,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 60.0,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:generic_soul_release",
+      "volume": 0.8,
+      "pitch": 0.8
+    }
+  },
+  "cost": {
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

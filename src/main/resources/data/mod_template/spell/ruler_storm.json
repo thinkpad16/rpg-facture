@@ -1,0 +1,161 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 4.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "aoe_source_override": "CASTER",
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:area_swirl",
+          "appearance": {
+            "scale_with": "RANGE",
+            "attachment": "POSITION",
+            "color": 4041255167
+          },
+          "batch": {
+            "count": 1.0,
+            "shape": "NONE",
+            "anchor": "ENTITY",
+            "min_speed": 0,
+            "max_speed": 0
+          }
+        },
+        {
+          "id": "spell_engine:smoke_medium",
+          "appearance": {
+            "color": 3907045631
+          },
+          "batch": {
+            "count": 30.0,
+            "shape": "CIRCLE",
+            "anchor": "ENTITY",
+            "min_speed": 0.2,
+            "max_speed": 0.45,
+            "vertical_origin": 0.2
+          }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/storm",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 2.0,
+          "duration": 20,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.7,
+              "y": -0.5,
+              "z": -0.7
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.7,
+              "y": 0.5,
+              "z": 0.7
+            },
+            {
+              "start": 0,
+              "end": 20,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": -900.0,
+              "z": 0.0
+            },
+            {
+              "start": 13,
+              "end": 20,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": 0.3,
+              "y": -0.95,
+              "z": 0.3
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:generic_wind_gust",
+      "volume": 0.9,
+      "pitch": 0.9
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "area": {
+      "vertical_range_multiplier": 0.6
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.3,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4040986879
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "VELOCITY",
+        "velocity": {
+          "frame": "ORIGIN",
+          "push": {
+            "x": 0.0,
+            "y": 0.3,
+            "z": 0.7
+          },
+          "intent": "HARMFUL"
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 4.0,
+      "hosting_item": false
+    }
+  }
+}

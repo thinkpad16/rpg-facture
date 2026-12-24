@@ -1,6 +1,38 @@
 {
   "values": [
     {
+      "id": "mod_template:outlaw_spear",
+      "required": false
+    },
+    {
+      "id": "mod_template:arena_spear",
+      "required": false
+    },
+    {
+      "id": "mod_template:rune_spear",
+      "required": false
+    },
+    {
+      "id": "mod_template:blood_imp_fork",
+      "required": false
+    },
+    {
+      "id": "mod_template:blood_trident",
+      "required": false
+    },
+    {
+      "id": "mod_template:lava_candlestick",
+      "required": false
+    },
+    {
+      "id": "mod_template:golden_tree_spear",
+      "required": false
+    },
+    {
+      "id": "mod_template:piercer_spear",
+      "required": false
+    },
+    {
       "id": "mod_template:ward_spear",
       "required": false
     },

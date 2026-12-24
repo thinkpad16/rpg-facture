@@ -1,0 +1,200 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 3.0,
+          "area": {
+            "vertical_range_multiplier": 0.8
+          }
+        },
+        "time_to_live_seconds": 1.0,
+        "impact_tick_interval": 17,
+        "client_data": {
+          "light_level": 10,
+          "particles": [
+            {
+              "id": "spell_engine:magic_star",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 3097559039
+              },
+              "batch": {
+                "count": 3.0,
+                "shape": "SPHERE",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.08
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "minecraft:block.amethyst_block.chime",
+            "volume": 1.0,
+            "pitch": 0.8
+          },
+          "visuals": {
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/stardust",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 0.4,
+                "duration": 20,
+                "initial": [
+                  {
+                    "operation": "translate",
+                    "x": 0.0,
+                    "y": 1.0,
+                    "z": 0.0
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 8,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 1.5,
+                    "y": 1.5,
+                    "z": 1.5
+                  },
+                  {
+                    "start": 0,
+                    "end": 18,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 110.0,
+                    "z": 0.0
+                  },
+                  {
+                    "start": 15,
+                    "end": 18,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": 0.6,
+                    "y": 0.6,
+                    "z": 0.6
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        },
+        "despawn": {
+          "sound": {
+            "id": "spell_engine:generic_arcane_release",
+            "volume": 0.9,
+            "pitch": 1.1
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:magic_star",
+                "appearance": {
+                  "motion": "DECELERATE",
+                  "color": 3639148543
+                },
+                "batch": {
+                  "count": 50.0,
+                  "shape": "SPHERE",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.15,
+                  "max_speed": 0.7
+                }
+              },
+              {
+                "id": "spell_engine:magic_arcane",
+                "appearance": {
+                  "motion": "DECELERATE",
+                  "color": 2321215743
+                },
+                "batch": {
+                  "count": 30.0,
+                  "shape": "SPHERE",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.15,
+                  "max_speed": 0.6
+                }
+              },
+              {
+                "id": "spell_engine:area_effect_658",
+                "appearance": {
+                  "color": 1786441904,
+                  "facing": "GROUND",
+                  "scale": 3.0
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "school": "spell_power:arcane",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.55,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2327117823
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.45
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

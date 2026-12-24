@@ -1,0 +1,6 @@
+{
+  "parent": "mod_template:item/weapon_base/claymore_32",
+  "textures": {
+    "layer0": "mod_template:item/weapon/twin_vow"
+  }
+}

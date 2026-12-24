@@ -1,6 +1,78 @@
 {
   "values": [
     {
+      "id": "mod_template:outlaw_knife",
+      "required": false
+    },
+    {
+      "id": "mod_template:arena_caestus",
+      "required": false
+    },
+    {
+      "id": "mod_template:arena_star",
+      "required": false
+    },
+    {
+      "id": "mod_template:duelist_dirk",
+      "required": false
+    },
+    {
+      "id": "mod_template:duelist_parrier",
+      "required": false
+    },
+    {
+      "id": "mod_template:duelist_gilded_dagger",
+      "required": false
+    },
+    {
+      "id": "mod_template:nightblack_knife",
+      "required": false
+    },
+    {
+      "id": "mod_template:beckoning_blade",
+      "required": false
+    },
+    {
+      "id": "mod_template:blood_sting",
+      "required": false
+    },
+    {
+      "id": "mod_template:scorpion_sting",
+      "required": false
+    },
+    {
+      "id": "mod_template:beast_paw",
+      "required": false
+    },
+    {
+      "id": "mod_template:hound_talons",
+      "required": false
+    },
+    {
+      "id": "mod_template:hawk_talons",
+      "required": false
+    },
+    {
+      "id": "mod_template:red_bear_paw",
+      "required": false
+    },
+    {
+      "id": "mod_template:venom_hand",
+      "required": false
+    },
+    {
+      "id": "mod_template:hand_of_madness",
+      "required": false
+    },
+    {
+      "id": "mod_template:snake_maw",
+      "required": false
+    },
+    {
+      "id": "mod_template:joined_dragon",
+      "required": false
+    },
+    {
       "id": "mod_template:fae_council_dagger",
       "required": false
     },

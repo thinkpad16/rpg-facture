@@ -1,0 +1,181 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.2,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 2.3,
+          "area": {
+            "vertical_range_multiplier": 0.96
+          }
+        },
+        "time_to_live_seconds": 3.0,
+        "impact_tick_interval": 10,
+        "client_data": {
+          "light_level": 12,
+          "particles": [
+            {
+              "id": "minecraft:lava",
+              "appearance": {},
+              "batch": {
+                "count": 0.4,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.05,
+                "max_speed": 0.15,
+                "vertical_origin": 0.1
+              }
+            },
+            {
+              "id": "spell_engine:flame_ground",
+              "appearance": {},
+              "batch": {
+                "count": 1.2,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0,
+                "max_speed": 0.02,
+                "vertical_origin": 0.1
+              }
+            },
+            {
+              "id": "spell_engine:flame_spark",
+              "appearance": {},
+              "batch": {
+                "count": 1.0,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.03,
+                "max_speed": 0.12,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "minecraft:item.bucket.empty_lava",
+            "volume": 0.8,
+            "pitch": 1.2
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "minecraft:lava",
+                "appearance": {},
+                "batch": {
+                  "count": 12.0,
+                  "shape": "PILLAR",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.1,
+                  "max_speed": 0.4,
+                  "vertical_origin": 0.1
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/lava_splash",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 2.2,
+                "duration": 60,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.8,
+                    "y": 0.0,
+                    "z": -0.8
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 4,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.8,
+                    "y": 0.0,
+                    "z": 0.8
+                  },
+                  {
+                    "start": 48,
+                    "end": 60,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": 0.0,
+                    "z": -0.95
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "school": "spell_power:fire",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.15,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:flame",
+            "appearance": {},
+            "batch": {
+              "count": 6.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.12,
+              "vertical_origin": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "FIRE",
+        "fire": {
+          "duration": 3.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 5.0,
+      "hosting_item": false
+    }
+  }
+}

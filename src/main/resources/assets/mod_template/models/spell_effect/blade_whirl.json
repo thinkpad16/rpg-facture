@@ -1,0 +1,76 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "mod_template:spell_effect/blade_whirl",
+  "particle": "mod_template:spell_effect/blade_whirl"
+ },
+ "elements": [
+  {
+   "from": [
+    -8,
+    8,
+    -8
+   ],
+   "to": [
+    24,
+    8.05,
+    24
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      8.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      8.0,
+      0.0,
+      16.0,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  },
+  {
+   "from": [
+    -8,
+    9.4,
+    -8
+   ],
+   "to": [
+    24,
+    9.45,
+    24
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      8.0,
+      8.0,
+      16.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      8.0,
+      8.0,
+      16.0,
+      16.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

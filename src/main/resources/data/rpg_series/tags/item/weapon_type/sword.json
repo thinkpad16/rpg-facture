@@ -1,6 +1,46 @@
 {
   "values": [
     {
+      "id": "mod_template:outlaw_shamshir",
+      "required": false
+    },
+    {
+      "id": "mod_template:duelist_flexible_sword",
+      "required": false
+    },
+    {
+      "id": "mod_template:bone_flowing_blade",
+      "required": false
+    },
+    {
+      "id": "mod_template:ghost_sword",
+      "required": false
+    },
+    {
+      "id": "mod_template:moon_school_sword",
+      "required": false
+    },
+    {
+      "id": "mod_template:dancer_blade",
+      "required": false
+    },
+    {
+      "id": "mod_template:cursed_blood_blade",
+      "required": false
+    },
+    {
+      "id": "mod_template:serpent_spine",
+      "required": false
+    },
+    {
+      "id": "mod_template:thorn_vine",
+      "required": false
+    },
+    {
+      "id": "mod_template:star_mother_wing",
+      "required": false
+    },
+    {
       "id": "mod_template:ornate_blade",
       "required": false
     },

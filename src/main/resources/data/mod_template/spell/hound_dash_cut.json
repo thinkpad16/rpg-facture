@@ -1,0 +1,95 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": []
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.45,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3908106495
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/claw_mark",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.2,
+            "duration": 12,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.5,
+                "y": -0.5,
+                "z": -0.5
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 3,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.5,
+                "y": 0.5,
+                "z": 0.5
+              },
+              {
+                "start": 7,
+                "end": 12,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_sickle_impact_small",
+        "volume": 0.8,
+        "pitch": 1.1
+      }
+    }
+  ],
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

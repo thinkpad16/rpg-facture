@@ -1,0 +1,136 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.15,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.35,
+          "knockback": 0.1
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 1625329919
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/ghost_snake",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.2,
+            "duration": 18,
+            "initial": [
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": 1.6,
+                "z": -0.6
+              },
+              {
+                "operation": "rotate",
+                "x": -50.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              {
+                "operation": "scale",
+                "x": -0.4,
+                "y": -0.4,
+                "z": -0.4
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 4,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.4,
+                "y": 0.4,
+                "z": 0.4
+              },
+              {
+                "start": 4,
+                "end": 9,
+                "easing": "EASE_IN_QUAD",
+                "operation": "rotate",
+                "x": 80.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              {
+                "start": 4,
+                "end": 9,
+                "easing": "EASE_IN_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": -0.8,
+                "z": 0.6
+              },
+              {
+                "start": 12,
+                "end": 18,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:entity.evoker_fangs.attack",
+        "volume": 0.7,
+        "pitch": 1.4
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "minecraft:poison",
+          "duration": 4.0,
+          "amplifier": 2
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 4.0,
+      "hosting_item": false
+    }
+  }
+}

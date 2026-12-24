@@ -1,6 +1,7 @@
 package com.example.mod_template.weapon;
 
 import com.example.mod_template.ModTemplate;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -50,6 +51,27 @@ public final class WeaponEffects {
         new EffectConfig(List.of(new AttributeModifier(name(Attributes.MAX_ABSORPTION), Shield.HEALTH, Operation.ADD_VALUE)))));
     public static final Effects.Entry REBELLION = good("rebellion", 0xE0403A, times(Attributes.ATTACK_SPEED, 0.15f));
 
+    // the second pack: on enemies
+    public static final Effects.Entry DREAD = bad("dread", 0xC89A70, times(Attributes.ATTACK_DAMAGE, -0.25f));
+    public static final Effects.Entry FADED_SUN = bad("faded_sun", 0x8A80A8);
+    public static final Effects.Entry BRAMBLES = bad("brambles", 0x6A8A3A, times(Attributes.MOVEMENT_SPEED, -0.2f));
+    public static final Effects.Entry BLACK_FLAME = bad("black_flame", 0x4A3A5A, times(SpellEngineAttributes.HEALING_TAKEN.id.toString(), -1f));
+    public static final Effects.Entry MAD_FLAME = bad("mad_flame", 0xFFD028, times(Attributes.ATTACK_DAMAGE, -0.2f));
+    public static final Effects.Entry DEATH_TOUCH = bad("death_touch", 0xE8C040, times(Attributes.ATTACK_DAMAGE, -0.15f));
+    public static final Effects.Entry GRAVE_CHILL = bad("grave_chill", 0x8AA898, times(Attributes.ATTACK_DAMAGE, -0.2f), times(Attributes.MOVEMENT_SPEED, -0.2f));
+    public static final Effects.Entry CRIMSON_ROT = add(new Effects.Entry(ModTemplate.id("crimson_rot"), "", "", new Rot(0xE04A2A), new EffectConfig(List.of())));
+    // on the wielder and allies
+    public static final Effects.Entry DRILLED = good("drilled", 0xE8C07A, force(0.1f));
+    public static final Effects.Entry FEINT = good("feint", 0xBFE8FF, times(Attributes.MOVEMENT_SPEED, 0.2f));
+    public static final Effects.Entry HOUND_BITE = good("hound_bite", 0xE03038);
+    public static final Effects.Entry UNITED = good("united", 0xFFE9A8, times(SpellEngineAttributes.DAMAGE_TAKEN.id.toString(), -0.15f));
+    public static final Effects.Entry RADIANT_EDGE = good("radiant_edge", 0xA8D0FF);
+    public static final Effects.Entry CALLING = good("calling", 0xFFF0B0);
+    public static final Effects.Entry BEAR_RAGE = good("bear_rage", 0xE84A38, force(0.15f));
+    public static final Effects.Entry MIRROR_STRIKE = good("mirror_strike", 0xF0C050);
+    public static final Effects.Entry RALLY = good("rally", 0xFF7058, force(0.12f));
+    public static final Effects.Entry STONE_HEART = good("stone_heart", 0xB8A080, times(SpellEngineAttributes.DAMAGE_TAKEN.id.toString(), -0.2f));
+
     private WeaponEffects() {
     }
 
@@ -75,6 +97,13 @@ public final class WeaponEffects {
         return entry;
     }
 
+    /** More damage in melee and, where bows have an attribute of their own, with them too. */
+    private static AttributeModifier[] force(float value) {
+        AttributeModifier melee = times(Attributes.ATTACK_DAMAGE, value);
+        return FabricLoader.getInstance().isModLoaded("ranged_weapon_api")
+            ? new AttributeModifier[] {melee, times("ranged_weapon:damage", value)} : new AttributeModifier[] {melee};
+    }
+
     private static AttributeModifier times(Holder<Attribute> attribute, float value) {
         return times(name(attribute), value);
     }
@@ -85,6 +114,31 @@ public final class WeaponEffects {
 
     private static String name(Holder<Attribute> attribute) {
         return attribute.getRegisteredName();
+    }
+
+    /** Eats health every second, faster with every stack; leaves the pause between two blows as it was. */
+    private static final class Rot extends MobEffect {
+        static final float PER_STACK = 0.6f;
+
+        Rot(int color) {
+            super(MobEffectCategory.HARMFUL, color);
+        }
+
+        @Override
+        public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+            if (!entity.level().isClientSide) {
+                int pause = entity.invulnerableTime;
+                entity.invulnerableTime = 0;
+                entity.hurt(entity.damageSources().magic(), PER_STACK * (amplifier + 1));
+                entity.invulnerableTime = pause;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+            return duration % 20 == 0;
+        }
     }
 
     /** Extra hearts that go away with the effect; the room for them is the effect's own attribute. */

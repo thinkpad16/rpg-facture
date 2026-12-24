@@ -1,0 +1,139 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.15,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.45,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3897047295
+            },
+            "batch": {
+              "count": 12.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.3
+            }
+          },
+          {
+            "id": "spell_engine:smoke_medium",
+            "appearance": {
+              "color": 2052737791
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.02,
+              "max_speed": 0.1,
+              "vertical_origin": 0.1
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/palisade",
+            "light_emission": "NONE",
+            "scale": 1.1,
+            "duration": 28,
+            "initial": [
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": -2.0,
+                "z": 0.0
+              },
+              {
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": 2.0,
+                "z": 0.0
+              },
+              {
+                "start": 20,
+                "end": 28,
+                "easing": "EASE_IN_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": -2.0,
+                "z": 0.0
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_spear_stab",
+        "volume": 0.9,
+        "pitch": 0.8
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "spell_engine:bleed",
+          "duration": 3.0
+        }
+      }
+    },
+    {
+      "action": {
+        "type": "VELOCITY",
+        "velocity": {
+          "frame": "ORIGIN",
+          "push": {
+            "x": 0.0,
+            "y": 0.3,
+            "z": 0.0
+          },
+          "intent": "HARMFUL"
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 4.0,
+      "hosting_item": false
+    }
+  }
+}

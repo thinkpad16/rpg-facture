@@ -1,6 +1,30 @@
 {
   "values": [
     {
+      "id": "mod_template:outlaw_cleaver",
+      "required": false
+    },
+    {
+      "id": "mod_template:meteor_shard",
+      "required": false
+    },
+    {
+      "id": "mod_template:hound_fang",
+      "required": false
+    },
+    {
+      "id": "mod_template:horned_hunter_cleaver",
+      "required": false
+    },
+    {
+      "id": "mod_template:twin_vow",
+      "required": false
+    },
+    {
+      "id": "mod_template:onyx_blade",
+      "required": false
+    },
+    {
       "id": "mod_template:ward_greatsword",
       "required": false
     },

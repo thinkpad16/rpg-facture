@@ -1,0 +1,76 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "mod_template:spell_effect/mirror_cut",
+  "particle": "mod_template:spell_effect/mirror_cut"
+ },
+ "elements": [
+  {
+   "from": [
+    -7,
+    -7,
+    7.8
+   ],
+   "to": [
+    23,
+    23,
+    7.85
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      0.0,
+      7.5,
+      7.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.5,
+      0.0,
+      15.0,
+      7.5
+     ],
+     "texture": "#0"
+    }
+   }
+  },
+  {
+   "from": [
+    -7,
+    -7,
+    8.2
+   ],
+   "to": [
+    23,
+    23,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      7.5,
+      7.5,
+      15.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.5,
+      7.5,
+      15.0,
+      15.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

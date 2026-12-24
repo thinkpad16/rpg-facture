@@ -1,6 +1,7 @@
 """Writes the RPG weapons' spells, tags, combat presets, item models, forging recipes and names from the tables next to it.
 
-  python tools/weapons/weapon_gen.py [--art FOLDER]   (FOLDER: the owner's art, with remnant_rpg_addon and rpg_series_addon_40; only to copy it again)
+  python tools/weapons/weapon_gen.py [--art FOLDER] [--art2 FOLDER]   (FOLDER: the owner's art, only to copy it again: the icons in the mod were cleaned by hand since.
+  --art has remnant_rpg_addon, --art2 the flat pictures of the second pack)
 """
 import json, os, re, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,10 +9,11 @@ import catalog as C, passives as S, names as N
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main', 'resources')
 MOD = 'mod_template'
-PRESET = {'claw': 'claw', 'heal_staff': 'staff'}
-TAG = {'claw': 'dagger', 'scythe': 'glaive', 'battlestaff': 'glaive', 'staff': 'damage_staff', 'heal_staff': 'healing_staff'}
+PRESET = {'claw': 'claw', 'heal_staff': 'staff', 'fist': 'fist'}
+TAG = {'claw': 'dagger', 'fist': 'dagger', 'scythe': 'glaive', 'battlestaff': 'glaive', 'staff': 'damage_staff', 'heal_staff': 'healing_staff'}
 BASE = {'claymore': 'claymore', 'sword': 'handheld', 'dagger': 'dagger', 'double_axe': 'double_axe', 'spear': 'spear', 'scythe': 'scythe',
-        'battlestaff': 'staff', 'staff': 'staff', 'heal_staff': 'staff'}
+        'battlestaff': 'staff', 'staff': 'staff', 'heal_staff': 'staff', 'sickle': 'dagger', 'glaive': 'scythe'}
+FISTS = ('claw', 'fist')
 V, M = 'minecraft:', 'mod_template:'
 # forged series: metal and the parts every piece of the series shares, then what each type adds
 METAL = {'scrap': V + 'iron_ingot', 'ward': V + 'iron_ingot', 'grove': M + 'verdantite_ingot', 'sunlord': V + 'netherite_ingot', 'root': M + 'verdantite_ingot', 'waste': V + 'netherite_ingot'}
@@ -25,6 +27,9 @@ def rows():
     for key, tier, st, lvl, strikes, pas, rs in C.SERIES:
         for id, pic, typ, uk, en in rs: yield id, pic, typ, uk, en, (key, st, lvl, strikes)
     for id, typ, pas, uk, en in C.NAMED: yield id, id, typ, uk, en, None
+def rows2():
+    for key, tier, pas, rs in C.SERIES2: yield from rs
+    for id, pic, typ, pas, uk, en in C.NAMED2: yield id, pic, typ, uk, en
 def out(path, data):
     p = os.path.join(ROOT, path); os.makedirs(os.path.dirname(p), exist_ok=True)
     s = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
@@ -56,8 +61,25 @@ def art(top):
         assert 'remnant' not in json.dumps(m), id
         out(f'assets/{MOD}/models/item/{id}.json', m)
 
+def art2(top):
+    tex = os.path.join(ROOT, 'assets', MOD, 'textures', 'item', 'weapon')
+    for id, pic, typ, *_ in rows2():
+        shutil.copyfile(f'{top}/{pic}.png', f'{tex}/{id}.png'); layer = {'layer0': f'{MOD}:item/weapon/{id}'}
+        if typ == 'short_bow':
+            out(f'assets/{MOD}/models/item/{id}.json', {'parent': f'{MOD}:item/weapon_base/bow_32', 'textures': layer, 'overrides':
+                [{'predicate': {'pulling': 1, **({'pull': k} if k else {})}, 'model': f'{MOD}:item/{id}_pulling_{i}'} for i, k in enumerate((0, 0.65, 0.9))]})
+            for i in range(3): out(f'assets/{MOD}/models/item/{id}_pulling_{i}.json', {'parent': f'{MOD}:item/{id}', 'textures': {'layer0': f'{MOD}:item/weapon/{id}_pulling_{i}'}})
+        else: out(f'assets/{MOD}/models/item/{id}.json', {'parent': 'minecraft:item/generated' if typ in FISTS else f"{MOD}:item/weapon_base/{'staff' if id == 'black_steel_twins' else BASE[typ]}_32", 'textures': layer})
+    hand = lambda r, t, s: {'rotation': r, 'translation': t, 'scale': [s] * 3}
+    out(f'assets/{MOD}/models/item/weapon_base/bow_32.json', {'parent': 'minecraft:item/generated', 'display': {
+        'thirdperson_righthand': hand([-80, 260, -40], [-1, -2, 2.5], 1.05), 'thirdperson_lefthand': hand([-80, -280, 40], [-1, -2, 2.5], 1.05),
+        'firstperson_righthand': hand([0, -90, 25], [1.13, 3.2, 1.13], 0.72), 'firstperson_lefthand': hand([0, 90, -25], [1.13, 3.2, 1.13], 0.72)}})
+
 def data():
     tags = {}
+    for id, pic, typ, uk, en in rows2():
+        tags.setdefault(TAG.get(typ, typ), []).append(id)
+        if typ != 'short_bow': out(f'data/{MOD}/weapon_attributes/{id}.json', {'parent': 'bettercombat:' + C.SWING.get(id, PRESET.get(typ, typ))})
     for id, pic, typ, uk, en, forged in rows():
         tags.setdefault(TAG.get(typ, typ), []).append(id)
         out(f'data/{MOD}/weapon_attributes/{id}.json', {'parent': 'bettercombat:' + PRESET.get(typ, typ)})
@@ -80,9 +102,10 @@ def lang():
     keys = {}
     for t, v in N.TABS.items(): keys[f'itemGroup.{MOD}.{t}'] = v
     for id, pic, typ, uk, en, _ in rows(): keys[f'item.{MOD}.{id}'] = (uk, en)
+    for id, pic, typ, uk, en in rows2(): keys[f'item.{MOD}.{id}'] = (uk, en)
     for id, (uk, en, duk, den) in N.EFFECTS.items():
         keys[f'effect.{MOD}.{id}'] = (uk, en); keys[f'effect.{MOD}.{id}.description'] = (duk, den)
-    partner = {v: k for k, v in C.PARTNERS.items()}; partner['blood_hex_burst'] = 'blood_hex'
+    partner = {v: k for k, v in C.PARTNERS.items()}; partner['blood_hex_burst'] = 'blood_hex'; partner['hound_dash_cut'] = 'hound_dash'
     for id in S.P:
         uk, en, duk, den = N.PASSIVES[partner.get(id, id)]
         keys[f'spell.{MOD}.{id}.name'] = (uk, en)
@@ -100,9 +123,10 @@ def lang():
         json.loads(s); open(p, 'w', encoding='utf8', newline='').write(s)
 
 if __name__ == '__main__':
-    used = {s[5] for s in C.SERIES} | {r[2] for r in C.NAMED}
-    assert len(used) == 46 and used == set(N.PASSIVES), used ^ set(N.PASSIVES)
-    assert set(S.P) == used | set(C.PARTNERS.values()) | {'blood_hex_burst'}, set(S.P) ^ used
+    used = {s[5] for s in C.SERIES} | {r[2] for r in C.NAMED} | {s[2] for s in C.SERIES2} | {r[3] for r in C.NAMED2}
+    assert len(used) == 46 + 48 and used == set(N.PASSIVES), used ^ set(N.PASSIVES)
+    assert set(S.P) == used | set(C.PARTNERS.values()) | {'blood_hex_burst', 'hound_dash_cut'}, set(S.P) ^ used
     if '--art' in sys.argv: art(sys.argv[sys.argv.index('--art') + 1])
+    if '--art2' in sys.argv: art2(sys.argv[sys.argv.index('--art2') + 1])
     data(); lang()
-    print('weapons', len(list(rows())), 'spells', len(S.P), 'effects', len(N.EFFECTS))
+    print('weapons', len(list(rows())) + len(list(rows2())), 'spells', len(S.P), 'effects', len(N.EFFECTS))

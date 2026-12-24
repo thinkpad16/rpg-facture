@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "mod_template:outlaw_bow",
+      "required": false
+    },
+    {
+      "id": "mod_template:bone_bow",
+      "required": false
+    },
+    {
+      "id": "mod_template:red_bough_bow",
+      "required": false
+    }
+  ]
+}

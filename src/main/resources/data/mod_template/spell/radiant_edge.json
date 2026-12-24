@@ -1,0 +1,90 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "target_override": "CASTER",
+        "aoe_source_override": "CASTER",
+        "type": "SPELL_CAST",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        }
+      }
+    ]
+  },
+  "release": {
+    "sound": {
+      "id": "spell_engine:weapon_shing_a",
+      "volume": 0.6,
+      "pitch": 1.3
+    }
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "STASH_EFFECT",
+    "stash_effect": {
+      "id": "mod_template:radiant_edge",
+      "duration": 6.0,
+      "consume": 1,
+      "triggers": [
+        {
+          "type": "MELEE_IMPACT",
+          "equipment_condition": "MAINHAND"
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:arcane",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.6,
+          "knockback": 0.4
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2832269311
+            },
+            "batch": {
+              "count": 22.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.45
+            }
+          },
+          {
+            "id": "minecraft:sweep_attack",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "shape": "NONE",
+              "anchor": "ENTITY",
+              "min_speed": 0,
+              "max_speed": 0
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_arcane_release",
+        "volume": 0.7,
+        "pitch": 1.4
+      }
+    }
+  ]
+}

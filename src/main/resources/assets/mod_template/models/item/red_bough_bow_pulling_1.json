@@ -1,0 +1,6 @@
+{
+  "parent": "mod_template:item/red_bough_bow",
+  "textures": {
+    "layer0": "mod_template:item/weapon/red_bough_bow_pulling_1"
+  }
+}

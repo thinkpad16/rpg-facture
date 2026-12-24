@@ -1,0 +1,143 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 12.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "chance": 0.12,
+        "chance_batching": true,
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.9,
+        "sound": {
+          "id": "spell_engine:weapon_spear_throw",
+          "volume": 0.8,
+          "pitch": 1.2
+        },
+        "extra_launch_count": 0,
+        "extra_launch_delay": 0
+      },
+      "projectile": {
+        "homing_angle": 8.0,
+        "perks": {
+          "pierce": 0
+        },
+        "hitbox": {
+          "width": 0.7,
+          "height": 0.7,
+          "length": 1.0
+        },
+        "client_data": {
+          "light_level": 10,
+          "travel_particles": [
+            {
+              "id": "spell_engine:magic_arcane",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 4288305919
+              },
+              "batch": {
+                "count": 1.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.03
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 0.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/rune_blade",
+                  "scale": 1.2
+                }
+              }
+            ]
+          }
+        },
+        "homing_angles": [
+          10.0,
+          30.0,
+          50.0
+        ]
+      },
+      "direct_towards_target": true,
+      "direction_offsets": [
+        {
+          "pitch": -45.0
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:arcane",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.5,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_arcane",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4288305919
+            },
+            "batch": {
+              "count": 18.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.4
+            }
+          },
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4292913407
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_spear_stab",
+        "volume": 0.7,
+        "pitch": 1.2
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 2.0,
+      "hosting_item": false
+    }
+  }
+}

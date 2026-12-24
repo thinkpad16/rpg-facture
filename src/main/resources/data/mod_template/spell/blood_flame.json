@@ -1,0 +1,166 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 2.2,
+          "area": {
+            "vertical_range_multiplier": 1.0
+          }
+        },
+        "time_to_live_seconds": 0.8,
+        "impact_tick_interval": 7,
+        "client_data": {
+          "light_level": 10,
+          "particles": [
+            {
+              "id": "spell_engine:flame_spark",
+              "appearance": {},
+              "batch": {
+                "count": 2.0,
+                "shape": "SPHERE",
+                "anchor": "ENTITY",
+                "min_speed": 0.03,
+                "max_speed": 0.1
+              }
+            }
+          ]
+        },
+        "placement": {
+          "apply_yaw": true
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:weapon_cleave",
+            "volume": 0.8,
+            "pitch": 1.1
+          },
+          "visuals": {
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/cross_slash",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.9,
+                "duration": 16,
+                "initial": [
+                  {
+                    "operation": "translate",
+                    "x": 0.0,
+                    "y": 1.0,
+                    "z": 0.0
+                  },
+                  {
+                    "operation": "scale",
+                    "x": -0.6,
+                    "y": -0.6,
+                    "z": -0.6
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 4,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.6,
+                    "y": 0.6,
+                    "z": 0.6
+                  },
+                  {
+                    "start": 10,
+                    "end": 16,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": -0.95,
+                    "z": -0.95
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "school": "spell_power:fire",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.22,
+          "knockback": 0.1
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:flame",
+            "appearance": {},
+            "batch": {
+              "count": 8.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.15,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:dripping_blood",
+            "appearance": {},
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.25
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_fire_impact_3",
+        "volume": 0.6
+      }
+    },
+    {
+      "action": {
+        "type": "FIRE",
+        "fire": {
+          "duration": 3.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 3.0,
+          "area": {
+            "vertical_range_multiplier": 0.8
+          }
+        },
+        "time_to_live_seconds": 4.0,
+        "impact_tick_interval": 10,
+        "client_data": {
+          "light_level": 8,
+          "particles": [
+            {
+              "id": "spell_engine:magic_holy",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 4293503231
+              },
+              "batch": {
+                "count": 1.5,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.03,
+                "max_speed": 0.08,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:generic_healing_release",
+            "volume": 0.5,
+            "pitch": 1.2
+          },
+          "visuals": {
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/union_seal",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 3.0,
+                "duration": 80,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.8,
+                    "y": 0.0,
+                    "z": -0.8
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 4,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.8,
+                    "y": 0.0,
+                    "z": 0.8
+                  },
+                  {
+                    "start": 72,
+                    "end": 80,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": 0.0,
+                    "z": -0.95
+                  },
+                  {
+                    "start": 0,
+                    "end": 80,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 90.0,
+                    "z": 0.0
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:united",
+          "duration": 1.5
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 8.0,
+      "hosting_item": false
+    }
+  }
+}

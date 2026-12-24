@@ -1,0 +1,138 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 4.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "aoe_source_override": "CASTER",
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:snowflake",
+          "appearance": {},
+          "batch": {
+            "count": 30.0,
+            "shape": "CIRCLE",
+            "anchor": "ENTITY",
+            "min_speed": 0.25,
+            "max_speed": 0.45,
+            "vertical_origin": 0.2
+          }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/moon_ring",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 0.8,
+          "duration": 14,
+          "initial": [
+            {
+              "operation": "translate",
+              "x": 0.0,
+              "y": 0.6,
+              "z": 0.0
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 12,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 3.2,
+              "y": 0.0,
+              "z": 3.2
+            },
+            {
+              "start": 10,
+              "end": 14,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": 0.0,
+              "y": -0.95,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:generic_frost_release",
+      "volume": 0.7,
+      "pitch": 1.3
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "area": {
+      "vertical_range_multiplier": 0.6
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:frost",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.35,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_frost",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3638886399
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_frost_impact",
+        "volume": 0.5,
+        "pitch": 1.2
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "minecraft:slowness",
+          "duration": 1.5,
+          "amplifier": 1
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

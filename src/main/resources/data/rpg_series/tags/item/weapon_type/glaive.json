@@ -1,6 +1,42 @@
 {
   "values": [
     {
+      "id": "mod_template:ghost_glaive",
+      "required": false
+    },
+    {
+      "id": "mod_template:black_steel_twins",
+      "required": false
+    },
+    {
+      "id": "mod_template:captain_standard",
+      "required": false
+    },
+    {
+      "id": "mod_template:crimson_pole",
+      "required": false
+    },
+    {
+      "id": "mod_template:gargoyle_halberd",
+      "required": false
+    },
+    {
+      "id": "mod_template:night_rider_glaive",
+      "required": false
+    },
+    {
+      "id": "mod_template:moon_halberd",
+      "required": false
+    },
+    {
+      "id": "mod_template:burial_scythe",
+      "required": false
+    },
+    {
+      "id": "mod_template:obsidian_edge",
+      "required": false
+    },
+    {
       "id": "mod_template:scrap_scythe",
       "required": false
     },
