@@ -1,0 +1,159 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 16.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.8,
+        "sound": {
+          "id": "spell_engine:weapon_spear_throw",
+          "volume": 0.7,
+          "pitch": 0.9
+        },
+        "extra_launch_count": 1,
+        "extra_launch_delay": 0
+      },
+      "projectile": {
+        "homing_angle": 6.0,
+        "client_data": {
+          "light_level": 10,
+          "travel_particles": [
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 4291854591
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05
+              }
+            },
+            {
+              "id": "spell_engine:magic_spark",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 4293970175
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "LINE",
+                "anchor": "ENTITY",
+                "min_speed": 0.06,
+                "max_speed": 0.1
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 0.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/spirit_horn",
+                  "light_emission": "GLOW",
+                  "scale": 1.0
+                }
+              },
+              {
+                "rotate_degrees_per_tick": 14.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/spirit_antler",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 1.0
+                }
+              }
+            ]
+          }
+        },
+        "homing_angles": [
+          12.0,
+          25.0,
+          40.0,
+          60.0
+        ]
+      },
+      "direct_towards_target": true,
+      "direction_offsets": [
+        {
+          "yaw": 70.0,
+          "pitch": -40.0
+        },
+        {
+          "yaw": -70.0,
+          "pitch": -40.0
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.3,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4292911359
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.45
+            }
+          },
+          {
+            "id": "minecraft:crit",
+            "appearance": {},
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.4
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_spear_stab",
+        "volume": 0.6,
+        "pitch": 0.9
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

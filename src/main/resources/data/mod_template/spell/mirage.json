@@ -7,8 +7,6 @@
     "triggers": [
       {
         "type": "MELEE_IMPACT",
-        "chance": 0.15,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -110,5 +108,13 @@
         "pitch": 1.5
       }
     }
-  ]
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 6.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
 }

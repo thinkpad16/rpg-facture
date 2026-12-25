@@ -1,0 +1,161 @@
+{
+  "school": "spell_power:arcane",
+  "range": 20.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "DAMAGE",
+          "critical": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.9,
+        "sound": {
+          "id": "minecraft:entity.ender_dragon.flap",
+          "volume": 0.3,
+          "pitch": 1.8
+        },
+        "extra_launch_count": 2,
+        "extra_launch_delay": 2
+      },
+      "projectile": {
+        "homing_angle": 4.0,
+        "client_data": {
+          "light_level": 8,
+          "travel_particles": [
+            {
+              "id": "spell_engine:magic_stripe",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 3640649983
+              },
+              "batch": {
+                "count": 1.0,
+                "shape": "PIPE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05
+              }
+            },
+            {
+              "id": "spell_engine:magic_spark",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 4043307263
+              },
+              "batch": {
+                "count": 1.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 10.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/zephyr_feather",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.9
+                }
+              }
+            ]
+          }
+        },
+        "homing_angles": [
+          12.0,
+          25.0,
+          40.0,
+          60.0
+        ]
+      },
+      "direct_towards_target": true,
+      "direction_offsets": [
+        {
+          "pitch": -80.0
+        },
+        {
+          "yaw": 70.0,
+          "pitch": -40.0
+        },
+        {
+          "yaw": -70.0,
+          "pitch": -40.0
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:arcane",
+      "attribute": "spell_power:arcane",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.18,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3909087487
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          },
+          {
+            "id": "minecraft:small_gust",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.05
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_dagger_impact",
+        "volume": 0.4,
+        "pitch": 1.7
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 1.0,
+      "hosting_item": false
+    }
+  }
+}

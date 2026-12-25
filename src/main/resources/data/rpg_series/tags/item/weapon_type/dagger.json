@@ -1,6 +1,18 @@
 {
   "values": [
     {
+      "id": "mod_template:night_claws",
+      "required": false
+    },
+    {
+      "id": "mod_template:clinging_bone_fist",
+      "required": false
+    },
+    {
+      "id": "mod_template:dry_leaf_wraps",
+      "required": false
+    },
+    {
       "id": "mod_template:outlaw_knife",
       "required": false
     },

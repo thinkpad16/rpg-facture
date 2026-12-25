@@ -9,8 +9,6 @@
         "target_override": "CASTER",
         "aoe_source_override": "CASTER",
         "type": "MELEE_IMPACT",
-        "chance": 0.15,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -92,7 +90,8 @@
   ],
   "cost": {
     "cooldown": {
-      "duration": 3.0,
+      "duration": 9.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

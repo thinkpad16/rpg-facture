@@ -1,0 +1,194 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 3.0,
+          "area": {
+            "vertical_range_multiplier": 0.73
+          }
+        },
+        "time_to_live_seconds": 4.0,
+        "impact_tick_interval": 10,
+        "client_data": {
+          "light_level": 4,
+          "particles": [
+            {
+              "id": "minecraft:crimson_spore",
+              "appearance": {},
+              "batch": {
+                "count": 4.0,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05,
+                "vertical_origin": 0.2
+              }
+            },
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "ASCEND",
+                "color": 4032314111
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.1,
+                "vertical_origin": 0.1
+              }
+            },
+            {
+              "id": "minecraft:cherry_leaves",
+              "appearance": {},
+              "batch": {
+                "count": 0.4,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05,
+                "vertical_origin": 1.2
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "minecraft:block.big_dripleaf.tilt_down",
+            "volume": 1.0,
+            "pitch": 0.6
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:area_effect_293",
+                "appearance": {
+                  "color": 3358597296,
+                  "facing": "GROUND",
+                  "scale": 2.8
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/scarlet_bloom",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.5,
+                "duration": 80,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.7,
+                    "y": -0.7,
+                    "z": -0.7
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 6,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.7,
+                    "y": 0.7,
+                    "z": 0.7
+                  },
+                  {
+                    "start": 74,
+                    "end": 80,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": -0.95,
+                    "z": -0.95
+                  },
+                  {
+                    "start": 0,
+                    "end": 80,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 60.0,
+                    "z": 0.0
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.08,
+          "knockback": 0.0
+        }
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:scarlet_bloom",
+          "duration": 3.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "ASCEND",
+              "color": 4032314111
+            },
+            "batch": {
+              "count": 3.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.02,
+              "max_speed": 0.08
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 10.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

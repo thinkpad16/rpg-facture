@@ -75,6 +75,20 @@
             {
               "id": "spell_engine:magic_spell",
               "appearance": {
+                "motion": "ASCEND",
+                "color": 2633031935
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.01,
+                "max_speed": 0.05
+              }
+            },
+            {
+              "id": "spell_engine:magic_spark",
+              "appearance": {
                 "motion": "FLOAT",
                 "color": 3906777343
               },
@@ -82,8 +96,8 @@
                 "count": 1.0,
                 "shape": "CIRCLE",
                 "anchor": "ENTITY",
-                "min_speed": 0.0,
-                "max_speed": 0.03
+                "min_speed": 0.01,
+                "max_speed": 0.05
               }
             }
           ],
@@ -93,6 +107,15 @@
                 "rotate_degrees_per_tick": 24.0,
                 "fx": {
                   "model_id": "mod_template:spell_projectile/bone_shard",
+                  "scale": 1.0,
+                  "light_emission": "GLOW"
+                }
+              },
+              {
+                "rotate_degrees_per_tick": 4.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/bone_tail",
+                  "light_emission": "GLOW_TRANSLUCENT",
                   "scale": 1.0
                 }
               }
@@ -139,6 +162,20 @@
               "anchor": "ENTITY",
               "min_speed": 0.1,
               "max_speed": 0.08
+            }
+          },
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "BURST",
+              "color": 2633031935
+            },
+            "batch": {
+              "count": 18.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.45
             }
           }
         ]

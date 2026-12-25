@@ -1,6 +1,30 @@
 {
   "values": [
     {
+      "id": "mod_template:black_steel_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:horned_knight_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:rotten_war_hammer",
+      "required": false
+    },
+    {
+      "id": "mod_template:inferno_crozier",
+      "required": false
+    },
+    {
+      "id": "mod_template:skull_candlestand",
+      "required": false
+    },
+    {
+      "id": "mod_template:blood_star_mace",
+      "required": false
+    },
+    {
       "id": "mod_template:scrap_hammer",
       "required": false
     },

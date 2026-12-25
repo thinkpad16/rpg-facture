@@ -1,0 +1,85 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "mod_template:spell_effect/night_scratch",
+  "particle": "mod_template:spell_effect/night_scratch"
+ },
+ "elements": [
+  {
+   "from": [
+    -6,
+    -4,
+    8
+   ],
+   "to": [
+    22,
+    20,
+    8.05
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      0.0,
+      7.0,
+      6.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.0,
+      0.0,
+      14.0,
+      6.0
+     ],
+     "texture": "#0"
+    }
+   }
+  },
+  {
+   "from": [
+    -6,
+    -4,
+    8
+   ],
+   "to": [
+    22,
+    20,
+    8.05
+   ],
+   "rotation": {
+    "angle": 45,
+    "axis": "y",
+    "origin": [
+     8,
+     8,
+     8
+    ]
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      6.0,
+      7.0,
+      12.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      7.0,
+      6.0,
+      14.0,
+      12.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

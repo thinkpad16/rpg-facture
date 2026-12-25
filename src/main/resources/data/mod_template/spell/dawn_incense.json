@@ -1,0 +1,187 @@
+{
+  "school": "spell_power:healing",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "HEAL"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 3.0,
+          "area": {
+            "vertical_range_multiplier": 0.73
+          }
+        },
+        "time_to_live_seconds": 5.0,
+        "impact_tick_interval": 20,
+        "client_data": {
+          "light_level": 10,
+          "particles": [
+            {
+              "id": "spell_engine:smoke_medium",
+              "appearance": {
+                "color": 4293443839
+              },
+              "batch": {
+                "count": 1.4,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.01,
+                "max_speed": 0.05,
+                "vertical_origin": 0.1
+              }
+            },
+            {
+              "id": "spell_engine:magic_holy",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 4291850495
+              },
+              "batch": {
+                "count": 1.2,
+                "shape": "PILLAR",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.08,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:generic_healing_release",
+            "volume": 0.6,
+            "pitch": 0.9
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:area_effect_658",
+                "appearance": {
+                  "color": 4291322032,
+                  "facing": "GROUND",
+                  "scale": 3.0
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/dawn_censer",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.0,
+                "duration": 100,
+                "initial": [
+                  {
+                    "operation": "translate",
+                    "x": 0.0,
+                    "y": 2.7,
+                    "z": 0.0
+                  },
+                  {
+                    "operation": "scale",
+                    "x": -0.9,
+                    "y": -0.9,
+                    "z": -0.9
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 8,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.9,
+                    "y": 0.9,
+                    "z": 0.9
+                  },
+                  {
+                    "start": 0,
+                    "end": 100,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 300.0,
+                    "z": 0.0
+                  },
+                  {
+                    "start": 92,
+                    "end": 100,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": -0.95,
+                    "z": -0.95
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "HEAL",
+        "heal": {
+          "spell_power_coefficient": 0.12
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_heal",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 4292382975
+            },
+            "batch": {
+              "count": 5.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 8.0,
+      "hosting_item": false
+    }
+  }
+}

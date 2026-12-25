@@ -1,6 +1,22 @@
 {
   "values": [
     {
+      "id": "mod_template:cathedral_halo_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:dawnlight_censer_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:seraphim_ankh_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:valkyrie_wing_staff",
+      "required": false
+    },
+    {
       "id": "mod_template:red_doe_staff",
       "required": false
     }

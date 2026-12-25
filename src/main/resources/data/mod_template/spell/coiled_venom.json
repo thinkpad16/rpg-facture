@@ -1,0 +1,118 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "minecraft:poison",
+          "duration": 4.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2095082239
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.3
+            }
+          },
+          {
+            "id": "spell_engine:smoke_medium",
+            "appearance": {
+              "color": 1790462719
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.1
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/venom_coil",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.1,
+            "duration": 20,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.5,
+                "y": -0.8,
+                "z": -0.5
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.5,
+                "y": 0.8,
+                "z": 0.5
+              },
+              {
+                "start": 0,
+                "end": 20,
+                "easing": "LINEAR",
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 160.0,
+                "z": 0.0
+              },
+              {
+                "start": 15,
+                "end": 20,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ],
+            "positioning": {
+              "vertical": 0.0
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_poison_impact",
+        "volume": 0.7,
+        "pitch": 1.1
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 5.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

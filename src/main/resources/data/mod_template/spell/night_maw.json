@@ -1,0 +1,197 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 3.5,
+          "area": {
+            "vertical_range_multiplier": 0.8
+          }
+        },
+        "time_to_live_seconds": 2.5,
+        "impact_tick_interval": 8,
+        "client_data": {
+          "light_level": 0,
+          "particles": [
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "DECELERATE",
+                "color": 2052118783
+              },
+              "batch": {
+                "count": 5.0,
+                "shape": "SPHERE",
+                "anchor": "ENTITY",
+                "min_speed": 0.12,
+                "max_speed": 0.2,
+                "pre_travel": 7.0,
+                "invert": true
+              }
+            },
+            {
+              "id": "spell_engine:smoke_medium",
+              "appearance": {
+                "color": 471085311
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.05,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:generic_soul_casting",
+            "volume": 0.9,
+            "pitch": 0.6
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:area_effect_293",
+                "appearance": {
+                  "color": 1244303536,
+                  "facing": "GROUND",
+                  "scale": 3.2
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/night_maw",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.5,
+                "duration": 52,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.7,
+                    "y": -0.7,
+                    "z": -0.7
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 6,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.7,
+                    "y": 0.7,
+                    "z": 0.7
+                  },
+                  {
+                    "start": 46,
+                    "end": 52,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": -0.95,
+                    "z": -0.95
+                  },
+                  {
+                    "start": 0,
+                    "end": 52,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 260.0,
+                    "z": 0.0
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        },
+        "despawn": {
+          "sound": {
+            "id": "spell_engine:generic_soul_release",
+            "volume": 0.6,
+            "pitch": 0.7
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:magic_spell",
+                "appearance": {
+                  "motion": "DECELERATE",
+                  "color": 2321608959
+                },
+                "batch": {
+                  "count": 30.0,
+                  "shape": "SPHERE",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.15,
+                  "max_speed": 0.5
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "school": "spell_power:soul",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.12,
+          "knockback": 0.0
+        }
+      }
+    },
+    {
+      "action": {
+        "type": "VELOCITY",
+        "velocity": {
+          "frame": "ORIGIN",
+          "push": {
+            "x": 0.0,
+            "y": 0.1,
+            "z": -0.45
+          },
+          "intent": "HARMFUL"
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 12.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

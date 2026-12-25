@@ -1,0 +1,203 @@
+{
+  "school": "spell_power:soul",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK",
+        "target_override": "CASTER",
+        "caster_conditions": [
+          {
+            "entity_predicate_id": "mod_template:stacks",
+            "entity_predicate_param": "mod_template:soul_sun|4"
+          }
+        ]
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "school": "spell_power:soul",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.8,
+          "knockback": 0.8
+        },
+        "allow_on_center_target": false
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2693327103
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.5
+            }
+          },
+          {
+            "id": "spell_engine:magic_skull",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 3637313535
+            },
+            "batch": {
+              "count": 2.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:soul_sun",
+          "apply_mode": "REMOVE",
+          "remove": {
+            "id": "mod_template:soul_sun",
+            "selector": "ALL",
+            "select_beneficial": true
+          }
+        },
+        "apply_to_caster": true
+      }
+    }
+  ],
+  "area_impact": {
+    "radius": 4.5,
+    "area": {
+      "distance_dropoff": "NONE",
+      "vertical_range_multiplier": 0.8
+    },
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:area_effect_293",
+          "appearance": {
+            "color": 1783677104,
+            "facing": "GROUND",
+            "scale": 4.5
+          },
+          "batch": {
+            "count": 1.0,
+            "shape": "NONE",
+            "anchor": "GROUND"
+          }
+        },
+        {
+          "id": "spell_engine:magic_spell",
+          "appearance": {
+            "motion": "DECELERATE",
+            "color": 3367567359
+          },
+          "batch": {
+            "count": 40.0,
+            "shape": "SPHERE",
+            "anchor": "ENTITY",
+            "min_speed": 0.15,
+            "max_speed": 0.7
+          }
+        },
+        {
+          "id": "minecraft:soul_fire_flame",
+          "appearance": {},
+          "batch": {
+            "count": 26.0,
+            "shape": "CIRCLE",
+            "anchor": "ENTITY",
+            "min_speed": 0.15,
+            "max_speed": 0.35,
+            "vertical_origin": 0.2
+          }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/soul_sun",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.5,
+          "duration": 26,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.7,
+              "y": -0.7,
+              "z": -0.7
+            },
+            {
+              "operation": "translate",
+              "x": 0.0,
+              "y": 2.6,
+              "z": 0.0
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.7,
+              "y": 0.7,
+              "z": 0.7
+            },
+            {
+              "start": 20,
+              "end": 26,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": -0.95,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 26,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 90.0,
+              "z": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:generic_soul_release",
+      "volume": 1.0,
+      "pitch": 0.7
+    }
+  },
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

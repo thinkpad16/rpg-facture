@@ -1,0 +1,134 @@
+{
+  "school": "spell_power:healing",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "target_conditions": [
+          {
+            "health_percent_below": 0.5
+          }
+        ],
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "HEAL"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "HEAL",
+        "heal": {
+          "spell_power_coefficient": 0.5
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_heal",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 4292899071
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:magic_holy",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4294230271
+            },
+            "batch": {
+              "count": 18.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.4
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/life_ankh",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.1,
+            "duration": 26,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.7,
+                "y": -0.7,
+                "z": -0.7
+              },
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": 1.5,
+                "z": 0.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.7,
+                "y": 0.7,
+                "z": 0.7
+              },
+              {
+                "start": 20,
+                "end": 26,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              },
+              {
+                "start": 0,
+                "end": 26,
+                "easing": "LINEAR",
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 180.0,
+                "z": 0.0
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_healing_impact_1",
+        "volume": 0.8
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 8.0,
+      "hosting_item": false
+    }
+  }
+}

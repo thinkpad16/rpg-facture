@@ -8,8 +8,6 @@
       {
         "aoe_source_override": "CASTER",
         "type": "MELEE_IMPACT",
-        "chance": 0.2,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -130,7 +128,8 @@
   "cost": {
     "batching": true,
     "cooldown": {
-      "duration": 4.0,
+      "duration": 8.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

@@ -70,6 +70,54 @@
             "max_speed": 0.45
           }
         }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/fire_sigil",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.4,
+          "duration": 20,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.8,
+              "y": 0.0,
+              "z": -0.8
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 4,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.8,
+              "y": 0.0,
+              "z": 0.8
+            },
+            {
+              "start": 12,
+              "end": 20,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": 0.0,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 20,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 60.0,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
       ]
     },
     "sound": {

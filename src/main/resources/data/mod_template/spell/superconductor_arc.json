@@ -81,6 +81,48 @@
               "vertical_origin": 0.1
             }
           }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/sky_bolt",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.4,
+            "duration": 9,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.7,
+                "y": -0.7,
+                "z": -0.7
+              },
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": 0.5,
+                "z": 0.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.7,
+                "y": 0.7,
+                "z": 0.7
+              },
+              {
+                "start": 3,
+                "end": 9,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
         ]
       },
       "sound": {

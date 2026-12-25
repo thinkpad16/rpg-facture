@@ -1,0 +1,111 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 5.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK"
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:smoke_large",
+          "appearance": {
+            "color": 2830672127
+          },
+          "batch": {
+            "count": 26.0,
+            "shape": "CONE",
+            "anchor": "ENTITY",
+            "min_speed": 0.35,
+            "max_speed": 0.75,
+            "angle": 40.0,
+            "alignment": "LOOK"
+          }
+        },
+        {
+          "id": "spell_engine:magic_spell",
+          "appearance": {
+            "motion": "DECELERATE",
+            "color": 3102779647
+          },
+          "batch": {
+            "count": 26.0,
+            "shape": "CONE",
+            "anchor": "ENTITY",
+            "min_speed": 0.4,
+            "max_speed": 0.8,
+            "angle": 40.0,
+            "alignment": "LOOK"
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "minecraft:entity.ender_dragon.growl",
+      "volume": 0.25,
+      "pitch": 1.4
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "area": {
+      "angle_degrees": 80.0,
+      "vertical_range_multiplier": 0.6
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.25,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:smoke_medium",
+            "appearance": {
+              "color": 2830672127
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.1
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.stone.break",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:stone_breath",
+          "duration": 3.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 13.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "school": "spell_power:healing",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "HEAL"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:halo",
+          "duration": 5.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:area_circle_1",
+            "appearance": {
+              "scale": 0.8,
+              "playback_speed": 2.0,
+              "attachment": "POSITION",
+              "color": 4293435647
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.2,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:sign_shield",
+            "appearance": {
+              "scale": 0.8,
+              "attachment": "POSITION",
+              "color": 4293435647
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.75,
+              "max_speed": 0.75
+            }
+          },
+          {
+            "id": "spell_engine:magic_holy",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 4293435647
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_healing_impact_4",
+        "volume": 0.5,
+        "pitch": 1.2
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 7.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

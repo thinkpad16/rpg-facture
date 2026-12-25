@@ -1,0 +1,171 @@
+{
+  "school": "spell_power:healing",
+  "range": 6.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK",
+        "target_override": "CASTER",
+        "aoe_source_override": "CASTER"
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:area_effect_714",
+          "appearance": {
+            "color": 4290919088,
+            "facing": "GROUND",
+            "scale_with": "RANGE"
+          },
+          "batch": {
+            "count": 1.0,
+            "shape": "NONE",
+            "anchor": "GROUND"
+          }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/sun_crest",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.3,
+          "duration": 30,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.7,
+              "y": -0.7,
+              "z": -0.7
+            },
+            {
+              "operation": "translate",
+              "x": 0.0,
+              "y": 2.6,
+              "z": 0.0
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.7,
+              "y": 0.7,
+              "z": 0.7
+            },
+            {
+              "start": 24,
+              "end": 30,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": -0.95,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 30,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 70.0,
+              "z": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:generic_healing_release",
+      "volume": 0.7
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "cap": 5,
+    "area": {
+      "include_caster": true
+    }
+  },
+  "impacts": [
+    {
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "HEAL",
+        "heal": {
+          "spell_power_coefficient": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_heal",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 4291975935
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:magic_stripe",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 4293964031
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:area_circle_1",
+            "appearance": {
+              "scale": 0.8,
+              "playback_speed": 2.0,
+              "attachment": "POSITION",
+              "color": 4291975935
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.2,
+              "vertical_origin": 0.1
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_healing_impact_2",
+        "volume": 0.6
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 12.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 12.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.8,
+        "sound": {
+          "id": "minecraft:entity.ravager.roar",
+          "volume": 0.5,
+          "pitch": 1.5
+        }
+      },
+      "projectile": {
+        "homing_angle": 2.0,
+        "client_data": {
+          "light_level": 14,
+          "travel_particles": [
+            {
+              "id": "spell_engine:flame_spark",
+              "appearance": {},
+              "batch": {
+                "count": 4.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.1
+              }
+            },
+            {
+              "id": "spell_engine:flame_medium_b",
+              "appearance": {},
+              "batch": {
+                "count": 3.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.1
+              }
+            },
+            {
+              "id": "spell_engine:smoke_medium",
+              "appearance": {
+                "color": 1513763071
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.08
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 0.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/lion_head",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 1.5
+                }
+              },
+              {
+                "rotate_degrees_per_tick": 6.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/lion_mane",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 1.5
+                }
+              }
+            ]
+          }
+        },
+        "perks": {
+          "pierce": 999
+        },
+        "hitbox": {
+          "width": 1.6,
+          "height": 1.2,
+          "length": 1.0
+        }
+      }
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:fire",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.55,
+          "knockback": 0.7
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:flame_medium_b",
+            "appearance": {},
+            "batch": {
+              "count": 14.0,
+              "shape": "CIRCLE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.2
+            }
+          },
+          {
+            "id": "minecraft:lava",
+            "appearance": {},
+            "batch": {
+              "count": 8.0,
+              "shape": "CIRCLE",
+              "anchor": "ENTITY",
+              "min_speed": 0.5,
+              "max_speed": 2.0
+            }
+          },
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4288301823
+            },
+            "batch": {
+              "count": 12.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.4
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_fire_impact_2",
+        "volume": 0.8
+      }
+    },
+    {
+      "action": {
+        "type": "FIRE",
+        "fire": {
+          "duration": 3.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 9.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

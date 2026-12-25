@@ -1,0 +1,177 @@
+{
+  "school": "spell_power:arcane",
+  "range": 20.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "caster_conditions": [
+          {
+            "entity_predicate_id": "mod_template:stacks",
+            "entity_predicate_param": "mod_template:ether_runes|3"
+          }
+        ],
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "DAMAGE"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.7,
+        "sound": {
+          "id": "minecraft:block.enchantment_table.use",
+          "volume": 0.7,
+          "pitch": 1.4
+        },
+        "extra_launch_count": 2,
+        "extra_launch_delay": 2
+      },
+      "projectile": {
+        "homing_angle": 4.0,
+        "client_data": {
+          "light_level": 12,
+          "travel_particles": [
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "ASCEND",
+                "color": 4287430655
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.04,
+                "max_speed": 0.1
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 0.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/ether_rune",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.8
+                }
+              },
+              {
+                "rotate_degrees_per_tick": 9.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/ether_ring",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.8
+                }
+              }
+            ]
+          }
+        },
+        "homing_angles": [
+          12.0,
+          25.0,
+          40.0,
+          60.0
+        ]
+      },
+      "direct_towards_target": true,
+      "direction_offsets": [
+        {
+          "pitch": -80.0
+        },
+        {
+          "yaw": 70.0,
+          "pitch": -40.0
+        },
+        {
+          "yaw": -70.0,
+          "pitch": -40.0
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:arcane",
+      "attribute": "spell_power:arcane",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.28,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_arcane",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4284940287
+            },
+            "batch": {
+              "count": 22.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.6
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_arcane_release",
+        "volume": 0.4,
+        "pitch": 1.5
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:ether_runes",
+          "apply_mode": "REMOVE",
+          "remove": {
+            "id": "mod_template:ether_runes",
+            "selector": "ALL",
+            "select_beneficial": true
+          }
+        },
+        "apply_to_caster": true
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 1.0,
+      "hosting_item": false
+    }
+  },
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

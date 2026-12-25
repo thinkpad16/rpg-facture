@@ -1,0 +1,104 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.25,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3635443967
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.3
+            }
+          },
+          {
+            "id": "minecraft:crit",
+            "appearance": {},
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.45
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/splinters",
+            "light_emission": "NONE",
+            "scale": 1.1,
+            "duration": 12,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.7,
+                "y": -0.7,
+                "z": -0.7
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.7,
+                "y": 0.7,
+                "z": 0.7
+              },
+              {
+                "start": 6,
+                "end": 12,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:entity.zombie.attack_wooden_door",
+        "volume": 0.35,
+        "pitch": 1.5
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 4.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

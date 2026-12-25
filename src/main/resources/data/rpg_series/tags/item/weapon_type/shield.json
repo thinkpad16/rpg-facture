@@ -1,0 +1,172 @@
+{
+  "values": [
+    {
+      "id": "mod_template:militia_round_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:militia_scarred_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:militia_scripture_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:militia_palisade",
+      "required": false
+    },
+    {
+      "id": "mod_template:militia_tower_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:mercenary_black_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:mercenary_leather_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:mercenary_iron_rim_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:mercenary_meander_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:mercenary_thorn_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:crest_candle_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:crest_flame_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:crest_hawk_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:crest_horse_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:knight_beast_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:knight_azure_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:knight_eclipse_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:knight_hawk_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:knight_cross_kite",
+      "required": false
+    },
+    {
+      "id": "mod_template:knight_twinbird_kite",
+      "required": false
+    },
+    {
+      "id": "mod_template:gilded_brass_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:gilded_iron_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:gilded_beast_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:venom_coil_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:venom_serpent_folk_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:venom_serpent_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:venom_scorpion_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:briar_greatshield",
+      "required": false
+    },
+    {
+      "id": "mod_template:moon_knight_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:horned_bulwark",
+      "required": false
+    },
+    {
+      "id": "mod_template:duel_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:dead_sun_greatshield",
+      "required": false
+    },
+    {
+      "id": "mod_template:golden_lion_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:great_turtle_shell",
+      "required": false
+    },
+    {
+      "id": "mod_template:ice_crest_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:red_lion_greatshield",
+      "required": false
+    },
+    {
+      "id": "mod_template:night_maw_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:silver_mirror_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:smoldering_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:spiral_horn_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:sun_realm_shield",
+      "required": false
+    },
+    {
+      "id": "mod_template:stone_visage_shield",
+      "required": false
+    }
+  ]
+}

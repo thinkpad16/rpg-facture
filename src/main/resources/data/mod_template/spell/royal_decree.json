@@ -49,6 +49,60 @@
             "anchor": "GROUND"
           }
         }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/sun_crest",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 0.6,
+          "duration": 22,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.7,
+              "y": -0.7,
+              "z": -0.7
+            },
+            {
+              "operation": "translate",
+              "x": 0.0,
+              "y": 2.4,
+              "z": 0.0
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.7,
+              "y": 0.7,
+              "z": 0.7
+            },
+            {
+              "start": 16,
+              "end": 22,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": -0.95,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 22,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 120.0,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
       ]
     },
     "sound": {

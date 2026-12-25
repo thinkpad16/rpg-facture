@@ -1,0 +1,168 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 4.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "aoe_source_override": "CASTER",
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:flame_medium_b",
+          "appearance": {},
+          "batch": {
+            "count": 26.0,
+            "shape": "CIRCLE",
+            "anchor": "ENTITY",
+            "min_speed": 0.2,
+            "max_speed": 0.35,
+            "vertical_origin": 0.1
+          }
+        },
+        {
+          "id": "spell_engine:flame_spark",
+          "appearance": {},
+          "batch": {
+            "count": 24.0,
+            "shape": "CIRCLE",
+            "anchor": "ENTITY",
+            "min_speed": 0.2,
+            "max_speed": 0.4,
+            "vertical_origin": 0.2
+          }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/fire_sigil",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 2.0,
+          "duration": 26,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.8,
+              "y": 0.0,
+              "z": -0.8
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 4,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.8,
+              "y": 0.0,
+              "z": 0.8
+            },
+            {
+              "start": 18,
+              "end": 26,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": 0.0,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 26,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 90.0,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:generic_fire_release",
+      "volume": 0.8,
+      "pitch": 0.8
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "area": {
+      "vertical_range_multiplier": 0.6
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:fire",
+      "attribute": "minecraft:generic.attack_damage",
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.35,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:flame",
+            "appearance": {},
+            "batch": {
+              "count": 10.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.15,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4289739519
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_fire_impact_1",
+        "volume": 0.6
+      }
+    },
+    {
+      "action": {
+        "type": "FIRE",
+        "fire": {
+          "duration": 3.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

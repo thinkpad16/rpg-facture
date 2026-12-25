@@ -32,6 +32,15 @@
         },
         "allow_on_center_target": false
       }
+    },
+    {
+      "action": {
+        "type": "CUSTOM",
+        "custom": {
+          "handler": "mod_template:anchor",
+          "intent": "HARMFUL"
+        }
+      }
     }
   ],
   "area_impact": {
@@ -83,6 +92,57 @@
             "min_speed": 0.1,
             "max_speed": 0.05
           }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/end_eclipse",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.5,
+          "duration": 18,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.7,
+              "y": -0.7,
+              "z": -0.7
+            },
+            {
+              "operation": "translate",
+              "x": 0.0,
+              "y": 0.4,
+              "z": 0.0
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.7,
+              "y": 0.7,
+              "z": 0.7
+            },
+            {
+              "start": 12,
+              "end": 18,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": -0.95,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 18,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": -180.0,
+              "z": 0.0
+            }
+          ]
         }
       ]
     },

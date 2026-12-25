@@ -1,0 +1,229 @@
+{
+  "school": "spell_power:arcane",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "DAMAGE"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 3.0,
+          "area": {
+            "vertical_range_multiplier": 0.9
+          }
+        },
+        "time_to_live_seconds": 3.0,
+        "impact_tick_interval": 8,
+        "client_data": {
+          "light_level": 4,
+          "particles": [
+            {
+              "id": "spell_engine:smoke_medium",
+              "appearance": {
+                "color": 3370180863
+              },
+              "batch": {
+                "count": 3.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.1,
+                "max_speed": 0.2,
+                "vertical_origin": 0.1
+              }
+            },
+            {
+              "id": "spell_engine:magic_stripe",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 3640655871
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "PIPE",
+                "anchor": "ENTITY",
+                "min_speed": 0.1,
+                "max_speed": 0.2,
+                "vertical_origin": 0.1
+              }
+            }
+          ]
+        },
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:whirlwind",
+            "volume": 0.7,
+            "pitch": 1.1
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:area_effect_293",
+                "appearance": {
+                  "color": 2091956400,
+                  "facing": "GROUND",
+                  "scale": 2.8
+                },
+                "batch": {
+                  "count": 1.0,
+                  "shape": "NONE",
+                  "anchor": "GROUND"
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/cyclone",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.5,
+                "duration": 60,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.7,
+                    "y": -0.7,
+                    "z": -0.7
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 6,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.7,
+                    "y": 0.7,
+                    "z": 0.7
+                  },
+                  {
+                    "start": 54,
+                    "end": 60,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": -0.95,
+                    "z": -0.95
+                  },
+                  {
+                    "start": 0,
+                    "end": 60,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 1500.0,
+                    "z": 0.0
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        },
+        "despawn": {
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:smoke_medium",
+                "appearance": {
+                  "color": 3706777855
+                },
+                "batch": {
+                  "count": 16.0,
+                  "shape": "CIRCLE",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.2,
+                  "max_speed": 0.35,
+                  "vertical_origin": 0.2
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "school": "spell_power:arcane",
+      "attribute": "spell_power:arcane",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.12,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3371233535
+            },
+            "batch": {
+              "count": 5.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          },
+          {
+            "id": "minecraft:small_gust",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.05
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "VELOCITY",
+        "velocity": {
+          "frame": "ORIGIN",
+          "push": {
+            "x": 0.0,
+            "y": 0.12,
+            "z": -0.35
+          },
+          "intent": "HARMFUL"
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 16.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

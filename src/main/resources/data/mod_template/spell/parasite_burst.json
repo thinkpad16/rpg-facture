@@ -107,6 +107,51 @@
             "anchor": "GROUND"
           }
         }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/blood_star",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.1,
+          "duration": 14,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.7,
+              "y": -0.7,
+              "z": -0.7
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.7,
+              "y": 0.7,
+              "z": 0.7
+            },
+            {
+              "start": 8,
+              "end": 14,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": -0.95,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 14,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 60.0,
+              "z": 0.0
+            }
+          ]
+        }
       ]
     },
     "sound": {

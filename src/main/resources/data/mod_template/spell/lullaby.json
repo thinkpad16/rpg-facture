@@ -7,8 +7,6 @@
     "triggers": [
       {
         "type": "SPELL_IMPACT_SPECIFIC",
-        "chance": 0.15,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND",
         "spell": {
           "type": "ACTIVE"
@@ -76,7 +74,8 @@
   "cost": {
     "batching": true,
     "cooldown": {
-      "duration": 10.0,
+      "duration": 18.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

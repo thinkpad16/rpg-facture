@@ -1,0 +1,298 @@
+{
+  "school": "spell_power:fire",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "target_conditions": [
+          {
+            "health_percent_below": 0.0
+          }
+        ],
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "DAMAGE"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "SUMMON",
+        "apply_to_caster": true,
+        "summon": {
+          "entity_type_id": "mod_template:root_guardian",
+          "behaviour": {
+            "spawn_fx": {
+              "particles": [
+                {
+                  "id": "spell_engine:magic_spell",
+                  "appearance": {
+                    "motion": "DECELERATE",
+                    "color": 2630902015
+                  },
+                  "batch": {
+                    "count": 22.0,
+                    "shape": "PIPE",
+                    "anchor": "ENTITY",
+                    "min_speed": 0.15,
+                    "max_speed": 0.35,
+                    "width_factor": 2.0,
+                    "extent": 0.5,
+                    "vertical_origin": 0.1
+                  }
+                },
+                {
+                  "id": "spell_engine:magic_spell",
+                  "appearance": {
+                    "motion": "DECELERATE",
+                    "color": 2630902015
+                  },
+                  "batch": {
+                    "count": 20.0,
+                    "shape": "SPHERE",
+                    "anchor": "ENTITY",
+                    "min_speed": 0.15,
+                    "max_speed": 0.35,
+                    "extent": 0.5
+                  }
+                },
+                {
+                  "id": "spell_engine:area_effect_714",
+                  "appearance": {
+                    "color": 2630901936,
+                    "facing": "GROUND",
+                    "scale": 1.6
+                  },
+                  "batch": {
+                    "count": 1.0,
+                    "shape": "NONE",
+                    "anchor": "GROUND"
+                  }
+                }
+              ]
+            },
+            "despawn_fx": {
+              "particles": [
+                {
+                  "id": "spell_engine:magic_spell",
+                  "appearance": {
+                    "motion": "ASCEND",
+                    "color": 2630902015
+                  },
+                  "batch": {
+                    "count": 24.0,
+                    "shape": "PILLAR",
+                    "anchor": "ENTITY",
+                    "min_speed": 0.15,
+                    "max_speed": 0.35,
+                    "extent": 0.5,
+                    "vertical_origin": 0.1
+                  }
+                }
+              ]
+            },
+            "existence_particles": [
+              {
+                "particles": [
+                  {
+                    "id": "minecraft:spore_blossom_air",
+                    "appearance": {},
+                    "batch": {
+                      "count": 0.6,
+                      "shape": "SPHERE",
+                      "anchor": "ENTITY",
+                      "min_speed": 0.0,
+                      "max_speed": 0.03,
+                      "extent": 0.5
+                    }
+                  }
+                ],
+                "interval_ticks": 5
+              }
+            ],
+            "targeting": {
+              "automatic_targeting": "HOSTILE"
+            },
+            "lifespan": {
+              "spawn_ticks": 20,
+              "active_seconds": 15,
+              "despawn_ticks": 20
+            },
+            "sounds": {
+              "spawn": {
+                "id": "minecraft:block.roots.break",
+                "volume": 1.0,
+                "pitch": 0.6
+              },
+              "despawn": {
+                "id": "minecraft:block.wood.break",
+                "volume": 0.8,
+                "pitch": 0.6
+              },
+              "hurt": {
+                "id": "minecraft:block.wood.hit",
+                "volume": 0.75
+              },
+              "death": {
+                "id": "minecraft:block.wood.break",
+                "volume": 1.0,
+                "pitch": 0.5
+              },
+              "ambient": {
+                "id": "minecraft:block.azalea_leaves.step",
+                "volume": 0.8,
+                "pitch": 0.6
+              },
+              "step": {
+                "id": "minecraft:block.wood.step",
+                "volume": 0.8,
+                "pitch": 0.7
+              }
+            },
+            "actions": [
+              {
+                "type": "MELEE_ATTACK",
+                "melee_attack": {
+                  "max_range": 0.0,
+                  "speed": 1.0,
+                  "movement_speed": 1.0,
+                  "duration": 20,
+                  "swing_sound": {
+                    "id": "spell_engine:weapon_hammer_swing",
+                    "volume": 0.6,
+                    "pitch": 0.9
+                  },
+                  "impact_sound": {
+                    "id": "minecraft:block.wood.break",
+                    "volume": 1.0,
+                    "pitch": 0.7
+                  },
+                  "windup": 0.5,
+                  "radius": 1.2
+                }
+              }
+            ],
+            "movement": {
+              "follow": {
+                "teleport_after_distance": 24.0
+              }
+            }
+          },
+          "attribute_scaling": {
+            "entries": [
+              {
+                "attribute_id": "minecraft:generic.max_health",
+                "modifiers": [
+                  {
+                    "attribute_id": "spell_power:fire",
+                    "operation": "ADD_VALUE",
+                    "base": 0.0,
+                    "coefficient": 3.0
+                  }
+                ]
+              },
+              {
+                "attribute_id": "minecraft:generic.armor",
+                "modifiers": [
+                  {
+                    "attribute_id": "spell_power:fire",
+                    "operation": "ADD_VALUE",
+                    "base": 10.0,
+                    "coefficient": 0.1
+                  }
+                ]
+              },
+              {
+                "attribute_id": "minecraft:generic.attack_damage",
+                "modifiers": [
+                  {
+                    "attribute_id": "spell_power:fire",
+                    "operation": "ADD_VALUE",
+                    "base": 0.0,
+                    "coefficient": 0.5
+                  }
+                ]
+              },
+              {
+                "attribute_id": "minecraft:generic.attack_knockback",
+                "modifiers": [
+                  {
+                    "attribute_id": "spell_power:fire",
+                    "operation": "ADD_VALUE",
+                    "base": 0.0,
+                    "coefficient": 0.1
+                  }
+                ]
+              },
+              {
+                "attribute_id": "minecraft:generic.knockback_resistance",
+                "modifiers": [
+                  {
+                    "attribute_id": "spell_power:fire",
+                    "operation": "ADD_VALUE",
+                    "base": 5.0,
+                    "coefficient": 0.05
+                  }
+                ]
+              },
+              {
+                "attribute_id": "spell_power:fire",
+                "modifiers": [
+                  {
+                    "attribute_id": "spell_power:fire",
+                    "operation": "ADD_VALUE",
+                    "base": 1.5,
+                    "coefficient": 0.35
+                  }
+                ]
+              }
+            ]
+          },
+          "placements": [
+            {
+              "location_offset_by_look": 1.6,
+              "location_yaw_offset": 40.0,
+              "apply_yaw": true
+            },
+            {
+              "location_offset_by_look": 1.6,
+              "location_yaw_offset": -40.0,
+              "apply_yaw": true,
+              "delay_ticks": 5
+            },
+            {
+              "location_offset_by_look": 1.6,
+              "location_yaw_offset": 90.0,
+              "apply_yaw": true,
+              "delay_ticks": 10
+            },
+            {
+              "location_offset_by_look": 1.6,
+              "location_yaw_offset": 180.0,
+              "apply_yaw": true,
+              "delay_ticks": 15
+            }
+          ],
+          "spawn_count": 1
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 40.0,
+      "hosting_item": false
+    }
+  }
+}

@@ -72,12 +72,39 @@ public final class WeaponEffects {
     public static final Effects.Entry RALLY = good("rally", 0xFF7058, force(0.12f));
     public static final Effects.Entry STONE_HEART = good("stone_heart", 0xB8A080, times(SpellEngineAttributes.DAMAGE_TAKEN.id.toString(), -0.2f));
 
+    // the third pack: on enemies
+    public static final Effects.Entry STONE_BREATH = bad("stone_breath", 0xA8B8A0, times(Attributes.MOVEMENT_SPEED, -0.3f), times(Attributes.ATTACK_DAMAGE, -0.3f));
+    public static final Effects.Entry SNOW_CRYSTALS = bad("snow_crystals", 0xBCE8FF, times(Attributes.MOVEMENT_SPEED, -0.04f));
+    public static final Effects.Entry DEEP_FREEZE = bad("deep_freeze", 0x9CDCFC);
+    public static final Effects.Entry END_MARK = bad("end_mark", 0x9A40D8, times(SpellEngineAttributes.DAMAGE_TAKEN.id.toString(), 0.12f));
+    public static final Effects.Entry AMBER_TRAP = bad("amber_trap", 0xF8A428);
+    public static final Effects.Entry SCARLET_BLOOM = bad("scarlet_bloom", 0xEC5C30, times(SpellEngineAttributes.HEALING_TAKEN.id.toString(), -0.5f));
+    public static final Effects.Entry RUNE_BREAK = bad("rune_break", 0xF8D048, times(Attributes.ARMOR, -0.2f));
+    public static final Effects.Entry BONE_GRIP = bad("bone_grip", 0xE8DCC0, times(Attributes.MOVEMENT_SPEED, -0.9f));
+    // on the wielder and allies
+    public static final Effects.Entry STEADY_STEP = good("steady_step", 0xE8C89A, times(Attributes.MOVEMENT_SPEED, 0.15f));
+    public static final Effects.Entry CREST_HONOR = good("crest_honor", 0xFFE08A, times(SpellEngineAttributes.DAMAGE_TAKEN.id.toString(), -0.1f));
+    public static final Effects.Entry RIPOSTE = good("riposte", 0xCFE4FF);
+    public static final Effects.Entry DUEL_ANSWER = good("duel_answer", 0xFFE08A, times(Attributes.ATTACK_SPEED, 0.2f));
+    public static final Effects.Entry SOUL_SUN = good("soul_sun", 0xA088E8);
+    public static final Effects.Entry TURTLE_SHELL = good("turtle_shell", 0x7CC87A, times(SpellEngineAttributes.DAMAGE_TAKEN.id.toString(), -0.05f));
+    public static final Effects.Entry AURORA = good("aurora", 0x7CF0C8, times("spell_power:haste", 0.1f));
+    public static final Effects.Entry ETHER_RUNES = good("ether_runes", 0xE08CFF);
+    public static final Effects.Entry HALO = good("halo", 0xFFE8A0, times(SpellEngineAttributes.DAMAGE_TAKEN.id.toString(), -0.1f));
+    public static final Effects.Entry PEARL_BUBBLE = add(new Effects.Entry(ModTemplate.id("pearl_bubble"), "", "", new Shield(0x8CD0FF),
+        new EffectConfig(List.of(new AttributeModifier(name(Attributes.MAX_ABSORPTION), Shield.HEALTH, Operation.ADD_VALUE)))));
+    public static final Effects.Entry TAILWIND = good("tailwind", 0xA8F0FF, times(Attributes.MOVEMENT_SPEED, 0.2f));
+    public static final Effects.Entry LEAF_FLOW = good("leaf_flow", 0xE8A038, times(Attributes.MOVEMENT_SPEED, 0.03f), times(Attributes.ATTACK_SPEED, 0.03f));
+
     private WeaponEffects() {
     }
 
     static void register(ConfigFile.Effects config) {
         ActionImpairing.configure(SLUMBER.effect, EntityActionsAllowed.STUN);
         RemoveOnHit.configure(SLUMBER.effect, RemoveOnHit.Trigger.ANY_HIT);
+        ActionImpairing.configure(DEEP_FREEZE.effect, EntityActionsAllowed.STUN);
+        ActionImpairing.configure(AMBER_TRAP.effect, EntityActionsAllowed.STUN);
+        RemoveOnHit.configure(AMBER_TRAP.effect, RemoveOnHit.Trigger.ANY_HIT);
         for (Effects.Entry entry : ALL) {
             Synchronized.configure(entry.effect, true);
         }

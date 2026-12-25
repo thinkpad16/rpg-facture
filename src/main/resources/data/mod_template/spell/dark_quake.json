@@ -1,0 +1,188 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND",
+        "melee": {
+          "is_combo": true
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "CASTER"
+  },
+  "deliver": {
+    "type": "CLOUD",
+    "clouds": [
+      {
+        "volume": {
+          "radius": 1.0,
+          "area": {
+            "vertical_range_multiplier": 2.2
+          }
+        },
+        "time_to_live_seconds": 0.45,
+        "impact_tick_interval": 8,
+        "client_data": {
+          "light_level": 0,
+          "particles": []
+        },
+        "placement": {
+          "location_offset_by_look": 1.8,
+          "apply_yaw": true
+        },
+        "additional_placements": [
+          {
+            "delay_ticks": 2,
+            "location_offset_by_look": 3.5,
+            "apply_yaw": true
+          },
+          {
+            "delay_ticks": 4,
+            "location_offset_by_look": 5.2,
+            "apply_yaw": true
+          },
+          {
+            "delay_ticks": 6,
+            "location_offset_by_look": 6.8999999999999995,
+            "apply_yaw": true
+          }
+        ],
+        "placement_delay_stacks": false,
+        "spawn": {
+          "sound": {
+            "id": "spell_engine:weapon_ground_slam",
+            "volume": 0.45,
+            "pitch": 0.9
+          },
+          "visuals": {
+            "particles": [
+              {
+                "id": "spell_engine:smoke_large",
+                "appearance": {
+                  "color": 976897279
+                },
+                "batch": {
+                  "count": 4.0,
+                  "shape": "CIRCLE",
+                  "anchor": "ENTITY",
+                  "min_speed": 0.05,
+                  "max_speed": 0.12,
+                  "vertical_origin": 0.1
+                }
+              }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/steel_spikes",
+                "light_emission": "NONE",
+                "scale": 1.1,
+                "duration": 22,
+                "initial": [
+                  {
+                    "operation": "translate",
+                    "x": 0.0,
+                    "y": -1.7,
+                    "z": 0.0
+                  },
+                  {
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 6,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "translate",
+                    "x": 0.0,
+                    "y": 1.7,
+                    "z": 0.0
+                  },
+                  {
+                    "start": 14,
+                    "end": 22,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "translate",
+                    "x": 0.0,
+                    "y": -1.7,
+                    "z": 0.0
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.35,
+          "knockback": 0.3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2829631743
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.3
+            }
+          },
+          {
+            "id": "spell_engine:smoke_medium",
+            "appearance": {
+              "color": 707408639
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "minecraft:slowness",
+          "duration": 2.0
+        }
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 3.0,
+      "hosting_item": false
+    }
+  }
+}

@@ -53,6 +53,42 @@
               "max_speed": 0.4
             }
           }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/riposte_cut",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.0,
+            "duration": 9,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.7,
+                "y": -0.7,
+                "z": -0.7
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.7,
+                "y": 0.7,
+                "z": 0.7
+              },
+              {
+                "start": 3,
+                "end": 9,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
         ]
       },
       "sound": {

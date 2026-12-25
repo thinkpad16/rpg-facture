@@ -1,0 +1,35 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "mod_template:spell_effect/amethyst_sigil",
+  "particle": "mod_template:spell_effect/amethyst_sigil"
+ },
+ "elements": [
+  {
+   "from": [
+    -8,
+    8.05,
+    -8
+   ],
+   "to": [
+    24,
+    8.1,
+    24
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      8.0,
+      8.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

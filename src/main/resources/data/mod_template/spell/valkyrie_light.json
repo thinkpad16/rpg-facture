@@ -1,0 +1,127 @@
+{
+  "school": "spell_power:healing",
+  "range": 16.0,
+  "tier": 1,
+  "type": "ACTIVE",
+  "active": {},
+  "target": {
+    "type": "AIM",
+    "aim": {}
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 1.1,
+        "sound": {
+          "id": "spell_engine:radiance_impact",
+          "volume": 0.4,
+          "pitch": 1.5
+        }
+      },
+      "projectile": {
+        "homing_angle": 3.0,
+        "client_data": {
+          "light_level": 12,
+          "travel_particles": [
+            {
+              "id": "spell_engine:magic_holy",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 3908632575
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05
+              }
+            },
+            {
+              "id": "spell_engine:magic_spark",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 2631204863
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "LINE",
+                "anchor": "ENTITY",
+                "min_speed": 0.08,
+                "max_speed": 0.12
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 8.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/valkyrie_spear",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.9
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:healing",
+      "attribute": "spell_power:healing",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.6,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_holy",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3908632575
+            },
+            "batch": {
+              "count": 18.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.5
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:radiance_impact",
+        "volume": 0.5,
+        "pitch": 1.2
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 1.5
+    }
+  },
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

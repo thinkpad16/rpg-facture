@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "#elemental_wizards_rpg:weapon/aqua_staff",
+      "required": false
+    },
+    {
+      "id": "#wizards:weapon/frost_staff",
+      "required": false
+    }
+  ]
+}

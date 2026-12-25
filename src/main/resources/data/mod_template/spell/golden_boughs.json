@@ -39,12 +39,12 @@
           "length": 1.0
         },
         "client_data": {
-          "light_level": 10,
+          "light_level": 14,
           "travel_particles": [
             {
               "id": "spell_engine:magic_holy",
               "appearance": {
-                "motion": "FLOAT",
+                "motion": "ASCEND",
                 "color": 4293298943
               },
               "batch": {
@@ -76,6 +76,23 @@
                 "rotate_degrees_per_tick": 0.0,
                 "fx": {
                   "model_id": "mod_template:spell_projectile/golden_bough",
+                  "scale": 1.6,
+                  "light_emission": "GLOW_TRANSLUCENT"
+                }
+              },
+              {
+                "rotate_degrees_per_tick": 5.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/holy_tail",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 1.6
+                }
+              },
+              {
+                "rotate_degrees_per_tick": -8.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/holy_ring",
+                  "light_emission": "GLOW_TRANSLUCENT",
                   "scale": 1.6
                 }
               }
@@ -110,6 +127,20 @@
               "anchor": "ENTITY",
               "min_speed": 0.15,
               "max_speed": 0.4
+            }
+          },
+          {
+            "id": "spell_engine:magic_holy",
+            "appearance": {
+              "motion": "BURST",
+              "color": 4293298943
+            },
+            "batch": {
+              "count": 26.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.6
             }
           }
         ]

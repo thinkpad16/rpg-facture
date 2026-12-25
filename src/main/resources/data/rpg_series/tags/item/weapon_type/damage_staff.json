@@ -1,6 +1,102 @@
 {
   "values": [
     {
+      "id": "mod_template:brimstone_inferno_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:magma_crucible_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:frostbite_snowflake_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:winter_comet_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:aurora_icicle_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:amethyst_sigil_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:runebound_ether_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:starweaver_crescent_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:ender_eclipse_archstaff",
+      "required": false
+    },
+    {
+      "id": "mod_template:voidcrystal_obelisk_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:abyssal_trident_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:maelstrom_conch_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:prismarine_wave_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:tidal_pearl_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:aeternium_cyclone_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:tempest_gale_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:zephyr_feather_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:thundercloud_spire_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:emerald_geode_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:amber_resin_druid_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:ancient_worldroot_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:crimson_bloodmoon_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:soulfire_necromancer_staff",
+      "required": false
+    },
+    {
+      "id": "mod_template:obsidian_monolith_staff",
+      "required": false
+    },
+    {
       "id": "mod_template:crystal_staff",
       "required": false
     },

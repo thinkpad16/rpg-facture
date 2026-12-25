@@ -1,0 +1,54 @@
+{
+  "school": "spell_power:soul",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK",
+        "target_override": "CASTER"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:soul_sun",
+          "duration": 12.0,
+          "apply_mode": "ADD",
+          "amplifier": 1,
+          "amplifier_cap": 3
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "ASCEND",
+              "color": 2693327103
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.03,
+              "max_speed": 0.1
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_soul_casting",
+        "volume": 0.35,
+        "pitch": 1.2
+      }
+    }
+  ]
+}

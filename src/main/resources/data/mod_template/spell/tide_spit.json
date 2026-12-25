@@ -1,0 +1,154 @@
+{
+  "school": "spell_power:frost",
+  "range": 16.0,
+  "tier": 1,
+  "type": "ACTIVE",
+  "active": {},
+  "target": {
+    "type": "AIM",
+    "aim": {}
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.9,
+        "sound": {
+          "id": "minecraft:entity.llama.spit",
+          "volume": 0.7,
+          "pitch": 0.7
+        }
+      },
+      "projectile": {
+        "homing_angle": 2.0,
+        "client_data": {
+          "light_level": 8,
+          "travel_particles": [
+            {
+              "id": "minecraft:splash",
+              "appearance": {},
+              "batch": {
+                "count": 3.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.08
+              }
+            },
+            {
+              "id": "spell_engine:magic_spark",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 2095636735
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.02,
+                "max_speed": 0.08
+              }
+            },
+            {
+              "id": "minecraft:bubble_pop",
+              "appearance": {},
+              "batch": {
+                "count": 1.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 6.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/water_core",
+                  "light_emission": "GLOW",
+                  "scale": 0.8
+                }
+              },
+              {
+                "rotate_degrees_per_tick": -4.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/water_shell",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.8
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:frost",
+      "attribute": "spell_power:frost",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.7,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:splash",
+            "appearance": {},
+            "batch": {
+              "count": 26.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.4
+            }
+          },
+          {
+            "id": "spell_engine:magic_spark",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 2095636735
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.35
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:entity.generic.splash",
+        "volume": 0.5,
+        "pitch": 1.2
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 1.5
+    }
+  },
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

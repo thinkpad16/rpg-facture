@@ -1,0 +1,143 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SHIELD_BLOCK"
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:sign_crit",
+          "appearance": {
+            "scale": 0.8,
+            "attachment": "POSITION",
+            "color": 3487891455
+          },
+          "batch": {
+            "count": 1.0,
+            "shape": "LINE_VERTICAL",
+            "anchor": "ENTITY",
+            "min_speed": 0.75,
+            "max_speed": 0.75
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "spell_engine:weapon_shing_a",
+      "volume": 0.35,
+      "pitch": 1.5
+    }
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "STASH_EFFECT",
+    "stash_effect": {
+      "id": "mod_template:riposte",
+      "duration": 5.0,
+      "consume": 1,
+      "triggers": [
+        {
+          "type": "MELEE_IMPACT",
+          "equipment_condition": "MAINHAND"
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "DAMAGE",
+        "damage": {
+          "spell_power_coefficient": 0.45,
+          "knockback": 0.4
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 3487891455
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.4
+            }
+          },
+          {
+            "id": "minecraft:sweep_attack",
+            "appearance": {},
+            "batch": {
+              "count": 1.0,
+              "shape": "NONE",
+              "anchor": "ENTITY",
+              "min_speed": 0,
+              "max_speed": 0
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/riposte_cut",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.2,
+            "duration": 10,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.7,
+                "y": -0.7,
+                "z": -0.7
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.7,
+                "y": 0.7,
+                "z": 0.7
+              },
+              {
+                "start": 4,
+                "end": 10,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:weapon_shing_a",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 2.0,
+      "hosting_item": false
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+ "texture_size": [
+  64,
+  64
+ ],
+ "textures": {
+  "0": "mod_template:spell_projectile/holy_ring",
+  "particle": "mod_template:spell_projectile/holy_ring"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    1,
+    8
+   ],
+   "to": [
+    15,
+    15,
+    8.05
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      0.0,
+      3.5,
+      3.5
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      3.5,
+      0.0,
+      7.0,
+      3.5
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

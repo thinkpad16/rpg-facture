@@ -7,8 +7,6 @@
     "triggers": [
       {
         "type": "MELEE_IMPACT",
-        "chance": 0.12,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -40,20 +38,31 @@
           "length": 1.0
         },
         "client_data": {
-          "light_level": 10,
+          "light_level": 12,
           "travel_particles": [
             {
               "id": "spell_engine:magic_arcane",
               "appearance": {
-                "motion": "FLOAT",
+                "motion": "ASCEND",
                 "color": 4288305919
               },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.01,
+                "max_speed": 0.05
+              }
+            },
+            {
+              "id": "spell_engine:flame_spark",
+              "appearance": {},
               "batch": {
                 "count": 1.0,
                 "shape": "CIRCLE",
                 "anchor": "ENTITY",
                 "min_speed": 0.0,
-                "max_speed": 0.03
+                "max_speed": 0.04
               }
             }
           ],
@@ -63,7 +72,16 @@
                 "rotate_degrees_per_tick": 0.0,
                 "fx": {
                   "model_id": "mod_template:spell_projectile/rune_blade",
-                  "scale": 1.2
+                  "scale": 1.2,
+                  "light_emission": "GLOW_TRANSLUCENT"
+                }
+              },
+              {
+                "rotate_degrees_per_tick": 9.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/ember_ring",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 1.0
                 }
               }
             ]
@@ -123,6 +141,20 @@
               "min_speed": 0.15,
               "max_speed": 0.35
             }
+          },
+          {
+            "id": "spell_engine:magic_arcane",
+            "appearance": {
+              "motion": "BURST",
+              "color": 4289753343
+            },
+            "batch": {
+              "count": 22.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.6
+            }
           }
         ]
       },
@@ -136,7 +168,8 @@
   "cost": {
     "batching": true,
     "cooldown": {
-      "duration": 2.0,
+      "duration": 9.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

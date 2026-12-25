@@ -75,7 +75,7 @@ def bow(id):
 
 def held():
     import weapon_gen as G
-    for id, pic, typ, *_ in [*G.rows(), *G.rows2()]:
+    for id, pic, typ, *_ in [*G.rows(), *G.rows2(), *G.rows3()]:
         if typ in ABOVE and str(load(id).get('parent', '')).startswith('mod_template:item/weapon_base/'): yield id, typ
 
 def write():

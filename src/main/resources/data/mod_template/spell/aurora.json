@@ -1,0 +1,173 @@
+{
+  "school": "spell_power:frost",
+  "range": 8.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "target_override": "CASTER",
+        "aoe_source_override": "CASTER",
+        "type": "SPELL_CAST",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        }
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "particles": [
+        {
+          "id": "spell_engine:area_effect_714",
+          "appearance": {
+            "color": 2096154800,
+            "facing": "GROUND",
+            "scale_with": "RANGE"
+          },
+          "batch": {
+            "count": 1.0,
+            "shape": "NONE",
+            "anchor": "GROUND"
+          }
+        }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/aurora_veil",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.8,
+          "duration": 44,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.91,
+              "y": -0.28,
+              "z": -0.91
+            },
+            {
+              "operation": "scale",
+              "x": 0.3,
+              "y": -0.6,
+              "z": 0.3
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.91,
+              "y": 0.28,
+              "z": 0.91
+            },
+            {
+              "start": 38,
+              "end": 44,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -1.235,
+              "y": -0.38,
+              "z": -1.235
+            },
+            {
+              "start": 0,
+              "end": 44,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 60.0,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "minecraft:block.amethyst_block.resonate",
+      "volume": 1.0,
+      "pitch": 1.2
+    }
+  },
+  "target": {
+    "type": "AREA",
+    "cap": 5,
+    "area": {
+      "include_caster": true
+    }
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:aurora",
+          "duration": 6.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_stripe",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 2096154879
+            },
+            "batch": {
+              "count": 10.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:magic_stripe",
+            "appearance": {
+              "motion": "FLOAT",
+              "color": 2961768447
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "PIPE",
+              "anchor": "ENTITY",
+              "min_speed": 0.05,
+              "max_speed": 0.14,
+              "width_factor": 2.0,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:sign_cast",
+            "appearance": {
+              "scale": 0.8,
+              "attachment": "POSITION",
+              "color": 2633294079
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.75,
+              "max_speed": 0.75
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 20.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

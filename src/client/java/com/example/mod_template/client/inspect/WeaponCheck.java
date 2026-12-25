@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,10 +54,15 @@ import net.spell_engine.api.spell.container.SpellContainer;
 import net.spell_engine.api.spell.container.SpellContainerHelper;
 import net.spell_engine.api.spell.registry.SpellRegistry;
 import net.spell_engine.compat.MeleeCompat;
+import net.spell_engine.internals.SpellExecution;
 import net.spell_engine.internals.SpellTriggers;
+import net.spell_engine.internals.casting.SpellCaster;
+import net.spell_engine.internals.impact.SpellImpacts;
+import net.spell_engine.internals.target.SpellTarget;
+import net.spell_power.api.SpellPower;
 
 /**
- * Dev-only, on with the environment variable {@code FALLEN_EDEN_WEAPONS=1} (or {@code new} for the second pack, {@code hold} or {@code hold:id,id} for pictures in the hand, {@code swings} for the second part alone, or the weapons' ids with commas): strikes with every weapon that has a passive
+ * Dev-only, on with the environment variable {@code FALLEN_EDEN_WEAPONS=1} (or {@code new} for the second and third packs, {@code third} for the third, {@code hold} or {@code hold:id,id} for pictures in the hand, {@code swings} for the second part alone, or the weapons' ids with commas): strikes with every weapon that has a passive
  * of its own, then swings one weapon of each type through Better Combat; watches what the passive does to the target, the one next to it and the wielder, shoots each and writes
  * {@code run/mod_template/weapon_selftest.txt}. Changes the player and the world: a disposable world only.
  */
@@ -72,6 +76,8 @@ public final class WeaponCheck {
     private static final List<String> SWUNG_2 = List.of("old_ruler_axe", "rusty_anchor", "black_steel_twins", "captain_standard", "ghost_glaive", "outlaw_shotel", "arena_star", "beast_paw",
         "dancer_blade", "serpent_spine", "duelist_flexible_sword", "bone_bow");
 
+    private static final List<String> SWUNG_3 = List.of("winter_comet_staff", "inferno_crozier", "rune_breaker_hammer", "night_claws", "dry_leaf_wraps");
+
     /** One weapon under test; the notes are what was seen happening. */
     private static final class Case {
         final Item item;
@@ -84,6 +90,7 @@ public final class WeaponCheck {
         int blows;
         final Set<String> swings = new TreeSet<>();
         final List<String> clouds = new ArrayList<>();
+        final Map<String, Integer> cooldowns = new TreeMap<>();
         boolean real;
         float healed;
         boolean burning;
@@ -99,7 +106,6 @@ public final class WeaponCheck {
 
     private static final List<Case> CASES = new ArrayList<>();
     private static final List<String> LINES = new ArrayList<>();
-    private static final Map<Spell.Trigger, Float> CHANCES = new LinkedHashMap<>();
     private static int wait = 240; // long enough for the server to catch up after the world loads
     private static int at = -1;
     private static int tick;
@@ -167,6 +173,7 @@ public final class WeaponCheck {
         server.setDifficulty(net.minecraft.world.Difficulty.EASY, true); // in a peaceful world the targets vanish
         server.tickRateManager().setTickRate(40);
         level.setDayTime(6000L);
+        level.setWeatherParameters(120000, 0, false, false); // rain puts fires out
         p.setGameMode(GameType.SURVIVAL);
         p.setInvulnerable(false);
         p.getInventory().clearContent();
@@ -201,8 +208,15 @@ public final class WeaponCheck {
                 all.add(BuiltInRegistries.ITEM.get(ModTemplate.id(bow)));
             }
         }
+        boolean third = "third".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
+        if (third) {
+            first = all.size();
+        }
+        com.example.mod_template.weapon.RpgShields.ALL.forEach(e -> all.add(BuiltInRegistries.ITEM.get(e.id())));
+        RpgWeapons.STAVES.forEach(e -> all.add(e.item()));
+        RpgWeapons.HEAVY.forEach(e -> all.add(e.item()));
         boolean pictures = System.getenv("FALLEN_EDEN_WEAPONS").startsWith("hold");
-        boolean fresh = "new".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
+        boolean fresh = third || "new".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
         for (Item item : all) {
             ItemStack stack = new ItemStack(item);
             SpellContainer container = SpellContainerHelper.containerFromItemStack(stack);
@@ -230,7 +244,8 @@ public final class WeaponCheck {
             CASES.clear();
         }
         List<String> swung = new ArrayList<>(fresh || pictures ? List.of() : SWUNG);
-        swung.addAll(pictures ? List.of() : SWUNG_2);
+        swung.addAll(pictures ? List.of() : SWUNG_3);
+        swung.addAll(pictures || third ? List.of() : SWUNG_2); // the bow goes last: it leaves the use key down
         for (String id : swung) {
             Case c = new Case(BuiltInRegistries.ITEM.get(ModTemplate.id(id)));
             c.real = true;
@@ -282,6 +297,10 @@ public final class WeaponCheck {
         return has(c, t -> t.target_conditions != null && t.target_conditions.stream().anyMatch(x -> x.health_percent_below == 0f)) || is(c, "blood_hex");
     }
 
+    private static boolean third(Case c) {
+        return RpgWeapons.STAVES.stream().anyMatch(e -> e.item() == c.item);
+    }
+
     private static boolean is(Case c, String passive) {
         return c.spells.stream().anyMatch(s -> s.key().location().getPath().equals(passive));
     }
@@ -298,10 +317,11 @@ public final class WeaponCheck {
         p.getFoodData().setFoodLevel(12);
         p.setHealth(10);
         health = 10;
-        p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(c.item));
-        p.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        boolean shield = c.item instanceof net.minecraft.world.item.ShieldItem;
+        p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(shield ? BuiltInRegistries.ITEM.get(ModTemplate.id("ornate_blade")) : c.item));
+        p.setItemSlot(EquipmentSlot.OFFHAND, shield ? new ItemStack(c.item) : ItemStack.EMPTY);
         level.setDayTime(is(c, "night_watch") ? 18000L : 6000L);
-        target = husk(level, c, 0, is(c, "hound_dash") || is(c, "ghost_trace") || is(c, "thorns") ? 1.6 : 2.6);
+        target = husk(level, c, 0, is(c, "hound_dash") || is(c, "ghost_trace") || is(c, "thorns") || is(c, "leaf_flow") ? 1.6 : 2.6);
         other = husk(level, c, 1.3, 3.4);
         stood = null;
         if (onKill(c) && !is(c, "blood_hex")) {
@@ -320,13 +340,8 @@ public final class WeaponCheck {
         if (c.item instanceof BowItem) {
             p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.ARROW, 64));
         }
-        for (Holder.Reference<Spell> spell : c.spells) {
-            if (spell.value().passive != null) {
-                for (Spell.Trigger t : spell.value().passive.triggers) {
-                    CHANCES.put(t, t.chance);
-                    t.chance = 1;
-                }
-            }
+        for (Holder.Reference<Spell> spell : c.spells) { // a passive shared with the weapon before must not still be waiting
+            ((SpellCaster.Player) p).getCooldownManager().reset(spell.key().location());
         }
         client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT));
     }
@@ -369,10 +384,25 @@ public final class WeaponCheck {
         if (has(c, t -> t.type == Spell.Trigger.Type.ROLL)) {
             SpellTriggers.onRoll(p);
         }
+        if (has(c, t -> t.type == Spell.Trigger.Type.SHIELD_BLOCK)) {
+            if (n % 2 == 0) {
+                SpellTriggers.onShieldBlock(p, level.damageSources().mobAttack(target), 4);
+            } else if (is(c, "riposte")) {
+                target.invulnerableTime = 0;
+                c.blows++;
+                p.attack(target);
+            }
+            return;
+        }
         for (Spell.Impact.Action.Type wanted : new Spell.Impact.Action.Type[] {Spell.Impact.Action.Type.DAMAGE, Spell.Impact.Action.Type.HEAL}) {
-            if (n == 0 && has(c, t -> t.type == Spell.Trigger.Type.SPELL_IMPACT_SPECIFIC && t.impact != null && wanted.name().equals(t.impact.impact_type))) {
+            if ((n == 0 || n % 2 == 0 && third(c)) && has(c, t -> t.type == Spell.Trigger.Type.SPELL_IMPACT_SPECIFIC && t.impact != null && wanted.name().equals(t.impact.impact_type))) {
                 Holder.Reference<Spell> active = SpellRegistry.from(level).holders().filter(s -> s.value().type == Spell.Type.ACTIVE
                     && !s.value().impacts.isEmpty() && s.value().impacts.get(0).action.type == wanted).findFirst().orElseThrow();
+                if (third(c) && onKill(c)) { // a true spell, a true death
+                    SpellImpacts.performImpacts(level, p, target, p, active, active.value().impacts, new SpellExecution.ImpactContext()
+                        .power(SpellPower.getSpellPower(active.value().school, p)).position(p.position()).target(SpellTarget.FocusMode.DIRECT));
+                    continue;
+                }
                 for (Spell.Trigger.Stage stage : Spell.Trigger.Stage.values()) {
                     SpellTriggers.onSpellImpactSpecific(p, wanted == Spell.Impact.Action.Type.HEAL ? p : target, active, active.value().impacts.get(0), true, stage);
                 }
@@ -401,6 +431,12 @@ public final class WeaponCheck {
         effects(target, c.onTarget);
         effects(other, c.onOther);
         effects(p, c.onPlayer);
+        var cooling = ((SpellCaster.Player) p).getCooldownManager();
+        for (Holder.Reference<Spell> spell : c.spells) {
+            if (cooling.isCoolingDown(spell)) {
+                c.cooldowns.merge(spell.key().location().getPath(), cooling.getCooldownDuration(spell), Math::max); // it counts down: the most is the whole
+            }
+        }
         c.burning |= target.getRemainingFireTicks() > 0 || other.getRemainingFireTicks() > 0;
         c.healed = Math.max(c.healed, p.getHealth() - health);
         c.moved = Math.max(c.moved, stood == null ? 0 : p.position().distanceTo(stood));
@@ -413,7 +449,7 @@ public final class WeaponCheck {
         }
         for (Entity e : p.serverLevel().getEntities(p, new AABB(base).inflate(30))) {
             if (e != target && e != other) {
-                c.entities.add(e.getClass().getSimpleName());
+                c.entities.add(e instanceof com.example.mod_template.weapon.SummonedCreatures.Creature ? BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath() : e.getClass().getSimpleName());
                 if (e instanceof net.spell_engine.entity.SpellCloud && (e.tickCount == 1 || e.tickCount == 10) && c.clouds.size() < 10) {
                     c.clouds.add(String.format(java.util.Locale.ROOT, "%d@%d %.2f %.2f %.2f", e.getId(), e.tickCount, e.getX() - p.getX(), e.getY() - base.getY(), e.getZ() - p.getZ()));
                 }
@@ -440,6 +476,7 @@ public final class WeaponCheck {
                 boolean ok = switch (impact.action.type) {
                     case DAMAGE -> spellHits > 0;
                     case HEAL -> c.healed > 0.05f;
+                    case SUMMON -> c.entities.contains(ResourceLocation.parse(impact.action.summon.entity_type_id).getPath());
                     case FIRE -> c.burning;
                     case TELEPORT -> c.moved > 0.5;
                     case CUSTOM -> !"mod_template:step_back".equals(impact.action.custom.handler) || c.moved > 0.5;
@@ -454,6 +491,22 @@ public final class WeaponCheck {
                 }
             }
         }
+        for (Holder.Reference<Spell> spell : c.spells) { // what the description promises: once every so many seconds, whatever the haste
+            var cost = spell.value().cost;
+            if (cost != null && cost.cooldown != null && cost.cooldown.duration > 0) {
+                String id = spell.key().location().getPath();
+                if (cost.cooldown.haste_affected) {
+                    if (!c.real && !c.cooldowns.containsKey(id)) {
+                        missing.add(id + ": its cooldown never starts");
+                    }
+                    continue;
+                }
+                int wanted = Math.round(cost.cooldown.duration * 20);
+                if (Math.abs(c.cooldowns.getOrDefault(id, 0) - wanted) > 1) { // looked at once a tick
+                    missing.add(id + ": cooldown " + c.cooldowns.get(id) + " ticks, not " + wanted);
+                }
+            }
+        }
         if (c.real && c.item instanceof BowItem) {
             if (c.damage.getOrDefault("arrow", 0) == 0) {
                 missing.add("no arrow hit");
@@ -462,8 +515,8 @@ public final class WeaponCheck {
         } else if (c.real) {
             var attributes = WeaponRegistry.getAttributes(new ItemStack(c.item));
             int total = attributes == null ? 0 : attributes.attacks().length;
-            if (has(c, t -> t.type == Spell.Trigger.Type.DAMAGE_TAKEN)) {
-                missing.clear(); // nobody strikes the wielder here
+            if (third(c) || has(c, t -> t.type == Spell.Trigger.Type.DAMAGE_TAKEN)) {
+                missing.clear(); // nobody strikes the wielder here and nobody casts
             }
             boolean dealt = c.damage.getOrDefault("player", 0) > 0;
             if (attributes == null || !dealt || c.swings.contains("none") || c.swings.stream().noneMatch(x -> x.matches("(\\d+)/\\1 .*"))) {
@@ -475,14 +528,12 @@ public final class WeaponCheck {
         }
         String seen = String.format(java.util.Locale.ROOT, "%s %s | blows %d damage %s | target %s | other %s | me %s heal %.1f moved %.1f | dist %.1f..%.1f up %.1f fire %s | %s",
             name(c.item), c.spells.stream().map(s -> s.key().location().getPath()).toList(), c.blows, c.damage, c.onTarget, c.onOther, c.onPlayer, c.healed, c.moved,
-            c.near, c.far, c.up, c.burning, c.clouds.isEmpty() ? c.entities : c.entities + " " + c.clouds);
+            c.near, c.far, c.up, c.burning, (c.clouds.isEmpty() ? c.entities : c.entities + " " + c.clouds) + " cooldowns " + c.cooldowns);
         if (missing.isEmpty()) {
             LINES.add("ok   " + seen);
         } else {
             fail("missing " + missing + " :: " + seen);
         }
-        CHANCES.forEach((t, chance) -> t.chance = chance);
-        CHANCES.clear();
     }
 
     private static void step(MinecraftServer server, ServerPlayer p) {
@@ -527,12 +578,35 @@ public final class WeaponCheck {
         } else if (!c.real && tick >= 14 && tick < 14 + HITS * 3 && (tick - 14) % 3 == 0) {
             strike(p, c, (tick - 14) / 3);
         }
-        int length = c.real ? SWINGS : LENGTH;
+        boolean summons = !c.real && c.spells.stream().anyMatch(x -> x.value().impacts.stream().anyMatch(i -> i.action.type == Spell.Impact.Action.Type.SUMMON));
+        if (summons && tick == 60) { // a portrait of the creature
+            p.serverLevel().getEntities(p, new AABB(base).inflate(12)).stream().filter(e -> e instanceof com.example.mod_template.weapon.SummonedCreatures.Creature).findFirst().ifPresent(e -> {
+                e.setInvulnerable(true);
+                target.discard();
+                other.discard();
+                Vec3 ahead = Vec3.directionFromRotation(0, e.getYRot() + 25).scale(3.2);
+                p.teleportTo(p.serverLevel(), e.getX() + ahead.x, base.getY(), e.getZ() + ahead.z, e.getYRot() + 205, 12);
+            });
+            client(() -> {
+                Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+                Minecraft.getInstance().options.hideGui = true;
+            });
+        } else if (summons && tick == 74) {
+            shot("mob_" + name(c.item));
+        } else if (summons && tick == 76) {
+            client(() -> Minecraft.getInstance().options.hideGui = false);
+        }
+        int length = c.real ? SWINGS : summons ? 80 : LENGTH;
         if (tick > 0 && tick < length) {
             watch(p, c);
         }
         if (!c.real && (tick == 24 || tick == 38)) {
             shot((tick == 24 ? "fx1_" : "fx2_") + name(c.item));
+        }
+        if (!c.real && tick == 42) {
+            client(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        } else if (!c.real && tick == 56) {
+            shot("self_" + name(c.item));
         }
         if (c.real && !(c.item instanceof BowItem) && tick >= 20 && tick <= 60 && tick % 10 == 0) {
             shot("swing_" + name(c.item) + "_" + tick);
@@ -568,20 +642,19 @@ public final class WeaponCheck {
             });
         }
         if (++tick > 33) {
-            CHANCES.forEach((t, chance) -> t.chance = chance);
-            CHANCES.clear();
             at++;
             tick = 0;
         }
     }
 
-    /** The four creative tabs, then the report. */
+    /** The creative tabs, then the report. */
     private static void tabs(MinecraftServer server, ServerPlayer p) {
         after++;
         if (after == 1) {
             p.setGameMode(GameType.CREATIVE);
-        } else if (after > 0 && after <= 110 && after % 30 == 20) {
-            var key = List.of(RpgWeapons.SERIES_TAB, RpgWeapons.NAMED_TAB, RpgWeapons.NEW_SERIES_TAB, RpgWeapons.NEW_NAMED_TAB).get(after / 30);
+        } else if (after > 0 && after <= 200 && after % 30 == 20) {
+            var key = List.of(RpgWeapons.SERIES_TAB, RpgWeapons.NAMED_TAB, RpgWeapons.NEW_SERIES_TAB, RpgWeapons.NEW_NAMED_TAB,
+                RpgWeapons.SHIELDS_TAB, RpgWeapons.STAVES_TAB, RpgWeapons.HEAVY_TAB).get(after / 30);
             client(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 CreativeModeInventoryScreen screen = new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false);
@@ -598,9 +671,9 @@ public final class WeaponCheck {
                 CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(key);
                 ((net.fabricmc.fabric.api.client.itemgroup.v1.FabricCreativeInventoryScreen) screen).setSelectedItemGroup(tab);
             });
-        } else if (after >= 40 && after <= 130 && after % 30 == 10) {
-            shot(List.of("tab_series", "tab_named", "tab_series_2", "tab_named_2").get(after / 30 - 1));
-        } else if (after == 140) {
+        } else if (after >= 40 && after <= 220 && after % 30 == 10) {
+            shot(List.of("tab_series", "tab_named", "tab_series_2", "tab_named_2", "tab_shields", "tab_staves", "tab_heavy").get(after / 30 - 1));
+        } else if (after == 230) {
             after = -1;
             server.tickRateManager().setTickRate(20);
             LINES.add("FAIL lines: " + fails);

@@ -1,0 +1,226 @@
+{
+  "school": "spell_power:fire",
+  "range": 8.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "DAMAGE"
+        }
+      }
+    ]
+  },
+  "release": {
+    "visuals": {
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/emerald_geode",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.1,
+          "duration": 22,
+          "initial": [
+            {
+              "operation": "translate",
+              "x": 0.0,
+              "y": -1.2,
+              "z": 0.0
+            },
+            {
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "translate",
+              "x": 0.0,
+              "y": 1.2,
+              "z": 0.0
+            },
+            {
+              "start": 14,
+              "end": 22,
+              "easing": "EASE_IN_QUAD",
+              "operation": "translate",
+              "x": 0.0,
+              "y": -1.2,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
+      ]
+    },
+    "sound": {
+      "id": "minecraft:block.deepslate.break",
+      "volume": 0.9,
+      "pitch": 0.8
+    }
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.9,
+        "sound": {
+          "id": "minecraft:block.amethyst_cluster.hit",
+          "volume": 0.9,
+          "pitch": 0.9
+        },
+        "extra_launch_count": 5,
+        "extra_launch_delay": 0
+      },
+      "projectile": {
+        "homing_angle": 0.0,
+        "client_data": {
+          "light_level": 12,
+          "travel_particles": [
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 1558216959
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.05
+              }
+            },
+            {
+              "id": "spell_engine:magic_star",
+              "appearance": {
+                "motion": "FLOAT",
+                "color": 3909085439
+              },
+              "batch": {
+                "count": 0.6,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.03
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 12.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/emerald_shard",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.9
+                }
+              }
+            ]
+          }
+        },
+        "perks": {
+          "pierce": 2
+        },
+        "hitbox": {
+          "width": 0.8,
+          "height": 0.5,
+          "length": 1.0
+        }
+      },
+      "direction_offsets": [
+        {
+          "yaw": 30.0
+        },
+        {
+          "yaw": 90.0
+        },
+        {
+          "yaw": 150.0
+        },
+        {
+          "yaw": 210.0
+        },
+        {
+          "yaw": 270.0
+        },
+        {
+          "yaw": 330.0
+        }
+      ]
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:fire",
+      "attribute": "spell_power:fire",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.3,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 1827705087
+            },
+            "batch": {
+              "count": 18.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.45
+            }
+          },
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "color": 3640647935
+            },
+            "batch": {
+              "count": 6.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.3
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:block.amethyst_cluster.break",
+        "volume": 0.8,
+        "pitch": 0.9
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 10.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

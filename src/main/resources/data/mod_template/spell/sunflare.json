@@ -7,7 +7,6 @@
     "triggers": [
       {
         "type": "MELEE_IMPACT",
-        "chance": 0.15,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -82,6 +81,57 @@
             "max_speed": 0.35
           }
         }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/sun_crest",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.0,
+          "duration": 16,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.7,
+              "y": -0.7,
+              "z": -0.7
+            },
+            {
+              "operation": "translate",
+              "x": 0.0,
+              "y": 0.6,
+              "z": 0.0
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 6,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.7,
+              "y": 0.7,
+              "z": 0.7
+            },
+            {
+              "start": 10,
+              "end": 16,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": -0.95,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 16,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 60.0,
+              "z": 0.0
+            }
+          ]
+        }
       ]
     },
     "sound": {
@@ -92,7 +142,8 @@
   "cost": {
     "batching": true,
     "cooldown": {
-      "duration": 2.0,
+      "duration": 8.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

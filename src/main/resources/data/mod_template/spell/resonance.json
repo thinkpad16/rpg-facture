@@ -45,27 +45,50 @@
           "length": 1.0
         },
         "client_data": {
-          "light_level": 10,
+          "light_level": 12,
           "travel_particles": [
             {
               "id": "spell_engine:snowflake",
               "appearance": {},
               "batch": {
-                "count": 1.0,
+                "count": 2.0,
                 "shape": "CIRCLE",
                 "anchor": "ENTITY",
                 "min_speed": 0.0,
-                "max_speed": 0.03
+                "max_speed": 0.04
+              }
+            },
+            {
+              "id": "spell_engine:magic_frost",
+              "appearance": {
+                "motion": "BURST",
+                "color": 2413363199
+              },
+              "batch": {
+                "count": 2.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.01,
+                "max_speed": 0.08
               }
             }
           ],
           "composite_model": {
             "models": [
               {
-                "rotate_degrees_per_tick": 0.0,
+                "rotate_degrees_per_tick": 8.0,
                 "fx": {
                   "model_id": "mod_template:spell_projectile/crystal_shard",
-                  "scale": 0.9
+                  "scale": 0.9,
+                  "light_emission": "GLOW_TRANSLUCENT"
+                }
+              },
+              {
+                "rotate_degrees_per_tick": -8.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/frost_tail",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.8
                 }
               }
             ]
@@ -118,6 +141,17 @@
               "anchor": "ENTITY",
               "min_speed": 0.15,
               "max_speed": 0.5
+            }
+          },
+          {
+            "id": "spell_engine:frost_shard",
+            "appearance": {},
+            "batch": {
+              "count": 8.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.35
             }
           }
         ]

@@ -9,7 +9,6 @@
         "target_override": "CASTER",
         "aoe_source_override": "CASTER",
         "type": "DAMAGE_TAKEN",
-        "chance": 0.25,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -84,7 +83,8 @@
   ],
   "cost": {
     "cooldown": {
-      "duration": 8.0,
+      "duration": 12.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

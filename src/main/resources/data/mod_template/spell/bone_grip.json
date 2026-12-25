@@ -1,0 +1,118 @@
+{
+  "school": "spell_power:physical_melee",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "MELEE_IMPACT",
+        "equipment_condition": "MAINHAND"
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "action": {
+        "type": "STATUS_EFFECT",
+        "status_effect": {
+          "effect_id": "mod_template:bone_grip",
+          "duration": 1.5
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_star",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 4041789695
+            },
+            "batch": {
+              "count": 14.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.25
+            }
+          },
+          {
+            "id": "spell_engine:smoke_medium",
+            "appearance": {
+              "color": 2593161471
+            },
+            "batch": {
+              "count": 8.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.02,
+              "max_speed": 0.1,
+              "vertical_origin": 0.1
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/bone_hand",
+            "light_emission": "NONE",
+            "scale": 1.1,
+            "duration": 32,
+            "initial": [
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": -1.8,
+                "z": 0.0
+              },
+              {
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": 1.8,
+                "z": 0.0
+              },
+              {
+                "start": 24,
+                "end": 32,
+                "easing": "EASE_IN_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": -1.8,
+                "z": 0.0
+              }
+            ],
+            "positioning": {
+              "vertical": 0.0
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:entity.skeleton.hurt",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 12.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

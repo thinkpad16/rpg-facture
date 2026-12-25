@@ -1,0 +1,146 @@
+{
+  "school": "spell_power:soul",
+  "range": 16.0,
+  "tier": 1,
+  "type": "ACTIVE",
+  "active": {},
+  "target": {
+    "type": "AIM",
+    "aim": {}
+  },
+  "deliver": {
+    "type": "PROJECTILE",
+    "projectile": {
+      "launch_properties": {
+        "velocity": 0.8,
+        "sound": {
+          "id": "spell_engine:generic_soul_release",
+          "volume": 0.5,
+          "pitch": 1.4
+        }
+      },
+      "projectile": {
+        "homing_angle": 3.0,
+        "client_data": {
+          "light_level": 10,
+          "travel_particles": [
+            {
+              "id": "minecraft:soul_fire_flame",
+              "appearance": {},
+              "batch": {
+                "count": 1.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.04
+              }
+            },
+            {
+              "id": "spell_engine:magic_spell",
+              "appearance": {
+                "motion": "ASCEND",
+                "color": 1021892863
+              },
+              "batch": {
+                "count": 3.0,
+                "shape": "CIRCLE",
+                "anchor": "ENTITY",
+                "min_speed": 0.0,
+                "max_speed": 0.08
+              }
+            }
+          ],
+          "composite_model": {
+            "models": [
+              {
+                "rotate_degrees_per_tick": 0.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/soul_skull",
+                  "light_emission": "GLOW",
+                  "scale": 0.7
+                }
+              },
+              {
+                "rotate_degrees_per_tick": 8.0,
+                "fx": {
+                  "model_id": "mod_template:spell_projectile/soul_flame",
+                  "light_emission": "GLOW_TRANSLUCENT",
+                  "scale": 0.7
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "impacts": [
+    {
+      "school": "spell_power:soul",
+      "attribute": "spell_power:arcane",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.8,
+          "knockback": 0.2
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 1021892863
+            },
+            "batch": {
+              "count": 20.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.5
+            }
+          },
+          {
+            "id": "spell_engine:magic_skull",
+            "appearance": {
+              "motion": "ASCEND",
+              "color": 3372218623
+            },
+            "batch": {
+              "count": 1.0,
+              "shape": "LINE_VERTICAL",
+              "anchor": "ENTITY",
+              "min_speed": 0.1,
+              "max_speed": 0.1
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "spell_engine:generic_soul_release",
+        "volume": 0.4,
+        "pitch": 1.6
+      }
+    }
+  ],
+  "cost": {
+    "cooldown": {
+      "duration": 1.5
+    }
+  },
+  "tooltip": {
+    "show_header": false,
+    "show_activation": false,
+    "show_range": false,
+    "name": {
+      "show_in_compact": false,
+      "show_in_details": false
+    },
+    "description": {
+      "show_in_compact": false,
+      "show_in_details": false
+    }
+  }
+}

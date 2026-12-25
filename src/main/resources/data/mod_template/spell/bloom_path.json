@@ -97,6 +97,54 @@
                   "anchor": "GROUND"
                 }
               }
+            ],
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/leaf_storm",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.5,
+                "duration": 40,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.8,
+                    "y": 0.0,
+                    "z": -0.8
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 4,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.8,
+                    "y": 0.0,
+                    "z": 0.8
+                  },
+                  {
+                    "start": 32,
+                    "end": 40,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": 0.0,
+                    "z": -0.95
+                  },
+                  {
+                    "start": 0,
+                    "end": 40,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 200.0,
+                    "z": 0.0
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
             ]
           }
         }

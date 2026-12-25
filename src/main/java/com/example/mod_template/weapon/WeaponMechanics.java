@@ -97,6 +97,8 @@ public final class WeaponMechanics {
             STEPS_BACK.add(caster); // on the next tick: the blast around the old place goes first
             return new SpellHandlers.ImpactResult(true, false);
         });
+        // does nothing to the one in the middle, but the engine starts a cooldown only after something was done to it
+        SpellHandlers.registerCustomImpact(ModTemplate.id("anchor"), (spell, power, caster, target, context) -> new SpellHandlers.ImpactResult(true, false));
 
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (source.getEntity() instanceof LivingEntity && source.isDirect()) {

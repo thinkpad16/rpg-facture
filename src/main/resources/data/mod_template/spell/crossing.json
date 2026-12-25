@@ -9,7 +9,6 @@
         "target_override": "CASTER",
         "aoe_source_override": "CASTER",
         "type": "DAMAGE_TAKEN",
-        "chance": 0.2,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -92,6 +91,54 @@
             "anchor": "GROUND"
           }
         }
+      ],
+      "models": [
+        {
+          "model_id": "mod_template:spell_effect/amethyst_sigil",
+          "light_emission": "GLOW_TRANSLUCENT",
+          "scale": 1.7,
+          "duration": 22,
+          "initial": [
+            {
+              "operation": "scale",
+              "x": -0.8,
+              "y": 0.0,
+              "z": -0.8
+            }
+          ],
+          "animations": [
+            {
+              "start": 0,
+              "end": 4,
+              "easing": "EASE_OUT_QUAD",
+              "operation": "scale",
+              "x": 0.8,
+              "y": 0.0,
+              "z": 0.8
+            },
+            {
+              "start": 14,
+              "end": 22,
+              "easing": "EASE_IN_QUAD",
+              "operation": "scale",
+              "x": -0.95,
+              "y": 0.0,
+              "z": -0.95
+            },
+            {
+              "start": 0,
+              "end": 22,
+              "easing": "LINEAR",
+              "operation": "rotate",
+              "x": 0.0,
+              "y": 70.0,
+              "z": 0.0
+            }
+          ],
+          "positioning": {
+            "vertical": 0.0
+          }
+        }
       ]
     },
     "sound": {
@@ -102,7 +149,8 @@
   },
   "cost": {
     "cooldown": {
-      "duration": 12.0,
+      "duration": 18.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

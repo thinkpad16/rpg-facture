@@ -1,0 +1,139 @@
+{
+  "school": "spell_power:frost",
+  "range": 0.0,
+  "tier": 8,
+  "type": "PASSIVE",
+  "passive": {
+    "triggers": [
+      {
+        "type": "SPELL_IMPACT_SPECIFIC",
+        "equipment_condition": "MAINHAND",
+        "spell": {
+          "type": "ACTIVE"
+        },
+        "impact": {
+          "impact_type": "DAMAGE"
+        }
+      }
+    ]
+  },
+  "target": {
+    "type": "FROM_TRIGGER"
+  },
+  "impacts": [
+    {
+      "school": "spell_power:frost",
+      "attribute": "spell_power:frost",
+      "action": {
+        "type": "DAMAGE",
+        "min_power": 7.0,
+        "damage": {
+          "spell_power_coefficient": 0.4,
+          "knockback": 0.0
+        }
+      },
+      "visuals": {
+        "particles": [
+          {
+            "id": "minecraft:splash",
+            "appearance": {},
+            "batch": {
+              "count": 30.0,
+              "shape": "PILLAR",
+              "anchor": "ENTITY",
+              "min_speed": 0.2,
+              "max_speed": 0.6,
+              "vertical_origin": 0.1
+            }
+          },
+          {
+            "id": "spell_engine:magic_spell",
+            "appearance": {
+              "motion": "DECELERATE",
+              "color": 1087947007
+            },
+            "batch": {
+              "count": 16.0,
+              "shape": "SPHERE",
+              "anchor": "ENTITY",
+              "min_speed": 0.15,
+              "max_speed": 0.4
+            }
+          }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/sea_geyser",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.2,
+            "duration": 24,
+            "initial": [
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": -2.0,
+                "z": 0.0
+              },
+              {
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 30.0,
+                "z": 0.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": 2.0,
+                "z": 0.0
+              },
+              {
+                "start": 16,
+                "end": 24,
+                "easing": "EASE_IN_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": -2.0,
+                "z": 0.0
+              }
+            ],
+            "positioning": {
+              "vertical": 0.0
+            }
+          }
+        ]
+      },
+      "sound": {
+        "id": "minecraft:entity.player.splash.high_speed",
+        "volume": 0.7,
+        "pitch": 0.9
+      }
+    },
+    {
+      "action": {
+        "type": "VELOCITY",
+        "velocity": {
+          "frame": "ORIGIN",
+          "push": {
+            "x": 0.0,
+            "y": 0.45,
+            "z": 0.0
+          },
+          "intent": "HARMFUL"
+        }
+      }
+    }
+  ],
+  "cost": {
+    "batching": true,
+    "cooldown": {
+      "duration": 10.0,
+      "haste_affected": false,
+      "hosting_item": false
+    }
+  }
+}

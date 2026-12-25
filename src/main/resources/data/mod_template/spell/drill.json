@@ -9,16 +9,12 @@
         "target_override": "CASTER",
         "aoe_source_override": "CASTER",
         "type": "MELEE_IMPACT",
-        "chance": 0.1,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       },
       {
         "target_override": "CASTER",
         "aoe_source_override": "CASTER",
         "type": "ARROW_IMPACT",
-        "chance": 0.1,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -80,7 +76,8 @@
   "cost": {
     "batching": true,
     "cooldown": {
-      "duration": 3.0,
+      "duration": 12.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

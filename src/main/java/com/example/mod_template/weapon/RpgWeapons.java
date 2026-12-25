@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  * The RPG weapons, made the way the RPG Series mods make theirs: Spell Engine weapon entries with the usual tier values, a
  * weapon skill by type and one passive of our own. Six forged series share a passive each; the named weapons have
  * their own and no recipe (the owner hands them out). The second pack, in tabs of its own, has no recipes at all; its bows are in
- * {@link WeaponBows}. Names, spells, tags and models come from tools/weapons/weapon_gen.py.
+ * {@link WeaponBows}. The third pack - shields ({@link RpgShields}), mages' staves, hammers and gloves - has no recipes either. Names, spells, tags and models come from tools/weapons/weapon_gen.py.
  *
  * <p>Loaded only when Spell Engine is installed - see {@link com.example.mod_template.ModTemplate}.
  */
@@ -46,11 +46,17 @@ public final class RpgWeapons {
     /** The second pack: series and named weapons, none of them forged. */
     public static final List<Weapon.Entry> NEW_SERIES = new ArrayList<>();
     public static final List<Weapon.Entry> NEW_NAMED = new ArrayList<>();
+    /** The third pack: mages' staves by school, then hammers and gloves. Its shields are in {@link RpgShields}. */
+    public static final List<Weapon.Entry> STAVES = new ArrayList<>();
+    public static final List<Weapon.Entry> HEAVY = new ArrayList<>();
 
     public static final ResourceKey<CreativeModeTab> SERIES_TAB = tabKey("rpg_weapon_series");
     public static final ResourceKey<CreativeModeTab> NAMED_TAB = tabKey("rpg_weapon_named");
     public static final ResourceKey<CreativeModeTab> NEW_SERIES_TAB = tabKey("rpg_weapon_series_2");
     public static final ResourceKey<CreativeModeTab> NEW_NAMED_TAB = tabKey("rpg_weapon_named_2");
+    public static final ResourceKey<CreativeModeTab> SHIELDS_TAB = tabKey("rpg_weapon_shields");
+    public static final ResourceKey<CreativeModeTab> STAVES_TAB = tabKey("rpg_weapon_staves");
+    public static final ResourceKey<CreativeModeTab> HEAVY_TAB = tabKey("rpg_weapon_heavy");
 
     private static final ConfigManager<ConfigFile.Equipment> ITEM_CONFIG =
         new ConfigManager<>("weapons", new ConfigFile.Equipment()).builder().setDirectory(ModTemplate.MOD_ID).sanitize(true).build();
@@ -68,8 +74,10 @@ public final class RpgWeapons {
         WeaponEffects.register(EFFECT_CONFIG.value);
         EFFECT_CONFIG.save();
         WeaponMechanics.init();
+        SummonedCreatures.init();
         list();
         secondPack();
+        thirdPack();
         tab(SERIES_TAB, "ward_greatsword");
         tab(NAMED_TAB, "godsplitter");
         tab(NEW_SERIES_TAB, "ghost_glaive");
@@ -78,6 +86,14 @@ public final class RpgWeapons {
         Weapon.register(ITEM_CONFIG.value.weapons, NAMED, NAMED_TAB);
         Weapon.register(ITEM_CONFIG.value.weapons, NEW_SERIES, NEW_SERIES_TAB);
         Weapon.register(ITEM_CONFIG.value.weapons, NEW_NAMED, NEW_NAMED_TAB);
+        if (FabricLoader.getInstance().isModLoaded("shield_api")) {
+            tab(SHIELDS_TAB, "golden_lion_shield");
+            RpgShields.init();
+        }
+        tab(STAVES_TAB, "winter_comet_staff");
+        tab(HEAVY_TAB, "inferno_crozier");
+        Weapon.register(ITEM_CONFIG.value.weapons, STAVES, STAVES_TAB);
+        Weapon.register(ITEM_CONFIG.value.weapons, HEAVY, HEAVY_TAB);
         ITEM_CONFIG.save();
         if (FabricLoader.getInstance().isModLoaded("ranged_weapon_api")) {
             WeaponBows.init();
@@ -228,6 +244,96 @@ public final class RpgWeapons {
         named2("glaive", "moon_halberd", "moon_ripple");
         named2("scythe", "burial_scythe", "grave_mist");
         named2("scythe", "obsidian_edge", "obsidian_shards");
+    }
+
+    private static void thirdPack() {
+        stave("fire", "brimstone_inferno_staff", "brimstone");
+        stave("fire", "magma_crucible_staff", "magma_melt");
+
+        stave("frost", "frostbite_snowflake_staff", "snow_crystals", "snow_crystals_freeze");
+        stave("frost", "winter_comet_staff", "ice_comet");
+        stave("frost", "aurora_icicle_staff", "aurora");
+
+        stave("arcane", "amethyst_sigil_staff", "amethyst_sigil");
+        stave("arcane", "runebound_ether_staff", "ether_runes", "ether_runes_release");
+        stave("arcane", "starweaver_crescent_staff", "star_weaving");
+        stave("arcane", "ender_eclipse_archstaff", "end_mark");
+        stave("arcane", "voidcrystal_obelisk_staff", "void_obelisk");
+
+        stave("healing", "cathedral_halo_staff", "halo");
+        stave("healing", "dawnlight_censer_staff", "dawn_incense");
+        stave("healing", "seraphim_ankh_staff", "life_ankh");
+        stave("healing", "valkyrie_wing_staff", "valkyrie_call");
+
+        stave("water", "abyssal_trident_staff", "abyss_tide");
+        stave("water", "maelstrom_conch_staff", "conch_call");
+        stave("water", "prismarine_wave_staff", "prismarine_wave");
+        stave("water", "tidal_pearl_staff", "pearl_bubble");
+
+        stave("wind", "aeternium_cyclone_staff", "cyclone");
+        stave("wind", "tempest_gale_staff", "tailwind");
+        stave("wind", "zephyr_feather_staff", "feather_dance");
+        stave("wind", "thundercloud_spire_staff", "thundercloud");
+
+        stave("earth", "emerald_geode_staff", "emerald_geode");
+        stave("earth", "amber_resin_druid_staff", "amber_trap");
+        stave("earth", "ancient_worldroot_staff", "root_guardian");
+
+        stave("blood", "crimson_bloodmoon_staff", "blood_moon");
+        stave("blood", "soulfire_necromancer_staff", "soul_shade");
+        stave("blood", "obsidian_monolith_staff", "monoliths");
+
+        heavy("hammer", "black_steel_hammer", "dark_quake");
+        heavy("hammer", "horned_knight_hammer", "horn_hunt");
+        heavy("hammer", "rotten_war_hammer", "scarlet_bloom");
+        heavy("hammer", "inferno_crozier", "fire_sermon");
+        heavy("hammer", "skull_candlestand", "burning_skulls");
+        heavy("hammer", "blood_star_mace", "blood_stars");
+        heavy("mace", "rune_breaker_hammer", "rune_break");
+        heavy("claw", "night_claws", "night_scratches");
+        heavy("claw", "clinging_bone_fist", "bone_grip");
+        heavy("fist", "dry_leaf_wraps", "leaf_flow", "leaf_flow_storm");
+    }
+
+    private static void stave(String power, String id, String... passives) {
+        Weapon.Entry entry = power.equals("healing") ? Weapons.healingStaff(ModTemplate.MOD_ID, id, Equipment.Tier.TIER_5, NAMED_REPAIR)
+            : Weapons.damageStaff(ModTemplate.MOD_ID, id, Equipment.Tier.TIER_5, NAMED_REPAIR, powers(power, id));
+        entry.spellContainer(SpellContainers.forMagicWeapon());
+        for (String passive : passives) {
+            entry.withAdditionalSpell(ModTemplate.id(passive).toString());
+        }
+        entry.withSpellChoices(ModTemplate.MOD_ID + ":weapon/" + id);
+        entry.rarity = Rarity.RARE;
+        STAVES.add(entry);
+    }
+
+    /** What a staff strengthens. Water, wind and earth are schools of More RPG Library: without it only the nearest school of the base game counts. */
+    private static List<ResourceLocation> powers(String power, String id) {
+        List<ResourceLocation> powers = new ArrayList<>(switch (power) {
+            case "fire", "earth" -> List.of(SpellSchools.FIRE.id);
+            case "frost", "water" -> List.of(SpellSchools.FROST.id);
+            case "blood" -> List.of(SpellSchools.ARCANE.id, SpellSchools.FIRE.id, SpellSchools.FROST.id, SpellSchools.SOUL.id);
+            default -> List.of(SpellSchools.ARCANE.id);
+        });
+        if (id.startsWith("thundercloud")) {
+            powers.add(SpellSchools.LIGHTNING.id);
+        }
+        if (FabricLoader.getInstance().isModLoaded("mrpg_lib")) {
+            switch (power) {
+                case "water" -> powers.add(ResourceLocation.fromNamespaceAndPath("spell_power", "water"));
+                case "wind" -> powers.add(ResourceLocation.fromNamespaceAndPath("spell_power", "air"));
+                case "earth" -> powers.add(ResourceLocation.fromNamespaceAndPath("spell_power", "earth"));
+                default -> {
+                }
+            }
+        }
+        return powers;
+    }
+
+    private static void heavy(String type, String id, String... passives) {
+        Weapon.Entry entry = entry(type, id, Equipment.Tier.TIER_5, NAMED_REPAIR, passives);
+        entry.rarity = Rarity.RARE;
+        HEAVY.add(entry);
     }
 
     private static void series2(int tier, String type, String id, String... passives) {

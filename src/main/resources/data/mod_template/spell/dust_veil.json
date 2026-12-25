@@ -7,8 +7,6 @@
     "triggers": [
       {
         "type": "MELEE_IMPACT",
-        "chance": 0.15,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -65,6 +63,56 @@
           "sound": {
             "id": "spell_engine:generic_wind_gust",
             "volume": 0.7
+          },
+          "visuals": {
+            "models": [
+              {
+                "model_id": "mod_template:spell_effect/cyclone",
+                "light_emission": "GLOW_TRANSLUCENT",
+                "scale": 1.5,
+                "duration": 40,
+                "initial": [
+                  {
+                    "operation": "scale",
+                    "x": -0.7,
+                    "y": -0.7,
+                    "z": -0.7
+                  }
+                ],
+                "animations": [
+                  {
+                    "start": 0,
+                    "end": 6,
+                    "easing": "EASE_OUT_QUAD",
+                    "operation": "scale",
+                    "x": 0.7,
+                    "y": 0.7,
+                    "z": 0.7
+                  },
+                  {
+                    "start": 34,
+                    "end": 40,
+                    "easing": "EASE_IN_QUAD",
+                    "operation": "scale",
+                    "x": -0.95,
+                    "y": -0.95,
+                    "z": -0.95
+                  },
+                  {
+                    "start": 0,
+                    "end": 40,
+                    "easing": "LINEAR",
+                    "operation": "rotate",
+                    "x": 0.0,
+                    "y": 540.0,
+                    "z": 0.0
+                  }
+                ],
+                "positioning": {
+                  "vertical": 0.0
+                }
+              }
+            ]
           }
         }
       }
@@ -84,7 +132,8 @@
   "cost": {
     "batching": true,
     "cooldown": {
-      "duration": 5.0,
+      "duration": 11.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

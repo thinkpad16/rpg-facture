@@ -7,8 +7,6 @@
     "triggers": [
       {
         "type": "MELEE_IMPACT",
-        "chance": 0.2,
-        "chance_batching": true,
         "equipment_condition": "MAINHAND"
       }
     ]
@@ -96,6 +94,51 @@
               "max_speed": 0.35
             }
           }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/sea_geyser",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 0.9,
+            "duration": 18,
+            "initial": [
+              {
+                "operation": "translate",
+                "x": 0.0,
+                "y": -1.5,
+                "z": 0.0
+              },
+              {
+                "operation": "rotate",
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": 1.5,
+                "z": 0.0
+              },
+              {
+                "start": 10,
+                "end": 18,
+                "easing": "EASE_IN_QUAD",
+                "operation": "translate",
+                "x": 0.0,
+                "y": -1.5,
+                "z": 0.0
+              }
+            ],
+            "positioning": {
+              "vertical": 0.0
+            }
+          }
         ]
       }
     },
@@ -117,7 +160,8 @@
   "cost": {
     "batching": true,
     "cooldown": {
-      "duration": 4.0,
+      "duration": 8.0,
+      "haste_affected": false,
       "hosting_item": false
     }
   }

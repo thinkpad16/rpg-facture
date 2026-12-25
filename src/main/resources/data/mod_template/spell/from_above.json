@@ -69,6 +69,42 @@
               "vertical_origin": 0.1
             }
           }
+        ],
+        "models": [
+          {
+            "model_id": "mod_template:spell_effect/riposte_cut",
+            "light_emission": "GLOW_TRANSLUCENT",
+            "scale": 1.5,
+            "duration": 10,
+            "initial": [
+              {
+                "operation": "scale",
+                "x": -0.7,
+                "y": -0.7,
+                "z": -0.7
+              }
+            ],
+            "animations": [
+              {
+                "start": 0,
+                "end": 6,
+                "easing": "EASE_OUT_QUAD",
+                "operation": "scale",
+                "x": 0.7,
+                "y": 0.7,
+                "z": 0.7
+              },
+              {
+                "start": 4,
+                "end": 10,
+                "easing": "EASE_IN_QUAD",
+                "operation": "scale",
+                "x": -0.95,
+                "y": -0.95,
+                "z": -0.95
+              }
+            ]
+          }
         ]
       },
       "sound": {

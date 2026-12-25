@@ -1,6 +1,10 @@
 {
   "values": [
     {
+      "id": "mod_template:rune_breaker_hammer",
+      "required": false
+    },
+    {
       "id": "mod_template:ward_flail",
       "required": false
     },
