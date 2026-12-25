@@ -68,6 +68,20 @@ class WeaponFilesTest {
     }
 
     @Test
+    void everyFlatWeaponIsHeldByItsOwnHandle() throws IOException {
+        int flat = 0;
+        for (String id : all().keySet()) {
+            JsonObject model = json(RES.resolve("assets/mod_template/models/item/" + id + ".json"));
+            if (model.has("parent") && model.get("parent").getAsString().startsWith("mod_template:item/weapon_base/")) {
+                assertTrue(model.has("display") && model.getAsJsonObject("display").has("thirdperson_righthand")
+                    && model.getAsJsonObject("display").has("thirdperson_lefthand"), id + " has no grip: run tools/weapons/grip.py");
+                flat++;
+            }
+        }
+        assertEquals(103, flat);
+    }
+
+    @Test
     void everyWeaponHasItsModelTextureNameAndPassives() throws IOException {
         Map<String, List<String>> all = all();
         assertEquals(66 + 65, all.size());

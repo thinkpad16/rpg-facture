@@ -2,5 +2,75 @@
   "parent": "mod_template:item/weapon_base/handheld_32",
   "textures": {
     "layer0": "mod_template:item/weapon/outlaw_shamshir"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        9.49,
+        0.51
+      ],
+      "scale": [
+        1.7,
+        1.7,
+        0.85
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        9.49,
+        0.51
+      ],
+      "scale": [
+        1.7,
+        1.7,
+        0.85
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        2.95,
+        1.88
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        0.68
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        2.95,
+        1.88
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        0.68
+      ]
+    }
   }
 }

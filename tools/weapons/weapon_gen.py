@@ -128,5 +128,7 @@ if __name__ == '__main__':
     assert set(S.P) == used | set(C.PARTNERS.values()) | {'blood_hex_burst', 'hound_dash_cut'}, set(S.P) ^ used
     if '--art' in sys.argv: art(sys.argv[sys.argv.index('--art') + 1])
     if '--art2' in sys.argv: art2(sys.argv[sys.argv.index('--art2') + 1])
+    if '--art' in sys.argv or '--art2' in sys.argv:
+        import grip; grip.write()
     data(); lang()
     print('weapons', len(list(rows())) + len(list(rows2())), 'spells', len(S.P), 'effects', len(N.EFFECTS))

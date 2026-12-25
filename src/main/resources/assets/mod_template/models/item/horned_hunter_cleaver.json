@@ -2,5 +2,75 @@
   "parent": "mod_template:item/weapon_base/claymore_32",
   "textures": {
     "layer0": "mod_template:item/weapon/horned_hunter_cleaver"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        11.65,
+        -1.09
+      ],
+      "scale": [
+        1.7,
+        1.7,
+        0.85
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        11.65,
+        -1.09
+      ],
+      "scale": [
+        1.7,
+        1.7,
+        0.85
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        3.29,
+        0.95
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        0.68
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        3.29,
+        0.95
+      ],
+      "scale": [
+        1.4,
+        1.4,
+        0.68
+      ]
+    }
   }
 }

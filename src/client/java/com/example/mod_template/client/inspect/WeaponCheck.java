@@ -58,7 +58,7 @@ import net.spell_engine.compat.MeleeCompat;
 import net.spell_engine.internals.SpellTriggers;
 
 /**
- * Dev-only, on with the environment variable {@code FALLEN_EDEN_WEAPONS=1} (or {@code new} for the second pack, {@code hold} for pictures of it in the hand, {@code swings} for the second part alone, or the weapons' ids with commas): strikes with every weapon that has a passive
+ * Dev-only, on with the environment variable {@code FALLEN_EDEN_WEAPONS=1} (or {@code new} for the second pack, {@code hold} or {@code hold:id,id} for pictures in the hand, {@code swings} for the second part alone, or the weapons' ids with commas): strikes with every weapon that has a passive
  * of its own, then swings one weapon of each type through Better Combat; watches what the passive does to the target, the one next to it and the wielder, shoots each and writes
  * {@code run/mod_template/weapon_selftest.txt}. Changes the player and the world: a disposable world only.
  */
@@ -110,6 +110,7 @@ public final class WeaponCheck {
     private static Monster other;
     private static Vec3 stood;
     private static boolean combo;
+    private static int fov;
     private static Function<net.minecraft.world.entity.player.Player, MeleeCompat.Attack> realAttack;
     private static float health;
 
@@ -200,8 +201,8 @@ public final class WeaponCheck {
                 all.add(BuiltInRegistries.ITEM.get(ModTemplate.id(bow)));
             }
         }
-        boolean pictures = "hold".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
-        boolean fresh = pictures || "new".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
+        boolean pictures = System.getenv("FALLEN_EDEN_WEAPONS").startsWith("hold");
+        boolean fresh = "new".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
         for (Item item : all) {
             ItemStack stack = new ItemStack(item);
             SpellContainer container = SpellContainerHelper.containerFromItemStack(stack);
@@ -228,7 +229,7 @@ public final class WeaponCheck {
         if ("swings".equals(System.getenv("FALLEN_EDEN_WEAPONS"))) {
             CASES.clear();
         }
-        List<String> swung = new ArrayList<>(fresh ? List.of() : SWUNG);
+        List<String> swung = new ArrayList<>(fresh || pictures ? List.of() : SWUNG);
         swung.addAll(pictures ? List.of() : SWUNG_2);
         for (String id : swung) {
             Case c = new Case(BuiltInRegistries.ITEM.get(ModTemplate.id(id)));
@@ -240,8 +241,8 @@ public final class WeaponCheck {
             }
             CASES.add(c);
         }
-        String only = System.getenv("FALLEN_EDEN_WEAPONS");
-        if (!only.equals("1") && !only.equals("swings") && !fresh) {
+        String only = System.getenv("FALLEN_EDEN_WEAPONS").replace("hold:", "");
+        if (!only.equals("1") && !only.equals("swings") && !only.equals("hold") && !fresh) {
             CASES.removeIf(c -> !List.of(only.split(",")).contains(name(c.item)));
         }
         LINES.add("weapons " + all.size() + ", different passives to try " + passives);
@@ -496,7 +497,7 @@ public final class WeaponCheck {
             return;
         }
         Case c = CASES.get(at);
-        if ("hold".equals(System.getenv("FALLEN_EDEN_WEAPONS"))) {
+        if (System.getenv("FALLEN_EDEN_WEAPONS").startsWith("hold")) {
             hold(p, c);
             return;
         }
@@ -549,13 +550,24 @@ public final class WeaponCheck {
             begin(p, c);
             target.discard();
             other.discard();
+            p.serverLevel().setWeatherParameters(6000, 0, false, false);
+            p.serverLevel().setDayTime(6000L);
             p.teleportTo(p.serverLevel(), base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 35, 5);
-        } else if (tick == 9 || tick == 15) {
-            shot((tick == 9 ? "front_" : "eyes_") + name(c.item));
-        } else if (tick == 10) {
-            client(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+            client(() -> {
+                fov = Minecraft.getInstance().options.fov().get();
+                Minecraft.getInstance().options.fov().set(45); // a close-up
+                Minecraft.getInstance().options.hideGui = true;
+            });
+        } else if (tick == 11 || tick == 32) { // a slow weapon takes that long to rise into view
+            shot((tick == 11 ? "front_" : "eyes_") + name(c.item));
+        } else if (tick == 13) {
+            client(() -> {
+                Minecraft.getInstance().options.fov().set(fov);
+                Minecraft.getInstance().options.hideGui = false;
+                Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+            });
         }
-        if (++tick > 16) {
+        if (++tick > 33) {
             CHANCES.forEach((t, chance) -> t.chance = chance);
             CHANCES.clear();
             at++;
