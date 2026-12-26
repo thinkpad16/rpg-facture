@@ -62,7 +62,7 @@ import net.spell_engine.internals.target.SpellTarget;
 import net.spell_power.api.SpellPower;
 
 /**
- * Dev-only, on with the environment variable {@code FALLEN_EDEN_WEAPONS=1} (or {@code new} for the second and third packs, {@code third} for the third, {@code hold} or {@code hold:id,id} for pictures in the hand, {@code swings} for the second part alone, or the weapons' ids with commas): strikes with every weapon that has a passive
+ * Dev-only, on with the environment variable {@code FALLEN_EDEN_WEAPONS=1} (or {@code new} for the second and third packs, {@code third} for the third, {@code hold} or {@code hold:id,id} for pictures in the hand, {@code block} for pictures of every raised shield, {@code swings} for the second part alone, or the weapons' ids with commas): strikes with every weapon that has a passive
  * of its own, then swings one weapon of each type through Better Combat; watches what the passive does to the target, the one next to it and the wielder, shoots each and writes
  * {@code run/mod_template/weapon_selftest.txt}. Changes the player and the world: a disposable world only.
  */
@@ -215,7 +215,8 @@ public final class WeaponCheck {
         com.example.mod_template.weapon.RpgShields.ALL.forEach(e -> all.add(BuiltInRegistries.ITEM.get(e.id())));
         RpgWeapons.STAVES.forEach(e -> all.add(e.item()));
         RpgWeapons.HEAVY.forEach(e -> all.add(e.item()));
-        boolean pictures = System.getenv("FALLEN_EDEN_WEAPONS").startsWith("hold");
+        boolean raised = "block".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
+        boolean pictures = raised || System.getenv("FALLEN_EDEN_WEAPONS").startsWith("hold");
         boolean fresh = third || "new".equals(System.getenv("FALLEN_EDEN_WEAPONS"));
         for (Item item : all) {
             ItemStack stack = new ItemStack(item);
@@ -257,8 +258,14 @@ public final class WeaponCheck {
             CASES.add(c);
         }
         String only = System.getenv("FALLEN_EDEN_WEAPONS").replace("hold:", "");
-        if (!only.equals("1") && !only.equals("swings") && !only.equals("hold") && !fresh) {
+        if (!only.equals("1") && !only.equals("swings") && !only.equals("hold") && !raised && !fresh) {
             CASES.removeIf(c -> !List.of(only.split(",")).contains(name(c.item)));
+        }
+        if (raised) {
+            CASES.removeIf(c -> !(c.item instanceof net.minecraft.world.item.ShieldItem));
+            for (String theirs : List.of("arsenal:unique_shield_1", "paladins:iron_kite_shield")) { // to compare with
+                BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(theirs)).ifPresent(i -> CASES.add(new Case(i)));
+            }
         }
         LINES.add("weapons " + all.size() + ", different passives to try " + passives);
     }
@@ -552,6 +559,10 @@ public final class WeaponCheck {
             hold(p, c);
             return;
         }
+        if (System.getenv("FALLEN_EDEN_WEAPONS").equals("block")) {
+            raise(p, c);
+            return;
+        }
         if (tick == 0) {
             begin(p, c);
         } else if (tick == 10) {
@@ -647,14 +658,54 @@ public final class WeaponCheck {
         }
     }
 
+    /** A shield raised in the left hand, then in the right: from the front and through the eyes. */
+    private static void raise(ServerPlayer p, Case c) {
+        int t = tick % 28;
+        boolean left = tick < 28;
+        String shot = (left ? "left_" : "right_") + name(c.item);
+        if (t == 0) {
+            if (left) {
+                begin(p, c);
+                target.discard();
+                other.discard();
+                p.teleportTo(p.serverLevel(), base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 35, 5);
+            }
+            p.setItemSlot(EquipmentSlot.MAINHAND, left ? ItemStack.EMPTY : new ItemStack(c.item));
+            p.setItemSlot(EquipmentSlot.OFFHAND, left ? new ItemStack(c.item) : ItemStack.EMPTY);
+            client(() -> {
+                Minecraft.getInstance().options.hideGui = true;
+                Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
+        } else if (t == 4) {
+            client(() -> Minecraft.getInstance().options.keyUse.setDown(true));
+        } else if (t == 17) {
+            if (!p.isBlocking()) {
+                fail(shot + " is not raised");
+            }
+            shot("block_" + shot);
+        } else if (t == 18) {
+            client(() -> {
+                Minecraft.getInstance().options.hideGui = false; // it would hide the hand as well
+                Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+            });
+        } else if (t == 25) {
+            shot("block_eyes_" + shot);
+        } else if (t == 26) {
+            client(() -> Minecraft.getInstance().options.keyUse.setDown(false));
+        }
+        if (++tick >= 56) {
+            at++;
+            tick = 0;
+        }
+    }
+
     /** The creative tabs, then the report. */
     private static void tabs(MinecraftServer server, ServerPlayer p) {
         after++;
         if (after == 1) {
             p.setGameMode(GameType.CREATIVE);
-        } else if (after > 0 && after <= 200 && after % 30 == 20) {
-            var key = List.of(RpgWeapons.SERIES_TAB, RpgWeapons.NAMED_TAB, RpgWeapons.NEW_SERIES_TAB, RpgWeapons.NEW_NAMED_TAB,
-                RpgWeapons.SHIELDS_TAB, RpgWeapons.STAVES_TAB, RpgWeapons.HEAVY_TAB).get(after / 30);
+        } else if (after > 0 && after < 30 * RpgWeapons.TABS.size() && after % 30 == 20) {
+            var key = RpgWeapons.TABS.get(after / 30);
             client(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 CreativeModeInventoryScreen screen = new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false);
@@ -670,9 +721,10 @@ public final class WeaponCheck {
                 }
                 CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(key);
                 ((net.fabricmc.fabric.api.client.itemgroup.v1.FabricCreativeInventoryScreen) screen).setSelectedItemGroup(tab);
+                LINES.add("tab " + key.location().getPath() + ": " + String.join(" ", tab.getDisplayItems().stream().map(s -> name(s.getItem())).toList()));
             });
-        } else if (after >= 40 && after <= 220 && after % 30 == 10) {
-            shot(List.of("tab_series", "tab_named", "tab_series_2", "tab_named_2", "tab_shields", "tab_staves", "tab_heavy").get(after / 30 - 1));
+        } else if (after >= 40 && after < 30 * RpgWeapons.TABS.size() + 30 && after % 30 == 10) {
+            shot("tab_" + RpgWeapons.TABS.get(after / 30 - 1).location().getPath().replace("rpg_weapon_", ""));
         } else if (after == 230) {
             after = -1;
             server.tickRateManager().setTickRate(20);

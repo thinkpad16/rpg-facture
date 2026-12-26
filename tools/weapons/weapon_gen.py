@@ -94,8 +94,9 @@ def art3(top, staves):
         m = solid(pic, id); m['overrides'] = [{'predicate': {'blocking': 1}, 'model': f'{MOD}:item/{id}_blocking'}]; out(f'assets/{MOD}/models/item/{id}.json', m)
         d = m['display']; size = lambda v: d.get(v, {}).get('scale', [1, 1, 1])
         out(f'assets/{MOD}/models/item/{id}_blocking.json', {'parent': f'{MOD}:item/{id}', 'display': {k: {**hand(*v), 'scale': size(k)} for k, v in {
-            'thirdperson_righthand': ([45, 135, 0], [3.5, 11, -2]), 'thirdperson_lefthand': ([45, 135, 0], [13.5, 3, 5]),
-            'firstperson_righthand': ([0, -95, -5], [-1, -2, 0]), 'firstperson_lefthand': ([0, 85, 5], [-1, -2, 0])}.items()}})
+            # the raised pose of Paladins and Arsenal: their shields have the same handle in the same place
+            'thirdperson_righthand': ([-135, -45, -180], [0, -1.5, 1.5]), 'thirdperson_lefthand': ([45, 45, 0], [0, -1.5, 1.5]),
+            'firstperson_righthand': ([0, -90, 0], [0, -1, -1]), 'firstperson_lefthand': ([0, 90, 0], [0, -1, -1])}.items()}})
     for id, pic, *_ in T.HEAVY: out(f'assets/{MOD}/models/item/{id}.json', solid(pic, id))
     for id, pic in T.WORN.items():  # the old worn model stays next to it for comparison
         out(f'assets/{MOD}/models/item/{id}_worn.json', solid(pic, id + '_worn'))

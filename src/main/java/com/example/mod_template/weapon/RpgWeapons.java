@@ -27,13 +27,17 @@ import net.spell_power.api.SpellSchools;
 import net.tiny_config.ConfigManager;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * The RPG weapons, made the way the RPG Series mods make theirs: Spell Engine weapon entries with the usual tier values, a
  * weapon skill by type and one passive of our own. Six forged series share a passive each; the named weapons have
- * their own and no recipe (the owner hands them out). The second pack, in tabs of its own, has no recipes at all; its bows are in
+ * their own and no recipe (the owner hands them out). The second pack has no recipes at all; its bows are in
  * {@link WeaponBows}. The third pack - shields ({@link RpgShields}), mages' staves, hammers and gloves - has no recipes either. Names, spells, tags and models come from tools/weapons/weapon_gen.py.
  *
  * <p>Loaded only when Spell Engine is installed - see {@link com.example.mod_template.ModTemplate}.
@@ -50,13 +54,22 @@ public final class RpgWeapons {
     public static final List<Weapon.Entry> STAVES = new ArrayList<>();
     public static final List<Weapon.Entry> HEAVY = new ArrayList<>();
 
-    public static final ResourceKey<CreativeModeTab> SERIES_TAB = tabKey("rpg_weapon_series");
-    public static final ResourceKey<CreativeModeTab> NAMED_TAB = tabKey("rpg_weapon_named");
-    public static final ResourceKey<CreativeModeTab> NEW_SERIES_TAB = tabKey("rpg_weapon_series_2");
-    public static final ResourceKey<CreativeModeTab> NEW_NAMED_TAB = tabKey("rpg_weapon_named_2");
-    public static final ResourceKey<CreativeModeTab> SHIELDS_TAB = tabKey("rpg_weapon_shields");
-    public static final ResourceKey<CreativeModeTab> STAVES_TAB = tabKey("rpg_weapon_staves");
-    public static final ResourceKey<CreativeModeTab> HEAVY_TAB = tabKey("rpg_weapon_heavy");
+    // Creative tabs by type, as in the RPG Series: a type stands together, from its lowest tier to the named weapons.
+    // The game puts tabs in the order of their ids, hence the numbers.
+    public static final ResourceKey<CreativeModeTab> SWORDS_TAB = tabKey("rpg_weapon_1_swords");
+    public static final ResourceKey<CreativeModeTab> DAGGERS_TAB = tabKey("rpg_weapon_2_daggers");
+    public static final ResourceKey<CreativeModeTab> AXES_TAB = tabKey("rpg_weapon_3_axes");
+    public static final ResourceKey<CreativeModeTab> POLEARMS_TAB = tabKey("rpg_weapon_4_polearms");
+    public static final ResourceKey<CreativeModeTab> STAVES_TAB = tabKey("rpg_weapon_5_staves");
+    /** Bows first, then shields; filled by {@link WeaponBows} and {@link RpgShields}. */
+    public static final ResourceKey<CreativeModeTab> SHIELDS_TAB = tabKey("rpg_weapon_6_shields");
+    public static final List<ResourceKey<CreativeModeTab>> TABS = List.of(SWORDS_TAB, DAGGERS_TAB, AXES_TAB, POLEARMS_TAB, STAVES_TAB, SHIELDS_TAB);
+
+    /** What a weapon is sorted by. */
+    private record Kind(String type, Equipment.Tier tier) {
+    }
+
+    private static final Map<Weapon.Entry, Kind> KINDS = new IdentityHashMap<>();
 
     private static final ConfigManager<ConfigFile.Equipment> ITEM_CONFIG =
         new ConfigManager<>("weapons", new ConfigFile.Equipment()).builder().setDirectory(ModTemplate.MOD_ID).sanitize(true).build();
@@ -78,26 +91,38 @@ public final class RpgWeapons {
         list();
         secondPack();
         thirdPack();
-        tab(SERIES_TAB, "ward_greatsword");
-        tab(NAMED_TAB, "godsplitter");
-        tab(NEW_SERIES_TAB, "ghost_glaive");
-        tab(NEW_NAMED_TAB, "star_mother_wing");
-        Weapon.register(ITEM_CONFIG.value.weapons, SERIES, SERIES_TAB);
-        Weapon.register(ITEM_CONFIG.value.weapons, NAMED, NAMED_TAB);
-        Weapon.register(ITEM_CONFIG.value.weapons, NEW_SERIES, NEW_SERIES_TAB);
-        Weapon.register(ITEM_CONFIG.value.weapons, NEW_NAMED, NEW_NAMED_TAB);
-        if (FabricLoader.getInstance().isModLoaded("shield_api")) {
-            tab(SHIELDS_TAB, "golden_lion_shield");
-            RpgShields.init();
+        weapons(SWORDS_TAB, "godsplitter", "claymore", "sword");
+        weapons(DAGGERS_TAB, "fae_council_dagger", "dagger", "sickle", "claw", "fist");
+        weapons(AXES_TAB, "guardian_axe", "double_axe", "hammer", "mace");
+        weapons(POLEARMS_TAB, "ghost_glaive", "spear", "glaive", "scythe", "battlestaff");
+        weapons(STAVES_TAB, "winter_comet_staff", "staff", "heal_staff");
+        if (!KINDS.isEmpty()) {
+            throw new IllegalStateException("Weapons of a type no tab lists: " + KINDS.values());
         }
-        tab(STAVES_TAB, "winter_comet_staff");
-        tab(HEAVY_TAB, "inferno_crozier");
-        Weapon.register(ITEM_CONFIG.value.weapons, STAVES, STAVES_TAB);
-        Weapon.register(ITEM_CONFIG.value.weapons, HEAVY, HEAVY_TAB);
         ITEM_CONFIG.save();
-        if (FabricLoader.getInstance().isModLoaded("ranged_weapon_api")) {
+        boolean bows = FabricLoader.getInstance().isModLoaded("ranged_weapon_api");
+        boolean shields = FabricLoader.getInstance().isModLoaded("shield_api");
+        if (bows || shields) {
+            tab(SHIELDS_TAB, shields ? "golden_lion_shield" : "bone_bow");
+        }
+        if (bows) {
             WeaponBows.init();
         }
+        if (shields) {
+            RpgShields.init();
+        }
+    }
+
+    /** Registers the weapons of these types from every pack into one tab: by type in this order, then by tier. */
+    private static void weapons(ResourceKey<CreativeModeTab> key, String icon, String... types) {
+        List<String> order = List.of(types);
+        List<Weapon.Entry> sorted = Stream.of(SERIES, NEW_SERIES, NAMED, NEW_NAMED, STAVES, HEAVY).flatMap(List::stream)
+            .filter(e -> KINDS.containsKey(e) && order.contains(KINDS.get(e).type()))
+            .sorted(Comparator.comparingInt((Weapon.Entry e) -> order.indexOf(KINDS.get(e).type())).thenComparing(e -> KINDS.get(e).tier()))
+            .toList();
+        sorted.forEach(KINDS::remove);
+        tab(key, icon);
+        Weapon.register(ITEM_CONFIG.value.weapons, sorted, key);
     }
 
     private static void list() {
@@ -304,6 +329,7 @@ public final class RpgWeapons {
         }
         entry.withSpellChoices(ModTemplate.MOD_ID + ":weapon/" + id);
         entry.rarity = Rarity.RARE;
+        KINDS.put(entry, new Kind(power.equals("healing") ? "heal_staff" : "staff", Equipment.Tier.TIER_5));
         STAVES.add(entry);
     }
 
@@ -398,6 +424,7 @@ public final class RpgWeapons {
         if (type.endsWith("staff") && !type.equals("battlestaff")) {
             entry.withSpellChoices(ModTemplate.MOD_ID + ":weapon/" + id);
         }
+        KINDS.put(entry, new Kind(type, tier));
         return entry;
     }
 

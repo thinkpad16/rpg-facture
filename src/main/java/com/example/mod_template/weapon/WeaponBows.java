@@ -36,8 +36,8 @@ public final class WeaponBows {
         bow(SERIES, "outlaw_bow", RpgWeapons.tier(1), RpgWeapons.repair2(1), "drill");
         bow(SERIES, "bone_bow", RpgWeapons.tier(3), RpgWeapons.repair2(3), "bone_call");
         bow(NAMED, "red_bough_bow", Equipment.Tier.TIER_5, RpgWeapons.NAMED_REPAIR, "red_leaves");
-        RangedWeapon.register(CONFIG.value.bows, SERIES, RpgWeapons.NEW_SERIES_TAB);
-        RangedWeapon.register(CONFIG.value.bows, NAMED, RpgWeapons.NEW_NAMED_TAB);
+        RangedWeapon.register(CONFIG.value.bows, SERIES, RpgWeapons.SHIELDS_TAB);
+        RangedWeapon.register(CONFIG.value.bows, NAMED, RpgWeapons.SHIELDS_TAB);
         CONFIG.save();
     }
 

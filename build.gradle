@@ -10,6 +10,16 @@ base {
     archivesName = project.archives_base_name
 }
 
+// The RPG weapons exist only when Spell Engine is loaded, so the game starts with the pack's mods unless told otherwise:
+// a plain runClient (the green arrow in IDEA) is the same as runClient -PdevMods=libs/pack-rpg.
+//   -PdevMods=<folder>  other mods instead;  -PrpgMods  libs/rpg-series instead;  -PbareMods  this mod and Fabric API only
+// runServer and runDatagen stay with this mod alone: the pack does not start there (Armor Model API wants client modules).
+def bareTask = gradle.startParameter.taskNames.any { it.endsWith('runServer') || it.endsWith('runDatagen') }
+if (!bareTask && !project.hasProperty('devMods') && !project.hasProperty('rpgMods') && !project.hasProperty('bareMods')
+        && file('libs/pack-rpg').isDirectory()) {
+    ext.devMods = 'libs/pack-rpg'
+}
+
 loom {
     splitEnvironmentSourceSets()
 
@@ -59,8 +69,8 @@ dependencies {
     // Compile against them and load them in runClient/runServer, but never publish them as a dependency.
     // SpellEngineExpansion_LD is built with Loom 1.18 (needs Gradle 9.7), so it goes in run/mods instead,
     // where Fabric Loader remaps it at launch; it is runtime-only for now.
-    // They are NOT loaded by default, so runClient starts with this mod (+ Fabric API) only.
-    // To load them again:  ./gradlew runClient -PrpgMods   (and move run/mods-disabled/*.jar back to run/mods)
+    // runClient gets them from libs/pack-rpg by default (see devMods at the top of this file).
+    // To load this folder instead:  ./gradlew runClient -PrpgMods   (and move run/mods-disabled/*.jar back to run/mods)
     def rpgSeriesJars = fileTree(dir: 'libs/rpg-series', include: '**/*.jar')
     modCompileOnly rpgSeriesJars
     if (project.hasProperty('rpgMods')) {
@@ -180,12 +190,12 @@ if (project.hasProperty('devMods')) {
 
 // Mods built with a newer Loom than ours cannot go through devMods; they are loaded as plain jars instead. Put them
 // in libs/pack-runtime: with -PdevMods they are copied into run/mods for that run, and removed again on the next
-// run without it, so a plain ./gradlew runClient still loads only this mod.
+// run without it (-PbareMods), so that one loads only this mod.
 //   ./gradlew runClient -PquickPlay="New World" -PdevMods=libs/pack-plants -PfarmerSelfTest
 def packRuntimeDir = file('libs/pack-runtime')
 def devModsOn = project.hasProperty('devMods')
 def runModsDir = file('run/mods')
-tasks.matching { it.name == 'runClient' }.configureEach {
+tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
     doFirst {
         runModsDir.mkdirs()
         def marker = new File(runModsDir, '.from-pack-runtime')

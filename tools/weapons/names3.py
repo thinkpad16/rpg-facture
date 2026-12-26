@@ -1,4 +1,4 @@
-"""Names and descriptions of the third pack: passives, effects, creatures, tabs. key -> (uk, en)."""
+"""Names and descriptions of the third pack: passives, effects, creatures. key -> (uk, en)."""
 import names as N
 from cooldowns import cd, cd_
 from names import e
@@ -8,7 +8,6 @@ S, S_ = 'При влучанні закляттям: ', 'On spell hit: '
 C, C_ = 'Критичне влучання закляттям ', 'Critical spell hits '
 M, M_ = 'При влучанні в ближньому бою: ', 'On melee hit: '
 K, K_ = 'Остання атака в комбо ', 'The last attack in a combo '
-N.TABS.update({'rpg_weapon_shields': ('Зброя: щити', 'Weapons: Shields'), 'rpg_weapon_staves': ('Зброя: посохи магів', "Weapons: Mages' Staves"), 'rpg_weapon_heavy': ('Зброя: молоти й рукавиці', 'Weapons: Hammers and Gloves')})
 CREATURES = {'spirit_lion': ('Дух лева', 'Spirit Lion'), 'ember_golem': ('Жаровий голем', 'Ember Golem'), 'root_guardian': ('Кореневий вартовий', 'Root Guardian'), 'soul_shade': ('Тінь душі', 'Soul Shade'),
              'valkyrie_spirit': ('Дух валькірії', 'Valkyrie Spirit'), 'tide_serpent': ('Змій припливу', 'Tide Serpent')}
 N.CREATURES = CREATURES

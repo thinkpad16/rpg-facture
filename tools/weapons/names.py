@@ -1,7 +1,11 @@
 """Names and descriptions of the RPG weapons' passives, effects and tabs: key -> (uk, en). {tokens} are filled by Spell Engine."""
 def e(id): return '{effect|mod_template:%s|0||abs}' % id
-TABS = {'rpg_weapon_series': ('Зброя: серії', 'Weapons: Series'), 'rpg_weapon_named': ('Зброя: іменна', 'Weapons: Named'),
-        'rpg_weapon_series_2': ('Зброя: нові серії', 'Weapons: New Series'), 'rpg_weapon_named_2': ('Зброя: нова іменна', 'Weapons: New Named')}
+TABS = {'rpg_weapon_1_swords': ('Мечі й дворучні мечі', 'Swords and Claymores'),
+        'rpg_weapon_2_daggers': ('Кинджали, серпи, рукавиці', 'Daggers, Sickles, Gloves'),
+        'rpg_weapon_3_axes': ('Сокири, молоти й булави', 'Axes, Hammers, Maces'),
+        'rpg_weapon_4_polearms': ('Списи, глефи й коси', 'Spears, Glaives, Scythes'),
+        'rpg_weapon_5_staves': ('Посохи магів', "Mages' Staves"),
+        'rpg_weapon_6_shields': ('Луки й щити', 'Bows and Shields')}
 HIT, HIT_EN = 'При влучанні в ближньому бою: ', 'On melee hit: '
 from cooldowns import cd, cd_
 PASSIVES = {

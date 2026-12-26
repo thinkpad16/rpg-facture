@@ -82,6 +82,37 @@ class WeaponFilesTest {
         }
     }
 
+    /** Raised as Paladins and Arsenal raise theirs: any other offset tears the shield off the hand. */
+    @Test
+    void everyRaisedShieldStaysInTheHand() throws IOException {
+        Map<String, String> pose = Map.of("thirdperson_righthand", "[-135,-45,-180] [0,-1.5,1.5]", "thirdperson_lefthand", "[45,45,0] [0,-1.5,1.5]",
+            "firstperson_righthand", "[0,-90,0] [0,-1,-1]", "firstperson_lefthand", "[0,90,0] [0,-1,-1]");
+        for (String id : shields().keySet()) {
+            JsonObject display = json(RES.resolve("assets/mod_template/models/item/" + id + "_blocking.json")).getAsJsonObject("display");
+            pose.forEach((hand, value) -> assertEquals(value,
+                display.getAsJsonObject(hand).get("rotation") + " " + display.getAsJsonObject(hand).get("translation"), id + " " + hand));
+        }
+    }
+
+    @Test
+    void everyWeaponTypeHasItsCreativeTab() throws IOException {
+        String code = Files.readString(JAVA.resolve("RpgWeapons.java"));
+        Set<String> sorted = new HashSet<>();
+        Matcher tab = Pattern.compile("weapons\\((\\w+_TAB), \"\\w+\"((?:, \"\\w+\")+)\\)").matcher(code);
+        while (tab.find()) {
+            Matcher type = Pattern.compile("\\w+").matcher(tab.group(2));
+            while (type.find()) {
+                assertTrue(sorted.add(type.group()), type.group() + " is in two tabs");
+            }
+        }
+        for (Pattern pattern : List.of(SERIES, NAMED, SERIES_2, NAMED_2, HEAVY)) {
+            Matcher m = pattern.matcher(code);
+            while (m.find()) {
+                assertTrue(sorted.contains(m.group(1)), m.group(2) + ": no tab lists the type " + m.group(1));
+            }
+        }
+    }
+
     @Test
     void everyFlatWeaponIsHeldByItsOwnHandle() throws IOException {
         int flat = 0;

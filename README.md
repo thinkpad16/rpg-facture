@@ -34,7 +34,8 @@ A modular RPG professions & gathering mod for **Minecraft 1.21.1 (Fabric)**, bui
 ./gradlew test build
 
 # Launch dev client / server
-./gradlew runClient
+./gradlew runClient             # with the RPG Series mods from libs/pack-rpg (the RPG weapons need them)
+./gradlew runClient -PbareMods  # this mod and Fabric API only: no RPG weapons
 ./gradlew runServer
 ```
 
