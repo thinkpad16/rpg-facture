@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    },
+    {
+      "item": "mod_template:gold_dust"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gold_ingot",
+    "count": 1
+  }
+}

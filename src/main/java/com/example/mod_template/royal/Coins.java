@@ -57,6 +57,26 @@ public final class Coins {
         return instance != null;
     }
 
+    /** Whether the pack has coins, asked without waking the bank: for the client's words. */
+    public static boolean installed() {
+        return FabricLoader.getInstance().isModLoaded("economy_ld");
+    }
+
+    /** Whether the bank answers right now. */
+    public static boolean open() {
+        return manager() != null;
+    }
+
+    /** Gives coins to a player who is here; {@code then} hears whether the bank took them, so what was paid with can be handed back. */
+    public static void give(ServerPlayer player, long amount, String note, java.util.function.Consumer<Boolean> then) {
+        if (amount <= 0 || !exist()) {
+            then.accept(false);
+            return;
+        }
+        call(player.server, give, x -> then.accept(!Boolean.FALSE.equals(x)), (Object) Boolean.FALSE, player.getUUID(),
+            player.getGameProfile().getName(), amount, "professions", note);
+    }
+
     /** The player's balance, or -1 when there are no coins or the bank does not answer. */
     public static void balance(ServerPlayer player, LongConsumer then) {
         call(player.server, peek, then, -1L, player.getUUID());

@@ -353,7 +353,8 @@ public final class EmiForgeJump {
         if (com.example.mod_template.mining.crucible.CrucibleRecipes.forRaw(stack) != null) {
             return EmiMining.crucibleRecipe(stack.getItem());
         }
-        if (stack.is(com.example.mod_template.mining.MiningContent.GOLD_PAN)) {
+        if (stack.is(com.example.mod_template.mining.MiningContent.GOLD_PAN)
+            || com.example.mod_template.mining.PanFinds.all().contains(stack.getItem())) {
             return EmiMining.panRecipe();
         }
         if (stack.is(com.example.mod_template.registry.ModItems.CRYSTAL_SPIDER_SPAWN_EGG)

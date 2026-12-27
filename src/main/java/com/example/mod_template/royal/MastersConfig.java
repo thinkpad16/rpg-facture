@@ -12,13 +12,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** {@code config/mod_template_masters.json}: the falling star and the order board. Read when the server starts. */
+/** {@code config/mod_template_masters.json}: the falling star, the order board and the pan's finds. Read when the server starts. */
 public final class MastersConfig {
 
     /** The server's clock for «every day at 20:00» and for the day of the royal orders. */
     public String timeZone = "Europe/Kyiv";
     public Starfall starfall = new Starfall();
     public Orders orders = new Orders();
+    public Finds finds = new Finds();
 
     public static final class Starfall {
         public boolean enabled = true;
@@ -49,6 +50,11 @@ public final class MastersConfig {
         public int royalPerProfession = 2;
         /** Whether coins of Economy_LD may be a payment. */
         public boolean coins = true;
+    }
+
+    public static final class Finds {
+        /** Coins of Economy_LD for one old coin from the gold pan. */
+        public int oldCoin = 10;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -83,6 +89,8 @@ public final class MastersConfig {
     private void mend() {
         starfall = starfall == null ? new Starfall() : starfall;
         orders = orders == null ? new Orders() : orders;
+        finds = finds == null ? new Finds() : finds;
+        finds.oldCoin = clamp(finds.oldCoin, 1, 100_000);
         Starfall s = starfall;
         s.hour = clamp(s.hour, 0, 23);
         s.minute = clamp(s.minute, 0, 59);

@@ -443,7 +443,7 @@ public final class EmiMining {
             w.addDrawable(6, 18, CARD_W - 12, 48, (g, mx, my, d) -> {
                 EmiForgeWidgets.drawDioramaFrame(g, 0, 0, CARD_W - 12, 48, 0x38A8E0);
                 float phase = ((System.currentTimeMillis() % 1800L) / 1800f);
-                EmiForgeWidgets.drawArrowAnim(g, 74, 24, 108, phase, 0xFF68D8FF);
+                EmiForgeWidgets.drawArrowAnim(g, 74, 24, 110, phase, 0xFF68D8FF);
                 Font font = Minecraft.getInstance().font;
                 EmiForgeWidgets.drawKeycap(g, font, 12, 5, Component.translatable("emi.mod_template.key.rmb"), EmiForgeWidgets.KEY_CYAN);
             });
@@ -451,10 +451,11 @@ public final class EmiMining {
             w.addSlot(inputs.get(0), 36, 34);
             w.addSlot(EmiStack.of(Items.WATER_BUCKET), 58, 34);
 
-            // the river-loot slots (compact row)
-            for (int i = 0; i < Math.min(8, outputs.size()); i++) {
+            // the river's loot: two rows of eight, the most common first
+            int rows = outputs.size() > 8 ? 2 : 1;
+            for (int i = 0; i < Math.min(16, outputs.size()); i++) {
                 StationRecipe.Numbers n = finds.get(i).numbers();
-                w.addSlot(outputs.get(i), 120 + i * 18, 34).recipeContext(this)
+                w.addSlot(outputs.get(i), 124 + i % 8 * 18, rows == 1 ? 34 : 24 + i / 8 * 19).recipeContext(this)
                     .appendTooltip(Component.translatable("emi.mod_template.mining.pan.chance",
                         String.format(java.util.Locale.ROOT, "%.2f", n.chance() * 100), n.level()).withStyle(ChatFormatting.GRAY));
             }

@@ -3,6 +3,8 @@
   "values": [
     "mod_template:raw_sunbrass",
     "mod_template:glacite_shard",
-    "mod_template:sunbrass_core"
+    "mod_template:sunbrass_core",
+    "mod_template:river_pearl",
+    "mod_template:insect_amber"
   ]
 }

@@ -60,8 +60,12 @@ public final class MiningContent {
 
     public static void init() {
         GOLD_PAN = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("gold_pan"), new GoldPan(new Item.Properties().stacksTo(1).durability(256)));
+        PanFinds.init();
         ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ModTemplate.id("rpg_ores")))
-            .register(entries -> entries.accept(GOLD_PAN));
+            .register(entries -> {
+                entries.accept(GOLD_PAN);
+                PanFinds.all().forEach(entries::accept);
+            });
         MinerData.ATTACHMENT.identifier();
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             BEFORE_DAMAGE.remove(handler.getPlayer().getUUID());

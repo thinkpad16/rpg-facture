@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:panning",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:pannable"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:insect_amber",
+    "count": 1
+  },
+  "chance": 0.004,
+  "level": 20
+}

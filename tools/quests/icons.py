@@ -1,6 +1,8 @@
-"""The quest things' 16x16 pictures: a few shapes, shaded from the top left and outlined, in many colours."""
+"""The quest things' 16x16 pictures. The drawings live in tools/textures/quest.py (and the keepsakes in royal.py); a thing
+that has none there yet gets one of the simple shapes below, shaded from the top left and outlined."""
 import json
 import os
+import sys
 from PIL import Image
 
 RAMP = {  # dark outline, shadow, middle, light, glint
@@ -102,11 +104,7 @@ SHAPES = {
 SECOND = {'poker': 'wood', 'jar': 'brown', 'letter': 'brown', 'hammer': 'wood', 'blade': 'gold', 'ring': 'crystal', 'flask': 'brown', 'flower': 'gold', 'crown': 'rose',
           'whistle': 'brown', 'cloth': 'red', 'bell': 'brown', 'feather': 'old', 'seed': 'brown', 'book': 'gold', 'lantern': 'gold', 'pick': 'wood', 'bag': 'red',
           'hat': 'red', 'bowl': 'silver'}
-KEEPSAKES = {'blacksmith': 'hammer:star', 'alchemist': 'flask:star', 'jeweler': 'gem:gold', 'gatherer': 'crown:green', 'miner': 'spoon:gold', 'farmer': 'seed:gold',
-             'cook': 'bowl:gold'}
-
-
-def picture(look, framed=False):
+def picture(look):
     shape, colour = look.split(':')
     cells = SHAPES[shape]().c
     first, second = RAMP[colour], RAMP[SECOND.get(shape, colour)]
@@ -117,10 +115,6 @@ def picture(look, framed=False):
                 img.putpixel((nx, ny), first[0])
     for (x, y), t in cells.items():
         img.putpixel((x, y), first[t] if isinstance(t, int) else second['abcd'.index(t) + 1])
-    if framed:  # a keepsake twinkles
-        for x, y in ((13, 1), (12, 2), (13, 2), (14, 2), (13, 3), (2, 2), (1, 13)):
-            if img.getpixel((x, y))[3] == 0:
-                img.putpixel((x, y), (255, 250, 214, 255))
     return img
 
 
@@ -130,16 +124,21 @@ def build(assets, items, look):
     def put(name, img):
         path = os.path.join(tex, name + '.png')
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        img.save(path)
+        img.save(path, optimize=True)
         model = os.path.join(models, name + '.json')
         os.makedirs(os.path.dirname(model), exist_ok=True)
         with open(model, 'w', newline='\n') as f:
             f.write(json.dumps({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'mod_template:item/' + name}}, indent=2) + '\n')
 
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'textures'))
+    import quest
+    import royal
+    drawn = quest.pictures()
     for i in items:
-        put('quest/' + i['id'], picture(i['look']))
-    for p, l in KEEPSAKES.items():
-        put('keepsake_' + p, picture(l, True))
+        put('quest/' + i['id'], drawn.get('quest/' + i['id']) or picture(i['look']))
+    for name, img in royal.pictures().items():
+        if name.startswith('keepsake_'):
+            put(name, img)
     with open(os.path.join(models, 'quest_item.json'), 'w', newline='\n') as f:
         f.write(json.dumps({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'mod_template:item/quest/' + items[0]['id']},
                             'overrides': [{'predicate': {'custom_model_data': look[i['id']]}, 'model': 'mod_template:item/quest/' + i['id']} for i in items]},

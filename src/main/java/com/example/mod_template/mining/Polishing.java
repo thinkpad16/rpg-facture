@@ -34,6 +34,9 @@ public final class Polishing {
                 return true;
             }
         }
+        if (PanFinds.precious(stack)) {
+            return true;
+        }
         // a Jewelry stone from a gem vein, graded by the miner and not cut yet
         return !(stack.getItem() instanceof net.minecraft.world.item.BlockItem) && OreQuality.has(stack) && !com.example.mod_template.jeweler.GemLink.isCut(stack)
             && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("jewelry");

@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:panning",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:pannable"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:river_pearl",
+    "count": 1
+  },
+  "chance": 0.006,
+  "level": 10
+}

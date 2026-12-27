@@ -116,6 +116,49 @@ public final class MiningSelfTest {
         out.add("pan: cancelSafe " + panCancelSafe + ", left " + leftAfterOne + ", finds(3x) " + found + (pan ? " ok" : " FAIL"));
         player.getInventory().clearContent();
 
+        // the river's own things: all of them wash out, the coin is spent, the letter gives a map or stays whole
+        java.util.Set<net.minecraft.world.item.Item> washed = new java.util.HashSet<>();
+        com.example.mod_template.station.StationRecipes.of(com.example.mod_template.station.StationRecipe.Kind.PANNING)
+            .forEach(h -> washed.add(h.value().result().getItem()));
+        boolean allWash = washed.containsAll(PanFinds.all())
+            && PanFinds.all().stream().filter(i -> new ItemStack(i).is(GoldPan.PAN_GRADED)).count() == 2;
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PanFinds.OLD_COIN, 5));
+        PanFinds.OLD_COIN.use(level, player, InteractionHand.MAIN_HAND);
+        boolean coin = player.getMainHandItem().getCount() == 4
+            && (com.example.mod_template.royal.Coins.exist() || player.getInventory().countItem(Items.GOLD_NUGGET) == 3);
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PanFinds.BOTTLED_NOTE, 2));
+        long slowest = 0;
+        int steps = 0;
+        for (long t = System.nanoTime(); steps == 0 || TreasureHunt.running(player); t = System.nanoTime()) {
+            if (steps++ == 0) {
+                PanFinds.BOTTLED_NOTE.use(level, player, InteractionHand.MAIN_HAND);
+            } else {
+                TreasureHunt.tick(player.server);
+            }
+            slowest = Math.max(slowest, (System.nanoTime() - t) / 1_000_000);
+        }
+        int maps = player.getInventory().countItem(Items.FILLED_MAP);
+        boolean sketch = maps == 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            var data1 = net.minecraft.world.item.MapItem.getSavedData(player.getInventory().getItem(i), level);
+            if (data1 != null) {
+                boolean[] water = TreasureSketch.water(level, data1.centerX, data1.centerZ).join();
+                long t = System.nanoTime();
+                TreasureSketch.paint(data1, water);
+                slowest = Math.max(slowest, (System.nanoTime() - t) / 1_000_000);
+                for (byte c : data1.colors) {
+                    sketch |= c != 0;
+                }
+            }
+        }
+        boolean note = maps == 1 ? player.getMainHandItem().getCount() == 1 && player.getInventory().countItem(Items.GLASS_BOTTLE) == 1
+            : maps == 0 && player.getMainHandItem().getCount() == 2;
+        boolean river = allWash && coin && note && sketch;
+        ok &= river;
+        out.add("river finds: recipes " + allWash + ", coin " + coin + ", letter " + note + " (maps " + maps + ", sketch " + sketch + ", " + steps + " ticks, the slowest " + slowest + " ms)" + (river ? " ok" : " FAIL"));
+        player.getInventory().clearContent();
+
         // polishing: rough attempt (grade 1) leaves gem unlocked for retry; perfect polish lifts ordinary gem to select
         ItemStack retryGem = new ItemStack(ModItems.coreFor(RpgOreTier.SUNBRASS), 1);
         player.getInventory().setItem(0, retryGem);

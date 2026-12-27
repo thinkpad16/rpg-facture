@@ -29,7 +29,7 @@ import net.minecraft.world.level.Level;
 /**
  * The gold pan («Промивний лоток»). Stand in water with gravel or sand in the other hand and use it: «Промивання» —
  * grains slide toward the rim, catch each before it washes out. Up to eight scoops are washed at once into flint,
- * nuggets, raw sunbrass and (deeper in the miner's craft) glacite and gems.
+ * nuggets, raw sunbrass, the river's own things ({@link PanFinds}) and (deeper in the miner's craft) glacite and gems.
  */
 public final class GoldPan extends Item {
 

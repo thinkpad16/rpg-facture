@@ -1566,6 +1566,7 @@ public final class TestGroundCommand {
             item("netherite_pickaxe", 1), item("diamond_pickaxe", 1),
             silkPick(g.level, Items.DIAMOND_PICKAXE), fortunePick(g.level, Items.DIAMOND_PICKAXE),
             item("iron_pickaxe", 1), item("mod_template:gold_pan", 1),
+            item("mod_template:old_coin", 8), item("mod_template:bottled_note", 2), item("mod_template:river_pearl", 3),
             item("gravel", 64), item("sand", 64), item("coal", 64), item("charcoal", 64),
             item("blaze_rod", 16), item("coal_block", 16), item("lava_bucket", 1),
             profPotion(ProfessionEffects.MINERS_FOCUS_POTION, PotionGrade.PERFECT),
