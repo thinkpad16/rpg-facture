@@ -357,6 +357,7 @@ public final class CookRules {
         int diversity = HarvestDiary.diversityPercent(diary.cropsToday(day));
         int xp = HarvestDiary.apply(ProfessionXp.dish(complexity, stars.level()), tired, diversity, false);
         ProfessionXp.award(cook, Profession.COOK, xp);
+        com.example.mod_template.profession.Deed.DISHES.done(cook);
     }
 
     /** «Ідеальне обсмаження»: meat and fish out of an oven may gain a star. */

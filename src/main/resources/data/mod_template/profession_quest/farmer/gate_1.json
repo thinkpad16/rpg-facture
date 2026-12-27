@@ -1,0 +1,36 @@
+{
+  "profession": "farmer",
+  "kind": "gate",
+  "number": 1,
+  "mentor": "paraska",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 64
+        },
+        {
+          "type": "find",
+          "find": "old_hat",
+          "where": {
+            "biomes": [
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains",
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_savanna",
+              "#c:is_savanna"
+            ],
+            "time": "day"
+          },
+          "look": 29
+        }
+      ]
+    }
+  ]
+}

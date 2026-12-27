@@ -1,0 +1,61 @@
+{
+  "profession": "miner",
+  "kind": "gate",
+  "number": 5,
+  "mentor": "hnat",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "thirty_marks",
+          "where": {
+            "max_y": -41
+          },
+          "look": 60
+        },
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 40
+        },
+        {
+          "type": "deed",
+          "deed": "crystals",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 3
+        }
+      ],
+      "mentor": "ostap"
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "visit",
+          "where": {
+            "max_y": -51
+          }
+        }
+      ]
+    }
+  ]
+}

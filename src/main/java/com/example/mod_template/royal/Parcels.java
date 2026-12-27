@@ -24,6 +24,9 @@ public final class Parcels extends SavedData {
 
     private static final Factory<Parcels> FACTORY = new Factory<>(Parcels::new, Parcels::load, null);
     private final Map<UUID, List<ItemStack>> waiting = new HashMap<>();
+    /** Lines for players who were away when they were to be told, as json. */
+    private final Map<UUID, List<String>> notes = new HashMap<>();
+    private static final int MAX_NOTES = 20;
 
     public static Parcels get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "mod_template_parcels");
@@ -52,15 +55,46 @@ public final class Parcels extends SavedData {
         }
     }
 
+    /** Tells the player now, or when they next come in. */
+    public static void tell(MinecraftServer server, UUID who, Component line) {
+        ServerPlayer player = server.getPlayerList().getPlayer(who);
+        if (player != null) {
+            player.sendSystemMessage(line);
+            return;
+        }
+        Parcels p = get(server);
+        List<String> mine = p.notes.computeIfAbsent(who, u -> new ArrayList<>());
+        if (mine.size() >= MAX_NOTES) {
+            mine.remove(0);
+        }
+        mine.add(Component.Serializer.toJson(line, server.registryAccess()));
+        p.setDirty();
+    }
+
+    /** What the player missed while away. */
+    public void readNotes(ServerPlayer player) {
+        List<String> mine = notes.remove(player.getUUID());
+        if (mine == null) {
+            return;
+        }
+        setDirty();
+        for (String json : mine) {
+            Component line = Component.Serializer.fromJson(json, player.registryAccess());
+            if (line != null) {
+                player.sendSystemMessage(line);
+            }
+        }
+    }
+
     public List<ItemStack> of(UUID who) {
         return waiting.getOrDefault(who, List.of());
     }
 
-    /** Hands over all that fits; the rest keeps waiting. */
-    public void collect(ServerPlayer player) {
+    /** Hands over all that fits; the rest keeps waiting. False when something had no room. */
+    public boolean collect(ServerPlayer player) {
         List<ItemStack> mine = waiting.get(player.getUUID());
         if (mine == null) {
-            return;
+            return true;
         }
         mine.forEach(s -> player.getInventory().add(s));
         mine.removeIf(ItemStack::isEmpty);
@@ -68,6 +102,7 @@ public final class Parcels extends SavedData {
             waiting.remove(player.getUUID());
         }
         setDirty();
+        return mine.isEmpty();
     }
 
     private static Parcels load(CompoundTag tag, HolderLookup.Provider registries) {
@@ -81,6 +116,12 @@ public final class Parcels extends SavedData {
             if (!list.isEmpty()) {
                 p.waiting.put(one.getUUID("id"), list);
             }
+        }
+        for (Tag t : tag.getList("notes", Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) t;
+            List<String> list = new ArrayList<>();
+            one.getList("lines", Tag.TAG_STRING).forEach(s -> list.add(s.getAsString()));
+            p.notes.put(one.getUUID("id"), list);
         }
         return p;
     }
@@ -97,6 +138,16 @@ public final class Parcels extends SavedData {
             players.add(one);
         });
         tag.put("players", players);
+        ListTag told = new ListTag();
+        notes.forEach((id, list) -> {
+            CompoundTag one = new CompoundTag();
+            one.putUUID("id", id);
+            ListTag lines = new ListTag();
+            list.forEach(s -> lines.add(net.minecraft.nbt.StringTag.valueOf(s)));
+            one.put("lines", lines);
+            told.add(one);
+        });
+        tag.put("notes", told);
         return tag;
     }
 }

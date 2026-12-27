@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.ostap",
+      "color": "yellow"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "steve"
+    },
+    "dialog": "mod_template:ostap",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Остап Казан — cook"
+}

@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "mod_template",
   "version": "${version}",
-  "name": "Fabric Mod Template",
-  "description": "Fabric 1.21.1 modular RPG professions mod (with integrated Potions_LD).",
+  "name": "Fallen Eden: Ремесла",
+  "description": "Seven professions with their own levels, talents and minigames, alchemy and weapons for the Fallen Eden pack.",
   "authors": [
     "Tend1tnuy",
     "ledokua"
@@ -38,6 +38,12 @@
     "jade": [
       "com.example.mod_template.client.compat.jade.JadeInspect"
     ],
+    "npcs_ld": [
+      "com.example.mod_template.quest.npc.NpcsLdMentors"
+    ],
+    "npcs_ld_client": [
+      "com.example.mod_template.client.quest.npc.NpcsLdForms"
+    ],
     "datarewriter": [
       "com.example.mod_template.compat.datarewriter.DataRewriterCompat"
     ],
@@ -61,6 +67,8 @@
   },
   "suggests": {
     "jewelry": "*",
+    "npcs_ld": "*",
+    "openpartiesandclaims": "*",
     "jade": "*",
     "datarewriter": "*"
   }

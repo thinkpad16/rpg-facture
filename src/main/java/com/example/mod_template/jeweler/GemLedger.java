@@ -72,6 +72,9 @@ public final class GemLedger {
     /** What the gems a player wears give, by attribute and operation (before the ceilings). */
     public static Map<GemBudget.Key, Double> totals(Player p) {
         Map<GemBudget.Key, Double> sum = new HashMap<>();
+        if (!GemLink.on()) { // GemSockets is Jewelry's own class: without that mod it may not be touched
+            return sum;
+        }
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack s = p.getItemBySlot(slot);
             if (!s.isEmpty() && GemSockets.hasSockets(s) && GemSockets.appliesTo(s, slot)) {

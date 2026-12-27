@@ -1,0 +1,36 @@
+{
+  "profession": "gatherer",
+  "kind": "master",
+  "number": 1,
+  "mentor": "mavka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "name_ribbon",
+          "where": {
+            "biomes": [
+              "#c:is_floral",
+              "minecraft:flower_forest",
+              "minecraft:meadow",
+              "minecraft:sunflower_plains",
+              "minecraft:cherry_grove",
+              "#c:is_plains",
+              "minecraft:plains",
+              "#minecraft:is_forest",
+              "#c:is_forest"
+            ],
+            "time": "day"
+          },
+          "look": 44
+        },
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 80
+        }
+      ]
+    }
+  ]
+}

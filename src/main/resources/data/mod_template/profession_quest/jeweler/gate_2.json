@@ -1,0 +1,53 @@
+{
+  "profession": "jeweler",
+  "kind": "gate",
+  "number": 2,
+  "mentor": "solomiia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "old_loupe",
+          "where": {
+            "biomes": [
+              "#c:is_desert",
+              "minecraft:desert",
+              "#minecraft:is_badlands",
+              "#c:is_badlands",
+              "#minecraft:is_savanna",
+              "#c:is_savanna",
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains"
+            ],
+            "time": "day"
+          },
+          "look": 48
+        },
+        {
+          "type": "deed",
+          "deed": "gems_cut",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "sockets",
+          "count": 3
+        },
+        {
+          "type": "bring",
+          "count": 3,
+          "items": [
+            "#mod_template:cut_gems"
+          ],
+          "stars": 2
+        }
+      ]
+    }
+  ]
+}

@@ -191,7 +191,7 @@ public final class SmithPerksSelfTest {
         ItemStack old = new ItemStack(Items.IRON_SWORD);
         old.setDamageValue(240);
         player.setItemInHand(InteractionHand.MAIN_HAND, old);
-        SmithWorld.resmelt(player, InteractionHand.MAIN_HAND, old);
+        SmithWorld.resmelt(player, InteractionHand.MAIN_HAND, old, true);
         boolean resmelt = player.getInventory().countItem(Items.IRON_INGOT) == 1 && player.getInventory().countItem(Items.IRON_SWORD) == 0;
         ok &= resmelt;
         out.add("resmelt " + resmelt + (resmelt ? "" : " (" + player.getInventory().items.stream().filter(s -> !s.isEmpty())

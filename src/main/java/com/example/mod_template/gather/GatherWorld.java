@@ -129,9 +129,16 @@ final class GatherWorld {
 
     /** Hurt or hurting something in the last 5 seconds. */
     static boolean inCombat(ServerPlayer p) {
-        return p.tickCount - p.getLastHurtByMobTimestamp() < 100 && p.getLastHurtByMobTimestamp() != 0
-            || p.tickCount - p.getLastHurtMobTimestamp() < 100 && p.getLastHurtMobTimestamp() != 0
+        return recent(p.tickCount, p.getLastHurtByMobTimestamp()) || recent(p.tickCount, p.getLastHurtMobTimestamp())
             || p.hurtTime > 0;
+    }
+
+    /**
+     * Whether a fight noted at tick {@code at} (0 — never) was within the last 5 seconds. The game saves the note with the player
+     * but counts ticks from 0 again after a rejoin, so a note from the future belongs to an earlier visit.
+     */
+    static boolean recent(int now, int at) {
+        return at != 0 && at <= now && now - at < 100;
     }
 
     /** «Дикий інстинкт»: for 5 s after a harvest rare plants (tier III+) within 24 blocks give a particle ping. */

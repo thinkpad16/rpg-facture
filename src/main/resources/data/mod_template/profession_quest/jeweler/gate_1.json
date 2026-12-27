@@ -1,0 +1,25 @@
+{
+  "profession": "jeweler",
+  "kind": "gate",
+  "number": 1,
+  "mentor": "solomiia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "silent_stone",
+          "where": {
+            "max_y": 49
+          },
+          "look": 47
+        },
+        {
+          "type": "deed",
+          "deed": "gems_cut",
+          "count": 3
+        }
+      ]
+    }
+  ]
+}

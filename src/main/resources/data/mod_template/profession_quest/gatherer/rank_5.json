@@ -1,0 +1,46 @@
+{
+  "profession": "gatherer",
+  "kind": "rank",
+  "number": 5,
+  "mentor": "mavka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "green_voice",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_jungle",
+              "#c:is_jungle",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ],
+            "time": "dusk"
+          },
+          "look": 43
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 200
+        },
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "mod_template:moondew_lily_crown",
+            "mod_template:starlight_moss_clump"
+          ],
+          "stars": 4
+        }
+      ]
+    }
+  ]
+}

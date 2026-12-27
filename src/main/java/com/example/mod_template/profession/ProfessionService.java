@@ -67,6 +67,8 @@ public final class ProfessionService {
     public static void changed(ServerPlayer player) {
         player.setAttached(PROGRESS, get(player));
         sync(player);
+        com.example.mod_template.ledger.PlayerLedger.touch(player);
+        MasterTriggers.LEVEL.trigger(player, get(player));
     }
 
     /**
@@ -128,7 +130,16 @@ public final class ProfessionService {
         }
         PlayerProfessions data = get(player);
         switch (payload.action()) {
-            case ProfessionActionPayload.CHOOSE -> data.choose(profession);
+            case ProfessionActionPayload.CHOOSE -> {
+                if (com.example.mod_template.quest.QuestService.entryNeeded(data,
+                    com.example.mod_template.quest.QuestLog.of(player), profession)) {
+                    var trial = com.example.mod_template.quest.Quests.get(profession, com.example.mod_template.quest.Quest.Kind.ENTRY, 0);
+                    player.sendSystemMessage(Component.translatable("message.mod_template.quest.entry_needed", name(profession),
+                        com.example.mod_template.quest.Quest.mentorName(trial.mentor())).withStyle(ChatFormatting.GOLD));
+                } else if (data.choose(profession)) {
+                    com.example.mod_template.ledger.PlayerLedger.event(player, "chose " + profession.id());
+                }
+            }
             case ProfessionActionPayload.ABANDON -> {
                 if (!priceHolds(data, profession, payload.seenXp()) || !data.forget(profession)) {
                     refuse(player, "message.mod_template.profession.price_changed", name(profession));

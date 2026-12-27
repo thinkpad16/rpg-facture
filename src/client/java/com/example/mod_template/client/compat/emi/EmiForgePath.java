@@ -105,9 +105,6 @@ final class EmiForgePath {
                         "farm_review_" + (tick / 24) + ".png", mc.getMainRenderTarget(),
                         message -> ModTemplate.LOGGER.info("Farm preview {}", message.getString()));
                 }
-                if (EmiAuditShots.ON) {
-                    EmiAuditShots.tick(mc);
-                }
                 if (SELF_TEST && CAPTURE && mc.level != null && mc.player != null && checkTicks >= 130) {
                     captureGuide(mc, checkTicks - 130);
                 }

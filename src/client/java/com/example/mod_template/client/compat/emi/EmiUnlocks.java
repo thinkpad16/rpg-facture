@@ -1,12 +1,16 @@
 package com.example.mod_template.client.compat.emi;
 
+import com.example.mod_template.client.compat.RecipeViewer;
 import com.example.mod_template.client.unlock.ClientUnlocks;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.stack.EmiStack;
 import java.util.Set;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -14,6 +18,13 @@ import net.minecraft.world.item.ItemStack;
  * its tooltip tells from which cook level it opens. Information pages (FloraFare's buffs, loot, tags) stay.
  */
 public final class EmiUnlocks implements EmiPlugin {
+
+    /**
+     * Things for building maps (endless plants and veins, decor blocks, spawn eggs): in the creative tabs, not in the item list.
+     * JEI and EMI read the tag themselves; Truly Enough Items uses it for its lists of tags only, so the plugin asks as well.
+     */
+    private static final TagKey<Item> TECHNICAL = TagKey.create(Registries.ITEM,
+        ResourceLocation.fromNamespaceAndPath("c", "hidden_from_recipe_viewers"));
 
     /** Categories that only describe an item, not a way to make it. */
     private static final Set<String> KEEP_MODS = Set.of("florafare", "emi_loot", "emi_ores");
@@ -24,6 +35,9 @@ public final class EmiUnlocks implements EmiPlugin {
 
     @Override
     public void register(EmiRegistry registry) {
+        if (RecipeViewer.TEI) {
+            TeiIndex.listing();
+        }
         EmiForging.register(registry);
         EmiMining.register(registry);
         EmiMortar.register(registry);
@@ -31,6 +45,7 @@ public final class EmiUnlocks implements EmiPlugin {
         EmiHowTo.register(registry);
         EmiMasters.register(registry);
         registry.removeRecipes(EmiUnlocks::locked);
+        registry.removeEmiStacks(stack -> stack.getItemStack().is(TECHNICAL));
     }
 
     private static boolean locked(EmiRecipe recipe) {
@@ -57,12 +72,21 @@ public final class EmiUnlocks implements EmiPlugin {
         return false;
     }
 
-    /** Builds EMI's recipe list again (the player reached a new step). */
-    public static boolean needsGraftRefresh() {
-        return dev.emi.emi.runtime.EmiReloadManager.isLoaded() && EmiGrafting.stale();
+    /** Truly Enough Items only: starts the list that {@link #reload} asked for. */
+    public static void settle() {
+        TeiIndex.settle();
     }
 
+    public static boolean needsGraftRefresh() {
+        return !RecipeViewer.TEI && dev.emi.emi.runtime.EmiReloadManager.isLoaded() && EmiGrafting.stale();
+    }
+
+    /** Builds the recipe list again (the player reached a new step). */
     public static void reload() {
+        if (RecipeViewer.TEI) {
+            TeiIndex.changed(); // taken up by settle()
+            return;
+        }
         try {
             dev.emi.emi.runtime.EmiReloadManager.reload();
         } catch (Throwable t) {

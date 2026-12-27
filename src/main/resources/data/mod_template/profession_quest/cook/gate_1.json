@@ -1,0 +1,35 @@
+{
+  "profession": "cook",
+  "kind": "gate",
+  "number": 1,
+  "mentor": "ostap",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 12
+        },
+        {
+          "type": "find",
+          "find": "troll_note",
+          "where": {
+            "biomes": [
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains"
+            ]
+          },
+          "look": 20
+        }
+      ]
+    }
+  ]
+}

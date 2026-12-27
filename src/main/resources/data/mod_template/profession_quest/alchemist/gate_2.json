@@ -1,0 +1,54 @@
+{
+  "profession": "alchemist",
+  "kind": "gate",
+  "number": 2,
+  "mentor": "melaniia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "silver_collar",
+          "where": {
+            "time": "night",
+            "biomes": [
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ]
+          },
+          "look": 3
+        },
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "#mod_template:powders"
+          ],
+          "stars": 2
+        },
+        {
+          "type": "find",
+          "find": "moon_dew",
+          "where": {
+            "time": "night",
+            "weather": "clear"
+          },
+          "look": 6
+        }
+      ]
+    }
+  ]
+}

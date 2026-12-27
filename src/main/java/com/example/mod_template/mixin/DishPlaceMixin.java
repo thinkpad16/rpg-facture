@@ -18,6 +18,14 @@ abstract class DishPlaceMixin {
 
     @WrapMethod(method = "place(Lnet/minecraft/world/item/context/BlockPlaceContext;)Lnet/minecraft/world/InteractionResult;")
     private InteractionResult mod_template$placeDish(BlockPlaceContext context, Operation<InteractionResult> original) {
+        if (com.example.mod_template.cook.CookSeal.isPending(context.getItemInHand())) {
+            // on the table the dish would lose the seal it waits for
+            if (context.getPlayer() != null && !context.getLevel().isClientSide) {
+                context.getPlayer().displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("message.mod_template.cook.legend.place"), true);
+            }
+            return InteractionResult.FAIL;
+        }
         ItemStack dish = context.getItemInHand().copy();
         BlockPos pos = context.getClickedPos();
         InteractionResult result = original.call(context);

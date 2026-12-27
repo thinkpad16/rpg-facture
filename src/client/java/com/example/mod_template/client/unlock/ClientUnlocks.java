@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,11 +23,11 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 /**
  * The client side of {@link Unlocks}: takes the levels from the server, knows the local player's levels, writes on
  * every dish and seed from which level it opens, and hides recipes that are not open yet — from the recipe book and
- * from EMI (which is told to reload whenever the player reaches a new step).
+ * from EMI or Truly Enough Items (which is told to reload whenever the player reaches a new step).
  */
 public final class ClientUnlocks {
 
-    private static final boolean EMI = FabricLoader.getInstance().isModLoaded("emi");
+    private static final boolean VIEWER = com.example.mod_template.client.compat.RecipeViewer.PRESENT;
 
     /** What the recipes were last filtered for: cook step, farmer step, creative, table. */
     private static String filteredFor = "";
@@ -72,12 +71,15 @@ public final class ClientUnlocks {
         if (mc.player == null || ++ticks % 10 != 0) {
             return;
         }
+        if (com.example.mod_template.client.compat.RecipeViewer.TEI) {
+            com.example.mod_template.client.compat.emi.EmiUnlocks.settle();
+        }
         String now = Unlocks.stepOf(level(Profession.COOK)) + "/" + Unlocks.stepOf(level(Profession.FARMER)) + "/"
             + Unlocks.stepOf(level(Profession.BLACKSMITH)) + "/" + System.identityHashCode(Unlocks.CLIENT.forged) + "/"
             + mc.player.getAbilities().instabuild + "/" + System.identityHashCode(Unlocks.CLIENT.dishes);
         if (now.equals(filteredFor)) {
             // The first asynchronous EMI build can start before profession sync and finish after it.
-            if (EMI && ticks >= nextRetry && !Unlocks.CLIENT.cropBlocks.isEmpty()
+            if (VIEWER && ticks >= nextRetry && !Unlocks.CLIENT.cropBlocks.isEmpty()
                     && com.example.mod_template.client.compat.emi.EmiUnlocks.needsGraftRefresh()) {
                 nextRetry = ticks + 200;
                 com.example.mod_template.client.compat.emi.EmiUnlocks.reload();
@@ -86,7 +88,7 @@ public final class ClientUnlocks {
         }
         boolean first = filteredFor.isEmpty() && Unlocks.CLIENT.dishes.isEmpty();
         filteredFor = now;
-        if (!first && EMI) {
+        if (!first && VIEWER) {
             nextRetry = ticks + 50;
             com.example.mod_template.client.compat.emi.EmiUnlocks.reload();
         }

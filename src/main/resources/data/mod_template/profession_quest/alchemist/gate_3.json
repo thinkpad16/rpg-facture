@@ -1,0 +1,78 @@
+{
+  "profession": "alchemist",
+  "kind": "gate",
+  "number": 3,
+  "mentor": "melaniia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "teacher_flask",
+          "where": {
+            "biomes": [
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp",
+              "#minecraft:is_river",
+              "#c:is_river",
+              "#minecraft:is_jungle",
+              "#c:is_jungle"
+            ]
+          },
+          "look": 4
+        },
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 96
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "mod_template:mushroom_powder"
+          ],
+          "stars": 2
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp",
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ],
+            "time": "dawn"
+          }
+        }
+      ],
+      "mentor": "luka"
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 6
+        },
+        {
+          "type": "bring",
+          "count": 24,
+          "items": [
+            "#mod_template:powders"
+          ],
+          "stars": 2
+        }
+      ]
+    }
+  ]
+}

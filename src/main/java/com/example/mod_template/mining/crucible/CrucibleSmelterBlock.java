@@ -241,8 +241,7 @@ public final class CrucibleSmelterBlock extends HorizontalDirectionalBlock imple
 
     private static boolean canOperate(ServerPlayer player) {
         if (CrucibleSmelterBlockEntity.canSmelt(player)) return true;
-        player.displayClientMessage(Component.translatable("message.mod_template.crucible.not_miner")
-            .withStyle(ChatFormatting.RED), true);
+        com.example.mod_template.profession.Refuse.profession(player, "message.mod_template.crucible.not_miner");
         return false;
     }
 

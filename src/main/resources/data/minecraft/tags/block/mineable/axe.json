@@ -9,6 +9,7 @@
     "mod_template:drying_rack",
     "mod_template:masterwork_table",
     "mod_template:order_board",
-    "mod_template:research_stand"
+    "mod_template:research_stand",
+    "mod_template:seed_cabinet"
   ]
 }

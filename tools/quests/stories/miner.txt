@@ -1,0 +1,189 @@
+~ hnat | Гнат Підземний | Hnat the Underground | steve
+hi0 Голову пригни! ...Пізно. Нічого, стеля й не таке бачила. Я Гнат. Нагорі буваю у свята, і то не в усі. || Mind your head! ...Too late. Never mind, the ceiling's seen worse. I'm Hnat. I go up top on feast days, and not all of them.
+hi Живий! Добре. {player}, постій тихо хвилинку... Ні, не стукає. Кажи. || Alive! Good. {player}, stand quiet a moment... No, no knocking. Go on.
+hi9 Ходи знати, {player}, хто з нас тепер старший. Кайло твоє дзвенить нижче за моє. || Hard to say, {player}, which of us is the senior now. Your pick rings deeper than mine.
+full Дві лампи вже несеш, {player}. Третю нема куди чіпляти. Загаси котрусь, тоді спускайся. || You're carrying two lamps already, {player}. There's nowhere to hang a third. Put one out, then come down.
+me Тридцять років тому завалило штрек. Я сидів у темряві три дні. На другий хтось постукав з того боку. Тук. Тук-тук. Я відповів. Відтоді ми розмовляємо щовечора, а хто він, не знаю досі. || Thirty years ago a drift caved in. I sat in the dark three days. On the second, someone knocked from the other side. Knock. Knock-knock. I answered. We've talked every evening since, and I still don't know who he is.
+idle *Прикладає вухо до скелі* Тук-тук... Чуєш? || *Puts an ear to the rock* Knock-knock... Hear it?
+idle Не кради в гори. Проси. Вона й так дасть. || Don't steal from the mountain. Ask. She'll give anyway.
+idle Канарка? У відпустці. Заслужила. || The canary? On holiday. She earned it.
+
+item miner_lamp | lantern:brass | Гнатова лампа | Hnat's Lamp | Гноту нема, а світить | No wick, yet it shines
+item knock_stone | rock:stone | Камінь із зарубками | Notched Stone | Три зарубки, дві, три. Хтось рахує | Three notches, two, three. Someone's counting
+item stone_pawn | pawn:stone | Кам'яний пішак | Stone Pawn | Витесаний нігтем. Чи пазуром | Carved with a fingernail. Or a claw
+item crystal_ear | horn:crystal | Кришталева слухавка | Crystal Ear Trumpet | Чути, як росте сталактит | You can hear a stalactite growing
+item tiny_pick | pick:gold | Крихітне кайло | Tiny Pick | На пів долоні. Стерте до держака | Half a palm long. Worn down to the handle
+item thirty_marks | book:grey | Тридцять років ходів | Thirty Years of Moves | Остання сторінка: «Ходи вже, старий» | Last page: "Your move, old man"
+
+= entry | Перша темрява | The First Dark | 25 | minecraft:torch*32, minecraft:iron_pickaxe*1
+. Шахтар із тебе? Може. Багато хто любить руду. Гора ж любить тих, хто любить гору. || You, a miner? Maybe. Many love the ore. The mountain loves those who love the mountain.
+. Зійди вниз і повернися. Візьми вугілля, бо темно, і заліза, бо гордість. А якщо побачиш мою лампу, принеси. Я лишив її горіти для... для одного знайомого. || Go down and come back. Take coal, for it's dark, and iron, for pride. And if you see my lamp, bring it. I left it burning for... for a friend.
++ Спускаюся. || Going down.
+# bring 24 #minecraft:coals | Принеси вугілля | Bring coal
+# bring 16 minecraft:raw_iron,minecraft:iron_ingot | Принеси сирого заліза або злитків | Bring raw iron or ingots
+# find miner_lamp y<30 | Знайди Гнатову лампу нижче тридцятої висоти | Find Hnat's lamp below height thirty
+? Вона не згасне, не бійся. Боятися треба, коли світить не вона. || It won't go out, don't worry. Worry when the light isn't the lamp.
+! Гноту нема, бачиш? Згорів за тиждень. А лампа світить тридцять років. Хтось підливає. || No wick, see? It burnt out in a week. Yet the lamp's been shining for thirty years. Someone keeps filling it.
+! Каска твоя, {player}. І правило перше й останнє: коли гора мовчить, слухай іще уважніше. || The helmet's yours, {player}. And the first and last rule: when the mountain is silent, listen harder.
+
+= gate_1 | Тук. Тук-тук. | Knock. Knock-Knock. | 50 | mod_template:raw_sunbrass*8, minecraft:torch*32
+. Він не стукав учора. Вперше за тридцять років! Я просидів під стіною до ранку, як дурень із кавником. || He didn't knock yesterday. First time in thirty years! I sat by the wall till morning, like a fool with a coffee pot.
+. Може, образився. Може, захворів. Пройдися жилами, хай почує роботу. І шукай глибше: якщо він щось лишив, то на межі, де починається глибокосланець. || Maybe he's hurt. Maybe he's ill. Work the veins, let him hear it. And look deeper: if he left anything, it's at the edge where the deepslate begins.
++ Постукаю йому від тебе. || I'll knock to him for you.
+# deed mined 10 | Розколи десять жил | Break ten veins
+# find knock_stone y<16 | Знайди знак від Стукача нижче шістнадцятої висоти | Find a sign from the Knocker below height sixteen
+? Я кожні пів години стукаю. Рука вже синя. || I knock every half hour. My hand's gone blue.
+! Зарубки. Три, дві, три. Це ж... Це наш рахунок у шашки! Він веде рахунок! І він попереду!! || Notches. Three, two, three. That's... That's our draughts score! He's keeping score! And he's ahead!!
+! Отже, живий. Просто щось задумав. Знаю я його. || So he's alive. Just up to something. I know him.
+
+= gate_2 | Кам'яний пішак | The Stone Pawn | 100 | mod_template:sunbrass_ingot*6, mod_template:royal_nugget*1
+. Уночі стукав. Довго. Я записав, але це не наші слова. Тук-пауза-тук-шкряб. «Шкряб», {player}! Тридцять років без «шкряб»! || He knocked last night. For a long time. I wrote it down, but these aren't our words. Knock-pause-knock-scrape. "Scrape", {player}! Thirty years without a "scrape"!
+. Думаю, це про нову гру. Він щось витесав і лишив. А нам треба відповісти: металом. Поклади йому злитки під стіну, хай знає, що ми теж не ликом шиті. || I think it's about a new game. He's carved something and left it. And we must answer: with metal. We'll lay ingots by the wall, let him know we're no greenhorns either.
++ Шкряб так шкряб. || A scrape it is.
+part
+# find stone_pawn y<0 | Знайди кам'яного пішака нижче нульової висоти | Find the stone pawn below height zero
+# deed smelted 6 | Зроби шість плавок у плавильні | Do six smelts in the crucible
+? Плав при відкритих дверцятах. Він любить теплий протяг, я по стуку чую. || Smelt with the door open. He likes the warm draught, I can hear it in the knocking.
+! Пішак! Він хоче грати в шахи! А я не вмію в шахи! || A pawn! He wants to play chess! And I can't play chess!
+part
+# bring 8 #mod_template:graded_metals *2 | Принеси вісім злитків якістю ★★ або вище | Bring eight ingots of quality ★★ or better
+# deed mined 15 | Розколи п'ятнадцять жил | Break fifteen veins
+? Я вчу правила. Кінь ходить літерою «Г». Хто це придумав? Під землею коні НЕ ХОДЯТЬ. || I'm learning the rules. The knight moves in an L. Who came up with that? Horses do NOT go underground.
+! Поклав злитки під стіну. Вранці замість них стояла дошка. Кам'яна. Пів дошки: друга половина з його боку! || I laid the ingots by the wall. By morning a board stood there. Stone. Half a board: the other half is on his side!
+
+= gate_3 | Кришталеве вухо | The Crystal Ear | 180 | mod_template:glacite_ingot*6, mod_template:royal_nugget*2
+. Я програю, {player}. Уже четвертий раз. Але біда не в тім. Він стукає слабше. Наче з-під води. || I'm losing, {player}. For the fourth time. But that's not the trouble. His knocking is weaker. As if from under water.
+. Старі шахтарі слухали гору кришталем. Є така слухавка, її сховали в глибині, бо хто слухав задовго, той не хотів нагору. Ти впораєшся: в тебе є до кого повертатися. || Old miners listened to the mountain through crystal. There's an ear trumpet like that; they hid it deep, for those who listened too long didn't want to come up. You'll manage: you have someone to come back to.
++ Послухаю й повернуся. || I'll listen and come back.
+part
+# find crystal_ear y<-20 | Знайди кришталеву слухавку нижче мінус двадцятої висоти | Find the crystal ear trumpet below height minus twenty
+# deed crystals 2 | Добудь два великі кристали в печерах | Harvest two great crystals in the caves
+? Кристали бережуть свої. Не бий першого павука. ...Другого можна. || The crystals guard their own. Don't hit the first spider. ...The second is fair game.
+! Тихо... Чую. Він не слабшає. Він ДАЛІ. Його відсуває! Гора рухається, {player}! || Quiet... I hear it. He's not weaker. He's FARTHER. Something's pushing him away! The mountain is moving, {player}!
+! Треба підпори. Не дерев'яні. Гордій уміє кувати такі, що й гора замислиться. || We need props. Not wooden ones. Hordii can forge the kind that'll make a mountain think twice.
+part by=hordii
+# bring 12 #mod_template:graded_metals *2 | Принеси Гордієві дванадцять злитків якістю ★★ на підпори | Bring Hordii twelve ingots of quality ★★ for props
+? Підпори проти гори? Іскрик уже регоче. Неси метал. || Props against a mountain? Cinder's already roaring with laughter. Bring the metal.
+! Тримай. Іскрик сидів на кожній по годині, щоб були теплі. Каже: «Хто стукає, той змерз». Він у цьому розуміється. || Here. Cinder sat on each for an hour so they'd be warm. He says: "Whoever knocks is cold." He knows about that.
+part
+# deed mined 25 | Розколи двадцять п'ять жил, розчищаючи місце для підпор | Break twenty-five veins, clearing room for the props
+# kill 15 any y<0 | Прожени п'ятнадцять чудовиськ із глибини, нижче нульової висоти | Drive off fifteen monsters in the deep, below height zero
+? Гора не зла. Вона просто вертиться уві сні. || The mountain isn't wicked. She just turns over in her sleep.
+! Тримає! І чуєш? *Тук. Тук-тук. Шкряб.* Знову близько! А на дошці він зняв мого короля. Поки я йому підпори ставив! Безсоромний! || It holds! And do you hear? *Knock. Knock-knock. Scrape.* Close again! And on the board he took my king. While I was putting up props for him! Shameless!
+
+= gate_4 | Кайло на пів долоні | A Pick Half a Palm Long | 260 | mod_template:verdantite_ingot*6, mod_template:mountain_eye*1
+. Уперше він щось попросив. Три дні розшифровував. «Стерлося. Кайло. Стерлося. Боюся темряви». || He asked for something for the first time. Took me three days to decipher. "Worn out. Pick. Worn out. Afraid of the dark."
+. Боїться темряви! Тридцять років під землею й боїться! А я йому про жарти писав... Знайди те кайло, {player}. Щоб зробити нове, треба знати розмір руки. || Afraid of the dark! Thirty years underground and afraid! And I was sending him jokes... Find that pick, {player}. To make a new one I need to know the size of the hand.
++ Він не буде сам. || He won't be alone.
+part
+# find tiny_pick y<-30 | Знайди стерте кайло нижче мінус тридцятої висоти | Find the worn pick below height minus thirty
+# deed mined 30 | Розколи тридцять жил | Break thirty veins
+? Лампу я поставив просто під стіну. Хай хоч крізь шпаринку. || I've put the lamp right by the wall. So at least a crack of light gets through.
+! Боже милий... Воно на пів долоні. Воно дитяче! {player}, хто там?! || Good heavens... It's half a palm long. It's a child's! {player}, who's in there?!
+part
+# bring 8 #mod_template:graded_metals *3 | Принеси вісім злитків якістю ★★★ для нового кайла | Bring eight ingots of quality ★★★ for a new pick
+# deed panned 12 | Намий дванадцять лотків: йому потрібен світлий пісок | Pan twelve times: he needs bright sand
+? Пісок зі слюдою світиться від лампи. Якщо насипати стежкою, йому буде видно, куди рити. До нас. || Sand with mica glows in lamplight. Laid out like a path, it'll show him which way to dig. To us.
+! Стіна тріснула. Маленька шпарка. І звідти... рука. Кам'яна! Завбільшки з мою бороду! Взяла кайло й сховалася! || The wall cracked. A small gap. And out of it... a hand. A stone one! The size of my beard! It took the pick and hid!
+! Гірський дух. Дитина гори. Я тридцять років грав у шашки з немовлям і ПРОГРАВАВ! || A mountain spirit. The mountain's own child. For thirty years I've played draughts with a baby and LOST!
+
+= gate_5 | Ходи вже, старий | Your Move, Old Man | 400 | mod_template:astralite_ingot*4, mod_template:mountain_eye*2, mod_template:royal_nugget*2
+. Він риє до нас, {player}. А гора не пускає. Це ж її дитина. Уяви: твоє мале дружить із якимось бородатим, що стукає в стіну. || He's digging towards us, {player}. And the mountain won't let him. It's her child, after all. Imagine: your little one making friends with some bearded fellow knocking on the wall.
+. Треба показати їй, що ми не крадії. У глибині лежить його зошит, де всі наші партії. Знайди й прочитаємо їй уголос. || We must show her we aren't thieves. His notebook lies in the deep, with all our games in it. Find it, and we'll read it to her aloud.
++ Познайомимося з мамою. || Let's meet the mother.
+part
+# find thirty_marks y<-40 | Знайди кам'яний зошит нижче мінус сорокової висоти | Find the stone notebook below height minus forty
+# deed mined 40 | Розколи сорок жил | Break forty veins
+# deed crystals 4 | Добудь чотири великі кристали | Harvest four great crystals
+? Там унизу скажи їй «добрий день». І кайло опусти. Вона помітить. || Down there, tell her "good day". And lower your pick. She'll notice.
+! Усі партії... Усі до однієї! І на полях: «Гнат сьогодні кашляв», «Гнат сміявся», «Гнат сумний, піддамся». ПІДДАМСЯ?! || Every game... Every single one! And in the margins: "Hnat was coughing today", "Hnat laughed", "Hnat is sad, I'll let him win". LET HIM WIN?!
+part by=ostap
+# bring 8 #mod_template:graded_metals *3 | Принеси Остапові вісім злитків якістю ★★★ на кам'яний казан | Bring Ostap eight ingots of quality ★★★ for a stone-soup cauldron
+? Що їдять гірські духи? Камені?! ...Знаєш, а я колись варив юшку із сокири. Неси метал на казан, поекспериментую. || What do mountain spirits eat? Stones?! ...You know, I once made soup from an axe. Bring metal for a cauldron, I'll experiment.
+! Кам'яний суп! Базальт на дві години, сіль, лавровий лист. Я скуштував. Зуб лишився в каструлі, але бульйон, {player}, бульйон! || Stone soup! Basalt for two hours, salt, a bay leaf. I tasted it. My tooth stayed in the pot, but the broth, {player}, the broth!
+part
+# bring 12 #mod_template:graded_metals *4 | Принеси дванадцять злитків якістю ★★★★: дарунок горі | Bring twelve ingots of quality ★★★★ as a gift to the mountain
+# visit y<-50 | Віднеси частування на саме дно, нижче мінус п'ятдесятої висоти | Take the meal to the very bottom, below height minus fifty
+? Повертаємо їй найкраще з того, що взяли. Чесно ж. || We're giving her back the best of what we took. Fair's fair.
+! *Гора довго мовчить. Потім стіна розсувається, як завіса. На порозі стоїть щось маленьке, кам'яне й дуже гордовите, з новим кайлом.* || *The mountain is silent for long. Then the wall parts like a curtain. On the threshold stands something small, stony and very proud, with a new pick.*
+! *Воно підходить до дошки й рухає пішака.* «Ходи вже, старий». || *It walks to the board and moves a pawn.* "Your move, old man."
+@ name | Як тебе звати? | What's your name? | «Тук», каже воно. «Тук-тук». Гнат шморгає носом: «Я тридцять років думав, що ти вітаєшся. А ти представлявся». | "Knock," it says. "Knock-knock." Hnat sniffles: "Thirty years I thought you were saying hello. You were introducing yourself."
+@ play | Тихо. Не заважаймо грати. | Hush. Let's not disturb the game. | Ви сидите до ранку. Гнат програє. І ще жодної партії в житті він не програвав так щасливо. | You sit till morning. Hnat loses. And never in his life has he lost so happily.
+
+~ dubyn | Дубин Глибокий | Dubyn the Deep | noor
+hi0 Нижче мене лише жар землі. Прийдеш, коли знатимеш усе, що вище. || Below me is only the earth's heat. Come when you know everything above.
+hi {player}. Сідай на глибокосланець, він сьогодні теплий. || {player}. Sit on the deepslate, it's warm today.
+hi9 Гора більше не питає, хто там. Каже: «А, {player}». || The mountain no longer asks who's there. She says: "Ah, {player}".
+me Мій рід копав униз сто поколінь. Усі шукали дно. Мій батько знайшов. Постояв, подумав і виліз садити картоплю. А я лишився запитати, що під дном. || My clan dug downwards for a hundred generations. All sought the bottom. My father found it. He stood a while, thought, and climbed out to plant potatoes. I stayed to ask what's under it.
+idle Чуєш гул? То не вода. То час тече. || Hear the rumble? That isn't water. It's time flowing.
+idle *Пробує камінь на зуб і поважно киває* || *Tests a stone with his teeth and nods gravely*
+idle Поспішає лише обвал. || Only a cave-in is in a hurry.
+
+item deep_key | key:iron | Ключ без замка | Key Without a Lock | Важчий, ніж мав би бути | Heavier than it ought to be
+item father_spoon | spoon:wood | Батькова ложка | Father's Spoon | Нею мірили дно | It was used to measure the bottom
+item heart_of_heat | gem:ember | Жарина з-під дна | Ember from Below | Билася, доки не впізнала тебе | It fluttered until it knew you
+
+= rank_1 | Вага | Weight | 0 | mod_template:royal_nugget*2
+. Перший ранг міряють спиною. Не нарікай і не лічи: камінь чує й те, й те. || The first rank is measured by your back. Don't grumble and don't count: stone hears both.
+# deed mined 80 | Розколи вісімдесят жил | Break eighty veins
+? Болить? То не біль, то гора тебе запам'ятовує. || Does it ache? That isn't pain, it's the mountain memorising you.
+! Стоїш рівно. Отже, несеш правильно. || You stand straight. So you carry it right.
+= rank_2 | Вогонь у плавильні | Fire in the Crucible | 0 | mod_template:royal_nugget*2, mod_template:star_dust*2
+. Руду видно всім. Метал у ній бачить лише вогонь. Повчися в нього дивитися. || Anyone can see ore. Only fire sees the metal in it. Learn from it how to look.
+# deed smelted 20 | Зроби двадцять плавок у плавильні | Do twenty smelts in the crucible
+# bring 16 #mod_template:graded_metals *3 | Принеси шістнадцять злитків якістю ★★★ або вище | Bring sixteen ingots of quality ★★★ or better
+? Не дмухай без потреби. Вогонь і сам знає, чого хоче. || Don't blow without need. Fire knows what it wants.
+! У злитку видно твоє обличчя. І воно спокійне. || Your face shows in the ingot. And it's calm.
+= rank_3 | Сад під землею | The Garden Below | 0 | mod_template:mountain_eye*1, mod_template:star_dust*2
+. Кристали не ростуть. Вони слухають. Чим довше тиша, тим більший кристал. Подивися на цей сад і не наступи. || Crystals don't grow. They listen. The longer the silence, the bigger the crystal. See that garden, and don't step on it.
+# deed crystals 10 | Добудь десять великих кристалів | Harvest ten great crystals
+# kill 20 any y<0 | Здолай двадцять чудовиськ нижче нульової висоти | Beat twenty monsters below height zero
+? Бери ті, що вже наслухалися. Вони самі відпадають від дотику. || Take those that have heard enough. They come away at a touch.
+! Сад не образився. Це рідко. Моєму дядькові він досі не пробачив. || The garden isn't offended. That's rare. It still hasn't forgiven my uncle.
+= rank_4 | Вихід для інших | A Way Out for Others | 0 | mod_template:mountain_eye*1, mod_template:meteor_heart*1
+. У старому штреку оселилися втікачі від чудовиськ. Їм треба світла й твердого каменю, а вони соромляться просити. Ми не будемо питати. Просто принесемо. || Folk fleeing monsters have settled in the old drift. They need light and solid stone but are too shy to ask. We won't ask either. We'll just bring it.
+# bring 128 minecraft:torch | Принеси сто двадцять вісім смолоскипів | Bring one hundred and twenty-eight torches
+# bring 12 #mod_template:graded_metals *4 | Принеси дванадцять злитків якістю ★★★★ на підпори | Bring twelve ingots of quality ★★★★ for props
+# kill 25 any y<40 | Очисть підземелля: здолай двадцять п'ять чудовиськ нижче сорокової висоти | Clear the underground: beat twenty-five monsters below height forty
+? Діти їхні малюють на стінах вугіллям. Уже є твій портрет. Голова завелика. || Their children draw on the walls with coal. Your portrait's up already. The head is too big.
+! Перша лампа, перший сміх під цією стелею. Гора підняла її на півтора пальця. Сама. || The first lamp, the first laughter under this ceiling. The mountain raised it by an inch and a half. By herself.
+= rank_5 | Ключ без замка | Key Without a Lock | 0 | mod_template:mountain_eye*2, mod_template:star_steel_ingot*1
+. Останній ранг це ключ. Дверей до нього нема, їх доведеться стати самому. || The last rank is a key. There's no door for it; you'll have to become one.
+part
+# find deep_key y<-45 | Знайди ключ без замка нижче мінус сорок п'ятої висоти | Find the key without a lock below height minus forty-five
+? Він лежить там, де кайло само опускається. || It lies where a pick lowers itself.
+! Важкий? То він приміряє тебе. || Heavy? It's trying you on.
+part
+# deed mined 120 | Розколи сто двадцять жил | Break one hundred and twenty veins
+# deed crystals 10 | Добудь десять великих кристалів | Harvest ten great crystals
+? Ще не відчинилося. Але протяг уже є. || It hasn't opened yet. But there's a draught already.
+! *Ти прикладаєш ключ до скелі, і скеля стає дверима. З того боку така сама печера, тільки знайома.* Вітаю вдома, {player}. || *You hold the key to the rock, and the rock becomes a door. Beyond is the same cave, only familiar.* Welcome home, {player}.
+
+= master_1 | Батькова ложка | Father's Spoon | 300 | mod_template:star_dust*4, mod_template:royal_nugget*2
+. Батько знайшов дно й нікому не сказав, що там. Лише перед смертю засміявся: «Ложку забув». Я сто років думав, що то марення. || Father found the bottom and told no one what was there. Only laughed before he died: "I forgot my spoon." For a hundred years I thought he was raving.
+. А вчора подумав: а якщо ні? Якщо він там їв?! Спустися, {player}. Я завеликий для того лазу. || And yesterday I thought: what if not? What if he ate down there?! Go down, {player}. I'm too big for that crawlway.
+# find father_spoon y<-50 | Знайди батькову ложку нижче мінус п'ятдесятої висоти | Find Father's spoon below height minus fifty
+# deed mined 50 | Розколи п'ятдесят жил дорогою | Break fifty veins on the way
+? Дерев'яна, з тріщинкою. Він казав, що крізь тріщинку суп остигає рівномірно. || Wooden, with a little crack. He said the crack let the soup cool evenly.
+! Вона тепла. І пахне... картоплею. Під дном світу хтось варить картоплю?! || It's warm. And it smells of... potatoes. Someone's cooking potatoes under the bottom of the world?!
+= master_2 | Хто живе під дном | Who Lives Beneath | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
+. Я слухав три ночі. Під дном хтось є, і він не стукає: чемно чекає. Гнат уміє говорити з тими, хто за стіною. Нехай навчить, як почати. || I listened three nights. There's someone beneath the bottom, and he doesn't knock: he waits politely. Hnat can talk with those behind walls. Let him teach us how to begin.
+part by=hnat
+# deed mined 30 | Розколи тридцять жил, вистукуючи вітання | Break thirty veins, tapping out a greeting
+# bring 8 #mod_template:graded_metals *3 | Принеси Гнатові вісім злитків якістю ★★★ на дзвінке кайло | Bring Hnat eight ingots of quality ★★★ for a ringing pick
+? Під дном?! *З-за плеча в Гната визирає щось маленьке й кам'яне.* Чекай, малий каже, що знає, хто там. «Бабуся». || Beneath the bottom?! *Something small and stony peeks over Hnat's shoulder.* Wait, the little one says he knows who it is. "Granny."
+! Каже, стукати не треба. Треба прийти з гостинцем і сісти. Бабусі всі однакові, {player}, що кам'яні, що ні. || He says no knocking. One must come with a present and sit down. Grannies are all alike, {player}, stone or not.
+part
+# find heart_of_heat y<-50 t=night | Уночі знайди жарину з-під дна нижче мінус п'ятдесятої висоти | At night, find the ember from below, under height minus fifty
+# bring 32 minecraft:baked_potato | Принеси печеної картоплі | Bring baked potatoes
+? Бабуся. Сто поколінь копали до бабусі. || Granny. A hundred generations dug their way to Granny.
+! Це вона дала? Жарину з власної печі? Ох, {player}. Та вона ж нас годувала весь час. Тепло знизу. Уся земля тепла через неї. || She gave you this? An ember from her own stove? Oh, {player}. She's been feeding us all along. The warmth from below. The whole earth is warm because of her.
+= master_3 | Обід на дні світу | Dinner at the Bottom of the World | 600 | mod_template:meteor_heart*2, mod_template:star_steel_ingot*2, mod_template:keepsake_miner*1
+. Нас запрошено на обід. Мене, {player}. Після ста поколінь. І що я вдягну? Каску? Звісно, каску. || We're invited to dinner. Me, {player}. After a hundred generations. And what do I wear? A helmet? Of course, a helmet.
+. З порожніми руками не ходять. Їй там темно й одноманітно, самий жар. Принесімо їй зірку. Справжню, з неба. Вона ніколи не бачила неба. || One doesn't come empty-handed. It's dark and monotonous for her there, nothing but heat. Let's bring her a star. A real one, from the sky. She's never seen the sky.
+# deed stars 2 | Розбий осердя двох метеоритів | Break the hearts of two meteorites
+# deed crystals 8 | Добудь вісім великих кристалів для бабусиного вікна | Harvest eight great crystals for Granny's window
+# bring 16 #mod_template:graded_metals *4 | Принеси шістнадцять злитків якістю ★★★★ на раму | Bring sixteen ingots of quality ★★★★ for the frame
+? Я тренуюся казати «дуже смачно» з повним ротом. || I'm practising "delicious" with my mouth full.
+! *Під дном світу мале віконце. За ним кристали, а в них тремтить зірка. Стара-престара жінка з каменю дивиться й не може надивитися.* || *Beneath the bottom of the world there's a little window. Behind it crystals, and in them a trembling star. A very, very old woman of stone looks and can't stop looking.*
+! Вона сказала: «Приходьте в неділю». І дала тобі це, {player}. Батько мав такий самий, я пригадав. Він усе життя ходив до неї на обіди й нікому не сказав, старий хитрун. || She said: "Come on Sunday." And gave you this, {player}. Father had one just like it, I remember now. All his life he went to her for dinner and told no one, the old rascal.

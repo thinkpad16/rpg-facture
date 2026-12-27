@@ -1,0 +1,17 @@
+{
+  "profession": "cook",
+  "kind": "rank",
+  "number": 1,
+  "mentor": "kasian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 150
+        }
+      ]
+    }
+  ]
+}

@@ -43,7 +43,7 @@ public final class ClientSmith {
         ClientPlayNetworking.registerGlobalReceiver(ForgePayloads.Book.TYPE,
             (payload, context) -> {
                 ForgingRecipes.CLIENT.loadJson(payload.recipes());
-                if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")) {
+                if (com.example.mod_template.client.compat.RecipeViewer.PRESENT) {
                     com.example.mod_template.client.compat.emi.EmiUnlocks.reload(); // the forging pages come from the book
                 }
             });
@@ -181,6 +181,29 @@ public final class ClientSmith {
         });
     }
 
+    private static final java.util.Set<net.minecraft.world.item.Item> CRAFTED = new java.util.HashSet<>();
+    private static long craftedAt = Long.MIN_VALUE;
+
+    /** Whether any recipe known here makes this item of the mod: a pack may add one to a weapon that has none by itself. */
+    private static boolean hasRecipe(net.minecraft.world.item.Item item) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return false;
+        }
+        long now = net.minecraft.Util.getMillis();
+        if (craftedAt == Long.MIN_VALUE || now - craftedAt > 10_000L) { // recipes change on /reload
+            craftedAt = now;
+            CRAFTED.clear();
+            for (var holder : mc.level.getRecipeManager().getRecipes()) {
+                ItemStack made = holder.value().getResultItem(mc.level.registryAccess());
+                if (made != null && com.example.mod_template.weapon.ModArms.ALL.contains(made.getItem())) {
+                    CRAFTED.add(made.getItem());
+                }
+            }
+        }
+        return CRAFTED.contains(item);
+    }
+
     private static void addLines(ItemStack stack, List<Component> lines) {
         if (ForgeWork.isUnsettled(stack)) {
             lines.add(1, Component.translatable("tooltip.mod_template.forge.unsettled").withStyle(ChatFormatting.GOLD));
@@ -188,6 +211,9 @@ public final class ClientSmith {
         }
         ForgingRecipe r = ForgingRecipes.CLIENT.forResult(stack.getItem());
         if (r == null) {
+            if (com.example.mod_template.weapon.ModArms.ALL.contains(stack.getItem()) && !hasRecipe(stack.getItem())) {
+                lines.add(1, Component.translatable("tooltip.mod_template.forge.found_only").withStyle(ChatFormatting.DARK_GRAY));
+            }
             return;
         }
         int at = 1;
@@ -234,7 +260,7 @@ public final class ClientSmith {
                 Component.translatable("emi.mod_template.path.step." + step.key + ".name"),
                 Component.translatable("emi.mod_template.path.step." + step.key + ".do")).withStyle(ChatFormatting.GREEN));
         }
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")) {
+        if (com.example.mod_template.client.compat.RecipeViewer.PRESENT) {
             lines.add(Component.translatable("tooltip.mod_template.forge_blank.emi_hint",
                 com.example.mod_template.client.profession.ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
                 .withStyle(ChatFormatting.YELLOW));

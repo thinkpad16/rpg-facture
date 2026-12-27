@@ -1,0 +1,38 @@
+{
+  "profession": "alchemist",
+  "kind": "master",
+  "number": 1,
+  "mentor": "izolda",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "glass_heart",
+          "where": {
+            "time": "night",
+            "biomes": [
+              "#c:is_snowy",
+              "#c:is_icy",
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ]
+          },
+          "look": 8
+        },
+        {
+          "type": "kill",
+          "count": 20,
+          "mobs": [
+            "#minecraft:undead"
+          ],
+          "where": {
+            "time": "night"
+          }
+        }
+      ]
+    }
+  ]
+}

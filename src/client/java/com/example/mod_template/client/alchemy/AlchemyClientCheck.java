@@ -41,7 +41,7 @@ import net.minecraft.world.item.component.CustomData;
  * game draws them (stars, the real time of a drink, never Loot n Explore's ticks read as seconds) and the art each one
  * resolves to. Writes {@code run/mod_template/alchemy_client_selftest.txt}.
  */
-final class AlchemyClientCheck {
+public final class AlchemyClientCheck {
 
     private static final boolean ENABLED = Boolean.getBoolean("mod_template.farmerSelfTest");
     private static int ticks;
@@ -49,7 +49,7 @@ final class AlchemyClientCheck {
     private AlchemyClientCheck() {
     }
 
-    static void register() {
+    public static void register() {
         if (!ENABLED) {
             return;
         }

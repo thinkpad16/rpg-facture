@@ -71,7 +71,7 @@ public final class JewelerTalentTest {
     private static float[] cutGame(ServerPlayer p, BlockPos table, GemCatalog.Cut cut, ItemStack held) {
         CraftGame.forget(p);
         p.setItemInHand(HAND, held);
-        JewelerWork.pickCut(p, table, HAND, cut.id());
+        JewelerWork.pickCut(p, table, HAND, cut.id(), p.isShiftKeyDown());
         return CraftGame.running(p, table);
     }
 
@@ -156,13 +156,13 @@ public final class JewelerTalentTest {
             t.chance("gold_leaf", 3, 0, 30, 500, () -> {
                 p.getInventory().clearContent();
                 p.setItemInHand(HAND, new ItemStack(Items.GOLD_INGOT, 2));
-                JewelerWork.madeSocket(p, HAND, 2);
+                JewelerWork.madeSocket(p, HAND, 2, false);
                 return p.getItemInHand(HAND).getCount() == 2;
             });
             t.chance("enchanted_settings", 1, 0, 100, 50, () -> {
                 p.getInventory().clearContent();
                 p.setItemInHand(HAND, new ItemStack(Items.GOLD_INGOT, 2));
-                JewelerWork.madeSocket(p, HAND, 0);
+                JewelerWork.madeSocket(p, HAND, 0, false);
                 return p.getInventory().countItem(JewelerContent.GEM_SOCKET) == 1;
             });
             t.rank("appraiser", 2);

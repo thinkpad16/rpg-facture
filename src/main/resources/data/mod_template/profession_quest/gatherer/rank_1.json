@@ -1,0 +1,17 @@
+{
+  "profession": "gatherer",
+  "kind": "rank",
+  "number": 1,
+  "mentor": "mavka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 120
+        }
+      ]
+    }
+  ]
+}

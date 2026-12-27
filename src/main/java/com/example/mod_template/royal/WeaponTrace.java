@@ -113,6 +113,7 @@ public final class WeaponTrace extends Item {
         Trace now = of(weapon);
         if (player.isShiftKeyDown()) {
             if (now == null) {
+                say(level, player, Component.translatable("message.mod_template.trace.none").withStyle(ChatFormatting.GRAY));
                 return InteractionResultHolder.fail(phial);
             }
             if (!level.isClientSide) {
@@ -124,6 +125,11 @@ public final class WeaponTrace extends Item {
         int power = power(phial);
         if (now != null && now.kind() == kind && now.power() >= power) {
             say(level, player, Component.translatable("message.mod_template.trace.same").withStyle(ChatFormatting.GRAY));
+            return InteractionResultHolder.fail(phial);
+        }
+        if (now != null && now.kind() != kind) {
+            // a new trace would wipe the old one out: that is the player's own decision
+            say(level, player, Component.translatable("message.mod_template.trace.other").withStyle(ChatFormatting.YELLOW));
             return InteractionResultHolder.fail(phial);
         }
         if (!level.isClientSide) {

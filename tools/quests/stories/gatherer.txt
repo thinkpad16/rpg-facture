@@ -1,0 +1,190 @@
+~ luka | Лука Стежкар | Luka the Pathfinder | sunny
+hi0 Ш-ш-ш. Ти щойно мало не наступив на князя. Он той грибок. ...Жартую. Або ні. Я Лука, збираю те, що ліс дозволяє. || Shhh. You nearly stepped on a prince. That little mushroom there. ...I'm joking. Or not. I'm Luka; I gather what the forest allows.
+hi {player}! Ліс про тебе питав. Сказав, ходиш уже м'якше. || {player}! The forest was asking about you. It says you walk softer now.
+hi9 Я більше не показую тобі стежок, {player}. Тепер стежки показують тобі себе. || I don't show you the paths any more, {player}. The paths show themselves to you now.
+full Ти вже носиш дві ноші, {player}. З третьою ліс тебе почує за версту. Поклади одну, тоді ходімо. || You're carrying two loads already, {player}. With a third the forest will hear you a mile off. Put one down, then let's go.
+me У молодості я програв лісовикові в карти. Чесно програв, він і тут мухлював чесно. Борг простий: повернути все, що люди взяли без дозволу. Я взявся за голову, бо половину взяв я сам. || When I was young I lost at cards to the Leshy. Lost fairly; he even cheats fairly. The debt is simple: return everything people took without asking. I clutched my head, for half of it I'd taken myself.
+idle *Знімає капелюха перед кущем* || *Takes his hat off to a bush*
+idle Ні, пане пеньку, сьогодні без мене. || No, Mister Stump, not tonight.
+idle Дощ буде. Мох сказав. || There'll be rain. The moss says so.
+
+item debt_list | letter:green | Лісовиків список | The Leshy's List | Написаний на бересті. Деякі рядки ще ростуть | Written on birch bark. Some of the lines are still growing
+item owl_feather | feather:brown | Совина перина | Owl's Down Feather | «Позичено» на одну ніч. Тридцять років тому | "Borrowed" for one night. Thirty years ago
+item acorn_king | seed:gold | Жолудь-король | King Acorn | Важкий, як відповідальність | As heavy as responsibility
+item wolf_bell | bell:bronze | Вовчий дзвоник | Wolf's Bell | Повішений на того, хто мав ходити тихо | Hung on one who should walk in silence
+item leshy_cards | book:green | Краплена колода | Marked Deck | Усі королі в ній дивляться на тебе | Every king in it is looking at you
+item first_seed | seed:green | Насінина першого лісу | Seed of the First Forest | Мовчить дуже голосно | It is very loudly silent
+
+= entry | Попроси дозволу | Ask Permission | 25 | minecraft:shears*1, minecraft:bone_meal*16
+. Хочеш у збирачі? Правило одне: ліс дає тому, хто питає. Решту правил він додає по дорозі. || You want to be a gatherer? There's one rule: the forest gives to those who ask. The rest of the rules it adds along the way.
+. Почнемо з гостинця. Принеси йому квітів і ягід. Не зірвати, принести: щоб побачив, що ти не лише береш. І забери мій список, він лежить десь у гущавині. Мені самому... незручно. || Let's begin with a present. Bring it flowers and berries. Not to pick but to bring, so it sees you don't only take. And fetch my list, it's lying somewhere in the thicket. For me it's... awkward.
++ Лісе, можна? || Forest, may I?
+# bring 8 #minecraft:small_flowers | Принеси лісові квіти | Bring flowers for the forest
+# bring 12 minecraft:sweet_berries,minecraft:glow_berries,minecraft:apple | Принеси ягід або яблук | Bring berries or apples
+# find debt_list b=forest,taiga,jungle | Знайди в лісі лісовиків список | Find the Leshy's list in a forest
+? Чому незручно? Бо там перші сім рядків моїм почерком. || Why awkward? Because the first seven lines are in my own handwriting.
+! *Ліс зітхає. На мить стає так тихо, що чути, як росте трава.* О! Дозволив. || *The forest sighs. For a moment it's so quiet you can hear the grass grow.* Oh! It agreed.
+! Списку не читай уголос, {player}: лісовик прийде на своє ім'я. Ласкаво просимо під крони. || Don't read the list aloud, {player}: the Leshy comes when named. Welcome under the canopy.
+
+= gate_1 | Борг перший: перина | First Debt: Down | 50 | mod_template:browncap_mushroom*6, minecraft:bone_meal*16
+. Читаю. «Совина перина. Взято: Лука, щоб не муляло спати». Мені було дев'ятнадцять! Земля тверда! || I'm reading. "Owl's down. Taken by: Luka, so his bed wouldn't be lumpy." I was nineteen! The ground was hard!
+. Перо загубилося, коли тікав. Знайди, а я віднесу й вибачуся. І назбирай лісового, щоб руки пам'ятали міру: зрізав, подякував, лишив сусідові. || I lost the feather running away. Find it, and I'll carry it back and apologise. And gather in the woods so your hands remember measure: cut, thank, leave some for the neighbour.
++ Совам теж треба спати. || Owls need sleep too.
+# find owl_feather t=night b=forest,taiga | Уночі знайди совину перину в лісі | At night, find the owl's down in a forest
+# deed gathered 15 | Збери п'ятнадцять рослин | Gather fifteen plants
+? Сова літає безшумно. А без тієї пір'їни трохи свистить. Їй тридцять років соромно. || An owl flies without a sound. But without that feather it whistles a bit. She's been embarrassed for thirty years.
+! Повернув. Вона подивилася на мене двома очима, потім одним, потім другим. Пробачила, але осад лишився. || I gave it back. She looked at me with both eyes, then one, then the other. Forgiven, though not forgotten.
+! *На бересті гасне рядок, і на його місці проростає листок.* || *A line on the bark fades, and a leaf sprouts in its place.*
+
+= gate_2 | Борг другий: король | Second Debt: The King | 100 | mod_template:mist_moss_clump*8, mod_template:royal_rose*1
+. «Жолудь-король. Взято: Лука, бо гарний». Гм. Я ним у бабки грався. || "King Acorn. Taken by: Luka, because it was pretty." Hm. I used it to play knucklebones.
+. А тепер слухай, чому це погано. Дуби без короля не знають, коли скидати листя. Три осені поспіль сперечаються. Знайди його, доки не дійшло до коріння. || Now hear why that's bad. Without a king the oaks don't know when to drop their leaves. Three autumns running they've been arguing. Find him before it comes to roots.
++ Врятую монархію. || I'll save the monarchy.
+part
+# find acorn_king b=forest,plains t=day | Удень знайди жолудь-короля в лісі чи на рівнині | By day, find King Acorn in a forest or on the plains
+# deed gathered 25 | Збери двадцять п'ять рослин | Gather twenty-five plants
+? Він любить, щоб кланялися. Але не дуже низько: він же внизу. || He likes to be bowed to. But not too low: he is on the ground, after all.
+! Ваша величносте. *Жолудь трохи нагрівається.* Каже, сам іти не може, бо коріння ще нема. Потрібен почет. Мох і гриби, бажано добірні. || Your Majesty. *The acorn warms slightly.* He says he can't walk, having no roots yet. He needs a retinue. Moss and mushrooms, choice ones if possible.
+part
+# bring 8 mod_template:sylvan_moss_clump,mod_template:mist_moss_clump | Принеси мох на королівську мантію | Bring moss for the royal mantle
+# bring 8 mod_template:browncap_mushroom,mod_template:scarletcap_mushroom | Принеси гриби для почту | Bring mushrooms for the retinue
+# visit b=forest t=dawn | Проведи короля в ліс на світанку | Escort the king to the forest at dawn
+? Коронація на світанку. Не спізнися, дуби пунктуальні. || The coronation is at dawn. Don't be late, oaks are punctual.
+! *Усе листя обертається до сходу водночас.* Є король! {player}, ти щойно закінчив війну, про яку ніхто не знав. || *All the leaves turn east at once.* Long live the king! {player}, you've just ended a war no one knew about.
+
+= gate_3 | Борг третій: дзвоник | Third Debt: The Bell | 180 | mod_template:golden_mycelium*4, mod_template:royal_rose*2
+. Цей рядок не мій, {player}. «Вовчий дзвоник. Повішено: Лука». ...Мій. Просто не «взято», а «повішено». || This line isn't mine, {player}. "Wolf's bell. Hung by: Luka." ...It is mine. Only it's not "taken", it's "hung".
+. Я був хлопчиськом. Вовк тягав овець, і мене всі хвалили, що я такий хоробрий. Я начепив йому дзвоник. Він тридцять років не може підійти ні до кого тихо. Навіть до своїх. || I was a lad. The wolf was taking sheep, and everyone praised me for my courage. I put a bell on him. For thirty years he hasn't been able to come to anyone quietly. Not even his own.
++ Треба його зняти. || We must take it off.
+part
+# find wolf_bell b=taiga,snowy,mountain t=night | Уночі знайди вовчий дзвоник у тайзі, снігах чи горах | At night, find the wolf's bell in taiga, snow or mountains
+# deed gathered 40 | Збери сорок рослин | Gather forty plants
+? Він не нападе. Він утомився. Слухай дзвін і йди повільно. || He won't attack. He's tired. Listen for the bell and walk slowly.
+! Сам віддав? Ліг і підставив шию? ...Дай мені хвилину, {player}. || He gave it up himself? Lay down and offered his neck? ...Give me a minute, {player}.
+! На шиї в нього лисо й натерто. Потрібна мазь. Параска вміє: вона своїм корівкам робить із меду й живиці. || His neck is bald and chafed. He needs an ointment. Paraska knows how: she makes one for her cows out of honey and resin.
+part by=paraska
+# bring 8 mod_template:raw_oak_sap_drop,mod_template:amber_oak_resin_drop *2 | Принеси Парасці дубовий сік або живицю якістю ★★ | Bring Paraska oak sap or resin of quality ★★
+# bring 4 minecraft:honey_bottle | Принеси Парасці мед у пляшках | Bring Paraska bottles of honey
+? Для вовка мазь? Того, що моїх овечок?.. Ох. Неси живицю й мед. Боляче всім однаково. || An ointment for the wolf? The one that took my sheep?.. Oh dear. Bring resin and honey. Pain is the same for everyone.
+! Готово. Скажи Луці, нехай мастить тричі на день. І скажи вовкові, що в мене за клунею є кістка. Раз на тиждень. Якщо попросить. || There. Tell Luka to rub it in three times a day. And tell the wolf there's a bone behind my barn. Once a week. If he asks nicely.
+part
+# visit b=taiga,snowy,mountain t=night | Віднеси мазь уночі в тайгу, сніги чи гори | Take the ointment to taiga, snow or mountains at night
+# bring 6 mod_template:ambermorel_mushroom | Принеси золотих лисичок: вовкові подякувати за терпіння | Bring golden chanterelles to thank the wolf for his patience
+? Я піду з тобою. До межі. Далі він хай сам вирішить, чи хоче мене бачити. || I'll come with you. To the edge. After that he decides whether he wants to see me.
+! *Уночі ніхто не почув кроків. Лука прокинувся від теплого носа в долоні.* || *At night nobody heard steps. Luka woke to a warm nose in his palm.*
+! Не чув я його, {player}! Зовсім не чув! *Лука сміється й витирає очі.* || I didn't hear him, {player}! Didn't hear him at all! *Luka laughs and wipes his eyes.*
+
+= gate_4 | Краплена колода | The Marked Deck | 260 | mod_template:amber_moss_clump*8, mod_template:firebird_feather*1
+. Лишився один рядок. «Програно: Лука. Ставка: ім'я». Я забув сказати, що тоді ставив. Не гроші ж. || One line left. "Lost by: Luka. Stake: his name." I forgot to mention what I'd wagered. It wasn't money.
+. Якщо борг не закрити до першого снігу, «Лука» стане лісовиковим іменем, а я просто старим у капелюсі. Є вихід: довести, що колода краплена. Він її десь сховав. || If the debt isn't settled by first snow, "Luka" becomes the Leshy's name, and I'm just an old man in a hat. There's one way out: prove the deck was marked. He hid it somewhere.
++ Він же мухлював чесно! || But he cheated fairly!
+part
+# find leshy_cards b=swamp,jungle,forest t=dusk | Надвечір знайди краплену колоду в хащах чи на болоті | At dusk, find the marked deck in the wilds or a swamp
+# deed gathered 60 | Збери шістдесят рослин | Gather sixty plants
+? У сутінках він роздає. Не сідай грати, хай би як чемно запрошував. || At dusk he deals. Don't sit down to play, however politely he asks.
+! Ха! Глянь: на звороті кожної карти листок, і в королів на листку роса. Краплена! ...Стривай. Тут записка. «Луко, я чекав тридцять років, поки ти перевіриш. Приходь догравати. Візьми чим здивувати». || Ha! Look: there's a leaf on each back, and the kings' leaves have dew on them. Marked! ...Wait. There's a note. "Luka, I waited thirty years for you to check. Come finish the game. Bring something that surprises me."
+part
+# bring 6 mod_template:amber_moss_clump *3 | Принеси бурштиновий мох якістю ★★★ | Bring amber moss of quality ★★★
+# bring 6 mod_template:golden_sedge_plume,mod_template:spatterdock_cup *3 | Принеси золотий очерет або кубишку якістю ★★★ | Bring golden sedge or spatterdock of quality ★★★
+? Здивувати лісовика рослинами... Це як здивувати рибу мокрим. Хіба що якістю. || Surprising the Leshy with plants... Like surprising a fish with something wet. Unless it's the quality.
+! Він узяв, понюхав і довго мовчав. А тоді каже: «Це виросло не само. Це хтось чекав, доки воно дозріє». І повернув мені ім'я. || He took it, sniffed and was silent for long. Then he said: "This didn't just grow. Someone waited for it to ripen." And he gave me back my name.
+! Лука! Ніколи так гарно не звучало. Лука, Лука, Лука! || Luka! It never sounded so good. Luka, Luka, Luka!
+
+= gate_5 | Насінина першого лісу | Seed of the First Forest | 400 | mod_template:golden_sedge_plume*8, mod_template:firebird_feather*2, mod_template:royal_rose*2
+. Список чистий, {player}. А лісовик засмутився. Каже: тепер нема приводу бачитися. І подарував нам... завдання. Він не вміє інакше. || The list is clean, {player}. And the Leshy got sad. He says there's no excuse to meet now. So he gave us... a task. He can't do it any other way.
+. Десь лишилася насінина першого лісу. Того, з якого всі. Він боїться, що сам її посадить не там. Питає, чи не посадить її людина. || Somewhere there's a seed of the first forest. The one they all come from. He's afraid he'd plant it in the wrong place. He asks if a human would do it.
++ Довірити таке людині? || Trust a human with that?
+part
+# find first_seed b=jungle,forest,mountain y>90 t=dawn | На світанку знайди насінину першого лісу високо, вище дев'яностої висоти | At dawn, find the seed of the first forest above height ninety
+# deed gathered 90 | Збери дев'яносто рослин | Gather ninety plants
+? Вона завжди проростає там, де на неї ніхто не дивиться. Тож дивися трохи вбік. || It always sprouts where no one is looking. So look slightly to the side.
+! Маленька... Чуєш, як голосно мовчить? У ній усі дерева, які ще будуть. || So tiny... Do you hear how loud its silence is? It holds all the trees yet to be.
+part by=melaniia
+# bring 12 #mod_template:powders *3 | Принеси Меланії порошки якістю ★★★ для живої води | Bring Melaniia powders of quality ★★★ for living water
+? Жива вода? Для насінини? Люблю замовлення, від яких не йде дим! Несіть порошки. || Living water? For a seed? I love commissions that don't smoke! Bring powders.
+! *Барон обережно торкає пляшечку лапою й мурчить.* Він каже, що пахне дитинством. Його, не моїм. Йому було сім, і він заснув під дубом. || *Baron touches the bottle gently with his paw and purrs.* He says it smells of childhood. His, not mine. He was seven and fell asleep under an oak.
+part
+# bring 8 mod_template:starlight_moss_clump,mod_template:gloomshroom_mushroom,mod_template:lantern_reed_husk,mod_template:moondew_lily_crown | Принеси рослини, що світяться в темряві: насінина боїться ночі | Bring plants that glow in the dark: the seed is afraid of the night
+# visit w=rain | Постій під дощем із насіниною | Stand in the rain with the seed
+? Садити треба під дощем. Так, я знаю. Він теж казав: «Я не обіцяв, що буде зручно». || It must be planted in the rain. Yes, I know. He said it too: "I never promised it would be convenient."
+! Ось і росточок. Два листочки. Де садили, нікому не скажемо, правда? || There, a sprout. Two little leaves. We won't tell anyone where, will we?
+@ leshy | Скажемо лісовикові. Хай має привід приходити. | We'll tell the Leshy. Let him have a reason to visit. | *Десь поруч пеньок шморгає носом.* Він уже знає. По четвергах тепер карти, і ти теж у грі. | *Somewhere close a stump sniffles.* He already knows. It's cards on Thursdays now, and you're in the game too.
+@ secret | Ані слова. | Not a word. | *Лука прикладає палець до губів, і весь ліс повторює за ним.* | *Luka puts a finger to his lips, and the whole forest does the same.*
+
+~ mavka | Мавка Тиха | Mavka the Quiet | alex
+hi0 *Вона дивиться крізь тебе, мов крізь листя.* Ти ще шумиш. Приходь, коли стихнеш. || *She looks through you as through leaves.* You are still loud. Come when you've grown quiet.
+hi {player}. Трава розступилася раніше, ніж ти ступив. Гарно. || {player}. The grass parted before your step. Lovely.
+hi9 Тепер, коли ліс шепоче своє ім'я, він додає твоє. || Now when the forest whispers its name, it adds yours.
+me Колись я була людиною. Так давно, що дуб, під яким мене поховали, вже й сам старий. Не шкодуй: мене обіймає ціла галявина. || I was human once. So long ago that the oak they buried me under has grown old itself. Don't be sorry: a whole glade holds me.
+idle *Вплітає у волосся живу бабку* || *Weaves a live dragonfly into her hair*
+idle Хтось плаче за три пагорби звідси. А, це роса. || Someone is crying three hills away. Ah, it's the dew.
+idle Тихіше. Проростає. || Hush. It's sprouting.
+
+item green_voice | whistle:green | Зелений голос | Green Voice | Сопілка, у яку дме сам вітер | A pipe the wind itself plays
+item name_ribbon | cloth:rose | Стрічка з іменем | Ribbon with a Name | Вицвіла. Лишилася перша літера | Faded. Only the first letter remains
+item dew_crown | crown:green | Росяний вінок | Dew Wreath | Висихає, коли поспішаєш | It dries up when you hurry
+
+= rank_1 | М'який крок | A Soft Step | 0 | mod_template:royal_rose*2
+. Перший ранг тихий. Збирай, доки пташки перестануть замовкати, коли ти йдеш. || The first rank is quiet. Gather until the birds stop falling silent as you pass.
+# deed gathered 120 | Збери сто двадцять рослин | Gather one hundred and twenty plants
+? Вони ще замовкають. Одна вже ні. || They still fall silent. One no longer does.
+! Чуєш? Не змовкли. Ти для них тепер погода. || Do you hear? They didn't stop. To them you're weather now.
+= rank_2 | Міра | Measure | 0 | mod_template:royal_rose*2, mod_template:star_dust*2
+. Другий ранг: не «скільки можна взяти», а «яке саме просить узяти». || The second rank: not "how much can I take", but "which one is asking to be taken".
+# bring 12 mod_template:ambermorel_mushroom,mod_template:gloomshroom_mushroom *4 | Принеси лисички чи світогриби якістю ★★★★ | Bring chanterelles or gloomshrooms of quality ★★★★
+# deed gathered 80 | Збери вісімдесят рослин | Gather eighty plants
+? Кланяйся кожному, але зрізай одне з трьох. || Bow to each, but cut one in three.
+! Ці самі лягли в долоню. На зрізі ні сльозинки. || These lay down in your palm by themselves. Not a tear on the cut.
+= rank_3 | Чотири двері | Four Doors | 0 | mod_template:firebird_feather*1, mod_template:star_dust*2
+. Ліс не один. У нього четверо дверей, і кожні відчиняються у свій час. Обійди всі, не поспішаючи. || There isn't one forest. It has four doors, and each opens in its own time. Go round them all, unhurried.
+# visit b=forest t=dawn | Стань у лісі на світанку | Stand in a forest at dawn
+# visit b=swamp t=dusk | Стань на болоті надвечір | Stand in a swamp at dusk
+# visit b=taiga,snowy t=night | Стань уночі в тайзі чи снігах | Stand in taiga or snow at night
+# visit b=mountain,hills w=rain | Стань на пагорбах чи в горах під дощем | Stand on hills or mountains in the rain
+? Які ще зачинені? Не стукай. Чекай. || Which are still closed? Don't knock. Wait.
+! Четверо дверей, і за кожними ти. Дивно, правда? || Four doors, and behind each one: you. Strange, isn't it?
+= rank_4 | Повернути | Give Back | 0 | mod_template:firebird_feather*1, mod_template:meteor_heart*1
+. Є долина, яку випалили. Там не росте навіть кропива, їй страшно першою. Принеси їй сусідів, щоб не було самотньо. || There's a valley that was burnt. Not even nettles grow there, afraid to be the first. Bring it neighbours so it isn't lonely.
+# bring 10 mod_template:starlight_moss_clump *3 | Принеси зоряний мох якістю ★★★ | Bring starlight moss of quality ★★★
+# bring 32 #minecraft:saplings | Принеси саджанці | Bring saplings
+# visit b=badlands,desert,savanna | Відвідай випалений край: пустелю, савану чи безплідні землі | Visit the scorched land: desert, savanna or badlands
+? Кропива питає, чи хтось уже там. Кажи, що ти. || The nettle asks if anyone's there yet. Say that you are.
+! Мох узявся! І знаєш, хто прийшов другим? Кропива. Гордо, ніби сама придумала. || The moss took! And know who came second? The nettle. Proudly, as if it were her own idea.
+= rank_5 | Зелений голос | The Green Voice | 0 | mod_template:firebird_feather*2, mod_template:star_steel_ingot*1
+. Останній ранг не заслуговують. Його чують. Десь у лісі лежить твоя сопілка. Вона там від дня, коли ти народився. || The last rank isn't earned. It's heard. Somewhere in the woods lies your pipe. It's been there since the day you were born.
+part
+# find green_voice b=forest,jungle,taiga t=dusk | Надвечір знайди зелений голос у лісі | At dusk, find the green voice in a forest
+? Вона гратиме, хай би як тихо було. Іди на те, чого ніхто інший не чує. || It will play, however quiet it is. Walk towards what no one else hears.
+! Грай. Не вмієш? Дерева теж не вчилися. || Play. You don't know how? Neither did the trees.
+part
+# deed gathered 200 | Збери двісті рослин | Gather two hundred plants
+# bring 8 mod_template:moondew_lily_crown,mod_template:starlight_moss_clump *4 | Принеси місячні лілії або зоряний мох якістю ★★★★ | Bring moondew lilies or starlight moss of quality ★★★★
+? Ще один куплет, і вистачить дихання. || One more verse and you'll have the breath for it.
+! *Ти граєш, і весь ліс робить пів кроку вперед.* Вітаю, {player}. Це ти щойно назвався. || *You play, and the whole forest takes half a step forward.* Welcome, {player}. You have just said your name.
+
+= master_1 | Перша літера | The First Letter | 300 | mod_template:star_dust*4, mod_template:royal_rose*2
+. {player}, я забула, як мене звали. Мавка, це ж не ім'я. Це як сказати «пташка». Триста весен було байдуже, а цієї ні. || {player}, I've forgotten what I was called. Mavka isn't a name. It's like saying "bird". For three hundred springs I didn't mind, and this one I do.
+. У мене була стрічка. Мама вишила на ній ім'я. Вітер забрав її туди, де квіти. || I had a ribbon. Mother embroidered my name on it. The wind took it to where the flowers are.
+# find name_ribbon b=flower,plains,forest t=day | Удень знайди стрічку з іменем серед квітів | By day, find the ribbon with a name among flowers
+# deed gathered 80 | Збери вісімдесят рослин: одна з них може її тримати | Gather eighty plants: one of them may be holding it
+? Вона була червона. Тепер, мабуть, рожева. Усе червоне з часом стає ніжнішим. || It was red. Probably pink by now. Everything red grows gentler in time.
+! «О...». Далі вицвіло. Олена? Одарка? Орися? *Вона пробує кожне на смак, і жодне не тане.* || "O...". The rest has faded. Olena? Odarka? Orysia? *She tries each one like a berry, and none of them melts.*
+= master_2 | Кого пам'ятає ліс | Whom the Forest Remembers | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
+. Дуб не скаже: він образився, що питаю не його. А лісовик знає. Та зі мною він не говорить, сварка на триста років. Лука з ним грає в карти. Попроси Луку. || The oak won't say: he's hurt I asked someone else. But the Leshy knows. Only he doesn't talk to me, we've a three-hundred-year quarrel. Luka plays cards with him. Ask Luka.
+part by=luka
+# bring 8 mod_template:ambermorel_mushroom,mod_template:amber_moss_clump *3 | Принеси Луці щось цінне на ставку, якістю ★★★ | Bring Luka something worth staking, of quality ★★★
+# deed gathered 60 | Збери шістдесят рослин | Gather sixty plants
+? Виграти в лісовика ім'я? Чуже? О ні. О ні-ні. ...Гаразд, давай ставку. || Win a name from the Leshy? Someone else's? Oh no. Oh no, no. ...All right, give me the stake.
+! Програв я, {player}! Але він однаково сказав. Плакав і казав: «Вона щовесни співала мені, а я посміявся з її голосу. Скажи Оксані, що я дурний пень». || I lost, {player}! But he told me anyway. He wept and said: "Every spring she sang to me, and I laughed at her voice. Tell Oksana I'm a stupid stump."
+part
+# find dew_crown t=dawn b=forest,swamp,river | На світанку знайди росяний вінок: лісовик лишив його на знак миру | At dawn, find the dew wreath the Leshy left as a sign of peace
+? Що він сказав? Повтори. Повільно. || What did he say? Say it again. Slowly.
+! Оксана... *Навколо неї розквітає все, що мало розквітнути за триста весен.* Оксана. Так. Це я. || Oksana... *Around her blooms everything that should have bloomed in three hundred springs.* Oksana. Yes. That's me.
+= master_3 | Пісня з ім'ям | A Song with a Name | 600 | mod_template:meteor_heart*2, mod_template:star_steel_ingot*2, mod_template:keepsake_gatherer*1
+. Я хочу заспівати ще раз, {player}. Усьому лісу. Але в мене нема ні сукні, ні сцени, ні сміливості. Почнімо зі сцени. || I want to sing once more, {player}. For the whole forest. But I have no dress, no stage and no courage. Let's begin with the stage.
+# deed gathered 150 | Збери сто п'ятдесят рослин для святкової галявини | Gather one hundred and fifty plants for the festive glade
+# bring 8 mod_template:moondew_lily_crown *4 | Принеси місячні лілії якістю ★★★★ на сукню | Bring moondew lilies of quality ★★★★ for the dress
+# deed stars 1 | Розбий осердя метеорита: потрібне світло над сценою | Break the heart of a meteorite: the stage needs a light
+? Лісовик сів у перший ряд ще вчора. Удає пенька. || The Leshy took a front seat yesterday. He's pretending to be a stump.
+! *Вона співає. Голос тріскається на третій ноті, і лісовик у першому ряду схлипує так, що падають шишки.* || *She sings. Her voice cracks on the third note, and the Leshy in the front row sobs so hard that pine cones fall.*
+! Погано співаю, правда? *Вона сміється, жива-живісінька.* Візьми, {player}. Це з мого вінка. Доки воно зелене, хтось у лісі пам'ятає твоє ім'я. || I sing badly, don't I? *She laughs, as alive as can be.* Take this, {player}. It's from my wreath. While it's green, someone in the forest remembers your name.

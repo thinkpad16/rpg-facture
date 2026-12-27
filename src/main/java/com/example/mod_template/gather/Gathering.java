@@ -234,6 +234,7 @@ public final class Gathering {
      * tenth), the herbarium, the tool wears, and the moment's perks.
      */
     public static void harvested(ServerPlayer player, int xp) {
+        com.example.mod_template.profession.Deed.GATHERED.done(player);
         Context c = current;
         if (c == null || c.player != player) {
             ProfessionXp.award(player, Profession.GATHERER, xp);

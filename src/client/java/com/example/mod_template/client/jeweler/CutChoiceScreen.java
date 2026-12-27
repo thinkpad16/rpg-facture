@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The cut to give a stone: one row per offered cut (stone icon, attribute, the value at the best reachable grade).
- * Sends the pick; Shift held on the click means the brilliant/cabochon manner (the server reads it).
+ * Sends the pick; Shift held on the click asks for the brilliant/cabochon manner (the server checks the talent).
  */
 public final class CutChoiceScreen extends Screen {
 
@@ -130,7 +130,7 @@ public final class CutChoiceScreen extends Screen {
                 int ry = y0 + 40 + i * ROW;
                 if (mx >= x0 + 10 && mx < x0 + W - 10 && my >= ry && my < ry + ROW - 2) {
                     minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-                    ClientPlayNetworking.send(new JewelcraftPayloads.CutPick(offer.pos(), offer.hand(), cuts.get(i).id()));
+                    ClientPlayNetworking.send(new JewelcraftPayloads.CutPick(offer.pos(), offer.hand(), cuts.get(i).id(), hasShiftDown()));
                     onClose();
                     return true;
                 }

@@ -363,5 +363,6 @@ public final class RpgMossBlock extends BaseEntityBlock implements LiquidBlockCo
             .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.mod_template.moss_item." + tier.id())
             .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.mod_template.moss_hint").withStyle(ChatFormatting.GRAY));
     }
 }

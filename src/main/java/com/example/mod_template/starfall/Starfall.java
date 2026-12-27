@@ -1,5 +1,6 @@
 package com.example.mod_template.starfall;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.royal.MastersConfig;
 import com.example.mod_template.royal.RoyalContent;
@@ -114,7 +115,19 @@ public final class Starfall {
                 second(server);
             }
         });
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ServerPlayNetworking.send(handler.getPlayer(), view(server)));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayNetworking.send(handler.getPlayer(), view(server));
+            // whoever comes in late still learns where the star is and that there is PvP around it
+            StarfallState s = StarfallState.get(server);
+            long minutes = Math.max(1, (s.at - System.currentTimeMillis() + MINUTE / 2) / MINUTE);
+            if (s.stage != Stage.NONE) {
+                handler.getPlayer().sendSystemMessage(Component.translatable(s.stage == Stage.ANNOUNCED
+                    ? "message.mod_template.starfall.join_soon" : "message.mod_template.starfall.join_now",
+                    s.center.getX(), s.center.getZ(), minutes).withStyle(ChatFormatting.AQUA));
+                handler.getPlayer().sendSystemMessage(Component.translatable("message.mod_template.starfall.warning", s.radius,
+                    Math.round(rules().pvpDamage * 100)).withStyle(ChatFormatting.RED));
+            }
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             INSIDE.remove(handler.getPlayer().getUUID());
             WARNED.remove(handler.getPlayer().getUUID());
@@ -125,6 +138,9 @@ public final class Starfall {
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {
             if (level instanceof ServerLevel sl && state.is(RoyalContent.METEOR_STAR_ORE)) {
                 taken(sl, pos, player.getDisplayName());
+                if (player instanceof ServerPlayer miner) {
+                    com.example.mod_template.profession.Deed.STARS.done(miner);
+                }
             }
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> commands(dispatcher));
@@ -434,6 +450,16 @@ public final class Starfall {
                 Component.translatable("message.mod_template.starfall.over").withStyle(ChatFormatting.GRAY), false);
         }
         sendAll(level.getServer());
+    }
+
+    /** Whether a fallen star lies there now and this chunk is a part of its field. */
+    public static boolean liesIn(MinecraftServer server, ResourceLocation dimension, int chunkX, int chunkZ) {
+        if (!rules().dimension.equals(dimension.toString())) {
+            return false;
+        }
+        StarfallState s = StarfallState.get(server);
+        return s.stage == Stage.FALLEN && flat(Math.clamp(s.center.getX(), chunkX << 4, (chunkX << 4) + 15),
+            Math.clamp(s.center.getZ(), chunkZ << 4, (chunkZ << 4) + 15), s.center) <= (double) s.radius * s.radius;
     }
 
     /** Where the star falls or lies, null when there is none now. */

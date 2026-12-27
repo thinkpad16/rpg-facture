@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.melaniia",
+      "color": "yellow"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "efe"
+    },
+    "dialog": "mod_template:melaniia",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Меланія Пробірна — alchemist"
+}

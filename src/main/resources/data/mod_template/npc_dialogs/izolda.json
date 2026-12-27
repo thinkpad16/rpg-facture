@@ -1,0 +1,4496 @@
+{
+  "title": "Isolda the Silver",
+  "comment": "Кожен квест — окрема група: двічі клацни по ній, щоб відкрити. Нагорода стоїть після «здати». / Built by tools/quests/build_quests.py.",
+  "nodes": [
+    {
+      "type": "npcs_ld:dialog",
+      "id": "greet_hi9",
+      "pos": {
+        "x": 0,
+        "y": -600
+      },
+      "text": "{t:mod_template.izolda.hi9}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "greet_hi",
+      "pos": {
+        "x": 0,
+        "y": -440
+      },
+      "text": "{t:mod_template.izolda.hi}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "greet_hi0",
+      "pos": {
+        "x": 0,
+        "y": -280
+      },
+      "text": "{t:mod_template.izolda.hi0}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "who_hi9",
+      "pos": {
+        "x": -700,
+        "y": -600
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_3",
+        "state": "done"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "who_hi",
+      "pos": {
+        "x": -480,
+        "y": -600
+      },
+      "condition": {
+        "type": "mod_template:profession",
+        "profession": "alchemist",
+        "level": 100
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_6",
+      "pos": {
+        "x": 780,
+        "y": 0
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.rank_1.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_7",
+      "pos": {
+        "x": 520,
+        "y": 0
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_1",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_13",
+      "pos": {
+        "x": 780,
+        "y": 90
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.rank_1.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_14",
+      "pos": {
+        "x": 520,
+        "y": 90
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_1",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_19",
+      "pos": {
+        "x": 780,
+        "y": 180
+      },
+      "text": "{t:mod_template.alchemist.rank_1.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_20",
+      "pos": {
+        "x": 520,
+        "y": 180
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_1",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_23",
+      "pos": {
+        "x": 780,
+        "y": 270
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.rank_2.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_24",
+      "pos": {
+        "x": 520,
+        "y": 270
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_2",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_30",
+      "pos": {
+        "x": 780,
+        "y": 360
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.rank_2.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_31",
+      "pos": {
+        "x": 520,
+        "y": 360
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_2",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_36",
+      "pos": {
+        "x": 780,
+        "y": 450
+      },
+      "text": "{t:mod_template.alchemist.rank_2.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_37",
+      "pos": {
+        "x": 520,
+        "y": 450
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_2",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_40",
+      "pos": {
+        "x": 780,
+        "y": 540
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.rank_3.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_41",
+      "pos": {
+        "x": 520,
+        "y": 540
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_47",
+      "pos": {
+        "x": 780,
+        "y": 630
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.rank_3.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_48",
+      "pos": {
+        "x": 520,
+        "y": 630
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_3",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_53",
+      "pos": {
+        "x": 780,
+        "y": 720
+      },
+      "text": "{t:mod_template.alchemist.rank_3.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_54",
+      "pos": {
+        "x": 520,
+        "y": 720
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_3",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_57",
+      "pos": {
+        "x": 780,
+        "y": 810
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.rank_4.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_58",
+      "pos": {
+        "x": 520,
+        "y": 810
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_4",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_64",
+      "pos": {
+        "x": 780,
+        "y": 900
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.rank_4.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_65",
+      "pos": {
+        "x": 520,
+        "y": 900
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_4",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_70",
+      "pos": {
+        "x": 780,
+        "y": 990
+      },
+      "text": "{t:mod_template.alchemist.rank_4.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_71",
+      "pos": {
+        "x": 520,
+        "y": 990
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_4",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_78",
+      "pos": {
+        "x": 780,
+        "y": 1080
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.rank_5.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_79",
+      "pos": {
+        "x": 520,
+        "y": 1080
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_84",
+      "pos": {
+        "x": 780,
+        "y": 1170
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.rank_5.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_85",
+      "pos": {
+        "x": 520,
+        "y": 1170
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_90",
+      "pos": {
+        "x": 780,
+        "y": 1260
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.rank_5.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_91",
+      "pos": {
+        "x": 520,
+        "y": 1260
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_96",
+      "pos": {
+        "x": 780,
+        "y": 1350
+      },
+      "text": "{t:mod_template.alchemist.rank_5.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_97",
+      "pos": {
+        "x": 520,
+        "y": 1350
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_104",
+      "pos": {
+        "x": 780,
+        "y": 1440
+      },
+      "text": "{t:mod_template.alchemist.rank_5.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_105",
+      "pos": {
+        "x": 520,
+        "y": 1440
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "state": "active",
+        "part": 2
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_108",
+      "pos": {
+        "x": 780,
+        "y": 1530
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.master_1.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_109",
+      "pos": {
+        "x": 520,
+        "y": 1530
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_1",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_115",
+      "pos": {
+        "x": 780,
+        "y": 1620
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.master_1.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_116",
+      "pos": {
+        "x": 520,
+        "y": 1620
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_1",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_122",
+      "pos": {
+        "x": 780,
+        "y": 1710
+      },
+      "text": "{t:mod_template.alchemist.master_1.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_123",
+      "pos": {
+        "x": 520,
+        "y": 1710
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_1",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_130",
+      "pos": {
+        "x": 780,
+        "y": 1800
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.master_2.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_131",
+      "pos": {
+        "x": 520,
+        "y": 1800
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_2",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_137",
+      "pos": {
+        "x": 780,
+        "y": 1890
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.master_2.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_138",
+      "pos": {
+        "x": 520,
+        "y": 1890
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_2",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_144",
+      "pos": {
+        "x": 780,
+        "y": 1980
+      },
+      "text": "{t:mod_template.alchemist.master_2.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_145",
+      "pos": {
+        "x": 520,
+        "y": 1980
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_2",
+        "state": "active",
+        "part": 2
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_148",
+      "pos": {
+        "x": 780,
+        "y": 2070
+      },
+      "text": "{#7CFC7C}{t:mod_template.alchemist.master_3.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_149",
+      "pos": {
+        "x": 520,
+        "y": 2070
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_156",
+      "pos": {
+        "x": 780,
+        "y": 2160
+      },
+      "text": "{#FFD75E}{t:mod_template.alchemist.master_3.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_157",
+      "pos": {
+        "x": 520,
+        "y": 2160
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_3",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_163",
+      "pos": {
+        "x": 780,
+        "y": 2250
+      },
+      "text": "{t:mod_template.alchemist.master_3.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_164",
+      "pos": {
+        "x": 520,
+        "y": 2250
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_3",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_167",
+      "pos": {
+        "x": 780,
+        "y": 2340
+      },
+      "text": "{t:mod_template.common.about}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "dialog_168",
+      "pos": {
+        "x": 780,
+        "y": 2340
+      },
+      "text": "{t:mod_template.izolda.me}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_169",
+      "pos": {
+        "x": 1040,
+        "y": 2340
+      },
+      "text": "{t:mod_template.common.thanks}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_170",
+      "pos": {
+        "x": 780,
+        "y": 2430
+      },
+      "text": "{t:mod_template.common.how}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "dialog_171",
+      "pos": {
+        "x": 780,
+        "y": 2430
+      },
+      "text": "{t:mod_template.common.how_high}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_172",
+      "pos": {
+        "x": 1040,
+        "y": 2430
+      },
+      "text": "{t:mod_template.common.thanks}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_173",
+      "pos": {
+        "x": 780,
+        "y": 2520
+      },
+      "text": "{t:mod_template.common.bye}"
+    },
+    {
+      "type": "npcs_ld:passive_entry",
+      "id": "passive",
+      "pos": {
+        "x": -300,
+        "y": 2610
+      },
+      "restart_delay": 200
+    },
+    {
+      "type": "npcs_ld:wait",
+      "id": "idle_wait",
+      "pos": {
+        "x": -60,
+        "y": 2610
+      },
+      "ticks": 500
+    },
+    {
+      "type": "npcs_ld:random",
+      "id": "idle_pick",
+      "pos": {
+        "x": 180,
+        "y": 2610
+      },
+      "weights": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "type": "npcs_ld:wait",
+      "id": "idle_pause",
+      "pos": {
+        "x": 760,
+        "y": 2610
+      },
+      "ticks": 300
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_178",
+      "pos": {
+        "x": 460,
+        "y": 2610
+      },
+      "text": "{t:mod_template.izolda.idle.1}",
+      "duration": 100,
+      "range": 14.0
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_179",
+      "pos": {
+        "x": 460,
+        "y": 2700
+      },
+      "text": "{t:mod_template.izolda.idle.2}",
+      "duration": 100,
+      "range": 14.0
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_180",
+      "pos": {
+        "x": 460,
+        "y": 2790
+      },
+      "text": "{t:mod_template.izolda.idle.3}",
+      "duration": 100,
+      "range": 14.0
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_call_ready",
+      "pos": {
+        "x": 1300,
+        "y": 2880
+      },
+      "text": "{#FFD75E}{t:mod_template.common.call_ready}{/}",
+      "duration": 80,
+      "range": 20.0
+    },
+    {
+      "type": "npcs_ld:gate",
+      "id": "gate_call_ready",
+      "pos": {
+        "x": 1040,
+        "y": 2970
+      },
+      "mode": "or"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_183",
+      "pos": {
+        "x": 780,
+        "y": 3060
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_1",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_184",
+      "pos": {
+        "x": 780,
+        "y": 3150
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_2",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_185",
+      "pos": {
+        "x": 780,
+        "y": 3240
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_186",
+      "pos": {
+        "x": 780,
+        "y": 3330
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_4",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_187",
+      "pos": {
+        "x": 780,
+        "y": 3420
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_188",
+      "pos": {
+        "x": 780,
+        "y": 3510
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_189",
+      "pos": {
+        "x": 780,
+        "y": 3600
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_1",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_190",
+      "pos": {
+        "x": 780,
+        "y": 3690
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_2",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_191",
+      "pos": {
+        "x": 780,
+        "y": 3780
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_call",
+      "pos": {
+        "x": 1300,
+        "y": 3870
+      },
+      "text": "{#FFD75E}{t:mod_template.common.call}{/}",
+      "duration": 80,
+      "range": 20.0
+    },
+    {
+      "type": "npcs_ld:gate",
+      "id": "gate_call",
+      "pos": {
+        "x": 1040,
+        "y": 3960
+      },
+      "mode": "or"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_194",
+      "pos": {
+        "x": 780,
+        "y": 4050
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_1",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_195",
+      "pos": {
+        "x": 780,
+        "y": 4140
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_2",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_196",
+      "pos": {
+        "x": 780,
+        "y": 4230
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_3",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_197",
+      "pos": {
+        "x": 780,
+        "y": 4320
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_4",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_198",
+      "pos": {
+        "x": 780,
+        "y": 4410
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/rank_5",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_199",
+      "pos": {
+        "x": 780,
+        "y": 4500
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_1",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_200",
+      "pos": {
+        "x": 780,
+        "y": 4590
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_2",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_201",
+      "pos": {
+        "x": 780,
+        "y": 4680
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "alchemist/master_3",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:action",
+      "id": "end",
+      "pos": {
+        "x": 1300,
+        "y": 2340
+      },
+      "actions": [
+        {
+          "title": "попрощатися",
+          "action": {
+            "type": "npcs_ld:close_dialog"
+          }
+        }
+      ]
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_rank_1",
+      "pos": {
+        "x": 1080,
+        "y": 0
+      },
+      "title": "Терпіння · alchemist/rank_1",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_8",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/rank_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_1",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_9",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_1",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_rank_1",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_11",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: mod_template:royal_quicksilver",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:royal_quicksilver",
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_12",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.rank_1.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_15",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_1.offer.1}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_16",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_1.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_17",
+            "pos": {
+              "x": 520,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_18",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/rank_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_1",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/rank_1",
+                  "task": 1,
+                  "change": {
+                    "count": 256
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_21",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.alchemist.rank_1.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_22",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_8",
+            "to": "condition_9"
+          },
+          {
+            "from": "condition_9",
+            "to": "end_alchemist_rank_1",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_9",
+            "to": "action_11",
+            "from_port": "true"
+          },
+          {
+            "from": "action_11",
+            "to": "dialog_12"
+          },
+          {
+            "from": "dialog_15",
+            "to": "option_16",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_15",
+            "to": "option_17",
+            "from_port": "options"
+          },
+          {
+            "from": "option_16",
+            "to": "action_18"
+          },
+          {
+            "from": "dialog_21",
+            "to": "option_22",
+            "from_port": "options"
+          },
+          {
+            "from": "option_17",
+            "to": "end_alchemist_rank_1"
+          },
+          {
+            "from": "option_22",
+            "to": "end_alchemist_rank_1"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_8"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_15"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_21"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_rank_2",
+      "pos": {
+        "x": 1080,
+        "y": 270
+      },
+      "title": "Чистота · alchemist/rank_2",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_25",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/rank_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_2",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_26",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_2",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_rank_2",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_28",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: mod_template:royal_quicksilver",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:royal_quicksilver",
+                  "count": 2
+                }
+              },
+              {
+                "title": "нагорода: mod_template:star_dust",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:star_dust",
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_29",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.rank_2.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_32",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_2.offer.1}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_33",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_2.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_34",
+            "pos": {
+              "x": 520,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_35",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/rank_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_2",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/rank_2",
+                  "task": 1,
+                  "change": {
+                    "count": 32,
+                    "stars": 4,
+                    "items": [
+                      "#mod_template:powders"
+                    ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/rank_2",
+                  "task": 2,
+                  "change": {
+                    "count": 8
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_38",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.alchemist.rank_2.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_39",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_25",
+            "to": "condition_26"
+          },
+          {
+            "from": "condition_26",
+            "to": "end_alchemist_rank_2",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_26",
+            "to": "action_28",
+            "from_port": "true"
+          },
+          {
+            "from": "action_28",
+            "to": "dialog_29"
+          },
+          {
+            "from": "dialog_32",
+            "to": "option_33",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_32",
+            "to": "option_34",
+            "from_port": "options"
+          },
+          {
+            "from": "option_33",
+            "to": "action_35"
+          },
+          {
+            "from": "dialog_38",
+            "to": "option_39",
+            "from_port": "options"
+          },
+          {
+            "from": "option_34",
+            "to": "end_alchemist_rank_2"
+          },
+          {
+            "from": "option_39",
+            "to": "end_alchemist_rank_2"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_25"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_32"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_38"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_rank_3",
+      "pos": {
+        "x": 1080,
+        "y": 540
+      },
+      "title": "Помилка · alchemist/rank_3",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_42",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/rank_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_3",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_43",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_3",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_rank_3",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_45",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: mod_template:phoenix_ash",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:phoenix_ash",
+                  "count": 1
+                }
+              },
+              {
+                "title": "нагорода: mod_template:star_dust",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:star_dust",
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_46",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.rank_3.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_49",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_3.offer.1}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_50",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_3.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_51",
+            "pos": {
+              "x": 520,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_52",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/rank_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_3",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 3",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/rank_3",
+                  "task": 3,
+                  "change": {
+                    "count": 200
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_55",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.alchemist.rank_3.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_56",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_42",
+            "to": "condition_43"
+          },
+          {
+            "from": "condition_43",
+            "to": "end_alchemist_rank_3",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_43",
+            "to": "action_45",
+            "from_port": "true"
+          },
+          {
+            "from": "action_45",
+            "to": "dialog_46"
+          },
+          {
+            "from": "dialog_49",
+            "to": "option_50",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_49",
+            "to": "option_51",
+            "from_port": "options"
+          },
+          {
+            "from": "option_50",
+            "to": "action_52"
+          },
+          {
+            "from": "dialog_55",
+            "to": "option_56",
+            "from_port": "options"
+          },
+          {
+            "from": "option_51",
+            "to": "end_alchemist_rank_3"
+          },
+          {
+            "from": "option_56",
+            "to": "end_alchemist_rank_3"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_42"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_49"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_55"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_rank_4",
+      "pos": {
+        "x": 1080,
+        "y": 810
+      },
+      "title": "Чужий біль · alchemist/rank_4",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_59",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/rank_4",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_4",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_60",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_4",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_rank_4",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_62",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: mod_template:phoenix_ash",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:phoenix_ash",
+                  "count": 1
+                }
+              },
+              {
+                "title": "нагорода: mod_template:meteor_heart",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:meteor_heart",
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_63",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.rank_4.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_66",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_4.offer.1}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_67",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_4.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_68",
+            "pos": {
+              "x": 520,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_69",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/rank_4",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_4",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/rank_4",
+                  "task": 2,
+                  "change": {
+                    "count": 24,
+                    "stars": 4,
+                    "items": [
+                      "mod_template:lily_powder"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_72",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.alchemist.rank_4.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_73",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_74",
+            "pos": {
+              "x": 520,
+              "y": 470
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_4",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_75",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_76",
+            "pos": {
+              "x": 1040,
+              "y": 470
+            },
+            "actions": [
+              {
+                "title": "сховати знову: alchemist/rank_4",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_4",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_77",
+            "pos": {
+              "x": 1300,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_59",
+            "to": "condition_60"
+          },
+          {
+            "from": "condition_60",
+            "to": "end_alchemist_rank_4",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_60",
+            "to": "action_62",
+            "from_port": "true"
+          },
+          {
+            "from": "action_62",
+            "to": "dialog_63"
+          },
+          {
+            "from": "dialog_66",
+            "to": "option_67",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_66",
+            "to": "option_68",
+            "from_port": "options"
+          },
+          {
+            "from": "option_67",
+            "to": "action_69"
+          },
+          {
+            "from": "dialog_72",
+            "to": "option_73",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_72",
+            "to": "condition_74",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_74",
+            "to": "option_75",
+            "from_port": "true"
+          },
+          {
+            "from": "option_75",
+            "to": "action_76"
+          },
+          {
+            "from": "action_76",
+            "to": "dialog_77"
+          },
+          {
+            "from": "option_68",
+            "to": "end_alchemist_rank_4"
+          },
+          {
+            "from": "option_73",
+            "to": "end_alchemist_rank_4"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_59"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_66"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_72"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_rank_5",
+      "pos": {
+        "x": 1080,
+        "y": 1080
+      },
+      "title": "Слово · alchemist/rank_5",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_80",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/rank_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_5",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/rank_5",
+                  "task": 1,
+                  "change": {
+                    "count": 20
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/rank_5",
+                  "task": 2,
+                  "change": {
+                    "count": 256
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_81",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_5",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_rank_5",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_83",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.rank_5.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_86",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/rank_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_5",
+                  "do": "hand_in",
+                  "part": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_87",
+            "pos": {
+              "x": 480,
+              "y": 200
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_5",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_88",
+            "pos": {
+              "x": 700,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "нагорода: mod_template:phoenix_ash",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:phoenix_ash",
+                  "count": 2
+                }
+              },
+              {
+                "title": "нагорода: mod_template:star_steel_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:star_steel_ingot",
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_89",
+            "pos": {
+              "x": 960,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.rank_5.2.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_92",
+            "pos": {
+              "x": 260,
+              "y": 290
+            },
+            "text": "{t:mod_template.alchemist.rank_5.offer.1}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_93",
+            "pos": {
+              "x": 520,
+              "y": 290
+            },
+            "text": "{t:mod_template.alchemist.rank_5.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_94",
+            "pos": {
+              "x": 520,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_95",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/rank_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_5",
+                  "do": "accept"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_98",
+            "pos": {
+              "x": 260,
+              "y": 470
+            },
+            "text": "{t:mod_template.alchemist.rank_5.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_99",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_100",
+            "pos": {
+              "x": 520,
+              "y": 560
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/rank_5",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_101",
+            "pos": {
+              "x": 780,
+              "y": 560
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_102",
+            "pos": {
+              "x": 1040,
+              "y": 560
+            },
+            "actions": [
+              {
+                "title": "сховати знову: alchemist/rank_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/rank_5",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_103",
+            "pos": {
+              "x": 1300,
+              "y": 560
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_106",
+            "pos": {
+              "x": 260,
+              "y": 650
+            },
+            "text": "{t:mod_template.alchemist.rank_5.2.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_107",
+            "pos": {
+              "x": 780,
+              "y": 650
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready_2",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 290
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 470
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active_5",
+            "pos": {
+              "x": 0,
+              "y": 650
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_80",
+            "to": "condition_81"
+          },
+          {
+            "from": "condition_81",
+            "to": "end_alchemist_rank_5",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_81",
+            "to": "dialog_83",
+            "from_port": "true"
+          },
+          {
+            "from": "action_86",
+            "to": "condition_87"
+          },
+          {
+            "from": "condition_87",
+            "to": "end_alchemist_rank_5",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_87",
+            "to": "action_88",
+            "from_port": "true"
+          },
+          {
+            "from": "action_88",
+            "to": "dialog_89"
+          },
+          {
+            "from": "dialog_92",
+            "to": "option_93",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_92",
+            "to": "option_94",
+            "from_port": "options"
+          },
+          {
+            "from": "option_93",
+            "to": "action_95"
+          },
+          {
+            "from": "dialog_98",
+            "to": "option_99",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_98",
+            "to": "condition_100",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_100",
+            "to": "option_101",
+            "from_port": "true"
+          },
+          {
+            "from": "option_101",
+            "to": "action_102"
+          },
+          {
+            "from": "action_102",
+            "to": "dialog_103"
+          },
+          {
+            "from": "dialog_106",
+            "to": "option_107",
+            "from_port": "options"
+          },
+          {
+            "from": "option_94",
+            "to": "end_alchemist_rank_5"
+          },
+          {
+            "from": "option_99",
+            "to": "end_alchemist_rank_5"
+          },
+          {
+            "from": "option_107",
+            "to": "end_alchemist_rank_5"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_80"
+          },
+          {
+            "from": "ready_2",
+            "from_port": "out",
+            "to": "action_86"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_92"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_98"
+          },
+          {
+            "from": "active_5",
+            "from_port": "out",
+            "to": "dialog_106"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_master_1",
+      "pos": {
+        "x": 1080,
+        "y": 1530
+      },
+      "title": "Опівночі б'ється скло · alchemist/master_1",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_110",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/master_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/master_1",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_111",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/master_1",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_master_1",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_113",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 300
+                }
+              },
+              {
+                "title": "нагорода: mod_template:star_dust",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:star_dust",
+                  "count": 4
+                }
+              },
+              {
+                "title": "нагорода: mod_template:royal_quicksilver",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:royal_quicksilver",
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_114",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.master_1.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_117",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_1.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_118",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_1.offer.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_119",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_1.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_120",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_121",
+            "pos": {
+              "x": 1040,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/master_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/master_1",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/master_1",
+                  "task": 2,
+                  "change": {
+                    "count": 20,
+                    "mobs": [
+                      "#minecraft:undead"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_124",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.alchemist.master_1.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_125",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_126",
+            "pos": {
+              "x": 520,
+              "y": 470
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/master_1",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_127",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_128",
+            "pos": {
+              "x": 1040,
+              "y": 470
+            },
+            "actions": [
+              {
+                "title": "сховати знову: alchemist/master_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/master_1",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_129",
+            "pos": {
+              "x": 1300,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_110",
+            "to": "condition_111"
+          },
+          {
+            "from": "condition_111",
+            "to": "end_alchemist_master_1",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_111",
+            "to": "action_113",
+            "from_port": "true"
+          },
+          {
+            "from": "action_113",
+            "to": "dialog_114"
+          },
+          {
+            "from": "dialog_117",
+            "to": "dialog_118"
+          },
+          {
+            "from": "dialog_118",
+            "to": "option_119",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_118",
+            "to": "option_120",
+            "from_port": "options"
+          },
+          {
+            "from": "option_119",
+            "to": "action_121"
+          },
+          {
+            "from": "dialog_124",
+            "to": "option_125",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_124",
+            "to": "condition_126",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_126",
+            "to": "option_127",
+            "from_port": "true"
+          },
+          {
+            "from": "option_127",
+            "to": "action_128"
+          },
+          {
+            "from": "action_128",
+            "to": "dialog_129"
+          },
+          {
+            "from": "option_120",
+            "to": "end_alchemist_master_1"
+          },
+          {
+            "from": "option_125",
+            "to": "end_alchemist_master_1"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_110"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_117"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_124"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_master_2",
+      "pos": {
+        "x": 1080,
+        "y": 1800
+      },
+      "title": "Рецепт на одного · alchemist/master_2",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_132",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/master_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/master_2",
+                  "do": "hand_in",
+                  "part": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_133",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/master_2",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_master_2",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_135",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 400
+                }
+              },
+              {
+                "title": "нагорода: mod_template:meteor_heart",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:meteor_heart",
+                  "count": 1
+                }
+              },
+              {
+                "title": "нагорода: mod_template:star_steel_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:star_steel_ingot",
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_136",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.master_2.2.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_139",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_2.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_140",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_2.offer.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_141",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_2.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_142",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_143",
+            "pos": {
+              "x": 1040,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/master_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/master_2",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/master_2",
+                  "task": 1,
+                  "change": {
+                    "count": 24,
+                    "stars": 3,
+                    "items": [
+                      "#mod_template:powders"
+                    ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/master_2",
+                  "task": 2,
+                  "change": {
+                    "count": 1
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_146",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.alchemist.master_2.2.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_147",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_132",
+            "to": "condition_133"
+          },
+          {
+            "from": "condition_133",
+            "to": "end_alchemist_master_2",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_133",
+            "to": "action_135",
+            "from_port": "true"
+          },
+          {
+            "from": "action_135",
+            "to": "dialog_136"
+          },
+          {
+            "from": "dialog_139",
+            "to": "dialog_140"
+          },
+          {
+            "from": "dialog_140",
+            "to": "option_141",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_140",
+            "to": "option_142",
+            "from_port": "options"
+          },
+          {
+            "from": "option_141",
+            "to": "action_143"
+          },
+          {
+            "from": "dialog_146",
+            "to": "option_147",
+            "from_port": "options"
+          },
+          {
+            "from": "option_142",
+            "to": "end_alchemist_master_2"
+          },
+          {
+            "from": "option_147",
+            "to": "end_alchemist_master_2"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_132"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_139"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_146"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "alchemist_master_3",
+      "pos": {
+        "x": 1080,
+        "y": 2070
+      },
+      "title": "Ліки від усього · alchemist/master_3",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_150",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: alchemist/master_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/master_3",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_151",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "alchemist/master_3",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_alchemist_master_3",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_153",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 600
+                }
+              },
+              {
+                "title": "нагорода: mod_template:meteor_heart",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:meteor_heart",
+                  "count": 2
+                }
+              },
+              {
+                "title": "нагорода: mod_template:star_steel_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:star_steel_ingot",
+                  "count": 2
+                }
+              },
+              {
+                "title": "нагорода: mod_template:keepsake_alchemist",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:keepsake_alchemist",
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_154",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.master_3.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_155",
+            "pos": {
+              "x": 1220,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.master_3.1.done.2}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_158",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_3.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_159",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_3.offer.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_160",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.alchemist.master_3.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_161",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_162",
+            "pos": {
+              "x": 1040,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: alchemist/master_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "alchemist/master_3",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/master_3",
+                  "task": 1,
+                  "change": {
+                    "count": 48,
+                    "stars": 4,
+                    "items": [
+                      "#mod_template:powders"
+                    ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/master_3",
+                  "task": 2,
+                  "change": {
+                    "count": 1
+                  }
+                }
+              },
+              {
+                "title": "завдання 3",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/master_3",
+                  "task": 3,
+                  "change": {
+                    "count": 15
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_165",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.alchemist.master_3.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_166",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_150",
+            "to": "condition_151"
+          },
+          {
+            "from": "condition_151",
+            "to": "end_alchemist_master_3",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_151",
+            "to": "action_153",
+            "from_port": "true"
+          },
+          {
+            "from": "action_153",
+            "to": "dialog_154"
+          },
+          {
+            "from": "dialog_154",
+            "to": "dialog_155"
+          },
+          {
+            "from": "dialog_158",
+            "to": "dialog_159"
+          },
+          {
+            "from": "dialog_159",
+            "to": "option_160",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_159",
+            "to": "option_161",
+            "from_port": "options"
+          },
+          {
+            "from": "option_160",
+            "to": "action_162"
+          },
+          {
+            "from": "dialog_165",
+            "to": "option_166",
+            "from_port": "options"
+          },
+          {
+            "from": "option_161",
+            "to": "end_alchemist_master_3"
+          },
+          {
+            "from": "option_166",
+            "to": "end_alchemist_master_3"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_150"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_158"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_165"
+          }
+        ],
+        "entries": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "who_hi9",
+      "to": "greet_hi9",
+      "from_port": "true"
+    },
+    {
+      "from": "who_hi9",
+      "to": "who_hi",
+      "from_port": "false"
+    },
+    {
+      "from": "who_hi",
+      "to": "greet_hi",
+      "from_port": "true"
+    },
+    {
+      "from": "who_hi",
+      "to": "greet_hi0",
+      "from_port": "false"
+    },
+    {
+      "from": "condition_7",
+      "to": "option_6",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_7",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_7",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_7",
+      "from_port": "options"
+    },
+    {
+      "from": "option_6",
+      "to": "alchemist_rank_1",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_14",
+      "to": "option_13",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_14",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_14",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_14",
+      "from_port": "options"
+    },
+    {
+      "from": "option_13",
+      "to": "alchemist_rank_1",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_20",
+      "to": "option_19",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_20",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_20",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_20",
+      "from_port": "options"
+    },
+    {
+      "from": "option_19",
+      "to": "alchemist_rank_1",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_24",
+      "to": "option_23",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_24",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_24",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_24",
+      "from_port": "options"
+    },
+    {
+      "from": "option_23",
+      "to": "alchemist_rank_2",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_31",
+      "to": "option_30",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_31",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_31",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_31",
+      "from_port": "options"
+    },
+    {
+      "from": "option_30",
+      "to": "alchemist_rank_2",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_37",
+      "to": "option_36",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_37",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_37",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_37",
+      "from_port": "options"
+    },
+    {
+      "from": "option_36",
+      "to": "alchemist_rank_2",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_41",
+      "to": "option_40",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_41",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_41",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_41",
+      "from_port": "options"
+    },
+    {
+      "from": "option_40",
+      "to": "alchemist_rank_3",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_48",
+      "to": "option_47",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_48",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_48",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_48",
+      "from_port": "options"
+    },
+    {
+      "from": "option_47",
+      "to": "alchemist_rank_3",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_54",
+      "to": "option_53",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_54",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_54",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_54",
+      "from_port": "options"
+    },
+    {
+      "from": "option_53",
+      "to": "alchemist_rank_3",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_58",
+      "to": "option_57",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_58",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_58",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_58",
+      "from_port": "options"
+    },
+    {
+      "from": "option_57",
+      "to": "alchemist_rank_4",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_65",
+      "to": "option_64",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_65",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_65",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_65",
+      "from_port": "options"
+    },
+    {
+      "from": "option_64",
+      "to": "alchemist_rank_4",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_71",
+      "to": "option_70",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_71",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_71",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_71",
+      "from_port": "options"
+    },
+    {
+      "from": "option_70",
+      "to": "alchemist_rank_4",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_79",
+      "to": "option_78",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_79",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_79",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_79",
+      "from_port": "options"
+    },
+    {
+      "from": "option_78",
+      "to": "alchemist_rank_5",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_85",
+      "to": "option_84",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_85",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_85",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_85",
+      "from_port": "options"
+    },
+    {
+      "from": "option_84",
+      "to": "alchemist_rank_5",
+      "to_port": "ready_2"
+    },
+    {
+      "from": "condition_91",
+      "to": "option_90",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_91",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_91",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_91",
+      "from_port": "options"
+    },
+    {
+      "from": "option_90",
+      "to": "alchemist_rank_5",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_97",
+      "to": "option_96",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_97",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_97",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_97",
+      "from_port": "options"
+    },
+    {
+      "from": "option_96",
+      "to": "alchemist_rank_5",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_105",
+      "to": "option_104",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_105",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_105",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_105",
+      "from_port": "options"
+    },
+    {
+      "from": "option_104",
+      "to": "alchemist_rank_5",
+      "to_port": "active_5"
+    },
+    {
+      "from": "condition_109",
+      "to": "option_108",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_109",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_109",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_109",
+      "from_port": "options"
+    },
+    {
+      "from": "option_108",
+      "to": "alchemist_master_1",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_116",
+      "to": "option_115",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_116",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_116",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_116",
+      "from_port": "options"
+    },
+    {
+      "from": "option_115",
+      "to": "alchemist_master_1",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_123",
+      "to": "option_122",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_123",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_123",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_123",
+      "from_port": "options"
+    },
+    {
+      "from": "option_122",
+      "to": "alchemist_master_1",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_131",
+      "to": "option_130",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_131",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_131",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_131",
+      "from_port": "options"
+    },
+    {
+      "from": "option_130",
+      "to": "alchemist_master_2",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_138",
+      "to": "option_137",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_138",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_138",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_138",
+      "from_port": "options"
+    },
+    {
+      "from": "option_137",
+      "to": "alchemist_master_2",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_145",
+      "to": "option_144",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_145",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_145",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_145",
+      "from_port": "options"
+    },
+    {
+      "from": "option_144",
+      "to": "alchemist_master_2",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_149",
+      "to": "option_148",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_149",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_149",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_149",
+      "from_port": "options"
+    },
+    {
+      "from": "option_148",
+      "to": "alchemist_master_3",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_157",
+      "to": "option_156",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_157",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_157",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_157",
+      "from_port": "options"
+    },
+    {
+      "from": "option_156",
+      "to": "alchemist_master_3",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_164",
+      "to": "option_163",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_164",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_164",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_164",
+      "from_port": "options"
+    },
+    {
+      "from": "option_163",
+      "to": "alchemist_master_3",
+      "to_port": "active"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "option_167",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "option_167",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "option_167",
+      "from_port": "options"
+    },
+    {
+      "from": "option_167",
+      "to": "dialog_168"
+    },
+    {
+      "from": "dialog_168",
+      "to": "option_169",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "option_170",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "option_170",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "option_170",
+      "from_port": "options"
+    },
+    {
+      "from": "option_170",
+      "to": "dialog_171"
+    },
+    {
+      "from": "dialog_171",
+      "to": "option_172",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "option_173",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "option_173",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "option_173",
+      "from_port": "options"
+    },
+    {
+      "from": "passive",
+      "to": "idle_wait"
+    },
+    {
+      "from": "idle_wait",
+      "to": "idle_pick"
+    },
+    {
+      "from": "idle_pick",
+      "to": "bubble_178",
+      "from_port": "out1"
+    },
+    {
+      "from": "bubble_178",
+      "to": "idle_pause"
+    },
+    {
+      "from": "idle_pick",
+      "to": "bubble_179",
+      "from_port": "out2"
+    },
+    {
+      "from": "bubble_179",
+      "to": "idle_pause"
+    },
+    {
+      "from": "idle_pick",
+      "to": "bubble_180",
+      "from_port": "out3"
+    },
+    {
+      "from": "bubble_180",
+      "to": "idle_pause"
+    },
+    {
+      "from": "idle_pause",
+      "to": "bubble_call_ready"
+    },
+    {
+      "from": "gate_call_ready",
+      "to": "bubble_call_ready",
+      "from_port": "value",
+      "to_port": "visible"
+    },
+    {
+      "from": "condition_183",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_184",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_185",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_186",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_187",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_188",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_189",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_190",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_191",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "bubble_call_ready",
+      "to": "bubble_call"
+    },
+    {
+      "from": "gate_call",
+      "to": "bubble_call",
+      "from_port": "value",
+      "to_port": "visible"
+    },
+    {
+      "from": "condition_194",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_195",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_196",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_197",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_198",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_199",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_200",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_201",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "bubble_call",
+      "to": "idle_wait"
+    },
+    {
+      "from": "option_169",
+      "to": "end"
+    },
+    {
+      "from": "option_172",
+      "to": "end"
+    },
+    {
+      "from": "option_173",
+      "to": "end"
+    }
+  ],
+  "entries": [
+    {
+      "target": "who_hi9"
+    }
+  ]
+}

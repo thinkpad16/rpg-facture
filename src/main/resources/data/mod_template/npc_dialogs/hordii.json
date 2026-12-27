@@ -1,0 +1,6084 @@
+{
+  "title": "Hordii the Embered",
+  "comment": "Кожен квест — окрема група: двічі клацни по ній, щоб відкрити. Нагорода стоїть після «здати». / Built by tools/quests/build_quests.py.",
+  "nodes": [
+    {
+      "type": "npcs_ld:dialog",
+      "id": "greet_full",
+      "pos": {
+        "x": 0,
+        "y": -600
+      },
+      "text": "{t:mod_template.hordii.full}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "greet_hi9",
+      "pos": {
+        "x": 0,
+        "y": -440
+      },
+      "text": "{t:mod_template.hordii.hi9}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "greet_hi",
+      "pos": {
+        "x": 0,
+        "y": -280
+      },
+      "text": "{t:mod_template.hordii.hi}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "greet_hi0",
+      "pos": {
+        "x": 0,
+        "y": -120
+      },
+      "text": "{t:mod_template.hordii.hi0}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "who_full",
+      "pos": {
+        "x": -700,
+        "y": -600
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/entry",
+        "state": "full"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "who_hi9",
+      "pos": {
+        "x": -480,
+        "y": -600
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "state": "done"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "who_hi",
+      "pos": {
+        "x": -260,
+        "y": -600
+      },
+      "condition": {
+        "type": "mod_template:profession",
+        "profession": "blacksmith",
+        "level": 0
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_8",
+      "pos": {
+        "x": 780,
+        "y": 0
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.entry.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_9",
+      "pos": {
+        "x": 520,
+        "y": 0
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/entry",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_16",
+      "pos": {
+        "x": 780,
+        "y": 90
+      },
+      "text": "{#FFD75E}{t:mod_template.blacksmith.entry.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_17",
+      "pos": {
+        "x": 520,
+        "y": 90
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/entry",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_23",
+      "pos": {
+        "x": 780,
+        "y": 180
+      },
+      "text": "{t:mod_template.blacksmith.entry.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_24",
+      "pos": {
+        "x": 520,
+        "y": 180
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/entry",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_31",
+      "pos": {
+        "x": 780,
+        "y": 270
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_1.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_32",
+      "pos": {
+        "x": 520,
+        "y": 270
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_1",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_39",
+      "pos": {
+        "x": 780,
+        "y": 360
+      },
+      "text": "{#FFD75E}{t:mod_template.blacksmith.gate_1.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_40",
+      "pos": {
+        "x": 520,
+        "y": 360
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_1",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_46",
+      "pos": {
+        "x": 780,
+        "y": 450
+      },
+      "text": "{t:mod_template.blacksmith.gate_1.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_47",
+      "pos": {
+        "x": 520,
+        "y": 450
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_1",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_54",
+      "pos": {
+        "x": 780,
+        "y": 540
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_2.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_55",
+      "pos": {
+        "x": 520,
+        "y": 540
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_61",
+      "pos": {
+        "x": 780,
+        "y": 630
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_2.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_62",
+      "pos": {
+        "x": 520,
+        "y": 630
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "part": 3,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_73",
+      "pos": {
+        "x": 780,
+        "y": 720
+      },
+      "text": "{#FFD75E}{t:mod_template.blacksmith.gate_2.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_74",
+      "pos": {
+        "x": 520,
+        "y": 720
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_80",
+      "pos": {
+        "x": 780,
+        "y": 810
+      },
+      "text": "{t:mod_template.blacksmith.gate_2.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_81",
+      "pos": {
+        "x": 520,
+        "y": 810
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_88",
+      "pos": {
+        "x": 780,
+        "y": 900
+      },
+      "text": "{t:mod_template.blacksmith.gate_2.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_89",
+      "pos": {
+        "x": 520,
+        "y": 900
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "state": "active",
+        "part": 3
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_92",
+      "pos": {
+        "x": 780,
+        "y": 990
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_3.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_93",
+      "pos": {
+        "x": 520,
+        "y": 990
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_99",
+      "pos": {
+        "x": 780,
+        "y": 1080
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_3.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_100",
+      "pos": {
+        "x": 520,
+        "y": 1080
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "part": 3,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_112",
+      "pos": {
+        "x": 780,
+        "y": 1170
+      },
+      "text": "{#FFD75E}{t:mod_template.blacksmith.gate_3.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_113",
+      "pos": {
+        "x": 520,
+        "y": 1170
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_120",
+      "pos": {
+        "x": 780,
+        "y": 1260
+      },
+      "text": "{t:mod_template.blacksmith.gate_3.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_121",
+      "pos": {
+        "x": 520,
+        "y": 1260
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_128",
+      "pos": {
+        "x": 780,
+        "y": 1350
+      },
+      "text": "{t:mod_template.blacksmith.gate_3.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_129",
+      "pos": {
+        "x": 520,
+        "y": 1350
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "state": "active",
+        "part": 3
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_136",
+      "pos": {
+        "x": 780,
+        "y": 1440
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_4.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_137",
+      "pos": {
+        "x": 520,
+        "y": 1440
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_142",
+      "pos": {
+        "x": 780,
+        "y": 1530
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_4.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_143",
+      "pos": {
+        "x": 520,
+        "y": 1530
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_149",
+      "pos": {
+        "x": 780,
+        "y": 1620
+      },
+      "text": "{#FFD75E}{t:mod_template.blacksmith.gate_4.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_150",
+      "pos": {
+        "x": 520,
+        "y": 1620
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_160",
+      "pos": {
+        "x": 780,
+        "y": 1710
+      },
+      "text": "{t:mod_template.blacksmith.gate_4.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_161",
+      "pos": {
+        "x": 520,
+        "y": 1710
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_164",
+      "pos": {
+        "x": 780,
+        "y": 1800
+      },
+      "text": "{t:mod_template.blacksmith.gate_4.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_165",
+      "pos": {
+        "x": 520,
+        "y": 1800
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "state": "active",
+        "part": 2
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_168",
+      "pos": {
+        "x": 780,
+        "y": 1890
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_5.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_169",
+      "pos": {
+        "x": 520,
+        "y": 1890
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_174",
+      "pos": {
+        "x": 780,
+        "y": 1980
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_5.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_175",
+      "pos": {
+        "x": 520,
+        "y": 1980
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "part": 3,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_185",
+      "pos": {
+        "x": 780,
+        "y": 2070
+      },
+      "text": "{#FFD75E}{t:mod_template.blacksmith.gate_5.offer}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_186",
+      "pos": {
+        "x": 520,
+        "y": 2070
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_192",
+      "pos": {
+        "x": 780,
+        "y": 2160
+      },
+      "text": "{t:mod_template.blacksmith.gate_5.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_193",
+      "pos": {
+        "x": 520,
+        "y": 2160
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_200",
+      "pos": {
+        "x": 780,
+        "y": 2250
+      },
+      "text": "{t:mod_template.blacksmith.gate_5.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_201",
+      "pos": {
+        "x": 520,
+        "y": 2250
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "state": "active",
+        "part": 3
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_204",
+      "pos": {
+        "x": 780,
+        "y": 2340
+      },
+      "text": "{#7CFC7C}{t:mod_template.blacksmith.master_3.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_205",
+      "pos": {
+        "x": 520,
+        "y": 2340
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/master_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_210",
+      "pos": {
+        "x": 780,
+        "y": 2430
+      },
+      "text": "{t:mod_template.blacksmith.master_3.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_211",
+      "pos": {
+        "x": 520,
+        "y": 2430
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/master_3",
+        "state": "active",
+        "part": 1
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_214",
+      "pos": {
+        "x": 780,
+        "y": 2520
+      },
+      "text": "{#7CFC7C}{t:mod_template.jeweler.gate_3.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_215",
+      "pos": {
+        "x": 520,
+        "y": 2520
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "jeweler/gate_3",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_220",
+      "pos": {
+        "x": 780,
+        "y": 2610
+      },
+      "text": "{t:mod_template.jeweler.gate_3.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_221",
+      "pos": {
+        "x": 520,
+        "y": 2610
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "jeweler/gate_3",
+        "state": "active",
+        "part": 2
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_224",
+      "pos": {
+        "x": 780,
+        "y": 2700
+      },
+      "text": "{#7CFC7C}{t:mod_template.miner.gate_3.ready}{/}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_225",
+      "pos": {
+        "x": 520,
+        "y": 2700
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "miner/gate_3",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_230",
+      "pos": {
+        "x": 780,
+        "y": 2790
+      },
+      "text": "{t:mod_template.miner.gate_3.active}"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_231",
+      "pos": {
+        "x": 520,
+        "y": 2790
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "miner/gate_3",
+        "state": "active",
+        "part": 2
+      }
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_234",
+      "pos": {
+        "x": 780,
+        "y": 2880
+      },
+      "text": "{t:mod_template.common.about}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "dialog_235",
+      "pos": {
+        "x": 780,
+        "y": 2880
+      },
+      "text": "{t:mod_template.hordii.me}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_236",
+      "pos": {
+        "x": 1040,
+        "y": 2880
+      },
+      "text": "{t:mod_template.common.thanks}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_237",
+      "pos": {
+        "x": 780,
+        "y": 2970
+      },
+      "text": "{t:mod_template.common.how}"
+    },
+    {
+      "type": "npcs_ld:dialog",
+      "id": "dialog_238",
+      "pos": {
+        "x": 780,
+        "y": 2970
+      },
+      "text": "{t:mod_template.common.how_low}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_239",
+      "pos": {
+        "x": 1040,
+        "y": 2970
+      },
+      "text": "{t:mod_template.common.thanks}"
+    },
+    {
+      "type": "npcs_ld:option",
+      "id": "option_240",
+      "pos": {
+        "x": 780,
+        "y": 3060
+      },
+      "text": "{t:mod_template.common.bye}"
+    },
+    {
+      "type": "npcs_ld:passive_entry",
+      "id": "passive",
+      "pos": {
+        "x": -300,
+        "y": 3150
+      },
+      "restart_delay": 200
+    },
+    {
+      "type": "npcs_ld:wait",
+      "id": "idle_wait",
+      "pos": {
+        "x": -60,
+        "y": 3150
+      },
+      "ticks": 500
+    },
+    {
+      "type": "npcs_ld:random",
+      "id": "idle_pick",
+      "pos": {
+        "x": 180,
+        "y": 3150
+      },
+      "weights": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "type": "npcs_ld:wait",
+      "id": "idle_pause",
+      "pos": {
+        "x": 760,
+        "y": 3150
+      },
+      "ticks": 300
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_245",
+      "pos": {
+        "x": 460,
+        "y": 3150
+      },
+      "text": "{t:mod_template.hordii.idle.1}",
+      "duration": 100,
+      "range": 14.0
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_246",
+      "pos": {
+        "x": 460,
+        "y": 3240
+      },
+      "text": "{t:mod_template.hordii.idle.2}",
+      "duration": 100,
+      "range": 14.0
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_247",
+      "pos": {
+        "x": 460,
+        "y": 3330
+      },
+      "text": "{t:mod_template.hordii.idle.3}",
+      "duration": 100,
+      "range": 14.0
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_call_ready",
+      "pos": {
+        "x": 1300,
+        "y": 3420
+      },
+      "text": "{#FFD75E}{t:mod_template.common.call_ready}{/}",
+      "duration": 80,
+      "range": 20.0
+    },
+    {
+      "type": "npcs_ld:gate",
+      "id": "gate_call_ready",
+      "pos": {
+        "x": 1040,
+        "y": 3510
+      },
+      "mode": "or"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_250",
+      "pos": {
+        "x": 780,
+        "y": 3600
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/entry",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_251",
+      "pos": {
+        "x": 780,
+        "y": 3690
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_1",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_252",
+      "pos": {
+        "x": 780,
+        "y": 3780
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_253",
+      "pos": {
+        "x": 780,
+        "y": 3870
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "part": 3,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_254",
+      "pos": {
+        "x": 780,
+        "y": 3960
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_255",
+      "pos": {
+        "x": 780,
+        "y": 4050
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "part": 3,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_256",
+      "pos": {
+        "x": 780,
+        "y": 4140
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_257",
+      "pos": {
+        "x": 780,
+        "y": 4230
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_258",
+      "pos": {
+        "x": 780,
+        "y": 4320
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_259",
+      "pos": {
+        "x": 780,
+        "y": 4410
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "part": 3,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_260",
+      "pos": {
+        "x": 780,
+        "y": 4500
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/master_3",
+        "part": 1,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_261",
+      "pos": {
+        "x": 780,
+        "y": 4590
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "jeweler/gate_3",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_262",
+      "pos": {
+        "x": 780,
+        "y": 4680
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "miner/gate_3",
+        "part": 2,
+        "state": "ready"
+      }
+    },
+    {
+      "type": "npcs_ld:bubble",
+      "id": "bubble_call",
+      "pos": {
+        "x": 1300,
+        "y": 4770
+      },
+      "text": "{#FFD75E}{t:mod_template.common.call}{/}",
+      "duration": 80,
+      "range": 20.0
+    },
+    {
+      "type": "npcs_ld:gate",
+      "id": "gate_call",
+      "pos": {
+        "x": 1040,
+        "y": 4860
+      },
+      "mode": "or"
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_265",
+      "pos": {
+        "x": 780,
+        "y": 4950
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/entry",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_266",
+      "pos": {
+        "x": 780,
+        "y": 5040
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_1",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_267",
+      "pos": {
+        "x": 780,
+        "y": 5130
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_2",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_268",
+      "pos": {
+        "x": 780,
+        "y": 5220
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_3",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_269",
+      "pos": {
+        "x": 780,
+        "y": 5310
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_4",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:condition",
+      "id": "condition_270",
+      "pos": {
+        "x": 780,
+        "y": 5400
+      },
+      "condition": {
+        "type": "mod_template:quest",
+        "quest": "blacksmith/gate_5",
+        "state": "offer"
+      }
+    },
+    {
+      "type": "npcs_ld:action",
+      "id": "end",
+      "pos": {
+        "x": 1300,
+        "y": 2880
+      },
+      "actions": [
+        {
+          "title": "попрощатися",
+          "action": {
+            "type": "npcs_ld:close_dialog"
+          }
+        }
+      ]
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "blacksmith_entry",
+      "pos": {
+        "x": 1080,
+        "y": 0
+      },
+      "title": "Вогонь дивиться на тебе · blacksmith/entry",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_10",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/entry",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/entry",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_11",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/entry",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_blacksmith_entry",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_13",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 25
+                }
+              },
+              {
+                "title": "нагорода: minecraft:coal",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "minecraft:coal",
+                  "count": 16
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_14",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.entry.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_15",
+            "pos": {
+              "x": 1220,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.entry.1.done.2}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_18",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.entry.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_19",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.entry.offer.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_20",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.entry.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_21",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_22",
+            "pos": {
+              "x": 1040,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: blacksmith/entry",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/entry",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/entry",
+                  "task": 1,
+                  "change": {
+                    "count": 16,
+                    "items": [
+                      "#minecraft:coals"
+                    ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/entry",
+                  "task": 2,
+                  "change": {
+                    "count": 12,
+                    "items": [
+                      "minecraft:iron_ingot"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_25",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.blacksmith.entry.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_26",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_27",
+            "pos": {
+              "x": 520,
+              "y": 470
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/entry",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_28",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_29",
+            "pos": {
+              "x": 1040,
+              "y": 470
+            },
+            "actions": [
+              {
+                "title": "сховати знову: blacksmith/entry",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/entry",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_30",
+            "pos": {
+              "x": 1300,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_10",
+            "to": "condition_11"
+          },
+          {
+            "from": "condition_11",
+            "to": "end_blacksmith_entry",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_11",
+            "to": "action_13",
+            "from_port": "true"
+          },
+          {
+            "from": "action_13",
+            "to": "dialog_14"
+          },
+          {
+            "from": "dialog_14",
+            "to": "dialog_15"
+          },
+          {
+            "from": "dialog_18",
+            "to": "dialog_19"
+          },
+          {
+            "from": "dialog_19",
+            "to": "option_20",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_19",
+            "to": "option_21",
+            "from_port": "options"
+          },
+          {
+            "from": "option_20",
+            "to": "action_22"
+          },
+          {
+            "from": "dialog_25",
+            "to": "option_26",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_25",
+            "to": "condition_27",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_27",
+            "to": "option_28",
+            "from_port": "true"
+          },
+          {
+            "from": "option_28",
+            "to": "action_29"
+          },
+          {
+            "from": "action_29",
+            "to": "dialog_30"
+          },
+          {
+            "from": "option_21",
+            "to": "end_blacksmith_entry"
+          },
+          {
+            "from": "option_26",
+            "to": "end_blacksmith_entry"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_10"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_18"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_25"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "blacksmith_gate_1",
+      "pos": {
+        "x": 1080,
+        "y": 270
+      },
+      "title": "Горно ображається · blacksmith/gate_1",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_33",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_1",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_34",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_1",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_blacksmith_gate_1",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_36",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 50
+                }
+              },
+              {
+                "title": "нагорода: minecraft:iron_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "minecraft:iron_ingot",
+                  "count": 12
+                }
+              },
+              {
+                "title": "нагорода: mod_template:forge_oil",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:forge_oil",
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_37",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_1.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_38",
+            "pos": {
+              "x": 1220,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_1.1.done.2}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_41",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_1.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_42",
+            "pos": {
+              "x": 520,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_1.offer.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_43",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_1.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_44",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_45",
+            "pos": {
+              "x": 1040,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "узяти квест: blacksmith/gate_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_1",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_1",
+                  "task": 1,
+                  "change": {
+                    "count": 5
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_48",
+            "pos": {
+              "x": 260,
+              "y": 380
+            },
+            "text": "{t:mod_template.blacksmith.gate_1.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_49",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_50",
+            "pos": {
+              "x": 520,
+              "y": 470
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_1",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_51",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_52",
+            "pos": {
+              "x": 1040,
+              "y": 470
+            },
+            "actions": [
+              {
+                "title": "сховати знову: blacksmith/gate_1",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_1",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_53",
+            "pos": {
+              "x": 1300,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 380
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_33",
+            "to": "condition_34"
+          },
+          {
+            "from": "condition_34",
+            "to": "end_blacksmith_gate_1",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_34",
+            "to": "action_36",
+            "from_port": "true"
+          },
+          {
+            "from": "action_36",
+            "to": "dialog_37"
+          },
+          {
+            "from": "dialog_37",
+            "to": "dialog_38"
+          },
+          {
+            "from": "dialog_41",
+            "to": "dialog_42"
+          },
+          {
+            "from": "dialog_42",
+            "to": "option_43",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_42",
+            "to": "option_44",
+            "from_port": "options"
+          },
+          {
+            "from": "option_43",
+            "to": "action_45"
+          },
+          {
+            "from": "dialog_48",
+            "to": "option_49",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_48",
+            "to": "condition_50",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_50",
+            "to": "option_51",
+            "from_port": "true"
+          },
+          {
+            "from": "option_51",
+            "to": "action_52"
+          },
+          {
+            "from": "action_52",
+            "to": "dialog_53"
+          },
+          {
+            "from": "option_44",
+            "to": "end_blacksmith_gate_1"
+          },
+          {
+            "from": "option_49",
+            "to": "end_blacksmith_gate_1"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_33"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_41"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_48"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "blacksmith_gate_2",
+      "pos": {
+        "x": 1080,
+        "y": 540
+      },
+      "title": "Утікач · blacksmith/gate_2",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_56",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_2",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_2",
+                  "task": 2,
+                  "change": {
+                    "count": 6
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_57",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_2",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_blacksmith_gate_2",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_59",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_60",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.1.done.2}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_63",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_2",
+                  "do": "hand_in",
+                  "part": 3
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_64",
+            "pos": {
+              "x": 480,
+              "y": 200
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_2",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_65",
+            "pos": {
+              "x": 700,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 100
+                }
+              },
+              {
+                "title": "нагорода: mod_template:sunbrass_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:sunbrass_ingot",
+                  "count": 6
+                }
+              },
+              {
+                "title": "нагорода: mod_template:royal_flux",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:royal_flux",
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_66",
+            "pos": {
+              "x": 960,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.3.done.1}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_67",
+            "pos": {
+              "x": 1220,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.choice.kin}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_68",
+            "pos": {
+              "x": 1480,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "запам’ятати вибір: blacksmith/gate_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_2",
+                  "do": "choose",
+                  "value": "kin"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_69",
+            "pos": {
+              "x": 1740,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.choice.kin.reply}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_70",
+            "pos": {
+              "x": 1220,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.choice.home}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_71",
+            "pos": {
+              "x": 1480,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "запам’ятати вибір: blacksmith/gate_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_2",
+                  "do": "choose",
+                  "value": "home"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_72",
+            "pos": {
+              "x": 1740,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.choice.home.reply}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_75",
+            "pos": {
+              "x": 260,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_76",
+            "pos": {
+              "x": 520,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.offer.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_77",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_78",
+            "pos": {
+              "x": 780,
+              "y": 560
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_79",
+            "pos": {
+              "x": 1040,
+              "y": 560
+            },
+            "actions": [
+              {
+                "title": "узяти квест: blacksmith/gate_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_2",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_2",
+                  "task": 2,
+                  "change": {
+                    "count": 4
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_82",
+            "pos": {
+              "x": 260,
+              "y": 650
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_83",
+            "pos": {
+              "x": 780,
+              "y": 650
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_84",
+            "pos": {
+              "x": 520,
+              "y": 740
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_2",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_85",
+            "pos": {
+              "x": 780,
+              "y": 740
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_86",
+            "pos": {
+              "x": 1040,
+              "y": 740
+            },
+            "actions": [
+              {
+                "title": "сховати знову: blacksmith/gate_2",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_2",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_87",
+            "pos": {
+              "x": 1300,
+              "y": 740
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_90",
+            "pos": {
+              "x": 260,
+              "y": 830
+            },
+            "text": "{t:mod_template.blacksmith.gate_2.3.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_91",
+            "pos": {
+              "x": 780,
+              "y": 830
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready_2",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 470
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 650
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active_5",
+            "pos": {
+              "x": 0,
+              "y": 830
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_56",
+            "to": "condition_57"
+          },
+          {
+            "from": "condition_57",
+            "to": "end_blacksmith_gate_2",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_57",
+            "to": "dialog_59",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_59",
+            "to": "dialog_60"
+          },
+          {
+            "from": "action_63",
+            "to": "condition_64"
+          },
+          {
+            "from": "condition_64",
+            "to": "end_blacksmith_gate_2",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_64",
+            "to": "action_65",
+            "from_port": "true"
+          },
+          {
+            "from": "action_65",
+            "to": "dialog_66"
+          },
+          {
+            "from": "dialog_66",
+            "to": "option_67",
+            "from_port": "options"
+          },
+          {
+            "from": "option_67",
+            "to": "action_68"
+          },
+          {
+            "from": "action_68",
+            "to": "dialog_69"
+          },
+          {
+            "from": "dialog_66",
+            "to": "option_70",
+            "from_port": "options"
+          },
+          {
+            "from": "option_70",
+            "to": "action_71"
+          },
+          {
+            "from": "action_71",
+            "to": "dialog_72"
+          },
+          {
+            "from": "dialog_75",
+            "to": "dialog_76"
+          },
+          {
+            "from": "dialog_76",
+            "to": "option_77",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_76",
+            "to": "option_78",
+            "from_port": "options"
+          },
+          {
+            "from": "option_77",
+            "to": "action_79"
+          },
+          {
+            "from": "dialog_82",
+            "to": "option_83",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_82",
+            "to": "condition_84",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_84",
+            "to": "option_85",
+            "from_port": "true"
+          },
+          {
+            "from": "option_85",
+            "to": "action_86"
+          },
+          {
+            "from": "action_86",
+            "to": "dialog_87"
+          },
+          {
+            "from": "dialog_90",
+            "to": "option_91",
+            "from_port": "options"
+          },
+          {
+            "from": "option_78",
+            "to": "end_blacksmith_gate_2"
+          },
+          {
+            "from": "option_83",
+            "to": "end_blacksmith_gate_2"
+          },
+          {
+            "from": "option_91",
+            "to": "end_blacksmith_gate_2"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_56"
+          },
+          {
+            "from": "ready_2",
+            "from_port": "out",
+            "to": "action_63"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_75"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_82"
+          },
+          {
+            "from": "active_5",
+            "from_port": "out",
+            "to": "dialog_90"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "blacksmith_gate_3",
+      "pos": {
+        "x": 1080,
+        "y": 990
+      },
+      "title": "Дві половини присяги · blacksmith/gate_3",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_94",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_3",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_3",
+                  "task": 1,
+                  "change": {
+                    "count": 3
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_3",
+                  "task": 2,
+                  "change": {
+                    "count": 2,
+                    "stars": 2,
+                    "items": [
+                      "#minecraft:hoes"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_95",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_3",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_blacksmith_gate_3",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_97",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_98",
+            "pos": {
+              "x": 960,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.1.done.2}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_101",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_3",
+                  "do": "hand_in",
+                  "part": 3
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_102",
+            "pos": {
+              "x": 480,
+              "y": 200
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_3",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_103",
+            "pos": {
+              "x": 700,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 180
+                }
+              },
+              {
+                "title": "нагорода: mod_template:glacite_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:glacite_ingot",
+                  "count": 6
+                }
+              },
+              {
+                "title": "нагорода: mod_template:royal_flux",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:royal_flux",
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_104",
+            "pos": {
+              "x": 960,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.3.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_105",
+            "pos": {
+              "x": 1220,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.3.done.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_106",
+            "pos": {
+              "x": 1480,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.choice.write}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_107",
+            "pos": {
+              "x": 1740,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "запам’ятати вибір: blacksmith/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_3",
+                  "do": "choose",
+                  "value": "write"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_108",
+            "pos": {
+              "x": 2000,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.choice.write.reply}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_109",
+            "pos": {
+              "x": 1480,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.choice.wait}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_110",
+            "pos": {
+              "x": 1740,
+              "y": 290
+            },
+            "actions": [
+              {
+                "title": "запам’ятати вибір: blacksmith/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_3",
+                  "do": "choose",
+                  "value": "wait"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_111",
+            "pos": {
+              "x": 2000,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.choice.wait.reply}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_114",
+            "pos": {
+              "x": 260,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_115",
+            "pos": {
+              "x": 520,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.offer.2}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_116",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.offer.3}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_117",
+            "pos": {
+              "x": 1040,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_118",
+            "pos": {
+              "x": 1040,
+              "y": 560
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_119",
+            "pos": {
+              "x": 1300,
+              "y": 560
+            },
+            "actions": [
+              {
+                "title": "узяти квест: blacksmith/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_3",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_3",
+                  "task": 2,
+                  "change": {
+                    "count": 3
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_122",
+            "pos": {
+              "x": 260,
+              "y": 650
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_123",
+            "pos": {
+              "x": 780,
+              "y": 650
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_124",
+            "pos": {
+              "x": 520,
+              "y": 740
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_3",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_125",
+            "pos": {
+              "x": 780,
+              "y": 740
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_126",
+            "pos": {
+              "x": 1040,
+              "y": 740
+            },
+            "actions": [
+              {
+                "title": "сховати знову: blacksmith/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_3",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_127",
+            "pos": {
+              "x": 1300,
+              "y": 740
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_130",
+            "pos": {
+              "x": 260,
+              "y": 830
+            },
+            "text": "{t:mod_template.blacksmith.gate_3.3.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_131",
+            "pos": {
+              "x": 780,
+              "y": 830
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_132",
+            "pos": {
+              "x": 520,
+              "y": 920
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_3",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_133",
+            "pos": {
+              "x": 780,
+              "y": 920
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_134",
+            "pos": {
+              "x": 1040,
+              "y": 920
+            },
+            "actions": [
+              {
+                "title": "сховати знову: blacksmith/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_3",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_135",
+            "pos": {
+              "x": 1300,
+              "y": 920
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready_2",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 470
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 650
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active_5",
+            "pos": {
+              "x": 0,
+              "y": 830
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_94",
+            "to": "condition_95"
+          },
+          {
+            "from": "condition_95",
+            "to": "end_blacksmith_gate_3",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_95",
+            "to": "dialog_97",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_97",
+            "to": "dialog_98"
+          },
+          {
+            "from": "action_101",
+            "to": "condition_102"
+          },
+          {
+            "from": "condition_102",
+            "to": "end_blacksmith_gate_3",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_102",
+            "to": "action_103",
+            "from_port": "true"
+          },
+          {
+            "from": "action_103",
+            "to": "dialog_104"
+          },
+          {
+            "from": "dialog_104",
+            "to": "dialog_105"
+          },
+          {
+            "from": "dialog_105",
+            "to": "option_106",
+            "from_port": "options"
+          },
+          {
+            "from": "option_106",
+            "to": "action_107"
+          },
+          {
+            "from": "action_107",
+            "to": "dialog_108"
+          },
+          {
+            "from": "dialog_105",
+            "to": "option_109",
+            "from_port": "options"
+          },
+          {
+            "from": "option_109",
+            "to": "action_110"
+          },
+          {
+            "from": "action_110",
+            "to": "dialog_111"
+          },
+          {
+            "from": "dialog_114",
+            "to": "dialog_115"
+          },
+          {
+            "from": "dialog_115",
+            "to": "dialog_116"
+          },
+          {
+            "from": "dialog_116",
+            "to": "option_117",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_116",
+            "to": "option_118",
+            "from_port": "options"
+          },
+          {
+            "from": "option_117",
+            "to": "action_119"
+          },
+          {
+            "from": "dialog_122",
+            "to": "option_123",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_122",
+            "to": "condition_124",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_124",
+            "to": "option_125",
+            "from_port": "true"
+          },
+          {
+            "from": "option_125",
+            "to": "action_126"
+          },
+          {
+            "from": "action_126",
+            "to": "dialog_127"
+          },
+          {
+            "from": "dialog_130",
+            "to": "option_131",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_130",
+            "to": "condition_132",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_132",
+            "to": "option_133",
+            "from_port": "true"
+          },
+          {
+            "from": "option_133",
+            "to": "action_134"
+          },
+          {
+            "from": "action_134",
+            "to": "dialog_135"
+          },
+          {
+            "from": "option_118",
+            "to": "end_blacksmith_gate_3"
+          },
+          {
+            "from": "option_123",
+            "to": "end_blacksmith_gate_3"
+          },
+          {
+            "from": "option_131",
+            "to": "end_blacksmith_gate_3"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_94"
+          },
+          {
+            "from": "ready_2",
+            "from_port": "out",
+            "to": "action_101"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_114"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_122"
+          },
+          {
+            "from": "active_5",
+            "from_port": "out",
+            "to": "dialog_130"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "blacksmith_gate_4",
+      "pos": {
+        "x": 1080,
+        "y": 1440
+      },
+      "title": "Річ, за яку не соромно · blacksmith/gate_4",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_138",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_4",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_4",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_4",
+                  "task": 1,
+                  "change": {
+                    "count": 3
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_4",
+                  "task": 2,
+                  "change": {
+                    "count": 5
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_139",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_4",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_blacksmith_gate_4",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_141",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_144",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_4",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_4",
+                  "do": "hand_in",
+                  "part": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_145",
+            "pos": {
+              "x": 480,
+              "y": 200
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_4",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_146",
+            "pos": {
+              "x": 700,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 260
+                }
+              },
+              {
+                "title": "нагорода: mod_template:verdantite_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:verdantite_ingot",
+                  "count": 6
+                }
+              },
+              {
+                "title": "нагорода: mod_template:forge_heart_ember",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:forge_heart_ember",
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_147",
+            "pos": {
+              "x": 960,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.2.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_148",
+            "pos": {
+              "x": 1220,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.2.done.2}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_151",
+            "pos": {
+              "x": 260,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.offer.1}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_152",
+            "pos": {
+              "x": 520,
+              "y": 290
+            },
+            "condition": {
+              "type": "mod_template:quest_choice",
+              "quest": "blacksmith/gate_3",
+              "value": "write"
+            }
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_153",
+            "pos": {
+              "x": 760,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.offer.2}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_154",
+            "pos": {
+              "x": 1020,
+              "y": 290
+            },
+            "condition": {
+              "type": "mod_template:quest_choice",
+              "quest": "blacksmith/gate_3",
+              "value": "wait"
+            }
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_155",
+            "pos": {
+              "x": 1260,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.offer.3}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_156",
+            "pos": {
+              "x": 1520,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.offer.4}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_157",
+            "pos": {
+              "x": 1780,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_158",
+            "pos": {
+              "x": 1780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_159",
+            "pos": {
+              "x": 2040,
+              "y": 380
+            },
+            "actions": [
+              {
+                "title": "узяти квест: blacksmith/gate_4",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_4",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_4",
+                  "task": 1,
+                  "change": {
+                    "count": 2,
+                    "stars": 3,
+                    "items": [
+                      "minecraft:shield"
+                    ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_4",
+                  "task": 2,
+                  "change": {
+                    "count": 1,
+                    "stars": 3,
+                    "items": [
+                      "minecraft:diamond_chestplate"
+                    ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 3",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_4",
+                  "task": 3,
+                  "change": {
+                    "count": 15
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_162",
+            "pos": {
+              "x": 260,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_163",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_166",
+            "pos": {
+              "x": 260,
+              "y": 560
+            },
+            "text": "{t:mod_template.blacksmith.gate_4.2.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_167",
+            "pos": {
+              "x": 780,
+              "y": 560
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready_2",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 290
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 470
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active_5",
+            "pos": {
+              "x": 0,
+              "y": 560
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_138",
+            "to": "condition_139"
+          },
+          {
+            "from": "condition_139",
+            "to": "end_blacksmith_gate_4",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_139",
+            "to": "dialog_141",
+            "from_port": "true"
+          },
+          {
+            "from": "action_144",
+            "to": "condition_145"
+          },
+          {
+            "from": "condition_145",
+            "to": "end_blacksmith_gate_4",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_145",
+            "to": "action_146",
+            "from_port": "true"
+          },
+          {
+            "from": "action_146",
+            "to": "dialog_147"
+          },
+          {
+            "from": "dialog_147",
+            "to": "dialog_148"
+          },
+          {
+            "from": "dialog_151",
+            "to": "condition_152"
+          },
+          {
+            "from": "condition_152",
+            "to": "dialog_153",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_153",
+            "to": "condition_154"
+          },
+          {
+            "from": "condition_152",
+            "to": "condition_154",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_154",
+            "to": "dialog_155",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_155",
+            "to": "dialog_156"
+          },
+          {
+            "from": "condition_154",
+            "to": "dialog_156",
+            "from_port": "false"
+          },
+          {
+            "from": "dialog_156",
+            "to": "option_157",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_156",
+            "to": "option_158",
+            "from_port": "options"
+          },
+          {
+            "from": "option_157",
+            "to": "action_159"
+          },
+          {
+            "from": "dialog_162",
+            "to": "option_163",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_166",
+            "to": "option_167",
+            "from_port": "options"
+          },
+          {
+            "from": "option_158",
+            "to": "end_blacksmith_gate_4"
+          },
+          {
+            "from": "option_163",
+            "to": "end_blacksmith_gate_4"
+          },
+          {
+            "from": "option_167",
+            "to": "end_blacksmith_gate_4"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_138"
+          },
+          {
+            "from": "ready_2",
+            "from_port": "out",
+            "to": "action_144"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_151"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_162"
+          },
+          {
+            "from": "active_5",
+            "from_port": "out",
+            "to": "dialog_166"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "blacksmith_gate_5",
+      "pos": {
+        "x": 1080,
+        "y": 1890
+      },
+      "title": "Перший цвях · blacksmith/gate_5",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_170",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_5",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_5",
+                  "task": 1,
+                  "change": {
+                    "count": 1,
+                    "stars": 3,
+                    "items": [
+                      "minecraft:netherite_sword",
+                      "minecraft:diamond_sword"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_171",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_5",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_blacksmith_gate_5",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_173",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_176",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/gate_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_5",
+                  "do": "hand_in",
+                  "part": 3
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_177",
+            "pos": {
+              "x": 480,
+              "y": 200
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_5",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_178",
+            "pos": {
+              "x": 700,
+              "y": 200
+            },
+            "actions": [
+              {
+                "title": "нагорода: монети",
+                "action": {
+                  "type": "mod_template:coins",
+                  "amount": 400
+                }
+              },
+              {
+                "title": "нагорода: mod_template:astralite_ingot",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:astralite_ingot",
+                  "count": 4
+                }
+              },
+              {
+                "title": "нагорода: mod_template:forge_heart_ember",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:forge_heart_ember",
+                  "count": 2
+                }
+              },
+              {
+                "title": "нагорода: mod_template:royal_flux",
+                "action": {
+                  "type": "npcs_ld:give_item",
+                  "item": "mod_template:royal_flux",
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_179",
+            "pos": {
+              "x": 960,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.3.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_180",
+            "pos": {
+              "x": 1220,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.3.done.2}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_181",
+            "pos": {
+              "x": 1480,
+              "y": 200
+            },
+            "condition": {
+              "type": "mod_template:quest_choice",
+              "quest": "blacksmith/gate_2",
+              "value": "kin"
+            }
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_182",
+            "pos": {
+              "x": 1720,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.3.done.3}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_183",
+            "pos": {
+              "x": 1980,
+              "y": 200
+            },
+            "condition": {
+              "type": "mod_template:quest_choice",
+              "quest": "blacksmith/gate_2",
+              "value": "home"
+            }
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_184",
+            "pos": {
+              "x": 2220,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.3.done.4}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_187",
+            "pos": {
+              "x": 260,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.offer.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_188",
+            "pos": {
+              "x": 520,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.offer.2}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_189",
+            "pos": {
+              "x": 780,
+              "y": 290
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.yes}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_190",
+            "pos": {
+              "x": 780,
+              "y": 380
+            },
+            "text": "{t:mod_template.common.yes_not}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_191",
+            "pos": {
+              "x": 1040,
+              "y": 380
+            },
+            "actions": [
+              {
+                "title": "узяти квест: blacksmith/gate_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_5",
+                  "do": "accept"
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_5",
+                  "task": 2,
+                  "change": {
+                    "count": 6
+                  }
+                }
+              },
+              {
+                "title": "завдання 3",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/gate_5",
+                  "task": 3,
+                  "change": {
+                    "count": 12
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_194",
+            "pos": {
+              "x": 260,
+              "y": 470
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_195",
+            "pos": {
+              "x": 780,
+              "y": 470
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_196",
+            "pos": {
+              "x": 520,
+              "y": 560
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/gate_5",
+              "state": "lost"
+            }
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_197",
+            "pos": {
+              "x": 780,
+              "y": 560
+            },
+            "text": "{t:mod_template.common.lost}"
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "action_198",
+            "pos": {
+              "x": 1040,
+              "y": 560
+            },
+            "actions": [
+              {
+                "title": "сховати знову: blacksmith/gate_5",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/gate_5",
+                  "do": "find_again"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_199",
+            "pos": {
+              "x": 1300,
+              "y": 560
+            },
+            "text": "{t:mod_template.common.lost_reply}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_202",
+            "pos": {
+              "x": 260,
+              "y": 650
+            },
+            "text": "{t:mod_template.blacksmith.gate_5.3.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_203",
+            "pos": {
+              "x": 780,
+              "y": 650
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready_2",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "offer",
+            "pos": {
+              "x": 0,
+              "y": 290
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 470
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active_5",
+            "pos": {
+              "x": 0,
+              "y": 650
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_170",
+            "to": "condition_171"
+          },
+          {
+            "from": "condition_171",
+            "to": "end_blacksmith_gate_5",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_171",
+            "to": "dialog_173",
+            "from_port": "true"
+          },
+          {
+            "from": "action_176",
+            "to": "condition_177"
+          },
+          {
+            "from": "condition_177",
+            "to": "end_blacksmith_gate_5",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_177",
+            "to": "action_178",
+            "from_port": "true"
+          },
+          {
+            "from": "action_178",
+            "to": "dialog_179"
+          },
+          {
+            "from": "dialog_179",
+            "to": "dialog_180"
+          },
+          {
+            "from": "dialog_180",
+            "to": "condition_181"
+          },
+          {
+            "from": "condition_181",
+            "to": "dialog_182",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_182",
+            "to": "condition_183"
+          },
+          {
+            "from": "condition_181",
+            "to": "condition_183",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_183",
+            "to": "dialog_184",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_187",
+            "to": "dialog_188"
+          },
+          {
+            "from": "dialog_188",
+            "to": "option_189",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_188",
+            "to": "option_190",
+            "from_port": "options"
+          },
+          {
+            "from": "option_189",
+            "to": "action_191"
+          },
+          {
+            "from": "dialog_194",
+            "to": "option_195",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_194",
+            "to": "condition_196",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_196",
+            "to": "option_197",
+            "from_port": "true"
+          },
+          {
+            "from": "option_197",
+            "to": "action_198"
+          },
+          {
+            "from": "action_198",
+            "to": "dialog_199"
+          },
+          {
+            "from": "dialog_202",
+            "to": "option_203",
+            "from_port": "options"
+          },
+          {
+            "from": "option_190",
+            "to": "end_blacksmith_gate_5"
+          },
+          {
+            "from": "option_195",
+            "to": "end_blacksmith_gate_5"
+          },
+          {
+            "from": "option_203",
+            "to": "end_blacksmith_gate_5"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_170"
+          },
+          {
+            "from": "ready_2",
+            "from_port": "out",
+            "to": "action_176"
+          },
+          {
+            "from": "offer",
+            "from_port": "out",
+            "to": "dialog_187"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_194"
+          },
+          {
+            "from": "active_5",
+            "from_port": "out",
+            "to": "dialog_202"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "blacksmith_master_3",
+      "pos": {
+        "x": 1080,
+        "y": 2340
+      },
+      "title": "Те, що світить удвох · blacksmith/master_3",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_206",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: blacksmith/master_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "blacksmith/master_3",
+                  "do": "hand_in",
+                  "part": 1
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/master_3",
+                  "task": 1,
+                  "change": {
+                    "count": 20
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "blacksmith/master_3",
+                  "task": 2,
+                  "change": {
+                    "count": 1,
+                    "items": [
+                      "mod_template:star_steel_ingot"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_207",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "blacksmith/master_3",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_blacksmith_master_3",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_209",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.blacksmith.master_3.1.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_212",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.blacksmith.master_3.1.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_213",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_206",
+            "to": "condition_207"
+          },
+          {
+            "from": "condition_207",
+            "to": "end_blacksmith_master_3",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_207",
+            "to": "dialog_209",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_212",
+            "to": "option_213",
+            "from_port": "options"
+          },
+          {
+            "from": "option_213",
+            "to": "end_blacksmith_master_3"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_206"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_212"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "jeweler_gate_3",
+      "pos": {
+        "x": 1080,
+        "y": 2520
+      },
+      "title": "Скринька без голосу · jeweler/gate_3",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_216",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: jeweler/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "jeweler/gate_3",
+                  "do": "hand_in",
+                  "part": 2
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "jeweler/gate_3",
+                  "task": 1,
+                  "change": {
+                    "count": 8
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "jeweler/gate_3",
+                  "task": 2,
+                  "change": {
+                    "count": 5
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_217",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "jeweler/gate_3",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_jeweler_gate_3",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_219",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.jeweler.gate_3.2.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_222",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.jeweler.gate_3.2.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_223",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_216",
+            "to": "condition_217"
+          },
+          {
+            "from": "condition_217",
+            "to": "end_jeweler_gate_3",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_217",
+            "to": "dialog_219",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_222",
+            "to": "option_223",
+            "from_port": "options"
+          },
+          {
+            "from": "option_223",
+            "to": "end_jeweler_gate_3"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_216"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_222"
+          }
+        ],
+        "entries": []
+      }
+    },
+    {
+      "type": "npcs_ld:group",
+      "id": "miner_gate_3",
+      "pos": {
+        "x": 1080,
+        "y": 2700
+      },
+      "title": "Кришталеве вухо · miner/gate_3",
+      "graph": {
+        "nodes": [
+          {
+            "type": "npcs_ld:action",
+            "id": "action_226",
+            "pos": {
+              "x": 260,
+              "y": 110
+            },
+            "actions": [
+              {
+                "title": "здати: miner/gate_3",
+                "action": {
+                  "type": "mod_template:quest",
+                  "quest": "miner/gate_3",
+                  "do": "hand_in",
+                  "part": 2
+                }
+              },
+              {
+                "title": "завдання 1",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "miner/gate_3",
+                  "task": 1,
+                  "change": {
+                    "count": 25
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "miner/gate_3",
+                  "task": 2,
+                  "change": {
+                    "count": 15
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:condition",
+            "id": "condition_227",
+            "pos": {
+              "x": 480,
+              "y": 110
+            },
+            "condition": {
+              "type": "mod_template:quest",
+              "quest": "miner/gate_3",
+              "state": "handed_in"
+            }
+          },
+          {
+            "type": "npcs_ld:action",
+            "id": "end_miner_gate_3",
+            "pos": {
+              "x": 700,
+              "y": 0
+            },
+            "actions": [
+              {
+                "title": "попрощатися",
+                "action": {
+                  "type": "npcs_ld:close_dialog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_229",
+            "pos": {
+              "x": 700,
+              "y": 110
+            },
+            "text": "{t:mod_template.miner.gate_3.2.done.1}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_232",
+            "pos": {
+              "x": 260,
+              "y": 200
+            },
+            "text": "{t:mod_template.miner.gate_3.2.remind}"
+          },
+          {
+            "type": "npcs_ld:option",
+            "id": "option_233",
+            "pos": {
+              "x": 780,
+              "y": 200
+            },
+            "text": "{t:mod_template.common.go}"
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "ready",
+            "pos": {
+              "x": 0,
+              "y": 110
+            }
+          },
+          {
+            "type": "npcs_ld:input",
+            "id": "active",
+            "pos": {
+              "x": 0,
+              "y": 200
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "action_226",
+            "to": "condition_227"
+          },
+          {
+            "from": "condition_227",
+            "to": "end_miner_gate_3",
+            "from_port": "false"
+          },
+          {
+            "from": "condition_227",
+            "to": "dialog_229",
+            "from_port": "true"
+          },
+          {
+            "from": "dialog_232",
+            "to": "option_233",
+            "from_port": "options"
+          },
+          {
+            "from": "option_233",
+            "to": "end_miner_gate_3"
+          },
+          {
+            "from": "ready",
+            "from_port": "out",
+            "to": "action_226"
+          },
+          {
+            "from": "active",
+            "from_port": "out",
+            "to": "dialog_232"
+          }
+        ],
+        "entries": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "who_full",
+      "to": "greet_full",
+      "from_port": "true"
+    },
+    {
+      "from": "who_full",
+      "to": "who_hi9",
+      "from_port": "false"
+    },
+    {
+      "from": "who_hi9",
+      "to": "greet_hi9",
+      "from_port": "true"
+    },
+    {
+      "from": "who_hi9",
+      "to": "who_hi",
+      "from_port": "false"
+    },
+    {
+      "from": "who_hi",
+      "to": "greet_hi",
+      "from_port": "true"
+    },
+    {
+      "from": "who_hi",
+      "to": "greet_hi0",
+      "from_port": "false"
+    },
+    {
+      "from": "condition_9",
+      "to": "option_8",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_9",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_9",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_9",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_9",
+      "from_port": "options"
+    },
+    {
+      "from": "option_8",
+      "to": "blacksmith_entry",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_17",
+      "to": "option_16",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_17",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_17",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_17",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_17",
+      "from_port": "options"
+    },
+    {
+      "from": "option_16",
+      "to": "blacksmith_entry",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_24",
+      "to": "option_23",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_24",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_24",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_24",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_24",
+      "from_port": "options"
+    },
+    {
+      "from": "option_23",
+      "to": "blacksmith_entry",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_32",
+      "to": "option_31",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_32",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_32",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_32",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_32",
+      "from_port": "options"
+    },
+    {
+      "from": "option_31",
+      "to": "blacksmith_gate_1",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_40",
+      "to": "option_39",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_40",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_40",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_40",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_40",
+      "from_port": "options"
+    },
+    {
+      "from": "option_39",
+      "to": "blacksmith_gate_1",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_47",
+      "to": "option_46",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_47",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_47",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_47",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_47",
+      "from_port": "options"
+    },
+    {
+      "from": "option_46",
+      "to": "blacksmith_gate_1",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_55",
+      "to": "option_54",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_55",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_55",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_55",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_55",
+      "from_port": "options"
+    },
+    {
+      "from": "option_54",
+      "to": "blacksmith_gate_2",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_62",
+      "to": "option_61",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_62",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_62",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_62",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_62",
+      "from_port": "options"
+    },
+    {
+      "from": "option_61",
+      "to": "blacksmith_gate_2",
+      "to_port": "ready_2"
+    },
+    {
+      "from": "condition_74",
+      "to": "option_73",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_74",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_74",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_74",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_74",
+      "from_port": "options"
+    },
+    {
+      "from": "option_73",
+      "to": "blacksmith_gate_2",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_81",
+      "to": "option_80",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_81",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_81",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_81",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_81",
+      "from_port": "options"
+    },
+    {
+      "from": "option_80",
+      "to": "blacksmith_gate_2",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_89",
+      "to": "option_88",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_89",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_89",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_89",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_89",
+      "from_port": "options"
+    },
+    {
+      "from": "option_88",
+      "to": "blacksmith_gate_2",
+      "to_port": "active_5"
+    },
+    {
+      "from": "condition_93",
+      "to": "option_92",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_93",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_93",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_93",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_93",
+      "from_port": "options"
+    },
+    {
+      "from": "option_92",
+      "to": "blacksmith_gate_3",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_100",
+      "to": "option_99",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_100",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_100",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_100",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_100",
+      "from_port": "options"
+    },
+    {
+      "from": "option_99",
+      "to": "blacksmith_gate_3",
+      "to_port": "ready_2"
+    },
+    {
+      "from": "condition_113",
+      "to": "option_112",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_113",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_113",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_113",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_113",
+      "from_port": "options"
+    },
+    {
+      "from": "option_112",
+      "to": "blacksmith_gate_3",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_121",
+      "to": "option_120",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_121",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_121",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_121",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_121",
+      "from_port": "options"
+    },
+    {
+      "from": "option_120",
+      "to": "blacksmith_gate_3",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_129",
+      "to": "option_128",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_129",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_129",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_129",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_129",
+      "from_port": "options"
+    },
+    {
+      "from": "option_128",
+      "to": "blacksmith_gate_3",
+      "to_port": "active_5"
+    },
+    {
+      "from": "condition_137",
+      "to": "option_136",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_137",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_137",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_137",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_137",
+      "from_port": "options"
+    },
+    {
+      "from": "option_136",
+      "to": "blacksmith_gate_4",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_143",
+      "to": "option_142",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_143",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_143",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_143",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_143",
+      "from_port": "options"
+    },
+    {
+      "from": "option_142",
+      "to": "blacksmith_gate_4",
+      "to_port": "ready_2"
+    },
+    {
+      "from": "condition_150",
+      "to": "option_149",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_150",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_150",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_150",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_150",
+      "from_port": "options"
+    },
+    {
+      "from": "option_149",
+      "to": "blacksmith_gate_4",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_161",
+      "to": "option_160",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_161",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_161",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_161",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_161",
+      "from_port": "options"
+    },
+    {
+      "from": "option_160",
+      "to": "blacksmith_gate_4",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_165",
+      "to": "option_164",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_165",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_165",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_165",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_165",
+      "from_port": "options"
+    },
+    {
+      "from": "option_164",
+      "to": "blacksmith_gate_4",
+      "to_port": "active_5"
+    },
+    {
+      "from": "condition_169",
+      "to": "option_168",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_169",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_169",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_169",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_169",
+      "from_port": "options"
+    },
+    {
+      "from": "option_168",
+      "to": "blacksmith_gate_5",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_175",
+      "to": "option_174",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_175",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_175",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_175",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_175",
+      "from_port": "options"
+    },
+    {
+      "from": "option_174",
+      "to": "blacksmith_gate_5",
+      "to_port": "ready_2"
+    },
+    {
+      "from": "condition_186",
+      "to": "option_185",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_186",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_186",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_186",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_186",
+      "from_port": "options"
+    },
+    {
+      "from": "option_185",
+      "to": "blacksmith_gate_5",
+      "to_port": "offer"
+    },
+    {
+      "from": "condition_193",
+      "to": "option_192",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_193",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_193",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_193",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_193",
+      "from_port": "options"
+    },
+    {
+      "from": "option_192",
+      "to": "blacksmith_gate_5",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_201",
+      "to": "option_200",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_201",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_201",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_201",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_201",
+      "from_port": "options"
+    },
+    {
+      "from": "option_200",
+      "to": "blacksmith_gate_5",
+      "to_port": "active_5"
+    },
+    {
+      "from": "condition_205",
+      "to": "option_204",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_205",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_205",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_205",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_205",
+      "from_port": "options"
+    },
+    {
+      "from": "option_204",
+      "to": "blacksmith_master_3",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_211",
+      "to": "option_210",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_211",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_211",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_211",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_211",
+      "from_port": "options"
+    },
+    {
+      "from": "option_210",
+      "to": "blacksmith_master_3",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_215",
+      "to": "option_214",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_215",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_215",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_215",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_215",
+      "from_port": "options"
+    },
+    {
+      "from": "option_214",
+      "to": "jeweler_gate_3",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_221",
+      "to": "option_220",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_221",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_221",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_221",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_221",
+      "from_port": "options"
+    },
+    {
+      "from": "option_220",
+      "to": "jeweler_gate_3",
+      "to_port": "active"
+    },
+    {
+      "from": "condition_225",
+      "to": "option_224",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_225",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_225",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_225",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_225",
+      "from_port": "options"
+    },
+    {
+      "from": "option_224",
+      "to": "miner_gate_3",
+      "to_port": "ready"
+    },
+    {
+      "from": "condition_231",
+      "to": "option_230",
+      "from_port": "true"
+    },
+    {
+      "from": "greet_full",
+      "to": "condition_231",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "condition_231",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "condition_231",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "condition_231",
+      "from_port": "options"
+    },
+    {
+      "from": "option_230",
+      "to": "miner_gate_3",
+      "to_port": "active"
+    },
+    {
+      "from": "greet_full",
+      "to": "option_234",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "option_234",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "option_234",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "option_234",
+      "from_port": "options"
+    },
+    {
+      "from": "option_234",
+      "to": "dialog_235"
+    },
+    {
+      "from": "dialog_235",
+      "to": "option_236",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_full",
+      "to": "option_237",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "option_237",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "option_237",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "option_237",
+      "from_port": "options"
+    },
+    {
+      "from": "option_237",
+      "to": "dialog_238"
+    },
+    {
+      "from": "dialog_238",
+      "to": "option_239",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_full",
+      "to": "option_240",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi9",
+      "to": "option_240",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi",
+      "to": "option_240",
+      "from_port": "options"
+    },
+    {
+      "from": "greet_hi0",
+      "to": "option_240",
+      "from_port": "options"
+    },
+    {
+      "from": "passive",
+      "to": "idle_wait"
+    },
+    {
+      "from": "idle_wait",
+      "to": "idle_pick"
+    },
+    {
+      "from": "idle_pick",
+      "to": "bubble_245",
+      "from_port": "out1"
+    },
+    {
+      "from": "bubble_245",
+      "to": "idle_pause"
+    },
+    {
+      "from": "idle_pick",
+      "to": "bubble_246",
+      "from_port": "out2"
+    },
+    {
+      "from": "bubble_246",
+      "to": "idle_pause"
+    },
+    {
+      "from": "idle_pick",
+      "to": "bubble_247",
+      "from_port": "out3"
+    },
+    {
+      "from": "bubble_247",
+      "to": "idle_pause"
+    },
+    {
+      "from": "idle_pause",
+      "to": "bubble_call_ready"
+    },
+    {
+      "from": "gate_call_ready",
+      "to": "bubble_call_ready",
+      "from_port": "value",
+      "to_port": "visible"
+    },
+    {
+      "from": "condition_250",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_251",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_252",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_253",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_254",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_255",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_256",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_257",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_258",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_259",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_260",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_261",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_262",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "bubble_call_ready",
+      "to": "bubble_call"
+    },
+    {
+      "from": "gate_call",
+      "to": "bubble_call",
+      "from_port": "value",
+      "to_port": "visible"
+    },
+    {
+      "from": "condition_265",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_266",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_267",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_268",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_269",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "condition_270",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
+      "from": "bubble_call",
+      "to": "idle_wait"
+    },
+    {
+      "from": "option_236",
+      "to": "end"
+    },
+    {
+      "from": "option_239",
+      "to": "end"
+    },
+    {
+      "from": "option_240",
+      "to": "end"
+    }
+  ],
+  "entries": [
+    {
+      "target": "who_full"
+    }
+  ]
+}

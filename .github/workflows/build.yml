@@ -1,0 +1,58 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Words in both languages, recipes, models and textures: needs nothing but the repository.
+  resources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -I .agents/skills/mod-assets-and-emi/scripts/validate_mod.py
+
+  # The code compiles against mods of the pack that may not be put in a public repository (libs/ is git-ignored).
+  # Put a private link to a zip with that libs/ folder in the repository secret MOD_LIBS_URL; without it this job
+  # says so and builds nothing.
+  jar:
+    runs-on: ubuntu-latest
+    env:
+      MOD_LIBS_URL: ${{ secrets.MOD_LIBS_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the mods to compile against
+        id: libs
+        run: |
+          if [ -z "$MOD_LIBS_URL" ]; then
+            echo "::warning::No secret MOD_LIBS_URL: the jar is not built here. Build it with scripts/release.ps1"
+            exit 0
+          fi
+          curl -fsSL --retry 3 -o /tmp/libs.zip "$MOD_LIBS_URL"
+          unzip -q /tmp/libs.zip -d .
+          test -d libs/rpg-series
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.libs.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Test and build the released jar
+        if: steps.libs.outputs.ready == 'true'
+        run: sh ./gradlew test remapJar --console=plain
+      - uses: actions/upload-artifact@v4
+        if: steps.libs.outputs.ready == 'true'
+        with:
+          name: mod-jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error

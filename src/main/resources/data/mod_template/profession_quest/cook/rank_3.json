@@ -1,0 +1,55 @@
+{
+  "profession": "cook",
+  "kind": "rank",
+  "number": 3,
+  "mentor": "kasian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_ocean",
+              "#c:is_ocean",
+              "#minecraft:is_beach",
+              "#c:is_beach"
+            ],
+            "time": "dawn"
+          }
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#c:is_desert",
+              "minecraft:desert",
+              "#minecraft:is_badlands",
+              "#c:is_badlands",
+              "#minecraft:is_savanna",
+              "#c:is_savanna"
+            ],
+            "time": "day"
+          }
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#c:is_snowy",
+              "#c:is_icy",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ],
+            "time": "night"
+          }
+        },
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 80
+        }
+      ]
+    }
+  ]
+}

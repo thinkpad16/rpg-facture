@@ -1,5 +1,6 @@
 package com.example.mod_template.farmer;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.gather.Satchel;
 import com.example.mod_template.profession.Profession;
@@ -71,7 +72,10 @@ public final class FarmerSupplies {
             if (alchemical && farmer && player.isShiftKeyDown()) {
                 var branch = CropCatalog.identify(state);
                 if (branch != null && branch.kind() == CropCatalog.Kind.ORCHARD) {
-                    if (!FarmerRules.knows(sp, branch)) return InteractionResult.FAIL;
+                    if (!FarmerRules.knows(sp, branch)) {
+                        sp.displayClientMessage(Component.translatable("message.mod_template.orchard.unknown"), true);
+                        return InteractionResult.FAIL;
+                    }
                     int grade = SeedSelection.quality(level, center);
                     int cap = SeedSelectionTableBlock.ceiling(Unlocks.effectiveLevel(player, Profession.FARMER));
                     if (grade < cap) {
@@ -99,7 +103,7 @@ public final class FarmerSupplies {
                     if (held.isEmpty()) break;
                     BlockPos soil = cursor.immutable();
                     if (Math.max(Math.abs(soil.getX() - center.getX()), Math.abs(soil.getZ() - center.getZ())) != ring
-                        || !level.hasChunkAt(soil) || !level.mayInteract(sp, soil) || !level.mayInteract(sp, soil.above())
+                        || !level.hasChunkAt(soil) || !Claims.mayChange(sp, soil) || !Claims.mayChange(sp, soil.above())
                         || !sp.mayUseItemAt(soil, Direction.UP, held)) continue;
                     if (sow) {
                         if (!(level.getBlockState(soil).getBlock() instanceof FarmBlock) || !level.isEmptyBlock(soil.above())) continue;
@@ -121,6 +125,11 @@ public final class FarmerSupplies {
                 if (!sow) level.playSound(null, center, SoundEvents.COMPOSTER_FILL_SUCCESS, SoundSource.BLOCKS, 0.8f, 1f);
                 sp.displayClientMessage(Component.translatable(sow ? "message.mod_template.sown" : "message.mod_template.fed_beds", changed), true);
                 return InteractionResult.SUCCESS;
+            }
+            if (!sow && (level.getBlockState(center).getBlock() instanceof FarmBlock || CropCatalog.identify(state) != null)) {
+                sp.displayClientMessage(Component.translatable(mineral ? "message.mod_template.fertilizer.no_crop"
+                    : level.getBlockState(center).getBlock() instanceof FarmBlock ? "message.mod_template.humus.full"
+                    : "message.mod_template.fertilizer.no_soil"), true);
             }
             return InteractionResult.PASS;
         });

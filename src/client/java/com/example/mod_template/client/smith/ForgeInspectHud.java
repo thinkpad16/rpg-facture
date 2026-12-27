@@ -131,7 +131,7 @@ public final class ForgeInspectHud {
             }
         }
         if (card != null) {
-            Component emiHint = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")
+            Component emiHint = com.example.mod_template.client.compat.RecipeViewer.PRESENT
                 ? Component.translatable("hud.mod_template.inspect.emi_hint",
                     com.example.mod_template.client.profession.ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
                 : null;
@@ -681,7 +681,8 @@ public final class ForgeInspectHud {
         ItemStack icon = barrel.hasItem() ? displayIconFor(barrel.storedItem()) : new ItemStack(ModBlocks.QUENCH_BARREL);
         boolean activeQuench = barrel.hasItem() || (held.getItem() instanceof ForgeTongsItem && ForgeTongsItem.hasHeldMetal(held));
         Card card = new Card(icon, Component.translatable("hud.mod_template.inspect.barrel"),
-            Component.translatable("hud.mod_template.inspect.barrel.water", wl, 3),
+            barrel.infusion() != null ? Component.translatable("hud.mod_template.inspect.barrel.infusion")
+                : Component.translatable("hud.mod_template.inspect.barrel.water", wl, 3),
             ForgeUi.COL_GOLD, wl > 0 ? ForgeUi.COL_CYAN : ForgeUi.COL_RED, activeQuench ? 3 : -1);
         if (barrel.hasItem()) {
             card.theme = ForgeUi.PlaqueTheme.forTier(tierOf(barrel.storedItem()));
@@ -692,6 +693,14 @@ public final class ForgeInspectHud {
                 card.cycleRoad = new CycleRoad(ForgeWork.totalCycles(in), ForgeWork.currentCycle(in),
                     ForgeWork.needsMidQuench(in), ForgeWork.needsReheat(in), ForgeWork.isForged(in));
             }
+        }
+
+        if (barrel.infusion() != null) {
+            card.accent = ForgeUi.COL_GOLD;
+            card.rows.add(new Row(Component.translatable("item.mod_template.quench_infusion_" + barrel.infusion().id()), ForgeUi.COL_CREAM));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.barrel.infusion_dip"), ForgeUi.COL_GREEN));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.barrel.infusion_back"), ForgeUi.COL_MUTED));
+            return card;
         }
 
         // Visual water level pips

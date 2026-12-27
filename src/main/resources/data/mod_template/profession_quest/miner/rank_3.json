@@ -1,0 +1,24 @@
+{
+  "profession": "miner",
+  "kind": "rank",
+  "number": 3,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "crystals",
+          "count": 10
+        },
+        {
+          "type": "kill",
+          "count": 20,
+          "where": {
+            "max_y": -1
+          }
+        }
+      ]
+    }
+  ]
+}

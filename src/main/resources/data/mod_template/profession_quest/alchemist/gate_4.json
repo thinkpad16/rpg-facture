@@ -1,0 +1,45 @@
+{
+  "profession": "alchemist",
+  "kind": "gate",
+  "number": 4,
+  "mentor": "melaniia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "memory_vial",
+          "where": {
+            "min_y": 121,
+            "time": "dawn"
+          },
+          "look": 5
+        },
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 128
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "researched",
+          "count": 1
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "mod_template:reed_powder",
+            "mod_template:resin_powder",
+            "mod_template:lily_powder"
+          ],
+          "stars": 3
+        }
+      ]
+    }
+  ]
+}

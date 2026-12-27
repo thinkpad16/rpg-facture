@@ -1,0 +1,46 @@
+{
+  "profession": "miner",
+  "kind": "master",
+  "number": 2,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 30
+        },
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 3
+        }
+      ],
+      "mentor": "hnat"
+    },
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "heart_of_heat",
+          "where": {
+            "max_y": -51,
+            "time": "night"
+          },
+          "look": 63
+        },
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "minecraft:baked_potato"
+          ]
+        }
+      ]
+    }
+  ]
+}

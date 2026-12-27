@@ -1,0 +1,32 @@
+{
+  "profession": "farmer",
+  "kind": "master",
+  "number": 1,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "winter_seed",
+          "where": {
+            "biomes": [
+              "#c:is_snowy",
+              "#c:is_icy",
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#minecraft:is_mountain",
+              "#c:is_mountain"
+            ]
+          },
+          "look": 35
+        },
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 300
+        }
+      ]
+    }
+  ]
+}

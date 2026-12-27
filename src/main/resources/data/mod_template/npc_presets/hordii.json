@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.hordii",
+      "color": "yellow"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "noor"
+    },
+    "dialog": "mod_template:hordii",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Гордій Жаровий — blacksmith"
+}

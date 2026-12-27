@@ -1,5 +1,6 @@
 package com.example.mod_template.forge;
 
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
@@ -159,6 +160,12 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.translatable("message.mod_template.forge.too_far").withStyle(ChatFormatting.YELLOW), true);
             }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (ForgeTongsItem.tongsBehindHammer(stack, hand, player)) {
+            return useItemOn(player.getOffhandItem(), state, level, pos, player, InteractionHand.OFF_HAND, hit);
+        }
+        if (com.example.mod_template.smith.Tempering.use(barrel, state, level, pos, player, hand, stack)) {
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         int wl = state.getValue(WATER_LEVEL);
@@ -375,7 +382,7 @@ public final class QuenchBarrelBlock extends HorizontalDirectionalBlock implemen
 
     private static void playDramaticQuench(Level level, BlockPos pos, int waterLevel, ForgeFlame flame) {
         double waterY = pos.getY() + waterSurfacePx(waterLevel) / 16.0;
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0f, 0.9f + level.random.nextFloat() * 0.25f);
+        level.playSound(null, pos, ModSounds.FORGE_QUENCH, SoundSource.BLOCKS, 1.0f, 0.9f + level.random.nextFloat() * 0.25f);
         level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.65f, 1.1f);
         if (level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, waterY + 0.08, pos.getZ() + 0.5, 18, 0.22, 0.16, 0.22, 0.035);

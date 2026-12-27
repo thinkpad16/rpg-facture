@@ -1,0 +1,30 @@
+{
+  "profession": "gatherer",
+  "kind": "master",
+  "number": 3,
+  "mentor": "mavka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 150
+        },
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "mod_template:moondew_lily_crown"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "deed",
+          "deed": "stars",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

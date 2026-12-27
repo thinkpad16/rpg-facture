@@ -1,0 +1,36 @@
+{
+  "profession": "alchemist",
+  "kind": "gate",
+  "number": 1,
+  "mentor": "melaniia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 32
+        },
+        {
+          "type": "find",
+          "find": "notebook_page",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#c:is_floral",
+              "minecraft:flower_forest",
+              "minecraft:meadow",
+              "minecraft:sunflower_plains",
+              "minecraft:cherry_grove",
+              "#c:is_plains",
+              "minecraft:plains"
+            ],
+            "time": "dusk"
+          },
+          "look": 2
+        }
+      ]
+    }
+  ]
+}

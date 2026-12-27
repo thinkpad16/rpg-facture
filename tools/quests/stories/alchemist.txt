@@ -1,0 +1,192 @@
+~ melaniia | Меланія Пробірна | Melaniia Vial | efe
+hi0 О! Ви вже приходили? Ні? У моїх записах сказано «чемно спитати». Я Меланія, алхімік. А це Барон. Він кіт, але просить цього не підкреслювати. || Oh! Have you been here before? No? My notes say "ask politely". I'm Melaniia, an alchemist. And this is Baron. He's a cat, but he'd rather we didn't stress it.
+hi {player}! Бачите, пам'ятаю! ...Гаразд, на долоні записано. Але почерк мій. || {player}! See, I remember! ...All right, it's written on my palm. But in my own hand.
+hi9 {player}, я прокинулася сьогодні й згадала все без жодної записки. Навіть куди поділа окуляри. Вони на Бароні. || {player}, I woke today and remembered everything without a single note. Even where my spectacles are. They're on Baron.
+full У вас уже дві професії. Барон порахував. Третя перемішається з ними й дасть осад. Спершу відпустіть одну. || You already have two professions. Baron counted. A third would curdle with them. Let one go first.
+me Рік тому я випила зілля забуття. Власного виробництва, бездоганної якості, на жаль. Навіщо, не пам'ятаю, у цьому ж і вся суть. Лишилися записки, кіт і відчуття, ніби я комусь щось винна. || A year ago I drank a potion of forgetting. My own make, flawless quality, alas. I don't remember why, which is rather the point. What's left is notes, a cat, and the feeling that I owe somebody something.
+idle Записка: «Не їсти зі ступки». Мудра жінка це писала... || Note: "Do not eat from the mortar". A wise woman wrote this...
+idle *Барон штовхає лапою колбу, дивлячись вам просто в очі* || *Baron pushes a flask with his paw, looking you straight in the eye*
+idle Щось кипить. Чи це я думаю? || Something's boiling. Or am I thinking?
+
+item recipe_scrap | letter:violet | Обгризений рецепт | Chewed Recipe | Сліди зубів котячі. Упевнені | The tooth marks are a cat's. Confident ones
+item notebook_page | letter:old | Сторінка зі щоденника | Diary Page | «...і тоді Барон сказав уголос...» | "...and then Baron said aloud..."
+item silver_collar | ring:silver | Срібний нашийник | Silver Collar | Завеликий для кота. Замалий для випадковості | Too big for a cat. Too small for a coincidence
+item teacher_flask | flask:green | Вчителева колба | The Teacher's Flask | На дні лишився один ковток і багато питань | One sip and many questions left at the bottom
+item memory_vial | flask:violet | Флакон зі спогадом | Vial of Memory | Усередині хтось тихо сміється | Someone is laughing softly inside
+item moon_dew | flask:silver | Крапля місячної роси | Drop of Moon Dew | Світиться, коли хтось каже правду | It glows when someone tells the truth
+
+= entry | Чемно спитати | Ask Politely | 25 | minecraft:glass_bottle*8, minecraft:nether_wart*4
+. Хочете в учні? Чудово! Почекайте, у мене на це є записка... Ось: «Учня брати лише того, хто не лякається, знаходить загублене й не облизує ложку». || You want to be an apprentice? Splendid! Wait, I have a note for that... Here: "Only take an apprentice who doesn't scare easily, finds what's lost and doesn't lick the spoon".
+. Мені потрібні скляні пляшечки, павучі очі й мій рецепт першого зілля. Останній рецепт утік у болото. Точніше, його поніс Барон. Він каже, що рятував. || I need glass bottles, spider eyes and my first potion recipe. The recipe ran off to the swamp. That is, Baron carried it off. He says he was saving it.
++ Нічого не облизуватиму. || I won't lick anything.
+# bring 8 minecraft:glass_bottle | Принеси скляні пляшечки | Bring glass bottles
+# bring 4 minecraft:spider_eye | Принеси павучі очі | Bring spider eyes
+# find recipe_scrap b=swamp,river,forest | Знайди обгризений рецепт на болоті, біля річки чи в лісі | Find the chewed recipe in a swamp, by a river or in a forest
+? Ви хто? А, учень! Пляшечки, очі, рецепт. Бачите, я записала. || Who are you? Ah, the apprentice! Bottles, eyes, recipe. See, I wrote it down.
+! *Барон обнюхує рецепт, потім вас, потім киває.* Він киває! Він мені ніколи не киває! || *Baron sniffs the recipe, then you, then nods.* He nods! He never nods to me!
+! Вітаю, {player}: ви алхімік. Ложку все-таки не облизуйте. У дев'яти випадках із десяти це смачно, у цьому й біда. || Congratulations, {player}: you're an alchemist. Still, don't lick the spoon. Nine times out of ten it's delicious, and that's the trouble.
+
+= gate_1 | Записка собі | A Note to Self | 50 | minecraft:nether_wart*8, minecraft:glass_bottle*8
+. {player}, біда. У моєму власному щоденнику бракує сторінок. І вирвані вони акуратно. Моїм способом: під лінійку. || {player}, trouble. Pages are missing from my own diary. And they're torn out neatly. My way: along a ruler.
+. Отже, я сховала їх від себе. Не від когось. Від себе! Знайдіть хоч одну, а я тим часом... тим часом розтирайте, бо Барон каже, що запасів на два дні. || So I hid them from myself. Not from anybody else. From myself! Find at least one, and meanwhile... meanwhile, grind, because Baron says we've stock for two days.
++ Де ви зазвичай ховаєте речі? || Where do you usually hide things?
+# deed ground 32 | Розітри у ступці тридцять дві рослини | Grind thirty-two plants in the mortar
+# find notebook_page b=forest,flower,plains t=dusk | Надвечір знайди сторінку щоденника серед дерев чи квітів | At dusk, find a diary page among trees or flowers
+? Де я ховаю? Там, де гарно сидиться ввечері. Люблю, коли світло навскіс. Це я пам'ятаю. || Where do I hide things? Where it's pleasant to sit in the evening. I love slanting light. That much I remember.
+! «...і тоді Барон сказав уголос: «Не роби цього, дівчино»». Барон? Сказав?! || "...and then Baron said aloud: 'Don't do it, girl.'" Baron? Said?!
+! *Кіт дуже уважно миє лапу.* Бароне. Подивися на мене. ...Він ніколи ще так не мив лапу. || *The cat is washing his paw very attentively.* Baron. Look at me. ...He has never washed a paw like that.
+
+= gate_2 | Завеликий нашийник | A Collar Too Big | 100 | mod_template:mushroom_powder*12, mod_template:royal_quicksilver*1
+. Я провела дослід. Сказала вголос дурницю про ртуть. І Барон пирхнув! Коти не пирхають на хибну температуру кипіння! || I ran an experiment. I said something silly about mercury aloud. And Baron snorted! Cats do not snort at a wrong boiling point!
+. Він пішов ночувати на дах і не їсть. Під його подушкою я знайшла ланцюжок від нашийника. Самого нашийника нема. Знайдіть його, а ще мені треба чистих порошків: спробую зілля правди. || He's gone to sleep on the roof and won't eat. Under his cushion I found the chain of a collar. The collar itself is gone. Find it, and I'll need clean powders too: I'm going to try a potion of truth.
++ Знайду. А ви не пийте нічого без мене. || I'll find it. And don't drink anything without me.
+part
+# find silver_collar t=night b=hills,mountain,taiga | Уночі знайди срібний нашийник на пагорбах, у горах чи в тайзі | At night, find the silver collar in hills, mountains or taiga
+# deed ground 64 | Розітри шістдесят чотири рослини | Grind sixty-four plants
+? Барон на даху. Каже... тобто мовчить так, що чути. || Baron is on the roof. He says... that is, he's silent so loudly you can hear it.
+! Гравіювання: «Професор Бальтазар Арон». Б. Арон. Барон!!! || An engraving: "Professor Balthazar Aron". B. Aron. Baron!!!
+part
+# bring 16 #mod_template:powders *2 | Принеси шістнадцять порошків якістю ★★ або вище | Bring sixteen powders of quality ★★ or better
+# find moon_dew t=night w=clear | Ясної ночі знайди краплю місячної роси | On a clear night, find a drop of moon dew
+? Зілля правди. Чисті порошки й місячна роса. Пити буде він. Або я. Хтось із нас. || A potion of truth. Clean powders and moon dew. He'll drink it. Or I will. One of us.
+! *Кіт дивиться на миску, зітхає й п'є.* «Нарешті, — каже він оксамитовим басом. — Рік, Меланіє. Рік тунця». || *The cat looks at the bowl, sighs and drinks.* "At last," he says in a velvet bass. "A year, Melaniia. A year of tuna."
+! Він говорить! І це мій учитель! І я рік чухала його за вухом! «Це, — каже, — була єдина приємна частина». Дія минула. Знову кіт. Але тепер я знаю! || He talks! And he's my teacher! And I've been scratching him behind the ear for a year! "That", he says, "was the only pleasant part." It's worn off. A cat again. But now I know!
+
+= gate_3 | Ковток, який усе зіпсував | The Sip That Spoiled It All | 180 | mod_template:lily_powder*12, mod_template:royal_quicksilver*2
+. Склала все докупи, {player}. Ми з учителем шукали зілля, щоб він не старів. Йому було вісімдесят два. Я зварила. Він випив. Він справді не старіє... || I've put it all together, {player}. My teacher and I were looking for a potion so he wouldn't age. He was eighty-two. I brewed it. He drank it. He really doesn't age...
+. А потім я не витримала й зварила собі забуття. Гидко, правда? Йому лишила хутро, собі лишила спокій. Треба це розварити назад. Потрібна його колба з останнім ковтком: він жив біля ставів, де лілії. || And then I couldn't bear it and brewed forgetting for myself. Ugly, isn't it? I left him with fur and myself with peace. It has to be unbrewed. I need his flask with the last sip in it: he lived by the ponds, where the lilies are.
++ Ви не гидка. Ви злякалися. || You're not ugly. You were scared.
+part
+# find teacher_flask b=swamp,river,jungle | Знайди вчителеву колбу біля води: на болоті, річці чи в джунглях | Find the teacher's flask by water: in a swamp, by a river or in a jungle
+# deed ground 96 | Розітри дев'яносто шість рослин | Grind ninety-six plants
+? Він любив зелений чай і жаб'ячі концерти. Шукайте, де голосно. || He loved green tea and frog concerts. Look where it's loud.
+! На дні один ковток. Запах... м'ята, срібло й... гриб! Там був гриб, якого я не клала! Хто б мені сказав, що воно за гриб? || One sip at the bottom. The smell... mint, silver and... a mushroom! There was a mushroom in it I never added! Who could tell me what mushroom?
+! Лука! Збирач. Він розмовляє з мохом. Не дивіться так, у мене вчитель кіт. || Luka! The gatherer. He talks to moss. Don't look at me like that, my teacher is a cat.
+part by=luka
+# bring 12 mod_template:mushroom_powder *2 | Принеси Луці грибний порошок якістю ★★ на звірку | Bring Luka mushroom powder of quality ★★ to compare
+# visit b=swamp,forest,taiga t=dawn | Зустрінь світанок у лісі чи на болоті: Лука казав слухати гриби | Meet the dawn in a forest or a swamp: Luka said to listen to the mushrooms
+? Меланія? Та, що вітається з моїм капелюхом? Гаразд. Порошок на звірку й світанок у лісі. Без світанку гриба не зрозумієш. || Melaniia? The one who greets my hat? All right. Powder to compare, and a dawn in the forest. You can't understand a mushroom without a dawn.
+! *Нюхає, лиже, спльовує.* Багряний. Він росте лише там, де хтось про щось шкодує. Хто варив, той плакав у казан? Тож це не отрута. Це сльози. || *Sniffs, licks, spits.* Scarletcap. It only grows where someone is sorry about something. Whoever brewed it cried into the pot? Then it isn't poison. It's tears.
+part
+# deed perfect 6 | Виконай шість робіт бездоганно | Do six pieces of work flawlessly
+# bring 24 #mod_template:powders *2 | Принеси двадцять чотири порошки якістю ★★ або вище | Bring twenty-four powders of quality ★★ or better
+? Я плакала в казан? Ну звісно. Я завжди плачу, коли варю те, що боюся зіпсувати. || I cried into the pot? Of course I did. I always cry when I brew what I'm afraid of spoiling.
+! Тобто я його не отруїла. Я його просто дуже не хотіла втратити, і зілля послухалося. Коти ж живуть по дев'ять разів. || So I didn't poison him. I simply didn't want to lose him very badly, and the potion obeyed. Cats do live nine times over.
+! *Барон мовчки лягає їй на коліна.* Ой. Важкий. Учителю, ви завжди були такий важкий? || *Baron silently lies down in her lap.* Oof. Heavy. Teacher, were you always this heavy?
+
+= gate_4 | Флакон зі сміхом | Vial of Laughter | 260 | mod_template:reed_powder*16, mod_template:resin_powder*12, mod_template:phoenix_ash*1
+. Лишилося моє власне забуття. Барон, тобто професор, лапою показав у книзі: спогад не зникає, він випаровується й осідає десь високо, мов роса. || That leaves my own forgetting. Baron, the professor that is, showed me in the book with his paw: a memory doesn't vanish, it evaporates and settles somewhere high up, like dew.
+. Мій має бути на горі, куди ми ходили щоліта. Я боюся, {player}. Раптом там щось гірше за кота? || Mine should be on the mountain where we went each summer. I'm afraid, {player}. What if there's something worse than a cat in it?
++ Тоді ми дізнаємося це разом. || Then we'll find it out together.
+part
+# find memory_vial y>120 t=dawn | На світанку знайди флакон зі спогадом вище ста двадцятої висоти | At dawn, find the vial of memory above height one hundred and twenty
+# deed ground 128 | Розітри сто двадцять вісім рослин | Grind one hundred and twenty-eight plants
+? Ми з ним завжди виходили вдосвіта. Він нарікав на коліна, а я несла бутерброди. ...Я це згадала! Сама! || We always set out at dawn. He complained of his knees and I carried the sandwiches. ...I remembered that! By myself!
+! Там усередині хтось сміється. Це я сміюся. Боже, який дурний сміх. || Someone inside is laughing. That's me laughing. Heavens, what a silly laugh.
+part
+# deed researched 1 | Відкрий один новий напій на дослідному столі | Discover one new drink at the research stand
+# bring 16 mod_template:reed_powder,mod_template:resin_powder,mod_template:lily_powder *3 | Принеси шістнадцять порошків очерету, смоли чи лілії якістю ★★★ | Bring sixteen reed, resin or lily powders of quality ★★★
+? Щоб відкрити флакон і не розсипати, треба дослід. Справжній, з хибними спробами. Я їх зараз дуже поважаю. || To open the vial without spilling it, we need research. The real kind, with failed attempts. I respect those a great deal now.
+! *Вона п'є й довго мовчить.* Він сам попросив. Він сказав: «Я ще не дочитав усіх книжок, дівчино. Хочеш спробувати?» А я запам'ятала це як злочин. || *She drinks and is silent for long.* He asked me to. He said: "I haven't finished all the books, girl. Shall we try?" And I had remembered it as a crime.
+! Дивно, правда? Ми забуваємо не те, що сталося, а те, що нас пробачили. || Strange, isn't it? What we forget is not what happened, but that we were forgiven.
+
+= gate_5 | Кіт чи професор | Cat or Professor | 400 | mod_template:bamboo_powder*16, mod_template:phoenix_ash*2, mod_template:royal_quicksilver*2
+. Я знаю, як повернути йому людську подобу. Уперше все сходиться: і рецепт, і пам'ять, і рука. Лишилося зібрати найчистіше, що є. || I know how to make him human again. For the first time everything adds up: the recipe, the memory and the hand. All that's left is to gather the purest there is.
+. А Барон чомусь сумний. Дивиться у вікно на горобців. Не розумію. || And Baron is sad for some reason. He watches the sparrows through the window. I don't understand.
++ Збираймо. А там спитаємо його самого. || Let's gather. And then we'll ask him.
+part
+# bring 32 #mod_template:powders *3 | Принеси тридцять два порошки якістю ★★★ або вище | Bring thirty-two powders of quality ★★★ or better
+# deed perfect 10 | Виконай десять робіт бездоганно | Do ten pieces of work flawlessly
+? Найчистіше, {player}. У зіллі для друга осаду не буває. || The purest, {player}. There's no sediment in a potion for a friend.
+! Кипить рівно. Я цього разу не плачу. Майже. || It's boiling evenly. I'm not crying this time. Almost.
+part by=solomiia
+# bring 1 #mod_template:cut_gems | Принеси Соломії огранений камінь для лінзи | Bring Solomiia a cut stone for a lens
+? Лінза, щоб побачити крізь хутро? Гарне замовлення. Дай мені огранений камінь, і я зведу світло в точку. || A lens to see through fur? What a lovely commission. Give me a cut stone and I'll bring the light to a point.
+! Ось. Крізь неї видно не те, чим хтось є, а те, чим йому добре. Скажи Меланії, хай подивиться сама, перш ніж лити. || Here. It doesn't show what someone is, but what they're happy being. Tell Melaniia to look for herself before she pours.
+part
+# deed ground 192 | Розітри сто дев'яносто дві рослини для останньої варки | Grind one hundred and ninety-two plants for the last brew
+# find moon_dew t=night w=clear y>90 | Ясної ночі знайди росу вище дев'яностої висоти | On a clear night, find moon dew above height ninety
+? Крапля роси, і все. Він питиме її сам. Я... подивлюся крізь лінзу, коли наважуся. || A drop of dew, and that's all. He'll drink it himself. I'll... look through the lens when I'm brave enough.
+! *Роса спалахує, і кіт каже:* «Дівчино. Мене не боліли коліна цілий рік. Я сплю на сонці. І вперше в житті маю час дивитися на горобців». || *The dew flares, and the cat says:* "Girl. My knees haven't hurt for a year. I sleep in the sun. And for the first time in my life I have time to watch sparrows."
+! Він лишає це нам, {player}. Точніше, вам: каже, що тут лише ви жодного разу не облизали ложки. || He leaves it to us, {player}. To you, actually: he says you're the only one here who never licked the spoon.
+@ cat | Хай лишиться котом. | Let him stay a cat. | «Дякую, — каже Барон. — А тепер, колего, трохи лівіше за вухом». Меланія сміється тим самим дурним сміхом. | "Thank you," says Baron. "And now, colleague, a little to the left behind the ear." Melaniia laughs that same silly laugh.
+@ human | Нехай обирає щоранку. Зварімо обидва. | Let him choose every morning. Brew both. | «Два зілля? — старий у халаті розглядає свої руки, тоді знову стає котом. — Геніально. По вівторках викладатиму». | "Two potions?" An old man in a dressing gown studies his hands, then turns back into a cat. "Brilliant. I shall lecture on Tuesdays."
+
+~ izolda | Ізольда Срібна | Isolda the Silver | makena
+hi0 Тут варять те, для чого ще не придумали слів. Спершу вивчи всі слова, які вже є. || Here we brew things for which there are no words yet. First learn all the words there are.
+hi Говори, {player}. Час у цій кімнаті я зварила густим, він почекає. || Speak, {player}. I brewed the time in this room thick; it will wait.
+hi9 Ти більше не учень і не майстер. Ти той, у кого питають. Чаю? Звичайного. || You're no longer an apprentice or a master. You're the one others ask. Tea? The ordinary kind.
+me Я шукала відвар, який лікує все. Знайшла. Ним ніхто не хоче лікуватися: він вимагає пробачити. З того часу варю дрібніші чудеса, вони користуються попитом. || I looked for a brew that cures everything. I found it. No one wants to take it: it requires you to forgive. Since then I brew smaller miracles; there's demand for those.
+idle Тиша на смак солонувата. || Silence tastes a little salty.
+idle *Переливає світло з колби в колбу* || *Pours light from flask to flask*
+idle Не чіпай синю. Синя ще думає. || Don't touch the blue one. The blue one is still thinking.
+
+item dream_petal | flower:violet | Пелюстка сну | Dream Petal | Хтось саме бачить її уві сні | Someone is dreaming of it right now
+item glass_heart | heart:crystal | Скляне серце | Glass Heart | Б'ється раз на добу. Опівночі | It beats once a day. At midnight
+item last_word | flask:gold | Флакон без слова | Wordless Vial | Порожній так, ніби щось чекає | Empty as if it were waiting for something
+
+= rank_1 | Терпіння | Patience | 0 | mod_template:royal_quicksilver*2
+. Перший ранг нудний. Навмисно. Розітри стільки, щоб рука перестала думати, а голова почала. || The first rank is dull. On purpose. Grind until your hand stops thinking and your head begins.
+# deed ground 256 | Розітри двісті п'ятдесят шість рослин | Grind two hundred and fifty-six plants
+? Нудно? Чудово. Ще трохи. || Bored? Wonderful. A little more.
+! Ось тепер ти чуєш, що пелюстки шурхотять по-різному. З цього починається все. || Now you can hear that petals rustle differently. Everything starts with that.
+= rank_2 | Чистота | Purity | 0 | mod_template:royal_quicksilver*2, mod_template:star_dust*2
+. Другий ранг не любить слова «майже». Майже чистий порошок і є брудний. || The second rank dislikes the word "almost". Almost clean powder is simply dirty.
+# bring 32 #mod_template:powders *4 | Принеси тридцять два порошки якістю ★★★★ | Bring thirty-two powders of quality ★★★★
+# deed perfect 8 | Виконай вісім робіт бездоганно | Do eight pieces of work flawlessly
+? Просій ще раз. І ще раз після того, як подумаєш, що досить. || Sift it again. And once more after you think it's enough.
+! Крізь такий порошок видно полум'я. Я тобою задоволена, і це рідкісна сполука. || You can see the flame through this powder. I'm pleased with you, and that's a rare compound.
+= rank_3 | Помилка | The Mistake | 0 | mod_template:phoenix_ash*1, mod_template:star_dust*2
+. Третій ранг дають за хибу. Ходи, шукай, помиляйся вголос. Хто боїться зіпсувати, той лише повторює чуже. || The third rank is given for an error. Go, search, be wrong out loud. Whoever fears spoiling things only repeats others.
+# visit b=desert,badlands t=night | Переночуй думкою в пустелі чи безплідних землях: там народжуються дурні ідеї | Spend a night with your thoughts in a desert or badlands: that's where silly ideas are born
+# visit b=snowy,taiga t=dawn | Зустрінь світанок серед снігу чи тайги: там їх відсіюють | Meet the dawn in snow or taiga: that's where they get sifted
+# deed ground 200 | Розітри двісті рослин у пошуках хиби | Grind two hundred plants looking for the error
+? Уже помилився? Ні? То ти ще не починав. || Made a mistake yet? No? Then you haven't started.
+! Розкажи мені про найгіршу ідею. ...О. О, це ж геніально. Запиши негайно. || Tell me the worst idea. ...Oh. Oh, but it's brilliant. Write it down at once.
+= rank_4 | Чужий біль | Someone's Pain | 0 | mod_template:phoenix_ash*1, mod_template:meteor_heart*1
+. Є хлопець, який не бачить снів. Каже, що це дрібниця. Вночі він сидить на порозі й дивиться, як сплять інші. Знайди йому сон. || There's a boy who doesn't dream. He says it's a trifle. At night he sits on the doorstep watching others sleep. Find him a dream.
+# find dream_petal b=flower,forest,jungle t=night | Уночі знайди пелюстку сну серед квітів чи дерев | At night, find a dream petal among flowers or trees
+# bring 24 mod_template:lily_powder *4 | Принеси лілієвий порошок якістю ★★★★ | Bring lily powder of quality ★★★★
+? Не зривай першу, яка сяє. Перша завжди чиясь. || Don't pick the first that glows. The first is always someone's.
+! Йому наснився велетенський гусак. Він прокинувся в сльозах від сміху. Оце і є алхімія, решта хімія. || He dreamt of a gigantic goose. He woke up crying with laughter. That is alchemy; the rest is chemistry.
+= rank_5 | Слово | The Word | 0 | mod_template:phoenix_ash*2, mod_template:star_steel_ingot*1
+. Останній флакон порожній. У нього треба влити слово, яким ти назвеш себе. Не ім'я. Те, що лишиться, коли ім'я забудуть. || The last vial is empty. Into it goes the word you'd call yourself. Not your name. What remains when the name is forgotten.
+part
+# find last_word b=ocean,beach,river t=dawn | На світанку знайди флакон без слова біля великої води | At dawn, find the wordless vial by great water
+? Море вміє мовчати найгарніше. Послухай, як. || The sea is the finest at silence. Listen how.
+! Добре. Тепер принеси в нього тишу. || Good. Now bring silence into it.
+part
+# deed perfect 20 | Виконай двадцять робіт бездоганно | Do twenty pieces of work flawlessly
+# deed ground 256 | Розітри двісті п'ятдесят шість рослин | Grind two hundred and fifty-six plants
+? Майже дозріло. Чуєш, як воно не звучить? || Almost ripe. Can you hear it not making a sound?
+! *Флакон тепліє. Ізольда читає, усміхається й закорковує.* Не скажу вголос. Але такого тут ще не було. || *The vial grows warm. Isolda reads it, smiles and corks it.* I won't say it aloud. But we've never had this one before.
+
+= master_1 | Опівночі б'ється скло | Glass Beats at Midnight | 300 | mod_template:star_dust*4, mod_template:royal_quicksilver*2
+. Я покажу тобі сором. На цій полиці стояло скляне серце. Моє. Я вийняла його, бо заважало рахувати краплі. || I'll show you a shame of mine. On this shelf stood a glass heart. My own. I took it out because it kept me from counting drops.
+. Сорок років стояло. А позавчора я сказала учневі, що сльози теж реагент, і воно... пішло. Знайди, доки не розбилося. || Forty years it stood there. And the other day I told a pupil that tears are a reagent too, and it... left. Find it before it breaks.
+# find glass_heart t=night b=snowy,mountain,taiga | Уночі знайди скляне серце серед снігу, гір чи тайги | At night, find the glass heart in snow, mountains or taiga
+# kill 20 #minecraft:undead t=night | Упокой двадцять нежитей: вони йдуть на стукіт | Lay twenty undead to rest: they follow the beating
+? Воно б'ється раз на добу. Якщо почуєш, не біжи. Воно й так налякане. || It beats once a day. If you hear it, don't run. It's frightened enough.
+! Тепле. Чому воно тепле? Я ж залишила його холодним... || It's warm. Why is it warm? I left it cold...
+= master_2 | Рецепт на одного | A Recipe for One | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
+. Щоб повернути серце, треба зварити ліки, від яких усі відмовлялися. Ті, що лікують усе. Я забула останній складник, бо він був не в книжці. || To put a heart back, one must brew the cure everyone refused. The one that cures everything. I've forgotten the last ingredient, because it wasn't in the book.
+. Меланія, та, що з котом, колись у мене вчилася. Вона варила найгірше зілля в моєму житті й мала найтепліші руки. Спитай у неї. || Melaniia, the one with the cat, once studied with me. She brewed the worst potion of my life and had the warmest hands. Ask her.
+part by=melaniia
+# bring 24 #mod_template:powders *3 | Принеси Меланії двадцять чотири порошки якістю ★★★ або вище | Bring Melaniia twenty-four powders of quality ★★★ or better
+# deed researched 1 | Відкрий ще один напій на дослідному столі | Discover one more drink at the research stand
+? Ізольда питає в МЕНЕ? Бароне, вона питає в мене! *Кіт падає з полиці.* || Isolda is asking ME? Baron, she's asking me! *The cat falls off the shelf.*
+! Останній складник? Та то ж просто. Треба, щоб хтось чекав, доки ти доп'єш. Передайте їй... передайте, що я чекатиму. || The last ingredient? But that's simple. Someone has to be waiting for you to finish drinking. Tell her... tell her I'll be waiting.
+part
+# bring 1 mod_template:phoenix_ash | Принеси попіл фенікса | Bring phoenix ash
+# deed perfect 12 | Виконай дванадцять робіт бездоганно | Do twelve pieces of work flawlessly
+? Чекатиме? Вона ж мене боялася. || She'll be waiting? But she was afraid of me.
+! ...Сорок років я шукала цей складник у шафах. || ...Forty years I looked for that ingredient in cupboards.
+= master_3 | Ліки від усього | The Cure for Everything | 600 | mod_template:meteor_heart*2, mod_template:star_steel_ingot*2, mod_template:keepsake_alchemist*1
+. Вариво готове. Лишилося випити, і я боюся, {player}. Смішно. Я пила отруту на сніданок заради науки. || The brew is ready. All that's left is to drink it, and I'm afraid, {player}. Funny. I've had poison for breakfast in the name of science.
+. Побудь поруч. І зроби останню порцію порошку. Найкращу у своєму житті, бо гірша вже не подіє. || Stay near. And make one last portion of powder. The best of your life, because anything worse won't work.
+# bring 48 #mod_template:powders *4 | Принеси сорок вісім порошків якістю ★★★★ | Bring forty-eight powders of quality ★★★★
+# deed stars 1 | Розбий осердя метеорита: потрібне світло, що летіло здалеку | Break the heart of a meteorite: we need light that has travelled far
+# deed perfect 15 | Виконай п'ятнадцять робіт бездоганно | Do fifteen pieces of work flawlessly
+? Меланія вже тут. Принесла кота й бутерброди. Каже, що нікуди не поспішає. || Melaniia is already here. She brought the cat and sandwiches. She says she's in no hurry.
+! *Вона п'є. Тиша. Потім скляне серце стукає двічі поспіль, і ще, і ще.* || *She drinks. Silence. Then the glass heart beats twice in a row, and again, and again.*
+! Як голосно... Як ви з цим живете? *Вона плаче й рахує краплі, і збивається, і їй байдуже.* Візьми цей флакон, {player}. Там перша. Найдорожчий реагент у світі. || How loud it is... How do you all live with this? *She weeps and counts the drops, and loses count, and doesn't mind.* Take this vial, {player}. The first one is in it. The dearest reagent in the world.

@@ -1,0 +1,17 @@
+{
+  "profession": "miner",
+  "kind": "rank",
+  "number": 1,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 80
+        }
+      ]
+    }
+  ]
+}

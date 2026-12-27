@@ -127,6 +127,15 @@ public final class ForgeTongsItem extends Item {
             || (ForgeMetalLogic.isHeatableMetal(stack) && !stack.isDamageableItem());
     }
 
+    /**
+     * The two-handed grip, hammer in the main hand and tongs in the other: a click on a station belongs to the tongs,
+     * never to the bare hand behind the hammer.
+     */
+    public static boolean tongsBehindHammer(ItemStack main, InteractionHand hand, Player player) {
+        return hand == InteractionHand.MAIN_HAND && main.getItem() instanceof ForgeHammerItem
+            && player.getOffhandItem().getItem() instanceof ForgeTongsItem;
+    }
+
     /** Removes the held workpiece from the tongs and returns it (without temperature tag if cold). */
     public static ItemStack releaseMetal(ItemStack tongsStack, long gameTime, HolderLookup.Provider registries) {
         ItemStack held = getHeldMetal(tongsStack, registries);

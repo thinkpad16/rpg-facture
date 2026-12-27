@@ -1,0 +1,30 @@
+{
+  "profession": "miner",
+  "kind": "master",
+  "number": 3,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "stars",
+          "count": 2
+        },
+        {
+          "type": "deed",
+          "deed": "crystals",
+          "count": 8
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 4
+        }
+      ]
+    }
+  ]
+}

@@ -965,12 +965,9 @@ final class EmiForgeScenes {
                 EmiForgeWidgets.drawPillTag(g, font, mid, cy + 22,
                     Component.translatable("emi.mod_template.dia.inlay_socket"), 0xFFC272F4, 0xFFF0C8FF);
             } else if (f == 1) {
-                int bx = mid - 80, by = cy - 2, bw = 160;
-                g.fill(bx, by, bx + bw, by + 10, 0xFF28201A);
-                g.fill(mid - 22, by, mid + 22, by + 10, 0xFF3E984E);
-                g.fill(mid - 8, by, mid + 8, by + 10, 0xFFC874FF);
-                int cx = bx + Math.round(bw * ((t * 1.45f) % 1f));
-                g.fill(cx - 1, by - 4, cx + 2, by + 14, 0xFFFFFFFF);
+                float drop = Math.min(1f, (t * 1.45f) % 1f * 1.6f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.DIAMOND_SWORD), mid, cy + 4, 1.4f);
+                EmiForgeWidgets.drawMiniItem(g, new ItemStack(Items.AMETHYST_SHARD), mid, cy - 22 + Math.round(24 * drop), 0.8f);
                 EmiForgeWidgets.drawPillTag(g, font, mid, cy + 19,
                     Component.translatable("emi.mod_template.dia.inlay_hit"), 0xFFC272F4, 0xFFF0C8FF);
             } else {

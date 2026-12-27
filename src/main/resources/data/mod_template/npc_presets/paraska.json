@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.paraska",
+      "color": "yellow"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "kai"
+    },
+    "dialog": "mod_template:paraska",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Параска Щедра — farmer"
+}

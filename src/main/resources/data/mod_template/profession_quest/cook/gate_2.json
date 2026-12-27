@@ -1,0 +1,51 @@
+{
+  "profession": "cook",
+  "kind": "gate",
+  "number": 2,
+  "mentor": "ostap",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "bent_spoon",
+          "where": {
+            "biomes": [
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ]
+          },
+          "look": 21
+        },
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 20
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:bread"
+          ],
+          "stars": 1
+        },
+        {
+          "type": "bring",
+          "count": 6,
+          "items": [
+            "minecraft:pumpkin_pie"
+          ]
+        }
+      ]
+    }
+  ]
+}

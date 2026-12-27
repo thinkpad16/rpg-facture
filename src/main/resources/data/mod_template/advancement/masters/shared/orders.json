@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/shared/order",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "advancements.mod_template.shared.orders.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.shared.orders.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "orders",
+        "count": 50
+      }
+    }
+  }
+}

@@ -284,7 +284,7 @@ final class EmiForgeStages {
             "7/8", false, true, 0xC272F4,
             List.of(
                 step("rmb", EmiForgeWidgets.KEY_PURPLE, "inlay", 0, false, true),
-                step("lmb", EmiForgeWidgets.KEY_GOLD, "inlay", 1, true, false),
+                step("done", EmiForgeWidgets.KEY_GOLD, "inlay", 1, true, false),
                 step("done", EmiForgeWidgets.KEY_GREEN, "inlay", 2, false, false)
             )
         ));
@@ -403,7 +403,10 @@ final class EmiForgeStages {
 
         String pageKey() { return stage.key; }
         Component title() { return Component.translatable("emi.mod_template.stage." + stage.key + ".title"); }
-        Component note() { return Component.translatable("emi.mod_template.note." + stage.key); }
+        /** One of them names the key of the guide. */
+        Component note() {
+            return Component.translatable("emi.mod_template.note." + stage.key, Component.keybind("key.mod_template.forge_emi_guide"));
+        }
 
         @Override public EmiRecipeCategory getCategory() { return STAGES_CATEGORY; }
         @Override public ResourceLocation getId() { return ModTemplate.id("/forge_stage/" + pageKey()); }

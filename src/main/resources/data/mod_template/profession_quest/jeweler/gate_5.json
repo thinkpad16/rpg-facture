@@ -1,0 +1,55 @@
+{
+  "profession": "jeweler",
+  "kind": "gate",
+  "number": 5,
+  "mentor": "solomiia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "lullaby_shard",
+          "where": {
+            "max_y": -11
+          },
+          "look": 51
+        },
+        {
+          "type": "deed",
+          "deed": "gems_cut",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "#mod_template:cut_gems"
+          ],
+          "stars": 3
+        }
+      ],
+      "mentor": "melaniia"
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 8
+        },
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "#mod_template:cut_gems"
+          ],
+          "stars": 4
+        }
+      ]
+    }
+  ]
+}

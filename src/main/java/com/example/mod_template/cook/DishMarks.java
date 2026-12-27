@@ -51,6 +51,7 @@ public final class DishMarks {
         t.putInt("stars", CropQuality.readFromStack(dish).level());
         t.put("bonus", CookBonus.read(dish).toTag());
         t.putString("block", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).toString());
+        t.putString("cook", MealSynergy.cookOf(dish));
         if (placer instanceof net.minecraft.server.level.ServerPlayer sp && CookRules.isCook(sp)) {
             t.putInt("feast", CookRules.at(FEAST_PERCENT, CookRules.rank(sp, "feast")));
             t.putInt("extra", Math.min(2, CookRules.rank(sp, "feast_master")));
@@ -118,6 +119,7 @@ public final class DishMarks {
         boolean began = CarryWork.begin(CropQuality.byLevel(t.getInt("stars")), CookBonus.fromTag(t.getCompound("bonus")), player,
             0, t.getInt("feast"));
         if (began) {
+            CarryWork.signed(t.getString("cook"));
             servingBefore = level.getBlockState(pos);
         }
         return began;

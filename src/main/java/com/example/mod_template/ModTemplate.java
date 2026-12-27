@@ -4,7 +4,6 @@ import com.example.mod_template.command.BambooCommand;
 import com.example.mod_template.command.HerbCommand;
 import com.example.mod_template.command.LilyCommand;
 import com.example.mod_template.command.MossCommand;
-import com.example.mod_template.command.OreDemoShowcase;
 import com.example.mod_template.command.OreVeinCommand;
 import com.example.mod_template.command.ReedCommand;
 import com.example.mod_template.command.ResinCommand;
@@ -31,6 +30,9 @@ public class ModTemplate implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // before anything that reads a player on joining: what a crash took back is put right first
+        com.example.mod_template.ledger.PlayerLedger.init();
+        com.example.mod_template.registry.ModSounds.init();
         ModBlocks.init();
         ModBlockEntities.init();
         com.example.mod_template.registry.ModEntities.init();
@@ -41,8 +43,6 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.farmer.FarmerContent.init();
         com.example.mod_template.farmer.FarmerSupplies.init();
         com.example.mod_template.farmer.SeedSelection.init();
-        com.example.mod_template.farmer.FarmerSelfTest.init();
-        com.example.mod_template.smith.SmithSelfTest.init();
         com.example.mod_template.farmer.HarvestDiary.init();
         com.example.mod_template.farmer.BonemealMarks.init();
         com.example.mod_template.farmer.Pedigree.init();
@@ -55,8 +55,9 @@ public class ModTemplate implements ModInitializer {
         }
         com.example.mod_template.gather.GatherContent.init();
         com.example.mod_template.craft.CraftGame.init();
+        com.example.mod_template.craft.MasterAtWork.init();
+        com.example.mod_template.craft.SneakUse.init();
         com.example.mod_template.gather.GameWords.init();
-        com.example.mod_template.command.TestGroundCommand.init();
         com.example.mod_template.alchemy.AlchemyContent.init();
         com.example.mod_template.mining.MiningContent.init();
         com.example.mod_template.jeweler.JewelerContent.init();
@@ -64,6 +65,7 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.orders.OrderBoard.init();
         com.example.mod_template.research.Research.init();
         com.example.mod_template.starfall.Starfall.init();
+        com.example.mod_template.compat.Claims.init();
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("spell_engine")) {
             com.example.mod_template.weapon.RpgWeapons.init();
         }
@@ -79,17 +81,18 @@ public class ModTemplate implements ModInitializer {
             server -> com.example.mod_template.farmer.CropCatalog.writeReport());
         ModNetworking.init();
         com.example.mod_template.profession.ProfessionService.init();
+        com.example.mod_template.profession.MasterTriggers.init();
+        com.example.mod_template.quest.QuestContent.init();
+        com.example.mod_template.quest.QuestService.init();
         com.example.mod_template.unlock.UnlockService.init();
-        com.example.mod_template.smith.GearDump.init();
         com.example.mod_template.smith.SmithService.init();
         com.example.mod_template.jeweler.Jewelcraft.init();
         OreSettingsManager.init();
         ModWorldGen.init();
-        OreDemoShowcase.init();
+        com.example.mod_template.dev.DevHooks.common();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             OreVeinCommand.register(dispatcher);
-            com.example.mod_template.command.TestGroundCommand.register(dispatcher);
             HerbCommand.register(dispatcher);
             MossCommand.register(dispatcher);
             BambooCommand.register(dispatcher);
@@ -99,6 +102,7 @@ public class ModTemplate implements ModInitializer {
             VitalityCommand.register(dispatcher);
             com.example.mod_template.command.ProfessionScreenCommand.register(dispatcher);
             com.example.mod_template.command.ProfessionCommand.register(dispatcher);
+            com.example.mod_template.command.QuestCommand.register(dispatcher);
             com.example.mod_template.command.FarmerCommand.register(dispatcher);
             com.example.mod_template.command.SmithCommand.register(dispatcher);
             com.example.mod_template.command.MinerCommand.register(dispatcher);

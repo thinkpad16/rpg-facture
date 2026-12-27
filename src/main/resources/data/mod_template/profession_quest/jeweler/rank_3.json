@@ -1,0 +1,29 @@
+{
+  "profession": "jeweler",
+  "kind": "rank",
+  "number": 3,
+  "mentor": "feofan",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "first_light",
+          "where": {
+            "time": "dawn",
+            "min_y": 101
+          },
+          "look": 52
+        },
+        {
+          "type": "bring",
+          "count": 4,
+          "items": [
+            "#mod_template:cut_gems"
+          ],
+          "stars": 3
+        }
+      ]
+    }
+  ]
+}

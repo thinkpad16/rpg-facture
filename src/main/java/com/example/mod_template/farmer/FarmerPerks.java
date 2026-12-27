@@ -1,5 +1,6 @@
 package com.example.mod_template.farmer;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.profession.PlayerProfessions;
 import com.example.mod_template.profession.Profession;
@@ -97,10 +98,15 @@ public final class FarmerPerks {
             if (level.isClientSide() || !(player instanceof ServerPlayer sp) || !player.isShiftKeyDown()
                 || player.isSpectator() || !player.mayBuild() || FarmerRules.isFakePlayer(sp)
                 || !(player.getItemInHand(hand).getItem() instanceof HoeItem) || !FarmerRules.isFarmer(sp)
-                || rank(sp, "father_of_fields") <= 0 || !(level.getBlockState(hit.getBlockPos()).getBlock() instanceof FarmBlock)) {
+                || rank(sp, "father_of_fields") <= 0) {
                 return InteractionResult.PASS;
             }
-            return harvestFeast(sp, (ServerLevel) level, hit.getBlockPos()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            // a click on the crop means its bed
+            BlockPos soil = level.getBlockState(hit.getBlockPos()).getBlock() instanceof FarmBlock ? hit.getBlockPos() : hit.getBlockPos().below();
+            if (!(level.getBlockState(soil).getBlock() instanceof FarmBlock)) {
+                return InteractionResult.PASS;
+            }
+            return harvestFeast(sp, (ServerLevel) level, soil) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, be) -> {
             if (!reaping && player instanceof ServerPlayer sp && level instanceof ServerLevel sl) {
@@ -232,7 +238,7 @@ public final class FarmerPerks {
             for (BlockPos cursor : BlockPos.betweenClosed(pos.offset(-radius, 0, -radius), pos.offset(radius, 0, radius))) {
                 if (tool.isEmpty()) break;
                 BlockPos p = cursor.immutable();
-                if (p.equals(pos) || !level.hasChunkAt(p) || !level.mayInteract(farmer, p)) continue;
+                if (p.equals(pos) || !level.hasChunkAt(p) || !Claims.mayChange(farmer, p)) continue;
                 BlockState adjacent = level.getBlockState(p);
                 CropCatalog.CropInfo c = CropCatalog.identify(adjacent);
                 if (c != null && c.kind() == CropCatalog.Kind.BED && CropCatalog.isRipe(adjacent)
@@ -246,7 +252,7 @@ public final class FarmerPerks {
     }
 
     private static void replant(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState harvested) {
-        if (!level.isEmptyBlock(pos) || !level.mayInteract(player, pos)) return;
+        if (!level.isEmptyBlock(pos) || !Claims.mayChange(player, pos)) return;
         BlockState young = harvested.getBlock().defaultBlockState();
         if (CropCatalog.isRipe(young) || !young.canSurvive(level, pos)) return;
         ItemStack seed = harvested.getBlock().getCloneItemStack(level, pos, harvested);
@@ -303,7 +309,7 @@ public final class FarmerPerks {
             }
         }
         for (BlockPos p : area) {
-            if (!p.equals(pos) && level.hasChunkAt(p) && level.mayInteract(farmer, p)
+            if (!p.equals(pos) && level.hasChunkAt(p) && Claims.mayChange(farmer, p)
                     && level.getBlockState(p).is(before) && level.getBlockState(p.above()).isAir()) {
                 level.setBlock(p, Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_ALL);
             }
@@ -317,7 +323,7 @@ public final class FarmerPerks {
             return;
         }
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-radius, -1, -radius), pos.offset(radius, 1, radius))) {
-            if (p.equals(pos) || !level.hasChunkAt(p) || !level.mayInteract(farmer, p)) continue;
+            if (p.equals(pos) || !level.hasChunkAt(p) || !Claims.mayChange(farmer, p)) continue;
             BlockState state = level.getBlockState(p);
             var crop = CropCatalog.identify(state);
             if (crop != null && !CropCatalog.isRipe(state) && FarmerRules.knows(farmer, crop)) {
@@ -350,7 +356,7 @@ public final class FarmerPerks {
                     if (s.isAir()) continue;
                     var crop = CropCatalog.identify(s);
                     if (crop == null || CropCatalog.isRipe(s) || !FarmerRules.knows(farmer, crop)
-                            || !level.mayInteract(farmer, p)) continue;
+                            || !Claims.mayChange(farmer, p)) continue;
                     BlockState ripe = CropCatalog.ripeState(s);
                     if (ripe != s && level.setBlock(p, ripe, Block.UPDATE_ALL)) ripened++;
                 }
@@ -474,7 +480,7 @@ public final class FarmerPerks {
             if (!level.hasChunkAt(p)) continue;
             BlockState s = level.getBlockState(p);
             var crop = CropCatalog.identify(s);
-            if (crop == null || CropCatalog.isRipe(s) || !FarmerRules.knows(farmer, crop) || !level.mayInteract(farmer, p)) {
+            if (crop == null || CropCatalog.isRipe(s) || !FarmerRules.knows(farmer, crop) || !Claims.mayChange(farmer, p)) {
                 continue;
             }
             boolean dark = level.getRawBrightness(p, 0) < 9;
@@ -501,7 +507,7 @@ public final class FarmerPerks {
         }
         for (Animal a : level.getEntitiesOfClass(Animal.class, farmer.getBoundingBox().inflate(DROVER_RADIUS))) {
             double d = a.distanceToSqr(farmer);
-            if (d > 9 * 9 && a.isFood(held) && !a.isLeashed()) {
+            if (d > 9 * 9 && a.isFood(held) && !a.isLeashed() && Claims.mayTouch(farmer, a)) {
                 a.getNavigation().moveTo(farmer, 1.15);
             }
         }

@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/farmer/first",
+  "display": {
+    "icon": {
+      "id": "mod_template:harvest_satchel"
+    },
+    "title": {
+      "translate": "advancements.mod_template.farmer.many.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.farmer.many.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "harvested",
+        "count": 2000
+      }
+    }
+  }
+}

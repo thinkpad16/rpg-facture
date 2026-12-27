@@ -1,0 +1,17 @@
+{
+  "profession": "alchemist",
+  "kind": "rank",
+  "number": 1,
+  "mentor": "izolda",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 256
+        }
+      ]
+    }
+  ]
+}

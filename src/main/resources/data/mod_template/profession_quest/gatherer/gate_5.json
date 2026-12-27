@@ -1,0 +1,67 @@
+{
+  "profession": "gatherer",
+  "kind": "gate",
+  "number": 5,
+  "mentor": "luka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "first_seed",
+          "where": {
+            "biomes": [
+              "#minecraft:is_jungle",
+              "#c:is_jungle",
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_mountain",
+              "#c:is_mountain"
+            ],
+            "min_y": 91,
+            "time": "dawn"
+          },
+          "look": 42
+        },
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 90
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "#mod_template:powders"
+          ],
+          "stars": 3
+        }
+      ],
+      "mentor": "melaniia"
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "mod_template:starlight_moss_clump",
+            "mod_template:gloomshroom_mushroom",
+            "mod_template:lantern_reed_husk",
+            "mod_template:moondew_lily_crown"
+          ]
+        },
+        {
+          "type": "visit",
+          "where": {
+            "weather": "rain"
+          }
+        }
+      ]
+    }
+  ]
+}

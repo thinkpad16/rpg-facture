@@ -25,7 +25,7 @@ public class ForgeOilItem extends Item {
         InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         if (!SmithOil.oilable(player.getItemInHand(other))) {
             if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("message.mod_template.oil.what"), true);
+                player.displayClientMessage(Component.translatable(SmithOil.refusal(player.getItemInHand(other))), true);
             }
             return InteractionResultHolder.fail(oil);
         }

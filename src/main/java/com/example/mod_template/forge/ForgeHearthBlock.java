@@ -1,5 +1,6 @@
 package com.example.mod_template.forge;
 
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
@@ -368,11 +369,18 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
         boolean isInfusion = ForgeFlame.fromInfusionItem(stack) != null;
         boolean isCoalReset = part.isUpperHearth() && (stack.is(Items.COAL) || stack.is(Items.CHARCOAL));
         boolean isFuel = ForgeMetalLogic.fuelTicksFor(stack) > 0;
-        if (!isInfusion && !isCoalReset && !isFuel) {
+        // sneaking past the hearth, the tongs would let the hot metal go into bare hands
+        boolean isTongs = stack.getItem() instanceof ForgeTongsItem;
+        if (!isInfusion && !isCoalReset && !isFuel && !isTongs) {
             return InteractionResult.PASS;
         }
         ItemInteractionResult res = hearthBlock.useItemOn(stack, state, level, pos, player, hand, hit);
         return res.consumesAction() ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
+    }
+
+    private static void tellFull(Player player) {
+        player.displayClientMessage(Component.translatable("message.mod_template.hearth.full", ForgeHearthBlockEntity.SLOT_COUNT)
+            .withStyle(ChatFormatting.YELLOW), true);
     }
 
     private static boolean isHearthActionItem(ItemStack stack) {
@@ -404,6 +412,9 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (ForgeTongsItem.tongsBehindHammer(stack, hand, player)) {
+            return useItemOn(player.getOffhandItem(), state, level, pos, player, InteractionHand.OFF_HAND, hit);
+        }
         long now = level.getGameTime();
         BlockPos origin = originPos(pos, state);
         Direction facing = state.getValue(FACING);
@@ -420,6 +431,9 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                         level.playSound(null, pos, SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.55f, 1.25f);
                         warnIfWrongFlame(player, hearth, held);
                         return ItemInteractionResult.SUCCESS;
+                    }
+                    if (!held.isEmpty()) {
+                        tellFull(player);
                     }
                 }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -605,6 +619,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
                     level.playSound(null, pos, SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.6f, 1.2f);
                     return ItemInteractionResult.SUCCESS;
                 }
+                tellFull(player);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -684,7 +699,7 @@ public final class ForgeHearthBlock extends HorizontalDirectionalBlock implement
         if (!level.isClientSide) {
             hearth.pumpBellows(com.example.mod_template.smith.SmithPerks.bellowsBoost(player));
             level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.24f, 0.72f + level.random.nextFloat() * 0.08f);
-            level.playSound(null, pos, SoundEvents.BREEZE_INHALE, SoundSource.BLOCKS, 0.28f, 0.72f + level.random.nextFloat() * 0.08f);
+            level.playSound(null, pos, ModSounds.FORGE_BELLOWS, SoundSource.BLOCKS, 0.28f, 0.72f + level.random.nextFloat() * 0.08f);
             if (hearth.isLit()) {
                 level.playSound(null, pos, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.75f, 0.95f + hearth.airflow() * 0.35f);
             }

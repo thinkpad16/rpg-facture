@@ -1,0 +1,62 @@
+{
+  "profession": "gatherer",
+  "kind": "gate",
+  "number": 2,
+  "mentor": "luka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "acorn_king",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains"
+            ],
+            "time": "day"
+          },
+          "look": 39
+        },
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 25
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "mod_template:sylvan_moss_clump",
+            "mod_template:mist_moss_clump"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "mod_template:browncap_mushroom",
+            "mod_template:scarletcap_mushroom"
+          ]
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest"
+            ],
+            "time": "dawn"
+          }
+        }
+      ]
+    }
+  ]
+}

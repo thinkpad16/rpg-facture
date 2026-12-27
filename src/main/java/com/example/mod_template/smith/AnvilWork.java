@@ -1,5 +1,7 @@
 package com.example.mod_template.smith;
 
+import com.example.mod_template.compat.Claims;
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.forge.ForgeAnvilBlock;
 import com.example.mod_template.forge.ForgeAnvilBlockEntity;
 import com.example.mod_template.forge.ForgeFlame;
@@ -194,7 +196,7 @@ public final class AnvilWork {
             net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
             if (nextHits < WELD_HITS) {
                 anvil.setWeldHits(nextHits, now);
-                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.38f, 0.94f + 0.14f * nextHits);
+                level.playSound(null, pos, ModSounds.FORGE_STRIKE, SoundSource.BLOCKS, 0.38f, 0.94f + 0.14f * nextHits);
                 level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.28f, 1.20f + 0.12f * nextHits);
                 ((ServerLevel) level).sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 0.04, mid.z,
                     4 + nextHits * 2, 0.16, 0.04, 0.16, 0.12);
@@ -239,7 +241,7 @@ public final class AnvilWork {
                 ItemStack held = ForgeTongsItem.getHeldMetal(stack, level.registryAccess());
                 if (ForgeWork.isBlank(held) || ForgeWork.isUnsettled(held)) {
                     if (!work.isEmpty()) {
-                        cue(level, pos, Cue.NOPE);
+                        refuse(sp, pos, "message.mod_template.anvil.busy");
                         return ItemInteractionResult.SUCCESS;
                     }
                     ForgeTongsItem.clearHeldMetal(stack);
@@ -255,7 +257,7 @@ public final class AnvilWork {
                     return ItemInteractionResult.SUCCESS;
                 }
                 if (!work.isEmpty()) {
-                    cue(level, pos, Cue.NOPE);
+                    refuse(sp, pos, "message.mod_template.anvil.busy");
                     return ItemInteractionResult.SUCCESS;
                 }
                 // Preserve live temperature when setting heated ingots or ores from tongs onto the anvil.
@@ -264,12 +266,14 @@ public final class AnvilWork {
                     ForgeTongsItem.clearHeldMetal(stack);
                     level.playSound(null, pos, temp >= ForgeMetalLogic.BURN_HAZARD_TEMP_C ? SoundEvents.ANVIL_STEP : SoundEvents.ITEM_FRAME_ADD_ITEM,
                         SoundSource.BLOCKS, 0.55f, temp >= ForgeMetalLogic.BURN_HAZARD_TEMP_C ? 1.35f : 0.8f);
+                } else {
+                    refuse(sp, pos, "message.mod_template.anvil.full");
                 }
                 return ItemInteractionResult.SUCCESS;
             }
             if (!work.isEmpty()) {
                 if (!canMoveSeal(anvil, sp, now) && isLockedByOther(anvil, sp, now)) {
-                    cue(level, pos, Cue.NOPE);
+                    refuse(sp, pos, "message.mod_template.anvil.other");
                     return ItemInteractionResult.SUCCESS;
                 }
                 // Finished weapons/spears/armor cannot be clamped by tongs — safely hand them to the player instead of deleting them!
@@ -328,7 +332,7 @@ public final class AnvilWork {
             if (SmithOil.oilable(work)) {
                 SmithOil.start(sp, pos, hand, anvil::work, anvil::setWork);
             } else {
-                cue(level, pos, Cue.NOPE);
+                refuse(sp, pos, SmithOil.refusal(work));
             }
             return ItemInteractionResult.SUCCESS;
         }
@@ -350,7 +354,7 @@ public final class AnvilWork {
             return ItemInteractionResult.SUCCESS;
         }
         if (!work.isEmpty()) {
-            cue(level, pos, Cue.NOPE);
+            refuse(sp, pos, "message.mod_template.anvil.busy");
             return ItemInteractionResult.SUCCESS;
         }
         lay(stack, level, pos, sp, anvil);
@@ -482,7 +486,7 @@ public final class AnvilWork {
         // the last fitting: the piece is whole
         ItemStack donePiece = ForgeWork.finish(work, true, level.registryAccess());
         anvil.setWork(donePiece);
-        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.78f, 1.08f);
+        level.playSound(null, pos, ModSounds.FORGE_DONE, SoundSource.BLOCKS, 0.78f, 1.08f);
         level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.34f, 1.45f);
         level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.15f, 1.92f);
         level.sendParticles(ParticleTypes.END_ROD, mid.x, mid.y + 0.12, mid.z, 10, 0.3, 0.05, 0.3, 0.025);
@@ -542,12 +546,12 @@ public final class AnvilWork {
         ForgeWork.seat(work, grade);
         net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
         if (grade == 3) {
-            level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.34f, 1.65f);
+            level.playSound(null, pos, ModSounds.FORGE_FIT, SoundSource.BLOCKS, 0.34f, 1.65f);
             level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.42f, 1.48f);
             level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.24f, 1.68f);
             level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 0.08, mid.z, 10, 0.15, 0.03, 0.15, 0.2);
         } else if (grade == 2) {
-            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 1.5f);
+            level.playSound(null, pos, ModSounds.FORGE_FIT, SoundSource.BLOCKS, 0.3f, 1.5f);
             level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 0.08, mid.z, 4, 0.12, 0.02, 0.12, 0.1);
         } else {
             level.playSound(null, pos, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.7f, 1.2f);
@@ -576,7 +580,7 @@ public final class AnvilWork {
         Player player = sp;
         ItemStack lay = player.isShiftKeyDown() ? stack.copy() : stack.copyWithCount(1);
         if (!anvil.addMaterial(lay)) {
-            cue(level, pos, Cue.NOPE);
+            refuse(sp, pos, "message.mod_template.anvil.full");
             return true;
         }
         if (!player.getAbilities().instabuild) {
@@ -610,7 +614,7 @@ public final class AnvilWork {
         boolean creative = player.getAbilities().instabuild;
         if (!work.isEmpty()) {
             if (isLockedByOther(anvil, player, now)) {
-                cue(level, pos, Cue.NOPE);
+                refuse(player, pos, "message.mod_template.anvil.other");
                 return;
             }
             float temp = ForgeMetalLogic.readStackTemperature(work, now);
@@ -758,7 +762,7 @@ public final class AnvilWork {
             return;
         }
         if (isLockedByOther(anvil, player, now)) {
-            cue(player.serverLevel(), pos, Cue.NOPE);
+            refuse(player, pos, "message.mod_template.anvil.other");
             return;
         }
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(blank);
@@ -855,7 +859,7 @@ public final class AnvilWork {
             * com.example.mod_template.alchemy.ProfessionEffects.forgeSizeFactor(precisionLvl), 0.64f, 1.35f);
         int extraSpots = (recipe.tier() >= 5 ? 1 : 0) + (matDiff >= 0.70f ? 1 : 0);
         int temperStages = ForgeWork.temperingStagesFor(blank);
-        ServerPlayNetworking.send(player, new ForgePayloads.Start(pos, BuiltInRegistries.ITEM.getKey(recipe.result()), w.done(),
+        send(player, new ForgePayloads.Start(pos, BuiltInRegistries.ITEM.getKey(recipe.result()), w.done(),
             w.strikes(), recipe.tier(), complexity.level(), temp, effMin, effMax, effOver,
             ForgeWork.scorch(blank), ForgeWork.flipsDone(blank), precisionLvl, extraSpots, size, time, coolRate,
             reqFlame.id(), cycle, totalCycles, reqForce, reqBalance, w.material(), maxMatStar, temperStages));
@@ -892,14 +896,20 @@ public final class AnvilWork {
         anvil.setLastStrike(now);
         int precisionLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
             com.example.mod_template.alchemy.ProfessionEffects.SMITHS_PRECISION);
-        ServerPlayNetworking.send(player, new ForgePayloads.Start(pos, BuiltInRegistries.ITEM.getKey(recipe.result()),
+        send(player, new ForgePayloads.Start(pos, BuiltInRegistries.ITEM.getKey(recipe.result()),
             w.done(), w.strikes(), recipe.tier(), ForgeWork.complexityOf(recipe).level(), savedTemp, minT, maxT, overT,
             ForgeWork.scorch(blank), ForgeWork.flipsDone(blank), precisionLvl, 0, 1f, 1f, ForgeMetalLogic.AIR_COOL_C_PER_TICK,
             ForgeWork.requiredFlame(blank).id(), ForgeWork.currentCycle(blank), ForgeWork.totalCycles(blank),
             ForgeWork.targetForce(blank), ForgeWork.targetBalance(blank), w.material(), ForgeWork.maxMaterialStar(blank),
             ForgeWork.temperingStagesFor(blank)));
+        ForgeReferee.beginSeal(player);
         ServerPlayNetworking.send(player, new ForgePayloads.State(pos, w.done(), savedTemp, STATE_LEGEND));
         player.serverLevel().playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.55f, 1.35f);
+    }
+
+    private static void send(ServerPlayer player, ForgePayloads.Start start) {
+        ForgeReferee.begin(player, start);
+        ServerPlayNetworking.send(player, start);
     }
 
     /** What a {@link ForgePayloads.Strike} reports. */
@@ -968,11 +978,10 @@ public final class AnvilWork {
             com.example.mod_template.alchemy.ProfessionEffects.THERMAL_HOLD);
         int wardLvl = com.example.mod_template.alchemy.ProfessionEffects.level(player,
             com.example.mod_template.alchemy.ProfessionEffects.SCORCH_WARD);
+        // the rate the session began with, the one the smith's screen counts by: metal, complexity and «Око на жар»
+        float coolRate = anvil.coolPerTick();
         int blankTier = ForgeWork.tier(blank);
-        float tierCool = blankTier >= 5 ? 1.12f : blankTier == 4 ? 1.06f : blankTier == 3 ? 1.00f : 0.94f;
         float coolFactor = com.example.mod_template.alchemy.ProfessionEffects.anvilCoolFactor(thermalLvl);
-        float coolRate = ForgeMetalLogic.AIR_COOL_C_PER_TICK * tierCool * coolFactor;
-        anvil.setCoolPerTick(coolRate);
         ForgeMetalLogic.MetalProfile profile = ForgeMetalLogic.profileFor(blank);
         if (ForgeWork.needsMidQuench(blank)) {
             cue(player.serverLevel(), pos, Cue.COLD);
@@ -996,7 +1005,7 @@ public final class AnvilWork {
             ForgeMetalLogic.writeStackTemperature(blank, Math.max(effMin - 120f, temp), now);
             anvil.setWork(blank);
             float heavyPitch = ForgeWork.requiresHeavyHammer(blank) ? 0.84f : 1.0f;
-            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f + 0.25f * safeAcc,
+            level.playSound(null, pos, ModSounds.FORGE_TEMPER, SoundSource.BLOCKS, 0.3f + 0.25f * safeAcc,
                 (1.2f + 0.4f * safeAcc) * heavyPitch);
             return;
         }
@@ -1101,7 +1110,7 @@ public final class AnvilWork {
         anvil.setWork(after);
 
         if (blow) {
-            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.35f + 0.25f * a, 0.9f + 0.5f * a);
+            level.playSound(null, pos, ModSounds.FORGE_STRIKE, SoundSource.BLOCKS, 0.35f + 0.25f * a, 0.9f + 0.5f * a);
             if (reqFlame != ForgeFlame.COAL) {
                 net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
                 level.sendParticles(reqFlame.primaryParticle(), mid.x, mid.y + 0.06, mid.z, 3 + Math.round(a * 4), 0.16, 0.05, 0.16, 0.03);
@@ -1115,6 +1124,7 @@ public final class AnvilWork {
             }
             if (ForgeWork.legendPending(after)) {
                 // a legendary roll: the Seal of Legend on the anvil decides it, and the striker stays to play it
+                ForgeReferee.beginSeal(player);
                 ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done() + 1, temp, STATE_LEGEND));
                 level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.7f, 1.4f);
                 return;
@@ -1129,13 +1139,13 @@ public final class AnvilWork {
                 }
             }
             ServerPlayNetworking.send(player, new ForgePayloads.State(pos, before.done() + 1, temp, 1));
-            level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.78f, 1.02f);
+            level.playSound(null, pos, ModSounds.FORGE_DONE, SoundSource.BLOCKS, 0.78f, 1.02f);
             level.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.34f, 1.40f);
             level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.15f, 1.88f);
             if (w != null && w.smith() && (ForgeWork.starCap(w) >= 4 || (recipe != null && recipe.tier() >= 5))) {
                 int outStars = ForgeWork.outcomeStars(after, w);
                 if (outStars < 4) {
-                    player.displayClientMessage(Component.translatable("message.mod_template.forge.missed_legend", outStars)
+                    player.displayClientMessage(Component.translatable(ForgeWork.missedLegend(after, w), outStars)
                         .withStyle(ChatFormatting.YELLOW), true);
                 }
             }
@@ -1194,11 +1204,11 @@ public final class AnvilWork {
         anvil.setStriker(null);
         ServerPlayNetworking.send(player, new ForgePayloads.State(pos, w == null ? 0 : w.done(), temp, won ? 1 : STATE_LEGEND_LOST));
         if (won) {
-            level.playSound(null, pos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 0.8f, 1.2f);
+            level.playSound(null, pos, ModSounds.SEAL_WON, SoundSource.BLOCKS, 0.8f, 1.2f);
             net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
             level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, mid.x, mid.y + 0.1, mid.z, 30, 0.25, 0.1, 0.25, 0.25);
         } else {
-            level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
+            level.playSound(null, pos, ModSounds.SEAL_LOST, SoundSource.BLOCKS, 0.8f, 0.8f);
         }
     }
 
@@ -1213,7 +1223,7 @@ public final class AnvilWork {
         anvil.setLastStrike(now);
         anvil.setWork(blank);
         net.minecraft.world.phys.Vec3 mid = workCentre(level, pos);
-        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.65f, 1.35f);
+        level.playSound(null, pos, ModSounds.FORGE_FLIP, SoundSource.BLOCKS, 0.65f, 1.35f);
         level.playSound(null, pos, SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.55f, 1.55f);
         level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 0.05, mid.z, 5, 0.18, 0.03, 0.18, 0.08);
         ForgeWork.Work w = ForgeWork.read(blank);
@@ -1362,6 +1372,12 @@ public final class AnvilWork {
     /** What the anvil answers with instead of words. */
     enum Cue { NOPE, LOCKED, COLD, READY }
 
+    /** A click the anvil does not take: the dull knock and the reason. */
+    private static void refuse(Player player, BlockPos pos, String key) {
+        cue(player.level(), pos, Cue.NOPE);
+        player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.YELLOW), true);
+    }
+
     static void cue(Level level, BlockPos pos, Cue cue) {
         if (!(level instanceof ServerLevel server)) {
             return;
@@ -1409,7 +1425,7 @@ public final class AnvilWork {
                 .withStyle(ChatFormatting.YELLOW), true);
             return;
         }
-        if (!(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil)) {
+        if (!(level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil) || !Claims.orTell(player, Claims.mayUse(player, pos))) {
             return;
         }
         use(hammer, level, pos, player, hammer == player.getMainHandItem() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, anvil);

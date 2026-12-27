@@ -1,0 +1,40 @@
+{
+  "profession": "jeweler",
+  "kind": "entry",
+  "mentor": "solomiia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "minecraft:amethyst_shard"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 6,
+          "items": [
+            "minecraft:gold_ingot"
+          ]
+        },
+        {
+          "type": "find",
+          "find": "tuning_fork",
+          "where": {
+            "biomes": [
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ]
+          },
+          "look": 46
+        }
+      ]
+    }
+  ]
+}

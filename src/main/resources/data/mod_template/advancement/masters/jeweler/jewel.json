@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/jeweler/first",
+  "display": {
+    "icon": {
+      "id": "mod_template:jeweler_table"
+    },
+    "title": {
+      "translate": "advancements.mod_template.jeweler.jewel.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.jeweler.jewel.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "jewels",
+        "count": 1
+      }
+    }
+  }
+}

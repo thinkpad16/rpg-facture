@@ -1,0 +1,36 @@
+{
+  "profession": "jeweler",
+  "kind": "master",
+  "number": 1,
+  "mentor": "feofan",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "blind_crown",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp"
+            ],
+            "time": "night"
+          },
+          "look": 53
+        },
+        {
+          "type": "kill",
+          "count": 20,
+          "where": {
+            "time": "night"
+          }
+        }
+      ]
+    }
+  ]
+}

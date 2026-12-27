@@ -1,0 +1,41 @@
+{
+  "profession": "alchemist",
+  "kind": "rank",
+  "number": 3,
+  "mentor": "izolda",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#c:is_desert",
+              "minecraft:desert",
+              "#minecraft:is_badlands",
+              "#c:is_badlands"
+            ],
+            "time": "night"
+          }
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#c:is_snowy",
+              "#c:is_icy",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ],
+            "time": "dawn"
+          }
+        },
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 200
+        }
+      ]
+    }
+  ]
+}

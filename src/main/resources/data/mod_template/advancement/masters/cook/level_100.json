@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/cook/level_50",
+  "display": {
+    "icon": {
+      "id": "minecraft:enchanted_golden_apple"
+    },
+    "title": {
+      "translate": "advancements.mod_template.cook.level_100.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.cook.level_100.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:profession_level",
+      "conditions": {
+        "profession": "cook",
+        "level": 100
+      }
+    }
+  }
+}

@@ -1,0 +1,189 @@
+~ paraska | Параска Щедра | Paraska the Generous | kai
+hi0 Заходь, дитино, тільки ноги витри. І не лякайся опудала: воно ввечері... гуляє. Я Параска. Їсти будеш? || Come in, child, but wipe your feet. And don't mind the scarecrow: of an evening he... takes walks. I'm Paraska. Hungry?
+hi О, {player}! Земля сьогодні пухка, як перина. І опудало про тебе питало. Не словами, соломою. || Oh, {player}! The soil's as soft as a feather bed today. And the scarecrow asked about you. Not in words, in straw.
+hi9 Сідай, {player}, просто сідай. Ти вже знаєш усе, що я знаю, а від себе й більше. || Sit, {player}, just sit. You know everything I know by now, and more of your own.
+full Дві ниви в тебе, {player}, а рук теж дві. На третю сил не стане. Відпусти одну, голубе, тоді й посіємо. || You've two fields, {player}, and just two hands. You haven't strength for a third. Let one go, dear, and then we'll sow.
+me Опудало зробив мій Степан. Перед тим як піти по сіль і не повернутися. Набив соломою, дав йому свій капелюх. «Хай, — каже, — стереже, доки прийду». Сорок жнив стереже. А десь від тридцятих почало ходити. || My Stepan made the scarecrow. Before he went for salt and didn't come back. Stuffed him with straw, gave him his hat. "Let him keep watch", he said, "till I return." Forty harvests he's kept it. And around the thirtieth he started walking.
+idle Кшш! Ні, то не тобі, то горобцеві. || Shoo! No, not you, that sparrow.
+idle *Сипле жменю зерна тому, хто стоїть у тіні* || *Tosses a handful of grain to someone in the shadows*
+idle Хто рано встає, той бачить, як опудало лягає. || Early risers get to see the scarecrow go to bed.
+
+item straw_glove | cloth:straw | Солом'яна рукавиця | Straw Glove | Тепла зсередини. Чому? | Warm on the inside. Why?
+item old_hat | hat:straw | Степанів капелюх | Stepan's Hat | Під стрічкою заховане насіння маку | Poppy seeds hidden under the band
+item salt_bag | bag:grey | Торбинка солі | Bag of Salt | Зав'язана дуже дбайливо. Майже донесена | Tied with great care. Almost brought home
+item scare_heart | seed:red | Зерно замість серця | A Grain for a Heart | Проросло | It has sprouted
+item milestone | rock:grey | Дорожній камінь | Milestone Chip | «До Параски: день ходи» | "To Paraska's: one day's walk"
+item wedding_seed | seed:gold | Весільне зерно | Wedding Grain | Його сиплють на щастя й ніколи не рахують | Thrown for luck and never counted
+
+= entry | Долоні й земля | Palms and Soil | 25 | minecraft:bone_meal*32, minecraft:iron_hoe*1
+. Фермером хочеш? То покажи долоні. ...М'якенькі. Нічого, земля вирівняє. || Want to be a farmer? Show me your palms. ...Soft ones. Never mind, the soil will see to that.
+. Поле перевіряє просто: чи даси більше, ніж береш. Принеси хліба на стіл, перегною... ну, хоч борошна кісткового. І глянь, чи не бачив хто рукавиці мого опудала. Прийшло вранці з однією. || A field tests you simply: will you give more than you take? Bring bread for the table and muck... well, bone meal at least. And see if anyone's found my scarecrow's glove. He came home this morning with one.
++ Прийшло?! || Came home?!
+# bring 8 minecraft:bread | Принеси хліба на стіл | Bring bread for the table
+# bring 16 minecraft:bone_meal | Принеси кісткове борошно для поля | Bring bone meal for the field
+# find straw_glove b=plains,forest,savanna | Знайди солом'яну рукавицю на рівнині чи в лісі | Find the straw glove on the plains or in a forest
+? Прийшло, прийшло. Ноги в росі, задоволене. Я не питаю, куди ходить: доросле вже. || He did, he did. Dew on his feet, pleased with himself. I don't ask where he goes: he's grown up.
+! Ось вона. Тепла... Глянь, {player}, воно мені киває. То воно тобі киває! || Here it is. Warm... Look, {player}, he's nodding at me. No, he's nodding at you!
+! Раз опудало прийняло, то й поле прийме. Бери мотику, дитино. || If the scarecrow accepts you, so will the field. Take a hoe, child.
+
+= gate_1 | Капелюх пішов у світ | The Hat Goes Wandering | 50 | minecraft:bone_meal*32, minecraft:pumpkin_seeds*4
+. Опудало сьогодні сидить і не ворушиться. Без капелюха! Вітер зірвав, а без капелюха воно не знає, хто воно. || The scarecrow's sitting there today and won't move. No hat! The wind snatched it, and without the hat he doesn't know who he is.
+. Знайди, голубе. А поле нехай шумить: збери врожай, щоб воно чуло, що роботи ще багато. || Find it, dear. And let the field rustle: bring in a harvest, so he hears there's plenty of work left.
++ Поверну йому капелюх. || I'll get him his hat back.
+# deed harvested 64 | Збери шістдесят чотири стиглі рослини | Harvest sixty-four ripe crops
+# find old_hat b=plains,hills,savanna t=day | Удень знайди Степанів капелюх серед рівнин чи пагорбів | By day, find Stepan's hat on the plains or hills
+? Вітер у нас із характером, але чемний: кидає там, де видно. || Our wind has a temper but good manners: he drops things in plain view.
+! Капелюх! І глянь, під стрічкою мак... Степан завжди казав: «Мак, щоб дорога не забула додому». || The hat! And look, poppy seeds under the band... Stepan always said: "Poppy, so the road remembers the way home."
+! *Опудало поправляє капелюх. І дивиться на дорогу.* Воно ж туди щоночі й ходить, {player}. Воно його шукає. || *The scarecrow straightens his hat. And looks at the road.* That's where he goes every night, {player}. He's looking for him.
+
+= gate_2 | День ходи | One Day's Walk | 100 | mod_template:mineral_fertilizer*4, mod_template:royal_grain*1
+. Уночі я пішла за ним. Стара, у капцях! Воно йде рівно, до старого тракту, і там стоїть, доки не посіріє. Чекає когось. || I followed him last night. An old woman in slippers! He walks straight to the old road and stands there till it greys. Waiting for someone.
+. Там був дорожній камінь. Нема, розбили. Знайди хоч уламок, хочу знати, що на ньому писало. І нагодуй худобу, голубе, я з цими походами геть запустила. || There used to be a milestone. It's gone, smashed. Find at least a chip, I want to know what it said. And see to the animals, dear, I've neglected them with all this walking.
++ Капці бережіть, я сходжу. || Mind your slippers, I'll go.
+part
+# find milestone b=plains,forest,hills t=dusk | Надвечір знайди уламок дорожнього каменя | At dusk, find a chip of the milestone
+# deed tended 8 | Вісім разів попорай худобу: доїння, стрижка, забій | Tend animals eight times: milking, shearing, slaughter
+? Корова питає, де я ночами. Кажу: на побаченні. || The cow asks where I go at night. I tell her: on a date.
+! «До Параски: день ходи». Це Степанова рука! Він дійшов до тракту. Він був за один день від хати. || "To Paraska's: one day's walk." That's Stepan's hand! He reached the old road. He was one day from home.
+part
+# bring 32 minecraft:wheat *1 | Принеси пшениці якістю ★ або вище | Bring wheat of quality ★ or better
+# deed harvested 96 | Збери дев'яносто шість стиглих рослин | Harvest ninety-six ripe crops
+? Спечу хліба на дорогу. Не знаю кому. Може, собі. || I'll bake bread for the road. I don't know for whom. Maybe for myself.
+! Сорок років я казала собі: пішов і забув. А він ішов сюди. Дякую, {player}. Важкий хліб вийшов, але справжній. || For forty years I told myself: he left and forgot. And he was on his way here. Thank you, {player}. The bread came out heavy, but it's honest.
+
+= gate_3 | Сіль | Salt | 180 | mod_template:mineral_fertilizer*8, mod_template:royal_grain*2
+. Він ішов по сіль, пам'ятаєш? Я тоді накричала. Борщ був прісний, а я втомлена. Останнє, що він почув від мене, було «без солі не приходь». || He'd gone for salt, remember? I'd shouted at him. The borshch was bland and I was tired. The last thing he heard from me was "don't come back without salt".
+. Сорок років солю так, що люди плачуть. Знайди, {player}, чи була та сіль. Хай уже знатиму. || For forty years I've salted so that people weep. Find out, {player}, if there ever was any salt. Let me know at last.
++ Дізнаюся. || I'll find out.
+part
+# find salt_bag b=desert,beach,savanna,badlands | Знайди торбинку солі серед пісків, саван чи на березі | Find the bag of salt among sands, savannas or on a shore
+# deed harvested 160 | Збери сто шістдесят стиглих рослин | Harvest one hundred and sixty ripe crops
+? Сіль тоді возили від моря, через піски. Сама б пішла, та опудало не пускає. || Salt used to come from the sea, across the sands. I'd go myself, but the scarecrow won't let me.
+! Зав'язана його вузлом. Подвійним, щоб не розсипалося. Він її НІС. || Tied with his knot. A double one, so it wouldn't spill. He was CARRYING it.
+! Занеси дрібку Остапові, прошу. Хай зварить той самий борщ. Сама я не втраплю в міру: руки пам'ятають лише «забагато». || Take a pinch to Ostap, please. Let him cook that same borshch. I'd never hit the measure: my hands remember only "too much".
+part by=ostap
+# bring 16 minecraft:beetroot *2 | Принеси Остапові буряків якістю ★★ | Bring Ostap beetroots of quality ★★
+# bring 16 minecraft:potato *2 | Принеси Остапові картоплі якістю ★★ | Bring Ostap potatoes of quality ★★
+? Борщ, від якого пішов чоловік? Це, друже, відповідальність. Тільки добірне. || The borshch that sent a man away? That, my friend, is a responsibility. Only the choicest.
+! Солив тричі по дрібці й раз думкою. Несіть, доки гарячий. І скажіть їй: у борщі нема її провини. Я перевірив. || Salted it thrice with a pinch and once with a thought. Take it while it's hot. And tell her: there's no guilt of hers in this borshch. I checked.
+part
+# bring 24 minecraft:wheat *2 | Принеси пшениці якістю ★★ на поминальний хліб | Bring wheat of quality ★★ for the memorial bread
+# visit t=dusk b=plains,forest,hills | Постій надвечір на тракті серед рівнин, лісу чи пагорбів | Stand at dusk by the road among plains, forest or hills
+? Поставлю миску й на той бік столу. Просто так. || I'll set a bowl on the other side of the table too. Just because.
+! *Вона їсть мовчки. Опудало сидить навпроти, у капелюсі, і перед ним теж миска. Порожня. Хто з'їв?* || *She eats in silence. The scarecrow sits across from her in his hat, with a bowl before him too. An empty one. Who ate it?*
+! Саме стільки солі, {player}. Саме стільки. || Just that much salt, {player}. Just that much.
+
+= gate_4 | Зерно замість серця | A Grain for a Heart | 260 | mod_template:alchemical_fertilizer*4, mod_template:royal_honey*1
+. {player}, воно захворіло. Опудало! Солома сиплеться, не ходить уже третю ніч. Я ж бачила, як Степан його робив: у груди поклав зерно. А зерна нема. || {player}, he's ill. The scarecrow! His straw is falling out, he hasn't walked for three nights. I watched Stepan make him: he put a grain in his chest. And the grain is gone.
+. Мабуть, випало на тій дорозі. Без нього воно просто дрючки. А я... а мені тоді знову ні з ким вечеряти. || It must have dropped on that road. Without it he's just sticks. And I... I'll have no one to sup with again.
++ Він ще походить. || He'll walk again.
+part
+# find scare_heart b=flower,plains,forest t=dawn | На світанку знайди зерно з грудей опудала серед квітів, рівнин чи лісу | At dawn, find the grain from the scarecrow's chest among flowers, plains or forest
+# deed harvested 240 | Збери двісті сорок стиглих рослин | Harvest two hundred and forty ripe crops
+? Таке зерно не губиться. Воно сіється. Шукай уранці, де роса найгустіша. || A grain like that doesn't get lost. It gets sown. Look in the morning where the dew is thickest.
+! Проросло... Корінцем за землю тримається й нагору тягнеться. Його тепер назад не покладеш: затісно. || It has sprouted... Holding the earth with its root and reaching up. You can't put it back now: it'd be cramped.
+part
+# bring 32 minecraft:wheat,minecraft:carrot,minecraft:potato,minecraft:beetroot *3 | Принеси тридцять два плоди якістю ★★★: паросткові треба сусідів | Bring thirty-two crops of quality ★★★: the sprout needs neighbours
+# deed tended 15 | П'ятнадцять разів попорай худобу | Tend animals fifteen times
+? Посадимо його просто в груди, в добру землю. Хай росте там, де йому тепло. || We'll plant it right in his chest, in good soil. Let it grow where it's warm.
+! *Удосвіта опудало стоїть біля вікна. З-під сорочки визирає зелений колосок.* || *At dawn the scarecrow stands by the window. A green ear of wheat peeks out from under his shirt.*
+! Воно тепер не сторож, {player}. Воно живе. Я йому сказала, що чекати більше не треба. Можна просто бути вдома. || He isn't a watchman any more, {player}. He's alive. I told him there's no need to wait now. One can simply be at home.
+
+= gate_5 | Сорок перші жнива | The Forty-First Harvest | 400 | mod_template:alchemical_fertilizer*8, mod_template:royal_honey*2, mod_template:royal_grain*2
+. Знаєш, що я надумала на старість, {player}? Свято! Сорок років не було музики в цьому дворі. А тепер хочу довгого столу, щоб краю не видно. || Know what I've decided in my old age, {player}? A feast! Forty years without music in this yard. Now I want a table so long you can't see the end of it.
+. Людей у нас багато самотніх, і всі сидять по хатах і думають, що вони такі одні. Зберемо врожай, який годиться на стіл і королю, і сусідові. || We've plenty of lonely folk, each at home thinking they're the only one. Let's gather a harvest fit for a king's table and a neighbour's too.
++ Стіл аж до обрію! || A table to the horizon!
+part
+# deed harvested 400 | Збери чотириста стиглих рослин | Harvest four hundred ripe crops
+# find wedding_seed b=flower,plains,forest t=day | Удень знайди весільне зерно: ним Степан і Параска засівали двір | By day, find a wedding grain: Stepan and Paraska once sowed the yard with them
+? Нам тоді сипали золоте зерно. Одне покотилося за ворота й не далося. Степан сказав: «Хай, це на онуків». || They threw golden grain over us. One rolled out of the gate and wouldn't be caught. Stepan said: "Let it be, that one's for the grandchildren."
+! Знайшлося! Сорок три роки котилося... Ну що, дитино. Онуків нема. Тримай ти. || Found! It's been rolling for forty-three years... Well, child. There are no grandchildren. You hold it.
+part by=luka
+# bring 24 minecraft:carrot *3 | Принеси Луці моркви якістю ★★★ для лісових гостей | Bring Luka carrots of quality ★★★ for the forest guests
+? Параска кличе ліс на гостину? Увесь?! Вовк прийде. Лісовик прийде. Неси моркву, я всіх задобрю. || Paraska's inviting the forest over? All of it?! The wolf will come. The Leshy will come. Bring carrots, I'll sweeten them all.
+! Прийдуть. Вовк обіцяв бути в краватці. Лісовик питає, чи можна з пеньком. || They'll come. The wolf promised to wear a tie. The Leshy asks if he may bring a stump.
+part
+# bring 48 minecraft:wheat *4 | Принеси сорок вісім снопів пшениці якістю ★★★★ | Bring forty-eight wheat of quality ★★★★
+# deed tended 25 | Двадцять п'ять разів попорай худобу | Tend animals twenty-five times
+? Муку сама змелю. Тісто сама. А пританцьовувати вже можеш починати. || I'll grind the flour myself. The dough too. You can start tapping your feet, though.
+! *Стіл іде через двір, за ворота й по старому тракту. За ним сидять усі. Опудало ріже хліб.* || *The table runs across the yard, through the gate and along the old road. Everyone's at it. The scarecrow is slicing the bread.*
+! Чуєш, як шумить, {player}? То не вітер. То люди. || Hear that rustling, {player}? It isn't the wind. It's people.
+@ dance | Потанцюймо, бабо Параско! | Dance with me, Granny Paraska! | Ой, коліна!.. *За хвилину вона веде.* Степане, дивись! Я ще можу! | Oh, my knees!.. *A minute later she's leading.* Stepan, look! I've still got it!
+@ quiet | Посидьмо тихо, подивімося. | Let's sit quietly and watch. | Вона кладе голову тобі на плече. «Оце, дитино, і є врожай». | She rests her head on your shoulder. "This, child, is the harvest."
+
+~ zhyva | Жива Колосиста | Zhyva of the Ears | makena
+hi0 *Де вона ступає, там пробивається трава.* Ти ще сієш на рік. Приходь, як навчишся сіяти на віки. || *Where she steps, grass breaks through.* You still sow for a year. Come when you learn to sow for ages.
+hi {player}. Земля підняла голову, коли ти ввійшов. Кажи. || {player}. The soil raised its head when you came in. Speak.
+hi9 Стій тут трохи, {player}. Біля тебе краще сходить. || Stay a while, {player}. Things sprout better near you.
+me Мене сіють щовесни й ховають щозими. Люди думають, що я богиня врожаю. Ні. Я та мить, коли зерно вирішує спробувати. || I'm sown each spring and buried each winter. People think I'm a harvest goddess. No. I'm the moment a seed decides to try.
+idle *Дме на долоню, і з неї злітає насіння* || *Blows on her palm, and seeds fly up*
+idle Зима не ворог. Зима ковдра. || Winter is no enemy. Winter is a blanket.
+idle Чуєш, лускає? Перша брунька. || Hear that crack? The first bud.
+
+item barren_soil | bag:brown | Жменя мертвої землі | Handful of Dead Soil | Не пахне нічим. Зовсім | It smells of nothing. At all
+item winter_seed | seed:silver | Зерно, що спить | Sleeping Grain | Спить третю тисячу років і хропе | Asleep for its third thousand years, and snoring
+item spring_ring | ring:green | Перевесло весни | Spring's Straw Band | Сплетене з першого тепла | Plaited from the first warmth
+
+= rank_1 | Щодня | Every Day | 0 | mod_template:royal_grain*2
+. Перший ранг не диво. Він щодня. Устав, вийшов, схилився. І так, доки поле звикне до твоєї тіні. || The first rank isn't a wonder. It's every day. Rise, go out, bend down. Until the field gets used to your shadow.
+# deed harvested 600 | Збери шістсот стиглих рослин | Harvest six hundred ripe crops
+? Нудьгуєш? То ти ще рахуєш. || Bored? Then you're still counting.
+! Поле сьогодні сумувало, що ти пізно. Гарний знак. || The field missed you when you were late today. A good sign.
+= rank_2 | Найкраще | The Best | 0 | mod_template:royal_grain*2, mod_template:star_dust*2
+. Другий ранг: віддати найкраще, а не зайве. Рука заперечить. Умов її. || The second rank: give the best, not the spare. Your hand will object. Persuade it.
+# bring 48 minecraft:wheat,minecraft:carrot,minecraft:potato,minecraft:beetroot *4 | Принеси сорок вісім плодів якістю ★★★★ | Bring forty-eight crops of quality ★★★★
+? Це не шкода, це звичка жаліти. Мине. || It isn't regret, it's the habit of sparing. It passes.
+! Легше, правда? Повна жменя не може взяти нічого нового. || Lighter, isn't it? A full hand can't take anything new.
+= rank_3 | Спільне дихання | One Breath | 0 | mod_template:royal_honey*1, mod_template:star_dust*2
+. Хто знає лише зерно, той знає пів поля. Друга половина мукає. || Who knows only grain knows half the field. The other half moos.
+# deed tended 60 | Шістдесят разів попорай худобу | Tend animals sixty times
+# bring 16 minecraft:honeycomb | Принеси стільники: бджоли теж фермери | Bring honeycomb: bees are farmers too
+? Сядь біля теляти й помовч. Дихай, як воно. || Sit by a calf and be silent. Breathe as it breathes.
+! Тепер ви дихаєте разом: трава, звір і ти. Це і є господарство. || Now you breathe together: grass, beast and you. That is a farm.
+= rank_4 | Мертва земля | Dead Soil | 0 | mod_template:royal_honey*1, mod_template:meteor_heart*1
+. Є місце, де не росте нічого. Не зле, просто забуте. Принеси мені жменю звідти, а я покажу, що забуте не означає мертве. || There's a place where nothing grows. Not cursed, just forgotten. Bring me a handful and I'll show you that forgotten doesn't mean dead.
+part
+# find barren_soil b=desert,badlands | Знайди жменю мертвої землі в пустелі чи безплідних землях | Find a handful of dead soil in a desert or badlands
+? Не шукай страшне. Шукай сумне. || Don't look for frightful. Look for sad.
+! Бідолашна... Пахне нічим. Нагодуймо. || Poor thing... It smells of nothing. Let's feed it.
+part
+# bring 64 minecraft:bone_meal | Принеси шістдесят чотири порції кісткового борошна | Bring sixty-four bone meal
+# deed harvested 300 | Збери триста стиглих рослин | Harvest three hundred ripe crops
+? Їй снилася трава. Я чула, вона бурмотіла. || It dreamt of grass. I heard it mutter.
+! *На сірій жмені стоїть одна стеблинка й тремтить від гордості.* || *On the grey handful stands a single blade, trembling with pride.*
+= rank_5 | Сіяти на віки | Sowing for Ages | 0 | mod_template:royal_honey*2, mod_template:star_steel_ingot*1
+. Останній ранг: посіяти те, чого не побачиш. Дерево, у тіні якого сидітиме хтось незнайомий. || The last rank: to sow what you won't live to see. A tree in whose shade a stranger will sit.
+# bring 64 #minecraft:saplings | Принеси шістдесят чотири саджанці | Bring sixty-four saplings
+# deed harvested 800 | Збери вісімсот стиглих рослин | Harvest eight hundred ripe crops
+# visit b=plains,forest,hills w=rain | Постій під дощем серед рівнин, лісу чи пагорбів | Stand in the rain on plains, in a forest or on hills
+? Дощ прийде сам. Дощі люблять, коли на них чекають, а не кличуть. || The rain will come by itself. Rains like being waited for, not called.
+! Через сто років тут хтось засне в холодку й не знатиме твого імені. А земля знатиме, {player}. || In a hundred years someone will doze off in this shade and not know your name. But the earth will, {player}.
+
+= master_1 | Зерно, що хропе | The Snoring Grain | 300 | mod_template:star_dust*4, mod_template:royal_grain*2
+. Ходи ближче, скажу пошепки. Було зерно, яке не захотіло сходити. Перше в світі. Сказало «ще п'ять хвилин» і спить третю тисячу років. || Come closer, I'll whisper. There was a grain that didn't want to sprout. The first in the world. It said "five more minutes" and has slept for its third thousand years.
+. Я завжди думала, що воно боягуз. А цієї зими почула, як воно хропе, і мені стало його шкода. Знайди, лиш не розбуди. || I always thought it a coward. But this winter I heard it snore and felt sorry for it. Find it, only don't wake it.
+# find winter_seed b=snowy,taiga,mountain | Знайди зерно, що спить, серед снігу, тайги чи гір | Find the sleeping grain in snow, taiga or mountains
+# deed harvested 300 | Збери триста стиглих рослин | Harvest three hundred ripe crops
+? Навшпиньки, {player}. Воно спить чуйно, як усі, хто боїться. || On tiptoe, {player}. It sleeps lightly, like everyone who's afraid.
+! Тс-с-с... Яке маленьке. І міцно-міцно стулене. Чого ж ти злякалося, дурненьке? || Shhh... So small. And shut so tight. What were you afraid of, silly thing?
+= master_2 | Чого боїться зерно | What a Grain Fears | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
+. Я богиня й не розумію страху. А Параска розуміє: вона сорок років боялася дороги. Хай посидить із ним. І опудало нехай: у нього теж було зерно. || I'm a goddess and don't understand fear. But Paraska does: for forty years she was afraid of a road. Let her sit with it. And the scarecrow too: he had a grain of his own.
+part by=paraska
+# bring 16 minecraft:bread *3 | Принеси Парасці шістнадцять хлібин якістю ★★★ | Bring Paraska sixteen loaves of quality ★★★
+# deed tended 20 | Двадцять разів попорай худобу | Tend animals twenty times
+? Посидіти з малим? Та чого ж ні. Тільки хліба принеси, з порожнім столом розмови не буде. || Sit with the little one? Why not. Only bring bread, there's no talk at an empty table.
+! Балакали до ранку. Знаєш, чого воно боїться? Що зійде, а навколо нікого. Казало: «Перше завжди саме». Ой, дитино... || We talked till morning. Know what it's afraid of? That it'll sprout and there'll be no one around. It said: "The first is always alone." Oh, child...
+part
+# find spring_ring t=dawn b=flower,plains | На світанку знайди перевесло весни серед квітів чи рівнин | At dawn, find spring's straw band among flowers or on the plains
+# bring 32 #c:seeds,minecraft:wheat_seeds | Принеси тридцять дві насінини: хай має сусідів | Bring thirty-two seeds: let it have neighbours
+? Воно було першим. Навколо й справді нікого не було. І ніхто не подумав, ніхто не сказав... || It was the first. There truly was no one around. And no one thought of it, no one said...
+! *Перевесло лягає колом, у коло лягають насінини, і зерно посередині тихо перестає хропіти.* Слухає. || *The band lies in a circle, seeds lie in the circle, and the grain in the middle quietly stops snoring.* It's listening.
+= master_3 | Ще п'ять хвилин | Five More Minutes | 600 | mod_template:meteor_heart*2, mod_template:star_steel_ingot*2, mod_template:keepsake_farmer*1
+. Воно питає, чи буде тепло. І чи буде світло вночі. І чи прийдеш ти. Три тисячі років боялося спитати. || It asks if it'll be warm. And if there'll be light at night. And if you'll come. For three thousand years it was afraid to ask.
+. Зробімо так, щоб на всі три була відповідь «так». || Let's make the answer to all three "yes".
+# deed stars 1 | Розбий осердя метеорита: буде світло вночі | Break the heart of a meteorite: there'll be light at night
+# bring 64 minecraft:wheat *4 | Принеси шістдесят чотири снопи пшениці якістю ★★★★: буде тепло | Bring sixty-four wheat of quality ★★★★: it'll be warm
+# deed harvested 500 | Збери п'ятсот стиглих рослин: ти прийдеш | Harvest five hundred ripe crops: you'll come
+? Каже: «Іще п'ять хвилин». Але вже іншим голосом. || It says: "Five more minutes." But in a different voice now.
+! *Лускає так тихо, що чують лише ті, хто чекав. Два листочки, старші за гори, розгортаються й кліпають на сонце.* || *It cracks so softly that only those who waited can hear. Two leaves older than the mountains unfold and blink at the sun.*
+! «Ой, — каже воно. — Вас так багато». *Жива плаче дощем.* Лушпинка твоя, {player}. У ній три тисячі років хтось наважувався. || "Oh," it says. "There are so many of you." *Zhyva weeps rain.* The husk is yours, {player}. For three thousand years someone was plucking up courage inside.

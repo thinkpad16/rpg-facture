@@ -1,0 +1,40 @@
+{
+  "profession": "blacksmith",
+  "kind": "entry",
+  "mentor": "hordii",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "#minecraft:coals"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "minecraft:iron_ingot"
+          ]
+        },
+        {
+          "type": "find",
+          "find": "cinder_poker",
+          "where": {
+            "biomes": [
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_forest",
+              "#c:is_forest"
+            ]
+          },
+          "look": 10
+        }
+      ]
+    }
+  ]
+}

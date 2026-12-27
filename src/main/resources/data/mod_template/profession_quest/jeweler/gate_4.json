@@ -1,0 +1,50 @@
+{
+  "profession": "jeweler",
+  "kind": "gate",
+  "number": 4,
+  "mentor": "solomiia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "half_ring",
+          "where": {
+            "biomes": [
+              "#minecraft:is_beach",
+              "#c:is_beach",
+              "#minecraft:is_ocean",
+              "#c:is_ocean",
+              "#minecraft:is_river",
+              "#c:is_river"
+            ],
+            "time": "dusk"
+          },
+          "look": 50
+        },
+        {
+          "type": "bring",
+          "count": 3,
+          "items": [
+            "#mod_template:cut_gems"
+          ],
+          "stars": 3
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "jewels",
+          "count": 5
+        },
+        {
+          "type": "deed",
+          "deed": "sockets",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}

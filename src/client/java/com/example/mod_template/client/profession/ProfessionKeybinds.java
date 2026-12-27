@@ -34,16 +34,12 @@ public final class ProfessionKeybinds {
         KeyBindingHelper.registerKeyBinding(OPEN);
         KeyBindingHelper.registerKeyBinding(FORGE_GUIDE);
         ProfessionBench.register();
-        com.example.mod_template.client.render.HearthShowcase.register();
-        com.example.mod_template.client.render.TongsShowcase.register();
-        com.example.mod_template.client.render.FittingSheet.register();
-        com.example.mod_template.client.render.FittingShowcase.register();
         com.example.mod_template.api.client.ProfessionScreens.registerNetworking();
 
         // Also allow pressing FORGE_GUIDE (H) while hovering a live Forge Blank / tool inside any inventory GUI!
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>
-                && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")) {
+                && com.example.mod_template.client.compat.RecipeViewer.PRESENT) {
                 net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.afterKeyPress(screen).register((scr, key, scan, mods) -> {
                     if (FORGE_GUIDE.matches(key, scan)) {
                         com.example.mod_template.client.compat.emi.EmiForgeJump.openFromHoveredGui(client);
@@ -60,7 +56,7 @@ public final class ProfessionKeybinds {
             }
             while (FORGE_GUIDE.consumeClick()) {
                 if (client.screen == null && client.player != null
-                    && net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")) {
+                    && com.example.mod_template.client.compat.RecipeViewer.PRESENT) {
                     com.example.mod_template.client.compat.emi.EmiForgeJump.openFromWorld(client);
                 }
             }

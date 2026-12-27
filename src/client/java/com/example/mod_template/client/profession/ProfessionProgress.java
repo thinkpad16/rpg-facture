@@ -205,6 +205,13 @@ public final class ProfessionProgress {
         return xp;
     }
 
+    /** Experience waiting behind a mentor's quest. */
+    public long bank() {
+        return bank;
+    }
+
+    private long bank;
+
     public long xpNeeded() {
         return xpNeeded;
     }
@@ -512,6 +519,7 @@ public final class ProfessionProgress {
             p.kept = e.kept();
             p.xp = e.xp();
             p.xpNeeded = e.xpNeeded();
+            p.bank = e.bank();
             p.mastered = new Mastered(e.mastery(), e.masteryXp());
             p.ranks.clear();
             p.ranks.putAll(e.ranks());

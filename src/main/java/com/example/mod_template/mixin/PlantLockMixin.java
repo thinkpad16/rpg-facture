@@ -1,7 +1,9 @@
 package com.example.mod_template.mixin;
 
+import com.example.mod_template.profession.Profession;
+import com.example.mod_template.profession.Refuse;
 import com.example.mod_template.unlock.Unlocks;
-import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -29,9 +31,8 @@ abstract class PlantLockMixin {
         if (genome != null && genome.stable() && com.example.mod_template.farmer.GraftCrops.matchesSeed(
                 genome.crops().getFirst(),context.getItemInHand())) return;
         int level = Unlocks.table(player).plantLevel(self);
-        if (!player.level().isClientSide()) {
-            player.displayClientMessage(Component.translatable("message.mod_template.unlock.plant", level)
-                .withStyle(net.minecraft.ChatFormatting.RED), true);
+        if (player instanceof ServerPlayer sp) {
+            Refuse.level(sp, "message.mod_template.unlock.plant", Profession.FARMER, level);
         }
         cir.setReturnValue(InteractionResult.FAIL);
     }

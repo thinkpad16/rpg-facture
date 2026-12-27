@@ -106,20 +106,6 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
         poseStack.translate(-0.5, -0.5, -0.5);
 
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
-        VertexConsumer glowVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
-
-        // ------------------------------------------------------------------
-        // Layer 1: Progress cracks illuminating side spires for each landed strike!
-        // ------------------------------------------------------------------
-        if (strikesDone > 0) {
-            Spire[] all = RpgCrystalGeometry.allSpires(size);
-            int progCol = missRatio > 0f
-                ? 0xE8FF3030
-                : legend ? 0xF0FFE666 : 0xE0FFF4C8;
-            for (int i = 1; i < all.length && i <= strikesDone; i++) {
-                drawProgressCrack(poseStack, glowVc, all[i], progCol);
-            }
-        }
 
         // ------------------------------------------------------------------
         // Layer 2: Non-overlapping harmonic target zone + gliding luminous ring on MAIN spire!
@@ -173,7 +159,6 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
 
         wrapFullBand(vc, mat, x0, x1, z0, z1, zoneLo - borderT, zoneLo, 0.0062f, rimCol);
         wrapFullBand(vc, mat, x0, x1, z0, z1, zoneLo, perfLo, 0.0058f, zoneFill);
-        wrapFullBand(glowVc, mat, x0, x1, z0, z1, perfLo, perfHi, 0.0066f, perfCoreCol);
         wrapFullBand(vc, mat, x0, x1, z0, z1, perfHi, zoneHi, 0.0058f, zoneFill);
         wrapFullBand(vc, mat, x0, x1, z0, z1, zoneHi, zoneHi + borderT, 0.0062f, rimCol);
 
@@ -190,8 +175,26 @@ public final class RpgCrystalBlockEntityRenderer implements BlockEntityRenderer<
             : legend ? 0xFAFFF08A : 0xFAFFFDF0;
         float ringEps = 0.0112f;
         wrapFullBand(vc, mat, x0, x1, z0, z1, rLo - ringRimT, rLo, ringEps, ringRim);
-        wrapFullBand(glowVc, mat, x0, x1, z0, z1, rLo, rHi, ringEps, ringCol);
         wrapFullBand(vc, mat, x0, x1, z0, z1, rHi, rHi + ringRimT, ringEps, ringRim);
+
+        // Everything that glows comes after: asking the game for a second buffer closes the first one, and drawing on
+        // into that one crashes the game.
+        VertexConsumer glowVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
+        // ------------------------------------------------------------------
+        // Layer 1: Progress cracks illuminating side spires for each landed strike!
+        // ------------------------------------------------------------------
+        if (strikesDone > 0) {
+            Spire[] all = RpgCrystalGeometry.allSpires(size);
+            int progCol = missRatio > 0f
+                ? 0xE8FF3030
+                : legend ? 0xF0FFE666 : 0xE0FFF4C8;
+            for (int i = 1; i < all.length && i <= strikesDone; i++) {
+                drawProgressCrack(poseStack, glowVc, all[i], progCol);
+            }
+        }
+
+        wrapFullBand(glowVc, mat, x0, x1, z0, z1, perfLo, perfHi, 0.0066f, perfCoreCol);
+        wrapFullBand(glowVc, mat, x0, x1, z0, z1, rLo, rHi, ringEps, ringCol);
 
         // D) Unmistakable Alignment Flash Brackets: snap right onto the crystal the instant it's time to click!
         if (inGood) {

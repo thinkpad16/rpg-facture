@@ -1,5 +1,7 @@
 package com.example.mod_template.net;
 
+import com.example.mod_template.compat.Claims;
+import net.minecraft.core.BlockPos;
 import com.example.mod_template.bamboo.RpgBambooBlockEntity;
 import com.example.mod_template.herb.RpgHerbBlockEntity;
 import com.example.mod_template.lily.RpgLilyBlockEntity;
@@ -34,7 +36,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgOreBlockEntity oreBe) {
@@ -49,7 +51,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof com.example.mod_template.mining.crystal.RpgCrystalBlockEntity crysBe) {
@@ -65,7 +67,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgHerbBlockEntity herbBe) {
@@ -81,7 +83,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgMossBlockEntity mossBe) {
@@ -97,7 +99,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgBambooBlockEntity bambooBe) {
@@ -113,7 +115,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgResinBlockEntity resinBe) {
@@ -129,7 +131,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgReedBlockEntity reedBe) {
@@ -145,7 +147,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgLilyBlockEntity lilyBe) {
@@ -161,7 +163,7 @@ public final class ModNetworking {
             ServerPlayer player = context.player();
             context.server().execute(() -> {
                 ServerLevel level = player.serverLevel();
-                if (!level.isLoaded(payload.pos())) {
+                if (!mayHarvest(player, payload.pos())) {
                     return;
                 }
                 if (level.getBlockEntity(payload.pos()) instanceof RpgVitalityBushBlockEntity vitalityBe) {
@@ -172,6 +174,12 @@ public final class ModNetworking {
                 }
             });
         });
+    }
+
+    /** These clicks pass the claims mod by, so whose land it is is asked here. */
+    private static boolean mayHarvest(ServerPlayer player, BlockPos pos) {
+        return player.level().isLoaded(pos) && player.level().getBlockEntity(pos) != null
+            && player.blockPosition().closerThan(pos, 16) && Claims.orTell(player, Claims.mayChange(player, pos));
     }
 
     private static float sanitizeMossOffset(float offset) {

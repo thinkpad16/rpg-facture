@@ -1,0 +1,74 @@
+{
+  "profession": "blacksmith",
+  "kind": "gate",
+  "number": 3,
+  "mentor": "hordii",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "torn_oath",
+          "where": {
+            "min_y": 101,
+            "biomes": [
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_hill",
+              "#c:is_hill"
+            ]
+          },
+          "look": 13
+        },
+        {
+          "type": "deed",
+          "deed": "tempered",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "oiled",
+          "count": 3
+        },
+        {
+          "type": "bring",
+          "count": 2,
+          "items": [
+            "#minecraft:hoes"
+          ],
+          "stars": 2
+        }
+      ],
+      "mentor": "paraska"
+    },
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "brother_hammer",
+          "where": {
+            "biomes": [
+              "#minecraft:is_river",
+              "#c:is_river",
+              "#minecraft:is_beach",
+              "#c:is_beach",
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp"
+            ]
+          },
+          "look": 14
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 3
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import net.spell_engine.rpg_series.config.ConfigFile;
 import net.spell_engine.rpg_series.item.Equipment;
 import net.spell_engine.rpg_series.item.Shield;
 import net.spell_engine.rpg_series.item.Shields;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.tiny_config.ConfigManager;
 
 import java.util.ArrayList;
@@ -34,6 +35,7 @@ public final class RpgShields {
         CONFIG.refresh();
         list();
         Shield.register(CONFIG.value.shields, ALL, RpgWeapons.SHIELDS_TAB, CustomShieldItem::new);
+        ALL.forEach(e -> ModArms.ALL.add(BuiltInRegistries.ITEM.get(e.id())));
         CONFIG.save();
     }
 

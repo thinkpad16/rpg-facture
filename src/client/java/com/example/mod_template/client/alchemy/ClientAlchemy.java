@@ -48,7 +48,6 @@ public final class ClientAlchemy {
         BlockEntityRenderers.register(AlchemyContent.CIRCLE_BE, c -> ClientAlchemy::renderCircle);
         ItemTooltipCallback.EVENT.register(ClientAlchemy::tooltip);
         BrewLooks.register();
-        AlchemyClientCheck.register();
     }
 
     private static void tooltip(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.TooltipFlag flag,
@@ -105,6 +104,10 @@ public final class ClientAlchemy {
                     lines.add(Component.literal(" · ").append(u).withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
             }
+        }
+        var temper = com.example.mod_template.smith.Tempering.of(stack);
+        if (temper != null) {
+            lines.add(1, temper.line());
         }
         CompoundTag coat = WeaponOil.coat(stack);
         if (coat != null) {

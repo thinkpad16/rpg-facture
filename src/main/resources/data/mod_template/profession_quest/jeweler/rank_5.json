@@ -1,0 +1,34 @@
+{
+  "profession": "jeweler",
+  "kind": "rank",
+  "number": 5,
+  "mentor": "feofan",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "shadow_facet",
+          "where": {
+            "max_y": -21
+          },
+          "look": 54
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "gems_cut",
+          "count": 25
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 20
+        }
+      ]
+    }
+  ]
+}

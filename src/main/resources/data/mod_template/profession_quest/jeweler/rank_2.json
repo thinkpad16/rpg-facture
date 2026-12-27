@@ -1,0 +1,22 @@
+{
+  "profession": "jeweler",
+  "kind": "rank",
+  "number": 2,
+  "mentor": "feofan",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "sockets",
+          "count": 12
+        },
+        {
+          "type": "deed",
+          "deed": "jewels",
+          "count": 6
+        }
+      ]
+    }
+  ]
+}

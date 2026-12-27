@@ -1,0 +1,41 @@
+{
+  "profession": "blacksmith",
+  "kind": "master",
+  "number": 3,
+  "mentor": "zorian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "forged",
+          "count": 15
+        },
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "#minecraft:coals"
+          ]
+        }
+      ],
+      "mentor": "hordii"
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 20
+        },
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "mod_template:star_steel_ingot"
+          ]
+        }
+      ]
+    }
+  ]
+}

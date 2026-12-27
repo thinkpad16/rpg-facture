@@ -1,0 +1,42 @@
+{
+  "profession": "alchemist",
+  "kind": "rank",
+  "number": 5,
+  "mentor": "izolda",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "last_word",
+          "where": {
+            "biomes": [
+              "#minecraft:is_ocean",
+              "#c:is_ocean",
+              "#minecraft:is_beach",
+              "#c:is_beach",
+              "#minecraft:is_river",
+              "#c:is_river"
+            ],
+            "time": "dawn"
+          },
+          "look": 9
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 20
+        },
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 256
+        }
+      ]
+    }
+  ]
+}

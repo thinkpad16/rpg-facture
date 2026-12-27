@@ -1,5 +1,6 @@
 package com.example.mod_template.gather;
 
+import com.example.mod_template.compat.Claims;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.NonNullList;
@@ -222,7 +223,7 @@ public final class Satchel extends Item {
             return InteractionResult.FAIL;
         }
         if (!player.mayBuild() || player.isSpectator() || !world.isEmptyBlock(soil.above())
-                || !world.mayInteract(player,soil.above()) || !player.mayUseItemAt(soil.above(),Direction.UP,seed)
+                || !Claims.mayChange(player, soil.above()) || !player.mayUseItemAt(soil.above(),Direction.UP,seed)
                 || com.example.mod_template.farmer.FarmerRules.isFakePlayer(player)) return InteractionResult.FAIL;
         // Placement uses the actual seed stack so level checks, lineage and normal item costs still apply.
         var hit = new net.minecraft.world.phys.BlockHitResult(context.getClickLocation(),Direction.UP,soil,false);

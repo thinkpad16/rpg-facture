@@ -28,6 +28,8 @@ description: Compact project map, build/safety rules, and token-saving workflow 
 - **Miner / Ore / Crucible / Crystals (`src/main/.../mining/`, `ore/`):** `Mining`, `MiningContent`, `MinerData`, `MinerWorld`, `GoldPan`, `Polishing`, `Seismoprobe`, `OreQuality`, `GemVeins`, `VeinGlow`, `MiningSelfTest`; `mining/crucible/{CrucibleRecipes,CrucibleSmelterBlock,CrucibleSmelterBlockEntity}`; `mining/crystal/{RpgCrystalBlock,RpgCrystalBlockEntity,RpgCrystalGeometry,CrystalCaveMobs,CrystalSpiderEntity,CrystalZombieEntity,CrystalSkeletonEntity}`; `ore/{RpgOreBlock,RpgOreBlockEntity,RpgOreTier,FissureLayout,OreFaceBasis,VeinCluster}`.
 - **Client HUD, Renderers & EMI (`src/client/.../client/`):** `ClientSmith`, `smith/{ForgeInspectHud,ProfessionInspectHud,ForgeUi,ClientSmithPerks}`, `mining/{ClientMining,MinerWorldSession}`, `render/`, `compat/emi/{EmiForging,EmiForgePath,EmiForgeStages,EmiForgeScenes,EmiForgeWidgets,EmiMining,EmiJewelcraft,EmiProfessions,EmiForgeJump,EmiUnlocks}`.
 - **Other Professions (`src/main/.../`):** `jeweler/`, `alchemy/`, `gather/`, `farmer/`, `cook/`.
+- **Mentor quests (`quest/`, `quest/npc/`, `ledger/`, `command/{QuestCommand,Perms}`):** level gates, NPCs_LD dialogs (only `quest/npc/NpcsLdMentors` may name that mod), crash-safe player records. Stories live in `tools/quests/stories/*.txt`; `python tools/quests/build_quests.py` regenerates quest data, dialogs, presets, lang keys and icons, so never edit those outputs by hand. Admin guide: `docs/QUESTS_UK.md`.
+- **Land claims (`compat/Claims`, `compat/OpacClaims`):** own packets and wide effects must ask `Claims.mayChange/mayUse/mayTouch`; only `OpacClaims` may name Open Parties and Claims. In-game check: `runClient -Pclaims` with `FALLEN_EDEN_QUESTS=6` in a throwaway world.
 - **Resources (`src/main/resources/`):** `assets/mod_template/lang/{uk_ua,en_us}.json`, `assets/mod_template/textures/`, `data/mod_template/recipe/{forging,jewelcraft}/*.json`.
 - **Tests:** `src/test/java/.../ModTemplateTest.java`.
 
@@ -38,6 +40,7 @@ description: Compact project map, build/safety rules, and token-saving workflow 
 - **Game logs / crashes:** `CX log prism|dev [--mod] [--grep RE]` and `CX crash prism|dev`. Open raw logs only at the `L<n>` lines named.
 - **Third-party jar API** (`libs/`, pack `mods/`): `CX jar NAME [CLASS_RE] [-m]` (mod id, entrypoints, packages; `-m` runs `javap -public`). Don't unzip or javap by hand.
 - **Recipes + lang/recipe validation:** `CX recipes`.
+- **Release:** `scripts/release.ps1` builds the players' jar without the test tools (`gradle/dev-classes.txt`; game code must never name them). `-PdevTools` keeps them; the deploy script passes it.
 - **Deploy:** `scripts/deploy-prism.ps1` refuses with `PRISM_OPEN` (exit 3) while the game runs. Claude Code runs it in the Terminal panel, because the app shell virtualizes `%APPDATA%`.
 - **Skills** (on demand): `fabric-mod-workflow` (build, self-test, logs, deploy) and `mod-assets-and-emi` (lang, EMI, recipes, textures). They live in `.agents/skills/`; the Claude Code copies are in `.claude/skills/`, so update both.
 - Give broad searches, audits and big log triage to a cheap subagent. Batch independent reads and edits.

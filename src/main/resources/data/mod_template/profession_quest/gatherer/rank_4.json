@@ -1,0 +1,40 @@
+{
+  "profession": "gatherer",
+  "kind": "rank",
+  "number": 4,
+  "mentor": "mavka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 10,
+          "items": [
+            "mod_template:starlight_moss_clump"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "#minecraft:saplings"
+          ]
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_badlands",
+              "#c:is_badlands",
+              "#c:is_desert",
+              "minecraft:desert",
+              "#minecraft:is_savanna",
+              "#c:is_savanna"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

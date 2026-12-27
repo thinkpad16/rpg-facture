@@ -1,5 +1,10 @@
 package com.example.mod_template.cook;
 
+import com.example.mod_template.craft.MasterAtWork;
+import com.example.mod_template.craft.WorkPose;
+import com.example.mod_template.craft.play.Play;
+import com.example.mod_template.smith.ForgeRules;
+import com.example.mod_template.smith.LegendFinale;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.farmer.CropQuality;
 import com.example.mod_template.profession.Profession;
@@ -42,7 +47,7 @@ public final class CookSeal {
     /** How long the server waits for the seal's answer before it offers the seal again. */
     private static final int ANSWER_TICKS = 20 * 60 * 5;
 
-    private record Active(Item item, int startedAt) {
+    private record Active(Item item, int startedAt, long seed, float ease, long sentNanos) {
     }
 
     private static final Map<UUID, Active> ACTIVE = new HashMap<>();
@@ -63,11 +68,15 @@ public final class CookSeal {
         }
     }
 
-    /** Client → server: the seal played to the end, with its grade 0..3. */
-    public record Result(ResourceLocation item, int grade) implements CustomPacketPayload {
+    /**
+     * Client → server: the seal played to the end: how many ticks it took and what was struck, two numbers to a click
+     * (its tick; the rune or spark it fell on, −1 beside). The server plays it over and grades it itself.
+     */
+    public record Result(ResourceLocation item, int ticks, int[] moves) implements CustomPacketPayload {
         public static final Type<Result> TYPE = new Type<>(ModTemplate.id("cook_seal_result"));
         public static final StreamCodec<ByteBuf, Result> CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, Result::item, ByteBufCodecs.VAR_INT, Result::grade, Result::new);
+            ResourceLocation.STREAM_CODEC, Result::item, ByteBufCodecs.VAR_INT, Result::ticks,
+            com.example.mod_template.craft.CraftGame.MOVES, Result::moves, Result::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -86,9 +95,20 @@ public final class CookSeal {
                 return;
             }
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                offer(player, server.getTickCount());
+                // the seal is a cook's work, and never opens over a fight
+                if (CookRules.isCook(player) && (ACTIVE.containsKey(player.getUUID()) || calm(player))) {
+                    offer(player, server.getTickCount());
+                }
             }
         });
+    }
+
+    /** Nobody has struck the player, nor has the player struck anyone, for five seconds. */
+    private static boolean calm(ServerPlayer player) {
+        int now = player.tickCount;
+        return player.isAlive() && !player.isOnFire()
+            && (player.getLastHurtByMob() == null || now - player.getLastHurtByMobTimestamp() > 100)
+            && (player.getLastHurtMob() == null || now - player.getLastHurtMobTimestamp() > 100);
     }
 
     /** The dish as it comes out of a cook's ★★★★ roll: ★★★, awaiting its seal. */
@@ -106,18 +126,34 @@ public final class CookSeal {
     private static void offer(ServerPlayer player, int now) {
         ItemStack pending = firstPending(player);
         if (pending.isEmpty()) {
-            ACTIVE.remove(player.getUUID()); // eaten or put away: the next dish does not wait for this one
+            if (ACTIVE.remove(player.getUUID()) != null) { // eaten or put away: the next dish does not wait for this one
+                MasterAtWork.stop(player);
+            }
             return;
         }
         Active a = ACTIVE.get(player.getUUID());
         if (a != null && now - a.startedAt() < ANSWER_TICKS) {
             return;
         }
-        ACTIVE.put(player.getUUID(), new Active(pending.getItem(), now));
         int level = Unlocks.level(player, Profession.COOK);
         float ease = Math.max(0f, Math.min(0.5f, (level - 35) / 130f));
-        ServerPlayNetworking.send(player, new Start(BuiltInRegistries.ITEM.getKey(pending.getItem()), player.getRandom().nextLong(),
-            3, ease));
+        long seed = player.getRandom().nextLong();
+        ACTIVE.put(player.getUUID(), new Active(pending.getItem(), now, seed, ease, System.nanoTime()));
+        ServerPlayNetworking.send(player, new Start(BuiltInRegistries.ITEM.getKey(pending.getItem()), seed, 3, ease));
+        MasterAtWork.show(player, WorkPose.RUNES, 20 * 40);
+    }
+
+    /**
+     * The cook's seal is shorter and kinder than the smith's: 4 runes and 8 sparks (about 15 seconds), the hit
+     * windows a little wider; a high cook level ({@code ease}) slows it down a little more.
+     */
+    public static LegendFinale.Run game(long seed, float ease) {
+        double e = Math.max(0, Math.min(0.5, ease));
+        float k = 1f + (float) e * 0.22f;
+        LegendFinale.Spec spec = new LegendFinale.Spec(4, (int) Math.round(16 * (1 + e * 0.25)), 5,
+            (int) Math.round(200 * (1 + e * 0.25)), 8, (int) Math.round(12 * (1 + e * 0.16)), (int) Math.round(21 * (1 + e * 0.16)),
+            Math.round(4.2f * k * 10) / 10f, Math.round(7.8f * k * 10) / 10f, Math.round(12f * k * 10) / 10f, 4, 8);
+        return new LegendFinale.Run(spec, LegendFinale.plan(spec, seed), 0);
     }
 
     private static ItemStack firstPending(ServerPlayer player) {
@@ -137,6 +173,7 @@ public final class CookSeal {
     /** The seal's answer: the awaiting dishes of that kind the player carries are settled, a share of them ★★★★. */
     private static void answered(ServerPlayer player, Result result) {
         Active a = ACTIVE.remove(player.getUUID());
+        MasterAtWork.stop(player);
         Item item = BuiltInRegistries.ITEM.get(result.item());
         if (a == null || a.item() != item) {
             return;
@@ -145,8 +182,11 @@ public final class CookSeal {
         if (pending == 0) {
             return;
         }
-        int won = settle(player, item, result.grade());
+        int grade = result.ticks() >= 0 && result.ticks() <= Play.MAX_TICKS && Play.fits(result.ticks(), a.sentNanos())
+            ? ForgeRules.judge(game(a.seed(), a.ease()), result.moves(), 0, result.ticks()) : 0;
+        int won = settle(player, item, grade);
         if (won > 0) {
+            com.example.mod_template.profession.Deed.LEGENDS.done(player);
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8f, 1.3f);
             player.displayClientMessage(Component.translatable("message.mod_template.cook.legend.won", won, pending, item.getDescription())
                 .withStyle(ChatFormatting.GOLD), true);

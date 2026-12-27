@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/shared/masterwork",
+  "display": {
+    "icon": {
+      "id": "mod_template:meteor_heart"
+    },
+    "title": {
+      "translate": "advancements.mod_template.shared.mastery.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.shared.mastery.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:profession_level",
+      "conditions": {
+        "level": 100,
+        "mastery": 1
+      }
+    }
+  }
+}

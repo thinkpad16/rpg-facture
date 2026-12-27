@@ -1,0 +1,22 @@
+{
+  "profession": "blacksmith",
+  "kind": "rank",
+  "number": 1,
+  "mentor": "zorian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 10
+        },
+        {
+          "type": "deed",
+          "deed": "forged",
+          "count": 15
+        }
+      ]
+    }
+  ]
+}

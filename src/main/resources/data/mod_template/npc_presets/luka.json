@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.luka",
+      "color": "yellow"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "sunny"
+    },
+    "dialog": "mod_template:luka",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Лука Стежкар — gatherer"
+}

@@ -1,0 +1,30 @@
+{
+  "profession": "alchemist",
+  "kind": "master",
+  "number": 3,
+  "mentor": "izolda",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 48,
+          "items": [
+            "#mod_template:powders"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "deed",
+          "deed": "stars",
+          "count": 1
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 15
+        }
+      ]
+    }
+  ]
+}

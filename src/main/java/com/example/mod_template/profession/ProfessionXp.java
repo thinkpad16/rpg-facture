@@ -202,14 +202,30 @@ public final class ProfessionXp {
             }
             return Award.NONE;
         }
-        long total = PlayerProfessions.cumulativeXp(before, data.get(profession).xp());
         int inspired = bonuses && player.hasEffect(com.example.mod_template.cook.CookContent.INSPIRED)
             ? com.example.mod_template.cook.CookContent.INSPIRED_PERCENT : 0;
         int insight = bonuses ? com.example.mod_template.alchemy.ProfessionEffects.xpPercent(player) : 0;
         long reward = inspired == 0 && insight == 0 ? amount
             : boostedXp(amount, inspired, insight, player.getRandom().nextInt(10_000));
+        return grow(player, data, profession, reward);
+    }
+
+    /** Pays experience banked at a gate as far as the player may go now (also after a gate was moved or switched off). */
+    public static void release(ServerPlayer player, Profession profession) {
+        PlayerProfessions data = ProfessionService.get(player);
+        PlayerProfessions.Entry e = data.get(profession);
+        if (e.chosen() && e.level() < Profession.MAX_LEVEL && (e.bank() > 0 || e.xp() >= e.xpNeeded())
+            && com.example.mod_template.quest.QuestService.ceiling(player, profession) > e.level()) {
+            grow(player, data, profession, 0);
+        }
+    }
+
+    private static Award grow(ServerPlayer player, PlayerProfessions data, Profession profession, long reward) {
+        int before = data.level(profession);
+        long total = data.totalXp(profession);
         int pointsBefore = TalentRules.pointsForLevel(before);
-        int gained = data.addXp(profession, reward);
+        int gained = data.addXp(profession, reward, com.example.mod_template.quest.QuestService.ceiling(player, profession),
+            com.example.mod_template.quest.QuestService.bankCap(player, profession));
         ProfessionService.changed(player);
 
         if (gained > 0) {
@@ -221,8 +237,15 @@ public final class ProfessionXp {
             }
             celebrate(player, name, profession, e.level(), TalentRules.pointsForLevel(e.level()) - pointsBefore, opened);
         }
+        long added = Math.max(0L, data.totalXp(profession) - total);
         PlayerProfessions.Entry after = data.get(profession);
-        return new Award(gained, Math.max(0L, PlayerProfessions.cumulativeXp(after.level(), after.xp()) - total));
+        if (after.level() < Profession.MAX_LEVEL && after.xp() >= after.xpNeeded()) {
+            com.example.mod_template.quest.QuestService.atGate(player, profession, false);
+            if (added < reward) {
+                com.example.mod_template.quest.QuestService.atGate(player, profession, true);
+            }
+        }
+        return new Award(gained, added);
     }
 
     private static void celebrate(ServerPlayer player, Component name, Profession profession, int level, int points,
@@ -233,12 +256,13 @@ public final class ProfessionXp {
         MutableComponent msg = Component.translatable("message.mod_template.profession.level_up", title)
             .withStyle(ChatFormatting.GOLD);
         if (points > 0) {
-            msg.append("\n").append(Component.translatable("message.mod_template.profession.points", points)
+            msg.append("\n").append(Component.translatable("message.mod_template.profession.points", points, Refuse.menu())
                 .withStyle(ChatFormatting.YELLOW));
         }
         if (opened > 0) {
             // what the new level opened: dishes for the cook, crops for the farmer (the chart's «Відкриття» lists them)
-            msg.append("\n").append(Component.translatable("message.mod_template.unlock.opened." + profession.id(), opened)
+            msg.append("\n").append(Component.translatable("message.mod_template.unlock.opened." + profession.id(), opened,
+                    Refuse.menu())
                 .withStyle(ChatFormatting.GREEN));
         }
         player.sendSystemMessage(msg);

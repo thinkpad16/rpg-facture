@@ -1,0 +1,34 @@
+{
+  "profession": "miner",
+  "kind": "rank",
+  "number": 4,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 128,
+          "items": [
+            "minecraft:torch"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "kill",
+          "count": 25,
+          "where": {
+            "max_y": 39
+          }
+        }
+      ]
+    }
+  ]
+}

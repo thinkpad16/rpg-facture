@@ -77,6 +77,8 @@ public final class Coins {
             call(server, give, x -> {
                 if (x == Boolean.FALSE) {
                     ModTemplate.LOGGER.error("Economy_LD did not take {} coins for {} ({}): {}", amount, name, who, note);
+                    com.example.mod_template.royal.Parcels.tell(server, who, net.minecraft.network.chat.Component
+                        .translatable("message.mod_template.coins.lost", amount).withStyle(net.minecraft.ChatFormatting.RED));
                 }
             }, (Object) Boolean.FALSE, who, name, amount, "professions", note);
         }

@@ -1,5 +1,6 @@
 package com.example.mod_template.ore;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.mining.VeinMobBudget;
 import com.example.mod_template.config.OreGlobalSettings;
 import com.example.mod_template.config.OreSettingsManager;
@@ -9,6 +10,8 @@ import com.example.mod_template.ore.VeinCluster.SurfaceNode;
 import com.example.mod_template.registry.ModBlockEntities;
 import com.example.mod_template.registry.ModItems;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -25,6 +28,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
@@ -559,6 +563,12 @@ public class RpgOreBlockEntity extends BlockEntity {
             vs.idleTicks += playerNearby ? 1 : 2;
 
             if (vs.idleTicks >= idleTimeout) {
+                Player idler = vs.legendPending || vs.branchStrikesLanded > 0 || vs.currentBranch > 0
+                    ? level.getNearestPlayer(sparkCenter.x, sparkCenter.y, sparkCenter.z, 12.0, false) : null;
+                if (idler != null) {
+                    idler.displayClientMessage(Component.translatable("message.mod_template.mining.faded")
+                        .withStyle(ChatFormatting.YELLOW), true);
+                }
                 if (vs.legendPending) {
                     vs.misses = Math.max(vs.misses, 1);
                 }
@@ -764,6 +774,16 @@ public class RpgOreBlockEntity extends BlockEntity {
         if (wasActive && brokenBe != null) {
             brokenBe.disruptedWhileActive = true;
         }
+        if (wasActive) {
+            // whoever broke the block and whoever was splitting the vein both learn why the blows are gone
+            Component why = Component.translatable(survivingByController.isEmpty() ? "message.mod_template.vein_disrupted_destroyed"
+                : "message.mod_template.vein_disrupted").withStyle(ChatFormatting.YELLOW);
+            for (Player near : level.players()) {
+                if (near.distanceToSqr(brokenPos.getX() + 0.5, brokenPos.getY() + 0.5, brokenPos.getZ() + 0.5) <= 12 * 12) {
+                    near.displayClientMessage(why, true);
+                }
+            }
+        }
 
         // 4. Clean stale states from non-controllers and propagate disruption/damage/cooldown to surviving controllers
         int penalty = OreSettingsManager.global().midgameBreakPenaltyMisses();
@@ -837,7 +857,8 @@ public class RpgOreBlockEntity extends BlockEntity {
             return;
         }
         SurfaceNode ctrlNode = cluster.controller();
-        if (!(serverLevel.getBlockEntity(ctrlNode.pos()) instanceof RpgOreBlockEntity ctrlBe)) {
+        if (!(serverLevel.getBlockEntity(ctrlNode.pos()) instanceof RpgOreBlockEntity ctrlBe)
+            || !Claims.orTell(player, Claims.mayChange(player, cluster.nodes().stream().map(SurfaceNode::pos).toList()))) {
             return;
         }
 
@@ -1150,6 +1171,7 @@ public class RpgOreBlockEntity extends BlockEntity {
         boolean allowPure,
         @Nullable ServerPlayer miner
     ) {
+        com.example.mod_template.profession.Deed.MINED.done(miner);
         int fortuneLevel = com.example.mod_template.mining.Mining.fortune(getFortuneLevel(serverLevel, tool));
         int faceCount = cluster.size();
         int strikesRequired = Math.max(1, layout.totalStrikes());
@@ -1303,6 +1325,7 @@ public class RpgOreBlockEntity extends BlockEntity {
             if (miner != null) {
                 com.example.mod_template.profession.ProfessionXp.awardMining(miner, tier, true,
                     com.example.mod_template.profession.ProfessionXp.singleNodeMining(tier.ordinal()));
+                com.example.mod_template.profession.Deed.MINED.done(miner);
             }
             int xp = Math.max(0, Math.round(tierSettings.baseXp() * 0.5f));
             if (xp > 0) {

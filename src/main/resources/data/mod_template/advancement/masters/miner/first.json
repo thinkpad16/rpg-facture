@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_pickaxe"
+    },
+    "title": {
+      "translate": "advancements.mod_template.miner.first.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.miner.first.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "mined",
+        "count": 1
+      }
+    }
+  }
+}

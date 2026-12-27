@@ -64,6 +64,7 @@ public final class KegCooking {
         t.putString("fluid", fluidId(fluid));
         t.putInt("stars", outcome.stars().level());
         t.put("bonus", outcome.bonus().toTag());
+        t.putString("cook", outcome.cook());
         be.setAttached(BREW, t);
     }
 
@@ -94,7 +95,7 @@ public final class KegCooking {
         if (t == null || keg.getFluidTank().isEmpty() || !t.getString("fluid").equals(fluidId(keg.getFluidTank().getAbstractedFluid()))) {
             return drink;
         }
-        return new CookRules.Outcome(CropQuality.byLevel(t.getInt("stars")), CookBonus.fromTag(t.getCompound("bonus")), 2)
+        return new CookRules.Outcome(CropQuality.byLevel(t.getInt("stars")), CookBonus.fromTag(t.getCompound("bonus")), 2, t.getString("cook"))
             .applyTo(drink); // a legendary brew: every mug awaits its seal
     }
 

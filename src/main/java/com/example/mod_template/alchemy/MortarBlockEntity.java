@@ -137,6 +137,7 @@ public final class MortarBlockEntity extends StationBlockEntity {
         }
         // The same XP per plant however the stack is split: no cap and no rounding up, the fraction is a chance.
         ProfessionXp.award(p, Profession.ALCHEMIST, grindXp(in.getCount(), recipe.numbers().xp(), grade, p.getRandom().nextFloat()));
+        com.example.mod_template.profession.Deed.GROUND.done(p, in.getCount());
         level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.1f);
         if (level instanceof ServerLevel sl) {
             sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, made.copyWithCount(1)),

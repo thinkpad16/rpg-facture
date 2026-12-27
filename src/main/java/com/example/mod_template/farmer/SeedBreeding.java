@@ -1,5 +1,6 @@
 package com.example.mod_template.farmer;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.net.SeedPreview;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -152,7 +153,7 @@ public final class SeedBreeding {
         var result = upgrade ? plan.upgrade : plan.standard;
         if (result == null || !p.isAlive() || p.isSpectator() || !p.mayBuild()
                 || world.dimension() != plan.world || world.getGameTime() > plan.expires
-                || !world.isLoaded(plan.pos) || !p.canInteractWithBlock(plan.pos, 0) || !world.mayInteract(p,plan.pos)
+                || !world.isLoaded(plan.pos) || !p.canInteractWithBlock(plan.pos, 0) || !Claims.mayChange(p, plan.pos)
                 || !world.getBlockState(plan.pos).is(SeedSelection.TABLE)
                 || SeedSelectionTableBlock.variety(world.getBlockState(plan.pos)) != plan.choice
                 || !ItemStack.matches(main,plan.main) || !ItemStack.matches(donor,plan.donor)

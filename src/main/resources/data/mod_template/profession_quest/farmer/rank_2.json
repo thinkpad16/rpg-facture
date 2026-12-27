@@ -1,0 +1,23 @@
+{
+  "profession": "farmer",
+  "kind": "rank",
+  "number": 2,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 48,
+          "items": [
+            "minecraft:wheat",
+            "minecraft:carrot",
+            "minecraft:potato",
+            "minecraft:beetroot"
+          ],
+          "stars": 4
+        }
+      ]
+    }
+  ]
+}

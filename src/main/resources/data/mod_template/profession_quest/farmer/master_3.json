@@ -1,0 +1,30 @@
+{
+  "profession": "farmer",
+  "kind": "master",
+  "number": 3,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "stars",
+          "count": 1
+        },
+        {
+          "type": "bring",
+          "count": 64,
+          "items": [
+            "minecraft:wheat"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 500
+        }
+      ]
+    }
+  ]
+}

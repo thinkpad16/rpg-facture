@@ -1440,6 +1440,17 @@ public final class ForgeWork {
         return 0.22f + 0.28f * t + (grandForgemaster ? 0.10f : 0f);
     }
 
+    /** Why a forged piece did not get its Seal: the metal, the hammering or only luck (a language key). */
+    static String missedLegend(ItemStack forged, Work w) {
+        float burn = scorch(forged);
+        if (remainingStarCap(w.material(), burn) < 4) {
+            return burn > 0f && starCap(w) >= 4 ? "message.mod_template.forge.missed_legend.scorch"
+                : "message.mod_template.forge.missed_legend.metal";
+        }
+        return effectiveForgingScore(w.averageAccuracy(), burn, tier(forged)) < 0.90f
+            ? "message.mod_template.forge.missed_legend" : "message.mod_template.forge.missed_legend.luck";
+    }
+
     /** As {@link #roll(ItemStack, int, net.minecraft.util.RandomSource)}, noting who forged it for the finished piece. */
     public static void roll(ItemStack forged, int makerLevel, String makerName, net.minecraft.util.RandomSource random) {
         roll(forged, makerLevel, makerName, random, false);
@@ -1752,14 +1763,16 @@ public final class ForgeWork {
         float varietyScale = SmithData.varietyMultiplier(mastery.firstTime(), mastery.recentMatches());
         int xp = Math.max(25, Math.round(base * accScale * effortScale * matScale * taper * varietyScale));
         ProfessionXp.award(player, Profession.BLACKSMITH, xp);
+        com.example.mod_template.profession.Deed.FORGED.done(player);
         if (mastery.firstTime()) {
+            com.example.mod_template.profession.Deed.BLUEPRINTS.done(player);
             int total = Math.max(mastery.totalUnique(), ForgingRecipes.SERVER.all().size());
             player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
                 net.minecraft.sounds.SoundSource.PLAYERS, 0.55f, 1.42f);
             player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                 "message.mod_template.forge.first_craft",
                 recipe.result().getDescription().copy().withStyle(net.minecraft.ChatFormatting.GOLD),
-                xp, mastery.totalUnique(), total).withStyle(net.minecraft.ChatFormatting.YELLOW));
+                mastery.totalUnique(), total).withStyle(net.minecraft.ChatFormatting.YELLOW));
         } else if (mastery.recentMatches() == 2) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                 "message.mod_template.forge.repeat_hint").withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -1782,6 +1795,7 @@ public final class ForgeWork {
         if (CropQuality.readFromStack(finished).level() < 4) {
             return;
         }
+        com.example.mod_template.profession.Deed.LEGENDS.done(crafter);
         SmithData crafterData = SmithData.of(crafter);
         if (!crafterData.announceOwn()) {
             var enableBtn = net.minecraft.network.chat.Component.translatable("chat.mod_template.legend.btn_enable_own")

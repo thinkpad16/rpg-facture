@@ -153,6 +153,8 @@ public final class CircleBlockEntity extends StationBlockEntity {
             if (putInto(0, p, hand, held, 64)) {
                 dropOffers();
                 level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 0.6f, 1.3f);
+            } else {
+                p.displayClientMessage(Component.translatable("message.mod_template.circle.occupied").withStyle(ChatFormatting.YELLOW), true);
             }
             return true;
         }
@@ -209,8 +211,8 @@ public final class CircleBlockEntity extends StationBlockEntity {
         int left = data.exchangeLeft(day, EXCHANGE_DAILY_CAP);
         // Enchanting can change levels without updating totalExperience.
         int points = spendableXp(p.experienceLevel, p.experienceProgress, p.getXpNeededForNextLevel());
-        long toMax = PlayerProfessions.cumulativeXp(Profession.MAX_LEVEL, 0)
-            - PlayerProfessions.cumulativeXp(entry.level(), entry.xp());
+        // up to level 100, or to the gate a mentor's quest holds and what still fits beyond it
+        long toMax = com.example.mod_template.quest.QuestService.room(p, Profession.ALCHEMIST);
         int gain = ExchangeOffer.gain(points, left, toMax);
         long now = level.getGameTime();
         Pending standing = OFFERS.get(p);
@@ -222,7 +224,8 @@ public final class CircleBlockEntity extends StationBlockEntity {
         }
         OFFERS.remove(p);
         if (gain <= 0) {
-            p.displayClientMessage(toMax <= 0 ? Component.translatable("message.mod_template.circle.max_level")
+            p.displayClientMessage(toMax <= 0 ? Component.translatable(entry.level() >= Profession.MAX_LEVEL
+                    ? "message.mod_template.circle.max_level" : "message.mod_template.circle.at_gate")
                 : left <= 0 ? Component.translatable("message.mod_template.circle.exchange_cap", EXCHANGE_DAILY_CAP)
                 : Component.translatable("message.mod_template.circle.no_xp", EXCHANGE_RATE), true);
             return;
@@ -287,6 +290,9 @@ public final class CircleBlockEntity extends StationBlockEntity {
     public static Component diagnoseFailure(ServerPlayer p, ItemStack in) {
         boolean creative = p.getAbilities().instabuild;
         StationRecipe recipe = choose(p, in);
+        if (recipe == null && special(in)) {
+            return Component.translatable("message.mod_template.circle.special").withStyle(ChatFormatting.YELLOW);
+        }
         if (recipe != null) {
             String talent = talent(recipe);
             if (!knows(p, recipe)) {
@@ -368,6 +374,9 @@ public final class CircleBlockEntity extends StationBlockEntity {
     /** «Розчинник»: a crafted thing back into 30/60% of what it was made of (75% with «Великий трансмутатор»). */
     @Nullable
     private static Plan dissolve(ServerPlayer p, ItemStack in, int rank, boolean great, @Nullable RandomSource random) {
+        if (special(in)) {
+            return null; // an enchanted or a named thing is worth more than what it was made of
+        }
         for (RecipeHolder<?> holder : p.server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             var recipe = holder.value();
             ItemStack result = recipe.getResultItem(p.registryAccess());
@@ -394,6 +403,10 @@ public final class CircleBlockEntity extends StationBlockEntity {
                 : out.isEmpty() ? null : new Plan(units * result.getCount(), merge(out), null);
         }
         return null;
+    }
+
+    private static boolean special(ItemStack in) {
+        return in.isEnchanted() || in.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
     }
 
     private static List<ItemStack> merge(List<ItemStack> in) {
@@ -427,7 +440,10 @@ public final class CircleBlockEntity extends StationBlockEntity {
         }
         Plan plan = plan(p, in, p.getRandom());
         if (plan == null || plan.out().isEmpty()) {
-            p.displayClientMessage(diagnoseFailure(p, in), true);
+            // a thing that can be dissolved but gave nothing back this time is not spent
+            p.displayClientMessage(plan(p, in, null) != null
+                ? Component.translatable("message.mod_template.circle.nothing_out").withStyle(ChatFormatting.YELLOW)
+                : diagnoseFailure(p, in), true);
             return;
         }
         int cost = plan.cost();
@@ -447,6 +463,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
         if (xp > 0) {
             ProfessionXp.award(p, Profession.ALCHEMIST, xp);
         }
+        com.example.mod_template.profession.Deed.TRANSMUTED.done(p);
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7f, 1.4f);
         if (level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 0.3,

@@ -1,0 +1,24 @@
+{
+  "profession": "farmer",
+  "kind": "rank",
+  "number": 3,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "tended",
+          "count": 60
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:honeycomb"
+          ]
+        }
+      ]
+    }
+  ]
+}

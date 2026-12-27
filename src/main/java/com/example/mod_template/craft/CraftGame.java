@@ -54,6 +54,31 @@ public final class CraftGame {
         }
     }
 
+    /** A list of whole numbers, small ones (below nought too) in a byte. */
+    public static final StreamCodec<ByteBuf, int[]> MOVES = new StreamCodec<>() {
+        @Override
+        public int[] decode(ByteBuf buf) {
+            int n = ByteBufCodecs.VAR_INT.decode(buf);
+            if (n < 0 || n > com.example.mod_template.craft.play.Play.MAX_LOG) {
+                throw new io.netty.handler.codec.DecoderException("moves: " + n);
+            }
+            int[] out = new int[n];
+            for (int i = 0; i < n; i++) {
+                int z = ByteBufCodecs.VAR_INT.decode(buf);
+                out[i] = (z >>> 1) ^ -(z & 1);
+            }
+            return out;
+        }
+
+        @Override
+        public void encode(ByteBuf buf, int[] moves) {
+            ByteBufCodecs.VAR_INT.encode(buf, moves.length);
+            for (int v : moves) {
+                ByteBufCodecs.VAR_INT.encode(buf, (v << 1) ^ (v >> 31));
+            }
+        }
+    };
+
     /**
      * Starts a game: {@code size} is the game's own measure (strokes, pulses, runes), {@code ease} 0–0.5 widens it,
      * {@code color} tints the liquid or the powder.
@@ -86,10 +111,24 @@ public final class CraftGame {
         }
     }
 
-    public record Result(int token, int grade) implements CustomPacketPayload {
+    /**
+     * What the player did in the game: {@code how} it ended ({@link #CLOSED}, {@link #LEFT}, {@link #ENDED}), how many
+     * ticks it ran and the moves. There is no grade in it: the server plays the moves over and grades them itself.
+     */
+    public record Result(int token, int how, int ticks, int[] moves) implements CustomPacketPayload {
         public static final Type<Result> TYPE = new Type<>(ModTemplate.id("craft_game_result"));
         public static final StreamCodec<ByteBuf, Result> CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, Result::token, ByteBufCodecs.VAR_INT, Result::grade, Result::new);
+            ByteBufCodecs.VAR_INT, Result::token, ByteBufCodecs.VAR_INT, Result::how, ByteBufCodecs.VAR_INT, Result::ticks,
+            MOVES, Result::moves, Result::new);
+
+        /** The game as it stands on the client, over or left half-way. */
+        public static Result of(int token, com.example.mod_template.craft.play.Play play) {
+            return new Result(token, play.over() ? ENDED : LEFT, play.ticks, play.over() ? play.log() : new int[0]);
+        }
+
+        public static Result closed(int token) {
+            return new Result(token, CLOSED, 0, new int[0]);
+        }
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -97,8 +136,14 @@ public final class CraftGame {
         }
     }
 
+    /** How a game ended: closed before it began (nothing is spent), left half-way (the worst grade), played to the end. */
+    public static final int CLOSED = 0;
+    public static final int LEFT = 1;
+    public static final int ENDED = 2;
+
     private record Active(int token, int kind, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim,
-                          BlockPos pos, long started, Host host, int size, float ease) {
+                          BlockPos pos, long started, Host host, int size, float ease,
+                          com.example.mod_template.craft.play.Play play, long sentNanos) {
     }
 
     private static final Map<UUID, Active> ACTIVE = new HashMap<>();
@@ -118,11 +163,15 @@ public final class CraftGame {
     /** Starts a game for the player at a block; returns its token. */
     public static int start(ServerPlayer player, BlockPos pos, int kind, int size, float ease, int color, Host host) {
         int token = nextToken++;
+        float totalEase = Math.max(-0.25f, Math.min(0.72f,
+            ease + com.example.mod_template.alchemy.ProfessionEffects.craftEaseBonus(player, kind)));
+        long seed = player.getRandom().nextLong();
+        boolean anvil = player.level().getBlockState(pos).getBlock() instanceof com.example.mod_template.forge.ForgeAnvilBlock;
         ACTIVE.put(player.getUUID(), new Active(token, kind, player.level().dimension(), pos.immutable(),
-            player.level().getGameTime(), host, size, ease));
-        float totalEase = ease + com.example.mod_template.alchemy.ProfessionEffects.craftEaseBonus(player, kind);
-        ServerPlayNetworking.send(player, new Start(kind, token, pos.immutable(), player.getRandom().nextLong(), size,
-            Math.max(-0.25f, Math.min(0.72f, totalEase)), color));
+            player.level().getGameTime(), host, size, ease,
+            com.example.mod_template.craft.play.Play.of(kind, anvil, seed, size, totalEase), System.nanoTime()));
+        ServerPlayNetworking.send(player, new Start(kind, token, pos.immutable(), seed, size, totalEase, color));
+        MasterAtWork.show(player, WorkPose.of(kind), ANSWER_TICKS);
         return token;
     }
 
@@ -153,6 +202,7 @@ public final class CraftGame {
     /** For tests: forgets the player's running game. */
     public static void forget(ServerPlayer player) {
         ACTIVE.remove(player.getUUID());
+        MasterAtWork.stop(player);
     }
 
     /** Whether this player is currently inside any active craft game (e.g. to guard against accidental block breaking). */
@@ -173,21 +223,38 @@ public final class CraftGame {
             return; // a late word on an earlier game must not end the one running now
         }
         ACTIVE.remove(player.getUUID());
+        MasterAtWork.stop(player);
         double maxDistSqr = (a.kind() == SHARPEN || a.kind() == SET || a.kind() == SMELT || a.kind() == POLISH || a.kind() == CRYSTAL) ? 16.0 : 64.0;
         if (a.kind() == OIL && player.level().getBlockState(a.pos()).getBlock() instanceof com.example.mod_template.forge.ForgeAnvilBlock) {
             maxDistSqr = 16.0;
         }
         long elapsed = player.level().getGameTime() - a.started();
-        if (result.grade() < 0
+        if (result.how() == CLOSED
             || !a.dim().equals(player.level().dimension())
             || elapsed > ANSWER_TICKS
-            || (result.grade() > 0 && elapsed < 10)
             || player.getEyePosition().distanceToSqr(a.pos().getCenter()) > maxDistSqr) {
             a.host().cancelled(player, a.token());
             return;
         }
         if (a.host().waiting(a.token())) {
-            a.host().played(player, Math.max(0, Math.min(3, result.grade())));
+            int grade = grade(player, a, result);
+            a.host().played(player, grade);
+            if (grade >= 3) {
+                com.example.mod_template.profession.Deed.PERFECT.done(player);
+            }
         }
+    }
+
+    /** The server's own grade of the game: the player's moves played over by the same rules. */
+    private static int grade(ServerPlayer player, Active a, Result result) {
+        if (result.how() != ENDED) {
+            return 0;
+        }
+        if (!com.example.mod_template.craft.play.Play.fits(result.ticks(), a.sentNanos())) {
+            ModTemplate.LOGGER.warn("{} ended a craft game (kind {}) of {} ticks sooner than it can be played",
+                player.getScoreboardName(), a.kind(), result.ticks());
+            return 0;
+        }
+        return com.example.mod_template.craft.play.Play.replay(a.play(), result.moves(), result.ticks());
     }
 }

@@ -1,0 +1,187 @@
+~ solomiia | Соломія Тонка | Solomiia the Fine | ari
+hi0 Не тупайте, будь ласка: сапфіри сплять. Я Соломія. Я чую каміння. Ні, це не сумно. Сумно, коли його не чує ніхто. || Don't stamp, please: the sapphires are asleep. I'm Solomiia. I hear stones. No, it isn't sad. It's sad when nobody hears them.
+hi {player}, твій крок я впізнаю за пряжкою: вона фальшивить на пів тону. Проходь. || {player}, I know your step by the buckle: it's half a tone flat. Come in.
+hi9 Слухай, {player}... Чуєш? Ціла скриня співає на голоси. Це ти їх навчив не боятися світла. || Listen, {player}... Do you hear? A whole chest singing in harmony. It's you who taught them not to fear the light.
+full Дві професії вже дзвенять у тобі, {player}. Третя дасть тріщину. Відпусти одну, тоді приходь. || Two professions already ring in you, {player}. A third would make a crack. Let one go, then come.
+me Бачу я погано: світло, тіні, колір. Зате чую. Рубін гуде, як джміль. Нефрит шепоче. А діаманти базікають без угаву, тому їх і садять у персні королям: ті теж нікого не слухають. || I see poorly: light, shadow, colour. But I hear. A ruby hums like a bumblebee. Jade whispers. And diamonds never stop chattering, which is why they're set into kings' rings: those don't listen to anyone either.
+idle Тс-с... Топаз щось розповідає. || Shh... The topaz is telling a story.
+idle *Підносить камінчик до вуха й усміхається* || *Holds a pebble to her ear and smiles*
+idle Хто поклав цитрин до сапфіра? Вони ж посварилися! || Who put the citrine next to the sapphire? They've quarrelled!
+
+item tuning_fork | bell:silver | Срібний камертон | Silver Tuning Fork | Бринить, коли поруч є камінь із голосом | It hums when a stone with a voice is near
+item silent_stone | rock:grey | Німий камінь | Silent Stone | Він не мовчить. Він притих | It isn't mute. It has gone quiet
+item old_loupe | ring:gold | Лупа старого Омеляна | Old Omelian's Loupe | Скло тріснуло саме там, де був найбільший камінь | The glass cracked just where the biggest stone was
+item music_box | book:gold | Музична скринька без мелодії | Music Box Without a Tune | Коліщата цілі. Бракує голосу | The gears are fine. The voice is missing
+item half_ring | half:rose | Половина персня | Half a Ring | Краї не зламані. Розпиляні | The ends aren't broken. They were sawn
+item lullaby_shard | gem:rose | Уламок колискової | Lullaby Shard | Три ноти, і всі знайомі | Three notes, all of them familiar
+
+= entry | Кожен камінь має голос | Every Stone Has a Voice | 25 | minecraft:amethyst_shard*8, minecraft:gold_ingot*4
+. Ювелір не той, хто любить блиск. Блиск любить сорока. Ювелір той, хто може годину тримати камінь у руці й не занудьгувати. || A jeweler isn't one who loves glitter. A magpie loves glitter. A jeweler can hold a stone in their hand for an hour and not get bored.
+. Принеси мені аметист, він найтерплячіший для новачків, і трохи золота. А ще я впустила камертон, коли тікала від козлів у горах. Без нього я тебе не навчу. || Bring me amethyst, it's the most patient with beginners, and a little gold. Also, I dropped my tuning fork running from goats in the mountains. I can't teach you without it.
++ Від козлів? || From goats?
+# bring 12 minecraft:amethyst_shard | Принеси уламки аметисту | Bring amethyst shards
+# bring 6 minecraft:gold_ingot | Принеси золоті злитки | Bring gold ingots
+# find tuning_fork b=hills,mountain,taiga | Знайди камертон на пагорбах, у горах чи в тайзі | Find the tuning fork in hills, mountains or taiga
+? Козли дуже музикальні. І дуже образливі. Камертон задзвенить, коли підійдеш. || Goats are very musical. And very touchy. The fork will chime when you come near.
+! Ось він! *Торкає ним аметист, і той відповідає тихим «а-а».* Чуєш? Скажи чесно. || There it is! *She touches the amethyst with it, and it answers with a soft "ah".* Do you hear it? Tell me honestly.
+! Чуєш. Очі в тебе стали круглі, це найкраща відповідь. Стіл ювеліра чекає, {player}. || You do. Your eyes went round, that's the best answer. The jeweler's table is waiting, {player}.
+
+= gate_1 | Той, що притих | The One Gone Quiet | 50 | mod_template:sunbrass_core*2, minecraft:gold_ingot*8
+. У мене є клієнт, який не платить. Камінь. Сірий, непоказний, лежав у моїй шухляді з дитинства. І жодного разу не озвався. А вчора зник! || I have a customer who doesn't pay. A stone. Grey, plain, it's been in my drawer since I was a child. It never once spoke. And yesterday it vanished!
+. Каміння не ходить, {player}. Хіба що його покликали. Знайди його під землею, а доти грань: камені люблять, коли неподалік працюють, вони тоді не так бояться. || Stones don't walk, {player}. Unless they're called. Find it underground, and until then keep cutting: stones like it when someone works nearby, they're less afraid.
++ Пошукаю втікача. || I'll look for the fugitive.
+# find silent_stone y<50 | Знайди німий камінь під землею, нижче п'ятдесятої висоти | Find the silent stone underground, below height fifty
+# deed gems_cut 3 | Огрань три камені | Cut three stones
+? Слухай не вухами. Дай тиші трохи місця. || Don't listen with your ears. Give silence some room.
+! Мій сіренький... Холодний. Але дивись: на ньому подряпина. Свіжа. Він намагався щось видряпати! || My little grey one... It's cold. But look: a scratch on it. A fresh one. It was trying to write something!
+! Одна літера. «О». Омелян? Це ім'я мого вчителя. || One letter. "O". Omelian? That's my teacher's name.
+
+= gate_2 | Лупа старого Омеляна | Old Omelian's Loupe | 100 | mod_template:glacite_heart*2, mod_template:royal_wire*1
+. Омелян був кращий ювелір, ніж людина. Він чув каміння, як і я. А одного дня перестав. Казав, що оглух до них навмисно: «Надто багато скаржаться, дитино». || Omelian was a better jeweler than a man. He heard stones, as I do. Then one day he stopped. He said he'd gone deaf to them on purpose: "They complain too much, child."
+. Він кинув лупу й пішов у пустку. Якщо її знайти, я прочитаю, що він бачив останнім. Скло пам'ятає. || He threw his loupe away and walked into the wasteland. If you find it, I can read what he saw last. Glass remembers.
++ Скло пам'ятає. Запишу. || Glass remembers. I'll write that down.
+part
+# find old_loupe b=desert,badlands,savanna,plains t=day | Удень знайди лупу серед пустелі, саван чи рівнин | By day, find the loupe in deserts, savannas or plains
+# deed gems_cut 5 | Огрань п'ять каменів | Cut five stones
+? Удень вона пускатиме зайчики. Стара лупа не може втриматися, щоб не похизуватися. || By day it will throw sparks of light. An old loupe can't resist showing off.
+! Тріщина... Тут, у тріщині, лишився відблиск. Величезний камінь і рука, яка заносить молоток. Омеляне, що ти зробив? || A crack... And in the crack there's a glint left. A huge stone and a hand raising a hammer. Omelian, what did you do?
+part
+# deed sockets 3 | Зроби три гнізда для каменів | Make three gem sockets
+# bring 3 #mod_template:cut_gems *2 | Принеси три огранені камені якістю ★★ або вище | Bring three cut stones of quality ★★ or better
+? Хочу спитати в німого каменя. Але сам він не відповість: йому потрібна компанія, три камені, які не бояться говорити. || I want to ask the silent stone. But it won't answer alone: it needs company, three stones that aren't afraid to talk.
+! *Камені гудуть, перебиваючи один одного, і раптом замовкають.* Сказав! Одне слово. «Розкололи». || *The stones hum, interrupting one another, and suddenly fall silent.* It spoke! One word. "Split."
+! Його розкололи, {player}. Він уламок. Десь є решта, і десь є причина. || It was split, {player}. It's a fragment. Somewhere there's the rest of it, and somewhere there's a reason.
+
+= gate_3 | Скринька без голосу | The Voiceless Box | 180 | mod_template:verdantite_gem*2, mod_template:royal_wire*2
+. Я розпитала старих купців. Омелян мав замовлення: музичну скриньку для принцеси, яка не могла заснути. І камінь, що співав колискову сам. Один-єдиний на світі. || I asked the old merchants. Omelian had a commission: a music box for a princess who couldn't sleep. And a stone that sang a lullaby by itself. The only one in the world.
+. Камінь був завеликий для скриньки. Розумієш? Він міг зробити більшу скриньку. А він узяв молоток. || The stone was too big for the box. You see? He could have made a bigger box. And he took a hammer.
++ Де тепер та скринька? || Where's the box now?
+part
+# find music_box b=mountain,hills,taiga,snowy y>80 | Знайди музичну скриньку в холодних горах вище вісімдесятої висоти | Find the music box in cold mountains above height eighty
+# deed jewels 3 | Зроби три прикраси | Make three pieces of jewellery
+? Її викинули з карети на перевалі. Принцеса сказала, що скринька плаче. || It was thrown from a carriage on the pass. The princess said the box was crying.
+! Коліщата цілі. Але гніздо порожнє, розтрощене. Мені потрібна тверда рука й гаряче горно. Моє для такого заслабке. || The gears are whole. But the socket is empty, smashed. I need a firm hand and a hot hearth. Mine is too weak for this.
+part by=hordii
+# bring 2 #mod_template:cut_gems *2 | Принеси Гордієві два огранені камені для нового гнізда | Bring Hordii two cut stones for a new socket
+? Музична скринька? Ковалеві? Іскрик уже танцює... Гаразд. Давай камінці, подивлюся, на що їх садити. || A music box? To a smith? Cinder's already dancing... Fine. Give me the stones and I'll see what to set them on.
+! Випаяв. Іскрик наспівував усю дорогу. Каже, що мелодію пам'ятає: колись її співала одна жінка біля нашого горна. Дочці. Сліпенькій. || Soldered. Cinder hummed all the way through. He says he remembers the tune: a woman once sang it by our hearth. To her daughter. A little girl who could hardly see.
+part
+# deed gems_cut 8 | Огрань вісім каменів, шукаючи голос колискової | Cut eight stones, looking for the voice of the lullaby
+# deed perfect 5 | Виконай п'ять робіт бездоганно | Do five pieces of work flawlessly
+? Жінка? З дочкою, яка ледь бачила? ...Працюй, будь ласка. Не дивись на мене. || A woman? With a daughter who could hardly see? ...Keep working, please. Don't look at me.
+! Це моя мати, {player}. Вона принесла Омелянові той камінь. Продала колискову, щоб він узяв мене в науку. || It was my mother, {player}. She brought Omelian that stone. She sold the lullaby so he'd take me as his apprentice.
+! А сірий уламок поклала мені в шухляду. Він не німий. Він двадцять років не наважувався сказати, чий він. || And she put the grey fragment into my drawer. It isn't mute. For twenty years it didn't dare tell me whose it was.
+
+= gate_4 | Половина персня | Half a Ring | 260 | mod_template:astralite_singularity*2, mod_template:queens_tear*1
+. Я знайшла Омеляна. Живий, старий, пасе козлів. Так, тих самих. Він мене впізнав і заплакав, а козли, до речі, теж. || I found Omelian. Alive, old, herding goats. Yes, those very ones. He knew me and wept, and so, by the way, did the goats.
+. Він каже, що мамин перстень розпиляв навпіл: одну половину віддав їй, другу закопав біля моря, бо соромно було на неї дивитися. А мама на ту половину чекала. Знайди її. || He says he sawed my mother's ring in half: he gave her one part and buried the other by the sea, ashamed to look at it. And Mother was waiting for that half. Find it.
++ Знайду. Для неї. || I will. For her.
+part
+# find half_ring b=beach,ocean,river t=dusk | Надвечір знайди половину персня біля моря чи річки | At dusk, find half a ring by the sea or a river
+# bring 3 #mod_template:cut_gems *3 | Принеси три огранені камені якістю ★★★ або вище | Bring three cut stones of quality ★★★ or better
+? На заході сонця, казав він. Щоб золото не було видно. А воно ж рожеве, старий дурень. || At sunset, he said. So the gold wouldn't show. But it's rose gold, the old fool.
+! Половинки сходяться. Я припаяю, а шов лишу. Хай видно, що було зламано й що полагоджено. || The halves meet. I'll solder it and leave the seam. Let it show that it was broken and that it was mended.
+part
+# deed jewels 5 | Зроби п'ять прикрас | Make five pieces of jewellery
+# deed sockets 4 | Зроби чотири гнізда для каменів | Make four gem sockets
+? Мама житиме в мене. Треба, щоб у домі дзвеніло. Допоможи мені наповнити вітрину. || Mother will live with me. The house must ring. Help me fill the display case.
+! Вона торкнулася шва й сказала: «Оце тут найгарніше». || She touched the seam and said: "This is the prettiest part."
+@ forgive | Прости Омеляна. | Forgive Omelian. | Козли вже пасуться в моєму дворі. Здається, відповідь ти знаєш. Моїм півоніям кінець. | The goats are already grazing in my yard. I think you know the answer. My peonies are done for.
+@ time | Не поспішай прощати. | Don't hurry to forgive. | Дякую. Усі кажуть «прости». А від тебе я почула «не поспішай». Мабуть, саме тому я колись зможу. | Thank you. Everyone says "forgive". You said "don't hurry". That may be why one day I'll be able to.
+
+= gate_5 | Колискова | The Lullaby | 400 | mod_template:draconite_ruby*1, mod_template:queens_tear*2, mod_template:royal_wire*2
+. {player}, мама забуває. Спершу дрібниці. Вчора забула мелодію. Свою. Камінь пам'ятає лише початок, скринька середину. || {player}, Mother is forgetting. Small things at first. Yesterday she forgot the tune. Her own. The stone remembers only the beginning, the box the middle.
+. Кінець лишився в третьому уламку, найменшому. Омелян жбурнув його в прірву, коли збагнув, що накоїв. Глибоко, {player}. Глибше, ніж я чую. || The ending is in the third fragment, the smallest. Omelian hurled it into the abyss when he realised what he'd done. It's deep, {player}. Deeper than I can hear.
++ Я дослухаюся за нас обох. || I'll listen for both of us.
+part
+# find lullaby_shard y<-10 | Знайди уламок колискової в глибині, нижче мінус десятої висоти | Find the lullaby shard in the deep, below height minus ten
+# deed gems_cut 12 | Огрань дванадцять каменів | Cut twelve stones
+? Якщо почуєш три ноти, а тоді тишу, то ти поруч. Не вір луні: вона додає четверту. || If you hear three notes and then silence, you're close. Don't trust the echo: it adds a fourth.
+! Три ноти... Так. Так вона й кінчалася. Я пам'ятаю, бо завжди вдавала, що вже сплю. || Three notes... Yes. That's how it ended. I remember, because I always pretended to be asleep.
+part by=melaniia
+# bring 1 #mod_template:cut_gems *3 | Принеси Меланії камінь якістю ★★★: він утримає спогад | Bring Melaniia a stone of quality ★★★: it will hold a memory
+? Спогад у камінь? О, про спогади я тепер знаю все! Давайте камінь. Барон наполягає на гарному. || A memory into a stone? Oh, I know everything about memories now! Give me a stone. Baron insists on a fine one.
+! Готово. Я не можу повернути забуте. Але камінь тепер теплішає, коли поруч той, кого вона любить. Цього не забувають, навіть коли забули все. || Done. I can't return what's forgotten. But now the stone grows warm when someone she loves is near. That isn't forgotten, even when everything else is.
+part
+# deed perfect 8 | Виконай вісім робіт бездоганно: камінь збирається знову | Do eight pieces of work flawlessly: the stone is coming together
+# bring 1 #mod_template:cut_gems *4 | Огрань камінь якістю ★★★★ для серця скриньки | Cut a stone of quality ★★★★ for the heart of the box
+? Більша скринька. Чуєш, Омеляне? Ми зробили БІЛЬШУ СКРИНЬКУ. Двадцять років на таку просту думку! || A bigger box. Do you hear, Omelian? We made a BIGGER BOX. Twenty years for such a simple idea!
+! *Скринька відчиняється. Три уламки співають, перебиваючи, а потім разом. Стара жінка в кріслі підхоплює кінець, не збившись на жодній ноті.* || *The box opens. Three fragments sing over one another, then together. An old woman in an armchair picks up the ending without missing a note.*
+! Вона згадала, {player}. А потім подивилася на мене й сказала: «Ти ж не спиш». || She remembered, {player}. And then she looked at me and said: "You're not asleep."
+
+~ feofan | Феофан Променистий | Feofan the Radiant | steve
+hi0 Я показую світлу, куди йти. Прийдеш, коли твої руки перестануть йому заважати. || I show light where to go. Come when your hands stop getting in its way.
+hi {player}. Стань трохи лівіше, ти затуляєш полудень. О. Тепер кажи. || {player}. Step a little to the left, you're blocking noon. There. Now speak.
+hi9 Я старий, {player}, і нарешті можу не тримати світло. Воно тепер тримається тебе. || I'm old, {player}, and at last I needn't hold the light. It holds on to you now.
+me Я огранив корону трьом королям. Перший хотів, щоб його боялися, другий, щоб любили. Третій попросив, щоб камінь було видно лише вночі, коли він сам. Його я й пам'ятаю. || I've cut crowns for three kings. The first wanted to be feared, the second to be loved. The third asked for a stone that shows only at night, when he's alone. He's the one I remember.
+idle *Повертає камінь на волосину, і стіна спалахує* || *Turns a stone by a hair, and the wall lights up*
+idle Грань, якої не видно, тримає всі інші. || The facet nobody sees holds up all the others.
+idle Обережно, веселка під ногами. || Careful, there's a rainbow by your foot.
+
+item first_light | gem:gold | Зернинка світанку | Grain of Dawn | Перше світло дня, яке ніхто не встиг побачити | The day's first light that nobody had time to see
+item blind_crown | crown:silver | Вінець сліпого короля | The Blind King's Crown | Зсередини гарніший, ніж зовні | More beautiful inside than out
+item shadow_facet | gem:dark | Грань тіні | Facet of Shadow | Кинь її на світло, і світло кине її на тебе | Hold it to the light and the light holds it to you
+
+= rank_1 | Кут | The Angle | 0 | mod_template:royal_wire*2
+. Перший ранг про кут. Помилка на волосину, і камінь стає склом. Не поспішай, але й не дихай. || The first rank is about the angle. A hair's error, and a stone becomes glass. Don't hurry, but don't breathe either.
+# deed gems_cut 20 | Огрань двадцять каменів | Cut twenty stones
+# deed perfect 8 | Виконай вісім робіт бездоганно | Do eight pieces of work flawlessly
+? Дихати можна, я жартував. Трохи. || You may breathe, I was joking. A little.
+! Світло входить і не хоче виходити. Оце правильний кут. || Light goes in and doesn't want to leave. That's the right angle.
+= rank_2 | Оправа | The Setting | 0 | mod_template:royal_wire*2, mod_template:star_dust*2
+. Другий ранг для тих, хто вміє бути непомітним. Оправа тримає, а хвалять камінь. Витримаєш? || The second rank is for those who can be unnoticed. The setting holds, the stone gets the praise. Can you bear it?
+# deed sockets 12 | Зроби дванадцять гнізд для каменів | Make twelve gem sockets
+# deed jewels 6 | Зроби шість прикрас | Make six pieces of jewellery
+? Похвалю, коли закінчиш. Ні, збрехав: похвалю камінь. || I'll praise you when you're done. No, I lied: I'll praise the stone.
+! Який гарний камінь! *Підморгує.* || What a beautiful stone! *Winks.*
+= rank_3 | Зернинка світанку | A Grain of Dawn | 0 | mod_template:queens_tear*1, mod_template:star_dust*2
+. Щоб гранити світло, треба хоч раз побачити його новим. Устань раніше за сонце. || To cut light, one must see it brand new at least once. Rise before the sun.
+# find first_light t=dawn y>100 | На світанку знайди зернинку світанку вище сотої висоти | At dawn, find a grain of dawn above height one hundred
+# bring 4 #mod_template:cut_gems *3 | Принеси чотири огранені камені якістю ★★★ або вище | Bring four cut stones of quality ★★★ or better
+? Проспав? Нічого, воно буває щодня. Дивовижна щедрість, правда? || Overslept? Never mind, it happens every day. Astonishing generosity, isn't it?
+! Тепла. Колись я їх збирав повними жменями, а зараз лікарка забороняє вставати о такій порі. || Warm. I used to gather them by the handful; now my doctor won't let me get up at that hour.
+= rank_4 | Скарб для бідного | A Treasure for the Poor | 0 | mod_template:queens_tear*1, mod_template:meteor_heart*1
+. Удова просить каблучку. Має три мідні монети й одну згадку: чоловік обіцяв рубін. Зроби так, ніби вона королева, і не скажи їй ціни. || A widow asks for a ring. She has three coppers and one memory: her husband promised a ruby. Make it as if she were a queen, and don't tell her the price.
+# bring 1 mod_template:cut_ruby *4 | Огрань рубін якістю ★★★★ | Cut a ruby of quality ★★★★
+# deed jewels 6 | Зроби шість прикрас, доки знайдеш ту саму | Make six pieces of jewellery until you find the right one
+? Не кажи їй, що рубін справжній. Скажи, що сьогодні вони дешеві. || Don't tell her the ruby is real. Say they're cheap today.
+! Вона сказала: «Він би вибрав саме такий». За таке не платять, {player}. Таке носять. || She said: "He would have chosen just this one." One isn't paid for that, {player}. One wears it.
+= rank_5 | Прихована грань | The Hidden Facet | 0 | mod_template:queens_tear*2, mod_template:star_steel_ingot*1
+. Останній ранг ховається в темряві. Хто не бачив тіні, той кладе світло абияк. || The last rank hides in the dark. Whoever hasn't seen shadow lays light carelessly.
+part
+# find shadow_facet y<-20 | Знайди грань тіні нижче мінус двадцятої висоти | Find a facet of shadow below height minus twenty
+? Вона там, де смолоскип здається нахабою. || It's where a torch feels like an insolent guest.
+! Чорна. І дивись, яка чесна. Тепер став її вниз, до самої оправи. Ніхто не побачить. Ти знатимеш. || Black. And look how honest. Now set it at the bottom, against the mount. Nobody will see. You'll know.
+part
+# deed gems_cut 25 | Огрань двадцять п'ять каменів | Cut twenty-five stones
+# deed perfect 20 | Виконай двадцять робіт бездоганно | Do twenty pieces of work flawlessly
+? Світло вже шукає тебе по кімнаті. || The light is already looking for you around the room.
+! *Усі камені майстерні повертаються до тебе, мов соняшники.* Ну от. А я шістдесят років дивувався, чому вони повертаються до мене. || *Every stone in the workshop turns towards you like sunflowers.* There. And for sixty years I wondered why they turned to me.
+
+= master_1 | Корона сліпого короля | The Blind King's Crown | 300 | mod_template:star_dust*4, mod_template:royal_wire*2
+. Третій король, про якого я казав, осліп. Замовив вінець, а я зробив, як усім: щоб сяяв назовні. Він торкнувся його й мовчки віддав назад. || The third king I spoke of went blind. He ordered a crown, and I made it as for everyone: to shine outwards. He touched it and silently gave it back.
+. Тієї ночі він вийшов сам, із вінцем, і більше його не бачили. Я хочу виправити ту роботу. Знайди мені вінець. || That night he walked out alone, with the crown, and was never seen again. I want to mend that work. Find me the crown.
+# find blind_crown b=forest,taiga,swamp t=night | Уночі знайди вінець сліпого короля в лісі, тайзі чи на болоті | At night, find the blind king's crown in a forest, taiga or swamp
+# kill 20 any t=night | Здолай двадцять чудовиськ на його останній дорозі | Beat twenty monsters on his last road
+? Для сліпого ніч така сама, як день. Він ішов без страху. Іди й ти. || To a blind man night is the same as day. He walked without fear. So should you.
+! Зсередини щось надряпано... Пальцем, по м'якому золоту. «Феофане, я шукав тут світло, а знайшов тепло. Не переробляй». || Something is scratched inside... With a fingertip, on the soft gold. "Feofan, I looked for light here and found warmth. Don't remake it."
+= master_2 | Для пальців, не для очей | For Fingers, Not Eyes | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
+. Ціле життя я гранив для очей. А є люди, яким треба для пальців. Кажуть, у Соломії мати впізнає каміння навпомацки. Навчімося в них. || All my life I've cut for the eyes. But there are people who need it for their fingers. I hear Solomiia's mother knows stones by touch. Let's learn from them.
+part by=solomiia
+# bring 3 #mod_template:cut_gems *3 | Принеси Соломії три камені якістю ★★★ або вище | Bring Solomiia three stones of quality ★★★ or better
+# deed jewels 5 | Зроби п'ять прикрас, які приємно тримати | Make five pieces of jewellery that are nice to hold
+? Феофан хоче вчитися? У нас? Мамо, ти чула? ...Каже: хай спершу зніме окуляри. || Feofan wants to learn? From us? Mother, did you hear? ...She says: let him take his spectacles off first.
+! Мама тримала їх, заплющивши очі, і назвала кожен. Останній назвала твоїм ім'ям, {player}. || Mother held them with her eyes shut and named each one. The last she called by your name, {player}.
+part
+# deed perfect 12 | Виконай дванадцять робіт бездоганно, майже навпомацки | Do twelve pieces of work flawlessly, almost by touch
+# deed gems_cut 15 | Огрань п'ятнадцять каменів | Cut fifteen stones
+? Я заплющив очі й порізався. Уперше за шістдесят років. Прекрасно! || I closed my eyes and cut myself. First time in sixty years. Marvellous!
+! Знаєш, чого я не помічав? Грань має голос і шкіру. А я знав лише її обличчя. || Know what I'd missed? A facet has a voice and a skin. I only knew its face.
+= master_3 | Світло, яке можна тримати | Light You Can Hold | 600 | mod_template:meteor_heart*2, mod_template:star_steel_ingot*2, mod_template:keepsake_jeweler*1
+. Останнє замовлення, {player}. Камінь для тих, хто не бачить. Щоб узяв у долоню, і стало ясно. Для нього потрібне світло, яке впало з неба, і грань, якої ще ніхто не робив. || The last commission, {player}. A stone for those who can't see. So they take it in their palm and it becomes clear. It needs light fallen from the sky and a facet nobody has made before.
+# deed stars 2 | Розбий осердя двох метеоритів | Break the hearts of two meteorites
+# bring 2 #mod_template:cut_gems *4 | Принеси два огранені камені якістю ★★★★ | Bring two cut stones of quality ★★★★
+# deed perfect 15 | Виконай п'ятнадцять робіт бездоганно | Do fifteen pieces of work flawlessly
+? Соломія тримає лампу. Хоча вона каже, що лампа нам обом ні до чого. || Solomiia is holding the lamp. Though she says neither of us needs one.
+! *Камінь лежить у темній кімнаті й не світить зовсім. Але коли береш його в руку, під повіками сходить сонце.* || *The stone lies in a dark room and gives no light at all. But when you take it in your hand, the sun rises behind your eyelids.*
+! Ми поклали перший на поріг старого палацу. Вранці його не було, а на пилу лишилися сліди: хтось ішов неквапом і всміхався. Так, по слідах це видно. Візьми другий собі, {player}. || We left the first on the doorstep of the old palace. By morning it was gone, and in the dust were footprints: someone had walked slowly, smiling. Yes, footprints show that. Take the second for yourself, {player}.

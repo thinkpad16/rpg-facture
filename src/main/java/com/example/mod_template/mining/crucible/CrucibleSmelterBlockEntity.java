@@ -233,11 +233,13 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         // Determine output quality (preserves ★★★ & ★★★★ on clean pour; purifies FRACTURED ★ -> ★★ 50% on flawless!)
         OreQuality outQ = inQ;
         boolean purified = false;
+        boolean spoiled = false;
         if (grade >= 3 && hadQuality && inQ == OreQuality.FRACTURED && player.getRandom().nextBoolean()) {
             outQ = OreQuality.STANDARD;
             purified = true;
         } else if (grade == 1 && hadQuality && inQ.level() > OreQuality.STANDARD.level()) {
             outQ = OreQuality.of(inQ.level() - 1);
+            spoiled = true;
         }
 
         // Server-balanced bonus ingot roll on flawless pour (batches >= 2, max +1 ingot — never infinite 2× printing!)
@@ -271,6 +273,7 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
             float mult = grade >= 3 ? 1.25f : grade == 2 ? 1.0f : 0.70f;
             int xp = Math.max(15, Math.round(batchCount * entry.numbers().xp() * mult));
             ProfessionXp.award(player, Profession.MINER, xp);
+            com.example.mod_template.profession.Deed.SMELTED.done(player);
         }
 
         if (level instanceof ServerLevel sl) {
@@ -286,7 +289,8 @@ public final class CrucibleSmelterBlockEntity extends BlockEntity {
         }
         String key = bonusIngot > 0
             ? "message.mod_template.crucible.poured_bonus"
-            : purified ? "message.mod_template.crucible.poured_purified" : "message.mod_template.crucible.poured";
+            : purified ? "message.mod_template.crucible.poured_purified"
+            : spoiled ? "message.mod_template.crucible.poured_rough" : "message.mod_template.crucible.poured";
         player.displayClientMessage(Component.translatable(key, result.getCount(), result.getHoverName())
             .withStyle(grade >= 3 ? ChatFormatting.GOLD : grade == 2 ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
         return result;

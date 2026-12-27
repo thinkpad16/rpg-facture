@@ -277,7 +277,15 @@ public class AlchemyTableBlockEntity extends BlockEntity implements MenuProvider
     public AbstractContainerMenu createMenu(int syncId, Inventory playerInventory, Player player) {
         AlchemyTableBlockEntity main = getMainPart();
         if (main != this) return main.createMenu(syncId, playerInventory, player);
-        this.handLevel = com.example.mod_template.alchemy.Alchemy.level(player);
+        int mine = com.example.mod_template.alchemy.Alchemy.level(player);
+        boolean idle = true;
+        for (int i = INPUT_SLOT_1; i <= INPUT_SLOT_4; i++) {
+            idle &= getItem(i).isEmpty();
+        }
+        // a lower alchemist looking in does not stop the batches a higher one has laid out
+        if (mine >= handLevel || idle) {
+            this.handLevel = mine;
+        }
         return new AlchemyTableScreenHandler(syncId, playerInventory, this, this.data);
     }
 

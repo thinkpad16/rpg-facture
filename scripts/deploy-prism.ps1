@@ -17,18 +17,17 @@ if (-not $SkipBuild) {
         }
     }
     Write-Host "Building mod jar..." -ForegroundColor Cyan
-    & .\gradlew.bat remapJar -PdevMods=libs/pack-rpg
+    & .\gradlew.bat remapJar -PdevMods=libs/pack-rpg -PdevTools
     if ($LASTEXITCODE -ne 0) {
         throw "Gradle remapJar failed with exit code $LASTEXITCODE"
     }
 }
 
-$jar = Get-ChildItem (Join-Path $repoRoot 'build\libs') -Filter 'fabric-mod-template-*.jar' |
-    Where-Object { $_.Name -notlike '*-sources.jar' -and $_.Name -notlike '*-dev.jar' } |
+$jar = Get-ChildItem (Join-Path $repoRoot 'build\libs') -Filter 'fabric-mod-template-*-devtools.jar' |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
 if (-not $jar) {
-    throw "Could not find built fabric-mod-template-*.jar in build\libs"
+    throw "Could not find built fabric-mod-template-*-devtools.jar in build\libs"
 }
 
 $prismData = Join-Path $env:APPDATA 'PrismLauncher'

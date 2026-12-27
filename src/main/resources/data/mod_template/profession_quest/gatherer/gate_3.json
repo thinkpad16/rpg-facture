@@ -1,0 +1,79 @@
+{
+  "profession": "gatherer",
+  "kind": "gate",
+  "number": 3,
+  "mentor": "luka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "wolf_bell",
+          "where": {
+            "biomes": [
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#c:is_snowy",
+              "#c:is_icy",
+              "#minecraft:is_mountain",
+              "#c:is_mountain"
+            ],
+            "time": "night"
+          },
+          "look": 40
+        },
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 40
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "mod_template:raw_oak_sap_drop",
+            "mod_template:amber_oak_resin_drop"
+          ],
+          "stars": 2
+        },
+        {
+          "type": "bring",
+          "count": 4,
+          "items": [
+            "minecraft:honey_bottle"
+          ]
+        }
+      ],
+      "mentor": "paraska"
+    },
+    {
+      "tasks": [
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#c:is_snowy",
+              "#c:is_icy",
+              "#minecraft:is_mountain",
+              "#c:is_mountain"
+            ],
+            "time": "night"
+          }
+        },
+        {
+          "type": "bring",
+          "count": 6,
+          "items": [
+            "mod_template:ambermorel_mushroom"
+          ]
+        }
+      ]
+    }
+  ]
+}

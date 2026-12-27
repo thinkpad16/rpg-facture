@@ -97,6 +97,7 @@ public final class StationHand {
             return;
         }
         boolean put = false;
+        boolean started = before.stream().anyMatch(s -> !s.isEmpty());
         for (int i = 0; i < before.size() && i < menu.slots.size(); i++) {
             net.minecraft.world.inventory.Slot slot = menu.slots.get(i);
             if (slot.container == player.getInventory()) {
@@ -114,6 +115,9 @@ public final class StationHand {
         }
         BlockEntity station = player.level().getBlockEntity(o.pos());
         if (station != null && isStation(station)) {
+            if (started && station.hasAttached(LAST_HAND) && !CookRules.isCook(player)) {
+                return; // a helping hand with the coal does not take the dish from its cook
+            }
             own(station, player);
         }
     }
@@ -163,7 +167,36 @@ public final class StationHand {
             lvl = Math.max(lvl, com.example.mod_template.unlock.Unlocks.effectiveLevel(live,
                 com.example.mod_template.profession.Profession.COOK));
         }
-        return com.example.mod_template.unlock.Unlocks.stationCanCook(lvl, result);
+        boolean may = com.example.mod_template.unlock.Unlocks.stationCanCook(lvl, result);
+        if (!may) {
+            sayLocked(station, live, result);
+        }
+        return may;
+    }
+
+    /** When each station last said why it stays cold. */
+    private static final java.util.Map<BlockEntity, Long> SAID = new java.util.WeakHashMap<>();
+
+    /** A station that will not cook a dish tells whoever stands at it what level the dish asks for. */
+    private static void sayLocked(BlockEntity station, @Nullable ServerPlayer owner, net.minecraft.world.item.ItemStack dish) {
+        if (!(station.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        long now = level.getGameTime();
+        Long last = SAID.get(station);
+        if (last != null && now - last < 100 && now >= last) {
+            return;
+        }
+        var at = station.getBlockPos().getCenter();
+        ServerPlayer p = owner != null && owner.distanceToSqr(at) <= 36 ? owner
+            : level.getNearestPlayer(at.x, at.y, at.z, 6, false) instanceof ServerPlayer near ? near : null;
+        if (p == null || !watching(p) || !OPENED.get(p.getUUID()).pos().equals(station.getBlockPos())) {
+            return;
+        }
+        SAID.put(station, now);
+        com.example.mod_template.profession.Refuse.level(p, "message.mod_template.unlock.dish",
+            com.example.mod_template.profession.Profession.COOK,
+            com.example.mod_template.unlock.Unlocks.SERVER.dishLevel(dish.getItem()));
     }
 
     public static int batches(BlockEntity station) {

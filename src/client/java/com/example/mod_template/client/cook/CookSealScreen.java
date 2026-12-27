@@ -1,5 +1,6 @@
 package com.example.mod_template.client.cook;
 
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.client.smith.ForgePixels;
 import com.example.mod_template.cook.CookSeal;
 import com.example.mod_template.smith.LegendFinale;
@@ -40,6 +41,8 @@ public final class CookSealScreen extends Screen {
     private final int gridH;
     private final float[][] runes;
     private final float[][] sparks;
+    /** What was clicked, for the server to judge: the tick and the rune or spark, −1 beside. */
+    private final it.unimi.dsi.fastutil.ints.IntArrayList moves = new it.unimi.dsi.fastutil.ints.IntArrayList();
     private int ticks;
     private int lastRuneCued = -1;
     private int lastSparkCued = -1;
@@ -53,26 +56,14 @@ public final class CookSealScreen extends Screen {
         super(Component.translatable("screen.mod_template.cook_seal"));
         this.start = start;
         this.dish = new ItemStack(BuiltInRegistries.ITEM.get(start.item()));
-        this.spec = cookSpec(start.ease());
-        LegendFinale.Plan plan = LegendFinale.plan(spec, start.seed());
-        this.run = new LegendFinale.Run(spec, plan, 0);
+        this.run = CookSeal.game(start.seed(), start.ease());
+        this.spec = run.spec();
+        LegendFinale.Plan plan = run.plan();
         ForgePixels.Picture pic = ForgePixels.picture(dish.getItem());
         this.gridW = pic == null ? 16 : pic.w();
         this.gridH = pic == null ? 16 : pic.h();
         this.runes = places(pic, plan.memUs(), plan.memVs());
         this.sparks = places(pic, plan.osuUs(), plan.osuVs());
-    }
-
-    /**
-     * The cook's seal is shorter and kinder than the smith's: 4 runes and 8 sparks (about 15 seconds), the hit
-     * windows a little wider; a high cook level ({@code ease}) slows it down a little more.
-     */
-    private static LegendFinale.Spec cookSpec(float ease) {
-        double e = Math.max(0, Math.min(0.5, ease));
-        float k = 1f + (float) e * 0.22f;
-        return new LegendFinale.Spec(4, (int) Math.round(16 * (1 + e * 0.25)), 5, (int) Math.round(200 * (1 + e * 0.25)),
-            8, (int) Math.round(12 * (1 + e * 0.16)), (int) Math.round(21 * (1 + e * 0.16)),
-            Math.round(4.2f * k * 10) / 10f, Math.round(7.8f * k * 10) / 10f, Math.round(12f * k * 10) / 10f, 4, 8);
     }
 
     /** The plan's places on the dish, moved onto its nearest drawn pixel, each its own. */
@@ -149,21 +140,21 @@ public final class CookSealScreen extends Screen {
         for (int i = 0; i < spec.memoryCount(); i++) {
             if (i > lastRuneCued && ticks >= LegendFinale.memoryShowStart(spec, run.start(), i)) {
                 lastRuneCued = i;
-                play(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.9f + 0.1f * i);
+                play(ModSounds.SEAL_RUNE, 0.9f + 0.1f * i);
             }
         }
         if (run.phase() == LegendFinale.PHASE_OSU) {
             int node = run.nextOsuNode();
             if (node > lastSparkCued && ticks >= LegendFinale.osuAppear(run.plan(), run.memoryDoneAt(), node)) {
                 lastSparkCued = node;
-                play(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.4f);
+                play(ModSounds.SEAL_SPARK, 1.4f);
             }
         }
         if (run.finished()) {
             grade = LegendFinale.strictGrade(run.performance(), run.misclicks(), spec.maxSeals());
             sentAt = ticks;
-            ClientPlayNetworking.send(new CookSeal.Result(start.item(), grade));
-            play(grade >= 2 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.GLASS_BREAK, grade >= 2 ? 1.4f : 0.8f);
+            ClientPlayNetworking.send(new CookSeal.Result(start.item(), ticks, moves.toIntArray()));
+            play(grade >= 2 ? ModSounds.SEAL_WON : ModSounds.SEAL_LOST, grade >= 2 ? 1.4f : 0.8f);
         }
     }
 
@@ -187,12 +178,14 @@ public final class CookSealScreen extends Screen {
         float s = scale();
         float px = (float) (mx - originX()) / s;
         float py = (float) (my - originY()) / s;
-        float at = now(0);
+        int at = ticks;
+        int struck;
         int result;
         if (run.phase() == LegendFinale.PHASE_OSU) {
             int node = run.nextOsuNode();
             boolean on = node >= 0 && Math.hypot(px - sparks[node][0], py - sparks[node][1]) <= 1.9f;
-            result = run.clickOsu(on ? node : -1, at);
+            struck = on ? node : -1;
+            result = run.clickOsu(struck, at);
         } else {
             int rune = -1;
             float best = 1.6f;
@@ -203,13 +196,16 @@ public final class CookSealScreen extends Screen {
                     rune = i;
                 }
             }
+            struck = rune;
             result = run.clickMemory(rune, at);
         }
+        moves.add(at);
+        moves.add(struck);
         if (result == LegendFinale.RESULT_STRAY) {
             strayAt = ticks;
-            play(SoundEvents.CHAIN_BREAK, 0.7f);
+            play(ModSounds.SEAL_CRACK, 0.7f);
         } else if (result >= 0) {
-            play(result >= 3 ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f + 0.2f * result);
+            play(result >= 3 ? ModSounds.SEAL_RUNE : ModSounds.SEAL_SPARK, 1.0f + 0.2f * result);
         }
         return true;
     }

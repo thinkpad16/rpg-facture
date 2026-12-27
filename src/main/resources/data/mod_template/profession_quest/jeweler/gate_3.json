@@ -1,0 +1,62 @@
+{
+  "profession": "jeweler",
+  "kind": "gate",
+  "number": 3,
+  "mentor": "solomiia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "music_box",
+          "where": {
+            "biomes": [
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#c:is_snowy",
+              "#c:is_icy"
+            ],
+            "min_y": 81
+          },
+          "look": 49
+        },
+        {
+          "type": "deed",
+          "deed": "jewels",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 2,
+          "items": [
+            "#mod_template:cut_gems"
+          ],
+          "stars": 2
+        }
+      ],
+      "mentor": "hordii"
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "gems_cut",
+          "count": 8
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

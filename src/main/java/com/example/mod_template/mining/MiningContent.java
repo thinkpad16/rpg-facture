@@ -1,5 +1,6 @@
 package com.example.mod_template.mining;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.ore.RpgOreBlock;
 import com.example.mod_template.ore.RpgOreBlockEntity;
@@ -203,7 +204,8 @@ public final class MiningContent {
 
     private static void extraBreak(ServerLevel level, ServerPlayer player, BlockPos pos, ItemStack tool) {
         BlockState s = level.getBlockState(pos);
-        if (s.isAir() || s.getDestroySpeed(level, pos) < 0 || !tool.isCorrectToolForDrops(s) || s.hasBlockEntity()) {
+        if (s.isAir() || s.getDestroySpeed(level, pos) < 0 || !tool.isCorrectToolForDrops(s) || s.hasBlockEntity()
+            || !Claims.mayChange(player, pos)) { // asked first: the claims mod would scold for every block
             return;
         }
         EXTRA_BREAK.set(true);
@@ -285,5 +287,6 @@ public final class MiningContent {
         }
         int xp = Math.max(30, (42 + 22 * grade) * units / 6);
         ProfessionXp.award(player, Profession.MINER, xp);
+        com.example.mod_template.profession.Deed.PANNED.done(player);
     }
 }

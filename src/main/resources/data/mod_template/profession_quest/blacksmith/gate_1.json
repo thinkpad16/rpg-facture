@@ -1,0 +1,32 @@
+{
+  "profession": "blacksmith",
+  "kind": "gate",
+  "number": 1,
+  "mentor": "hordii",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "forged",
+          "count": 5
+        },
+        {
+          "type": "find",
+          "find": "bellows_nose",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains"
+            ],
+            "time": "day"
+          },
+          "look": 11
+        }
+      ]
+    }
+  ]
+}

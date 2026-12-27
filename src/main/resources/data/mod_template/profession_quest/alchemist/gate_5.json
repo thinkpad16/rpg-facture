@@ -1,0 +1,56 @@
+{
+  "profession": "alchemist",
+  "kind": "gate",
+  "number": 5,
+  "mentor": "melaniia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "#mod_template:powders"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 10
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "#mod_template:cut_gems"
+          ]
+        }
+      ],
+      "mentor": "solomiia"
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "ground",
+          "count": 192
+        },
+        {
+          "type": "find",
+          "find": "moon_dew",
+          "where": {
+            "time": "night",
+            "weather": "clear",
+            "min_y": 91
+          },
+          "look": 6
+        }
+      ]
+    }
+  ]
+}

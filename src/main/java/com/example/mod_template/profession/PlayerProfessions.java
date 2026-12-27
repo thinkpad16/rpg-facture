@@ -53,6 +53,12 @@ public final class PlayerProfessions {
         /** Mastery after level 100: the rank (0..{@link #MAX_MASTERY}) and the experience gathered towards the next one. */
         private int mastery;
         private long masteryXp;
+        /** Experience earned while a mentor's quest holds the level; it is paid out when the quest is done. */
+        private long bank;
+
+        public long bank() {
+            return bank;
+        }
 
         /** The mastery rank that counts now: only while the profession is at level 100. */
         public int mastery() {
@@ -127,13 +133,14 @@ public final class PlayerProfessions {
             e.kept = kept;
             e.mastery = mastery;
             e.masteryXp = masteryXp;
+            e.bank = bank;
             return e;
         }
     }
 
     /** Saved form of one entry. */
     private record EntryData(String profession, boolean chosen, int level, long xp, Map<String, Integer> ranks,
-                             int spentLeft, int spentRight, int kept, int mastery, long masteryXp) {
+                             int spentLeft, int spentRight, int kept, int mastery, long masteryXp, long bank) {
         static final Codec<EntryData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("profession").forGetter(EntryData::profession),
             Codec.BOOL.optionalFieldOf("chosen", false).forGetter(EntryData::chosen),
@@ -144,7 +151,8 @@ public final class PlayerProfessions {
             Codec.INT.optionalFieldOf("spent_right", 0).forGetter(EntryData::spentRight),
             Codec.INT.optionalFieldOf("kept", 0).forGetter(EntryData::kept),
             Codec.INT.optionalFieldOf("mastery", 0).forGetter(EntryData::mastery),
-            Codec.LONG.optionalFieldOf("mastery_xp", 0L).forGetter(EntryData::masteryXp)
+            Codec.LONG.optionalFieldOf("mastery_xp", 0L).forGetter(EntryData::masteryXp),
+            Codec.LONG.optionalFieldOf("bank", 0L).forGetter(EntryData::bank)
         ).apply(i, EntryData::new));
     }
 
@@ -176,6 +184,7 @@ public final class PlayerProfessions {
             e.kept = clampLevel(d.kept());
             e.mastery = Math.max(0, Math.min(MAX_MASTERY, d.mastery()));
             e.masteryXp = Math.max(0, d.masteryXp());
+            e.bank = Math.max(0, d.bank());
         }
         return out;
     }
@@ -184,11 +193,11 @@ public final class PlayerProfessions {
         List<EntryData> list = new ArrayList<>();
         for (Map.Entry<Profession, Entry> me : entries.entrySet()) {
             Entry e = me.getValue();
-            if (!e.chosen && e.level == 0 && e.ranks.isEmpty() && e.kept == 0 && e.mastery == 0 && e.masteryXp == 0) {
+            if (!e.chosen && e.level == 0 && e.ranks.isEmpty() && e.kept == 0 && e.mastery == 0 && e.masteryXp == 0 && e.bank == 0) {
                 continue;
             }
             list.add(new EntryData(me.getKey().id(), e.chosen, e.level, e.xp, Map.copyOf(e.ranks), e.spentLeft, e.spentRight,
-                e.kept, e.mastery, e.masteryXp));
+                e.kept, e.mastery, e.masteryXp, e.bank));
         }
         return list;
     }
@@ -278,6 +287,7 @@ public final class PlayerProfessions {
         e.chosen = false;
         e.level = 0;
         e.xp = 0;
+        e.bank = 0;
         e.clearTalents();
         return true;
     }
@@ -338,6 +348,7 @@ public final class PlayerProfessions {
         e.level = 0;
         e.kept = 0;
         e.xp = 0;
+        e.bank = 0;
         e.clearTalents();
         return true;
     }
@@ -354,24 +365,61 @@ public final class PlayerProfessions {
         }
         e.level = clamped;
         e.xp = 0;
+        e.bank = 0;
     }
 
     /** Adds experience to a taken profession; returns how many levels were gained. */
     public int addXp(Profession profession, long amount) {
+        return addXp(profession, amount, Profession.MAX_LEVEL, 0L);
+    }
+
+    /**
+     * The same, but the level cannot pass {@code ceiling}: there the bar fills up, and what comes on top waits in the
+     * bank (at most {@code bankCap}). What was banked before is counted in first, so it is paid as soon as it may be.
+     */
+    public int addXp(Profession profession, long amount, int ceiling, long bankCap) {
         Entry e = entries.get(profession);
-        if (!e.chosen || amount <= 0) {
+        if (!e.chosen || amount < 0 || amount == 0 && e.bank == 0 && e.xp < xpNeededFor(e.level)) {
             return 0;
         }
         int before = e.level;
-        e.xp += amount;
-        while (e.level < Profession.MAX_LEVEL && e.xp >= xpNeededFor(e.level)) {
+        // a bank the owner has made smaller since keeps what is already in it
+        long limit = Math.max(Math.max(0, bankCap), e.bank);
+        e.xp += amount + e.bank;
+        e.bank = 0;
+        while (e.level < Math.min(ceiling, Profession.MAX_LEVEL) && e.xp >= xpNeededFor(e.level)) {
             e.xp -= xpNeededFor(e.level);
             e.level++;
         }
         if (e.level >= Profession.MAX_LEVEL) {
             e.xp = 0;
+        } else if (e.xp > xpNeededFor(e.level)) {
+            e.bank = Math.min(limit, e.xp - xpNeededFor(e.level));
+            e.xp = xpNeededFor(e.level);
         }
         return e.level - before;
+    }
+
+    /** Admin tool: sets the rank of mastery; only at level 100. */
+    public boolean setMastery(Profession profession, int rank) {
+        Entry e = entries.get(profession);
+        if (!e.chosen || e.level < Profession.MAX_LEVEL) {
+            return false;
+        }
+        e.mastery = Math.max(0, Math.min(MAX_MASTERY, rank));
+        e.masteryXp = 0;
+        return true;
+    }
+
+    /** Admin tool: sets the banked experience of a taken profession. */
+    public void setBank(Profession profession, long amount) {
+        entries.get(profession).bank = Math.max(0, amount);
+    }
+
+    /** Everything earned in this profession so far: the levels, the bar and the bank. */
+    public long totalXp(Profession profession) {
+        Entry e = entries.get(profession);
+        return cumulativeXp(e.level, e.xp) + e.bank;
     }
 
     public void resetAll() {
@@ -380,6 +428,7 @@ public final class PlayerProfessions {
             e.kept = 0;
             e.level = 0;
             e.xp = 0;
+            e.bank = 0;
             e.mastery = 0;
             e.masteryXp = 0;
             e.clearTalents();

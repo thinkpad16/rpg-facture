@@ -1,0 +1,54 @@
+{
+  "profession": "miner",
+  "kind": "gate",
+  "number": 3,
+  "mentor": "hnat",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "crystal_ear",
+          "where": {
+            "max_y": -21
+          },
+          "look": 58
+        },
+        {
+          "type": "deed",
+          "deed": "crystals",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 2
+        }
+      ],
+      "mentor": "hordii"
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 25
+        },
+        {
+          "type": "kill",
+          "count": 15,
+          "where": {
+            "max_y": -1
+          }
+        }
+      ]
+    }
+  ]
+}

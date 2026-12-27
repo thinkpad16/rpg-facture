@@ -1,0 +1,57 @@
+{
+  "profession": "gatherer",
+  "kind": "rank",
+  "number": 3,
+  "mentor": "mavka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest"
+            ],
+            "time": "dawn"
+          }
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp"
+            ],
+            "time": "dusk"
+          }
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#c:is_snowy",
+              "#c:is_icy"
+            ],
+            "time": "night"
+          }
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_hill",
+              "#c:is_hill"
+            ],
+            "weather": "rain"
+          }
+        }
+      ]
+    }
+  ]
+}

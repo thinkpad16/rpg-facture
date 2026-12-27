@@ -1,0 +1,35 @@
+{
+  "profession": "blacksmith",
+  "kind": "rank",
+  "number": 5,
+  "mentor": "zorian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "smith_name",
+          "where": {
+            "min_y": 121,
+            "time": "night"
+          },
+          "look": 18
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 25
+        },
+        {
+          "type": "deed",
+          "deed": "tempered",
+          "count": 15
+        }
+      ]
+    }
+  ]
+}

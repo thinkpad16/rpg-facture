@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The Jewelry mod's gem veins: what a practising miner breaks out of them comes graded — ★★, ★★★ more often the higher the
- * miner (5% + 0.4% a level, at most 35%) — and his polishing («Огранювання» perk) lifts it one grade more, so ★★★★ ruby or
+ * miner (5% + 0.4% a level, at most 35%) — and his polishing («Шліфування» perk) lifts it one grade more, so ★★★★ ruby or
  * topaz takes a miner's hand as the ore cores do. Soft: by block id, no dependency on the mod; anyone else gets plain stones.
  */
 public final class GemVeins {

@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/gatherer/first",
+  "display": {
+    "icon": {
+      "id": "mod_template:gatherer_satchel"
+    },
+    "title": {
+      "translate": "advancements.mod_template.gatherer.many.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.gatherer.many.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "gathered",
+        "count": 500
+      }
+    }
+  }
+}

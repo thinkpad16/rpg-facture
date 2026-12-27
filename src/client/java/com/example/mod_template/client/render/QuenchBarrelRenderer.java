@@ -74,6 +74,12 @@ public class QuenchBarrelRenderer implements BlockEntityRenderer<QuenchBarrelBlo
             float r = Mth.lerp(steam, 0.92f, 1.0f);
             float g = Mth.lerp(steam, 0.96f, 1.0f);
             float b = 1.0f;
+            var infusion = be.infusion();
+            if (infusion != null) { // not water: the infusion's own colour
+                r = (infusion.color() >> 16 & 0xFF) / 255f;
+                g = (infusion.color() >> 8 & 0xFF) / 255f;
+                b = (infusion.color() & 0xFF) / 255f;
+            }
             float alpha = Mth.lerp(steam, 0.78f, 0.88f);
 
             VertexConsumer waterVc = bufferSource.getBuffer(RenderType.entityTranslucent(WATER_TEX));

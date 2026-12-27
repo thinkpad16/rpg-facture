@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.feofan",
+      "color": "gold"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "steve"
+    },
+    "dialog": "mod_template:feofan",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Феофан Променистий — jeweler (100+)"
+}

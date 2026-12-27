@@ -86,6 +86,9 @@ public final class RoyalContent {
         for (WeaponTrace.Kind kind : WeaponTrace.Kind.values()) {
             TRACES.put(kind, item("trace_" + kind.id(), new WeaponTrace(kind, rare().stacksTo(16))));
         }
+        for (com.example.mod_template.smith.Tempering.Kind kind : com.example.mod_template.smith.Tempering.Kind.values()) {
+            item("quench_infusion_" + kind.id(), new com.example.mod_template.smith.Tempering.Infusion(kind, rare().stacksTo(16)));
+        }
         item("star_repair_kit", new FieldRepairKitItem(3, 100, rare().stacksTo(16)));
         item("festive_flask", new FestiveFlaskItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
         STAR_COMPASS = item("star_compass", new StarCompassItem(rare().stacksTo(1)));

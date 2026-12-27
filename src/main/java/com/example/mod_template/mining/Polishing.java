@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 /**
- * «Огранка» (the Gemcutter's perk): a raw gem (a vein's core) polished on a grindstone becomes a grade better, once.
+ * «Шліфування» (the Gemcutter's perk): a raw gem (a vein's core) polished on a grindstone becomes a grade better, once.
  * The game is «Шліфування»: rings close on the gem's facets, touch each as it meets its mark.
  */
 public final class Polishing {
@@ -103,6 +103,7 @@ public final class Polishing {
             player.drop(one, false);
         }
         ProfessionXp.award(player, Profession.MINER, 120 + 60 * grade);
+        com.example.mod_template.profession.Deed.POLISHED.done(player);
         player.level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.4f);
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.85f, 1.45f);
         player.displayClientMessage(Component.translatable("message.mod_template.polish.done",

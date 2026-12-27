@@ -1,0 +1,25 @@
+{
+  "profession": "miner",
+  "kind": "gate",
+  "number": 1,
+  "mentor": "hnat",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 10
+        },
+        {
+          "type": "find",
+          "find": "knock_stone",
+          "where": {
+            "max_y": 15
+          },
+          "look": 56
+        }
+      ]
+    }
+  ]
+}

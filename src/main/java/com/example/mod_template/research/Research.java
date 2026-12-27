@@ -122,6 +122,14 @@ public final class Research {
         return null;
     }
 
+    /** Whether a drink this alchemist may discover now is still unknown to them. */
+    public static boolean anyLeft(ServerPlayer p) {
+        Journals journals = Journals.get(p.server);
+        int level = Unlocks.effectiveLevel(p, Profession.ALCHEMIST);
+        return StationRecipes.of(StationRecipe.Kind.RESEARCH).stream()
+            .anyMatch(h -> h.value().numbers().level() <= level && !journals.knows(p.getUUID(), h.id().toString()));
+    }
+
     private static Mix secret(ServerPlayer p, RecipeHolder<StationRecipe> h) {
         return Mix.secret(p.server.getWorldData().worldGenOptions().seed(), p.getUUID(), h.id().toString(), h.value().parts().size());
     }
@@ -168,6 +176,7 @@ public final class Research {
                 }
                 journals.learn(p.getUUID(), id);
                 ProfessionXp.award(p, Profession.ALCHEMIST, Math.round(r.numbers().xp()));
+                com.example.mod_template.profession.Deed.RESEARCHED.done(p);
                 hand(p, r);
                 p.sendSystemMessage(Component.translatable("message.mod_template.research.found", r.result().getHoverName())
                     .withStyle(s -> s.withColor(Profession.ALCHEMIST.color())));

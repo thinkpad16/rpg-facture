@@ -1,0 +1,55 @@
+{
+  "profession": "farmer",
+  "kind": "master",
+  "number": 2,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:bread"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "deed",
+          "deed": "tended",
+          "count": 20
+        }
+      ],
+      "mentor": "paraska"
+    },
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "spring_ring",
+          "where": {
+            "time": "dawn",
+            "biomes": [
+              "#c:is_floral",
+              "minecraft:flower_forest",
+              "minecraft:meadow",
+              "minecraft:sunflower_plains",
+              "minecraft:cherry_grove",
+              "#c:is_plains",
+              "minecraft:plains"
+            ]
+          },
+          "look": 36
+        },
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "#c:seeds",
+            "minecraft:wheat_seeds"
+          ]
+        }
+      ]
+    }
+  ]
+}

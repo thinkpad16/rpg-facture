@@ -1,0 +1,54 @@
+{
+  "profession": "cook",
+  "kind": "gate",
+  "number": 4,
+  "mentor": "ostap",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "troll_recipe",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp"
+            ],
+            "time": "dusk"
+          },
+          "look": 22
+        },
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 50
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 24,
+          "items": [
+            "minecraft:baked_potato"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "bring",
+          "count": 6,
+          "items": [
+            "minecraft:rabbit_stew"
+          ],
+          "stars": 2
+        }
+      ]
+    }
+  ]
+}

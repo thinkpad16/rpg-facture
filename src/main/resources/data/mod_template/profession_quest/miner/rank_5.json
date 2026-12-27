@@ -1,0 +1,34 @@
+{
+  "profession": "miner",
+  "kind": "rank",
+  "number": 5,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "deep_key",
+          "where": {
+            "max_y": -46
+          },
+          "look": 61
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 120
+        },
+        {
+          "type": "deed",
+          "deed": "crystals",
+          "count": 10
+        }
+      ]
+    }
+  ]
+}

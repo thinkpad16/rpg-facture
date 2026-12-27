@@ -239,6 +239,7 @@ public final class RanchWork {
         int tired = diary.record(day, key);
         int diversity = HarvestDiary.diversityPercent(diary.cropsToday(day));
         ProfessionXp.award(farmer, Profession.FARMER, HarvestDiary.apply(base, tired, diversity, false));
+        com.example.mod_template.profession.Deed.TENDED.done(farmer);
     }
 
     private static int clamp(int rank, int[] table) {

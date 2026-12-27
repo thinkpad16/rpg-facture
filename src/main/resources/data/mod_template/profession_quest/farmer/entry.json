@@ -1,0 +1,41 @@
+{
+  "profession": "farmer",
+  "kind": "entry",
+  "mentor": "paraska",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "minecraft:bread"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:bone_meal"
+          ]
+        },
+        {
+          "type": "find",
+          "find": "straw_glove",
+          "where": {
+            "biomes": [
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains",
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_savanna",
+              "#c:is_savanna"
+            ]
+          },
+          "look": 28
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import com.example.mod_template.station.StationRecipes;
 import dev.emi.emi.api.EmiRegistry;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
+import dev.emi.emi.api.render.EmiTexture;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
@@ -27,7 +28,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -568,9 +571,6 @@ public final class EmiMining {
             this.cores = gl;
             this.inputs = List.of(
                 EmiIngredient.of(cl),
-                EmiStack.of(ModItems.CRYSTAL_SPIDER_SPAWN_EGG),
-                EmiStack.of(ModItems.CRYSTAL_ZOMBIE_SPAWN_EGG),
-                EmiStack.of(ModItems.CRYSTAL_SKELETON_SPAWN_EGG),
                 EmiStack.of(Items.DIAMOND_PICKAXE)
             );
         }
@@ -602,11 +602,15 @@ public final class EmiMining {
             });
 
             w.addSlot(EmiIngredient.of(crystals), 14, 34);
-            w.addSlot(EmiIngredient.of(List.of(
-                EmiStack.of(ModItems.CRYSTAL_SPIDER_SPAWN_EGG),
-                EmiStack.of(ModItems.CRYSTAL_ZOMBIE_SPAWN_EGG),
-                EmiStack.of(ModItems.CRYSTAL_SKELETON_SPAWN_EGG)
-            )), 38, 34);
+            // a picture, not a slot: the eggs are hidden from the item list, and Truly Enough Items drops a card whose slot has
+            // nothing but hidden items
+            List<ItemStack> mobs = List.of(new ItemStack(ModItems.CRYSTAL_SPIDER_SPAWN_EGG),
+                new ItemStack(ModItems.CRYSTAL_ZOMBIE_SPAWN_EGG), new ItemStack(ModItems.CRYSTAL_SKELETON_SPAWN_EGG));
+            w.addDrawable(38, 34, 18, 18, (g, mx, my, d) -> {
+                EmiTexture.SLOT.render(g, 0, 0, d);
+                g.renderItem(mobs.get((int) (System.currentTimeMillis() / 1000L % mobs.size())), 1, 1);
+            }).tooltipText(mobs.stream()
+                .map(egg -> ((SpawnEggItem) egg.getItem()).getType(egg).getDescription()).toList());
             w.addSlot(EmiStack.of(Items.DIAMOND_PICKAXE), 64, 34).catalyst(true);
             w.addSlot(EmiIngredient.of(cores), 210, 34).recipeContext(this);
             w.addSlot(EmiStack.of(ModItems.rawFor(RpgOreTier.ASTRALITE)), 234, 34);

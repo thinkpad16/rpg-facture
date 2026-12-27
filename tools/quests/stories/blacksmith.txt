@@ -1,0 +1,206 @@
+~ hordii | Гордій Жаровий | Hordii the Embered | noor
+hi0 Обережно, іскри! А, ти не з доглядачів казни... Тоді заходь. Я Гордій, а в горні за моєю спиною сидить Іскрик. Він вередливий, не дратуй. || Mind the sparks! Ah, you're not from the tax office... Then come in. I'm Hordii, and the one in the hearth behind me is Cinder. He's moody, don't tease him.
+hi А, це ти, {player}. Іскрик тебе ще з порога почув: тягу додав. Що сьогодні? || Ah, it's you, {player}. Cinder heard you from the doorstep and pulled the draught up. What is it today?
+hi9 Моя наука скінчилася, {player}. Тепер це я в тебе підглядаю. Але чай завжди гарячий: Іскрик старається. || I have nothing left to teach you, {player}. These days I'm the one peeking over your shoulder. But the tea is always hot: Cinder sees to it.
+full У тебе вже два ремесла в руках, {player}. Третє не втримаєш: ковадло ревнивців не любить. Захочеш до мене, спершу відпусти котресь. || You've two crafts in your hands already, {player}. You won't hold a third: an anvil can't stand rivals. If you want to join me, let one of them go first.
+me Іскрик? Він тут живе довше за мене. Дідів вогонь: його ніколи не гасили, от він і набрався характеру. Говорить тріском. Я за сорок років вивчив слів двадцять, і половина з них лайливі. || Cinder? He's lived here longer than I have. My grandfather's fire: nobody ever put it out, so it grew a temper. He talks in crackles. In forty years I've learned some twenty words, and half of them are rude.
+idle Тихіше, Іскрику, бачу, що гість... || Hush, Cinder, I can see there's a guest...
+idle Мідь терпить. Залізо пам'ятає. Сталь судить. || Copper bears it. Iron remembers. Steel judges.
+idle *Дмухає на долоню й тихо лається* || *Blows on his palm and swears under his breath*
+
+item cinder_poker | poker:iron | Дідова кочерга | Grandfather's Poker | Держак відполірований трьома поколіннями долонь | The grip is polished by three generations of palms
+item bellows_nose | horn:copper | Мідний носик міха | Copper Bellows Nozzle | У ньому досі свистить протяг | A draught still whistles in it
+item runaway_flame | jar:ember | Утікач у глечику | Runaway in a Jar | Глечик теплий і ображено потріскує | The jar is warm and crackles in a huff
+item torn_oath | letter:old | Розірвана присяга | Torn Oath | Два підписи. Один із них Гордіїв | Two signatures. One of them is Hordii's
+item brother_hammer | hammer:dark | Молот Гордієвого брата | Hammer of Hordii's Brother | На бойку вм'ятина у формі маленької долоні | There's a dent on its face shaped like a small palm
+item first_nail | nail:iron | Перший цвях | The First Nail | Кривий, як усі перші цвяхи | Crooked, as all first nails are
+
+= entry | Вогонь дивиться на тебе | The Fire Is Watching You | 25 | minecraft:coal*16
+. Хочеш у ковалі? Мене вмовити легко. А от Іскрик учнів не бере вже шостий рік. Останній назвав його «багаттям». || You want to be a smith? I'm easy to convince. Cinder, though, hasn't taken an apprentice in six years. The last one called him a "campfire".
+. Він хоче знати три речі: чи не забудеш його годувати, чи не боїшся темряви під землею і чи вмієш шукати. Нагодуй його вугіллям, принеси заліза власними руками, а ще знайди дідову кочергу: я загубив її на пагорбах, коли ганяв вовків. || He wants to know three things: will you remember to feed him, are you afraid of the dark underground, and can you search. Feed him coal, bring iron with your own hands, and find Grandfather's poker: I lost it in the hills while chasing off wolves.
++ Іскрику, я до тебе. || Cinder, I'm here for you.
+# bring 16 #minecraft:coals | Принеси вугілля для Іскрика | Bring coal for Cinder
+# bring 12 minecraft:iron_ingot | Принеси залізних злитків | Bring iron ingots
+# find cinder_poker b=hills,forest | Знайди дідову кочергу серед пагорбів або в лісі | Find Grandfather's poker in the hills or a forest
+? Іскрик рахує поліна й зітхає. Вугілля, залізо, кочерга. Коли блисне щось у траві й дзенькне тихенько, то воно. || Cinder is counting logs and sighing. Coal, iron, the poker. When something glints in the grass and chimes softly, that's it.
+! Кочерга! Бачиш, Іскрику? А ти казав «утече з вугіллям». || The poker! See, Cinder? And you said "he'll run off with the coal".
+! *Полум'я здіймається, обнюхує твої пальці й раптом лягає рівно, мов кіт.* Ну от. Шість років так не лягав. Бери фартух, {player}. Тепер це і твоє ковадло. || *The flame rears up, sniffs your fingers and suddenly lies down flat like a cat.* Well, there. He hasn't done that in six years. Take an apron, {player}. This is your anvil now too.
+
+= gate_1 | Горно ображається | The Hearth Takes Offence | 50 | minecraft:iron_ingot*12, mod_template:forge_oil*2
+. Горе, {player}. Іскрик не гріє. Залізо лежить у ньому, як риба на кризі. Я, бач, учора похвалив сусідську піч. Просто так, із ввічливості! || Trouble, {player}. Cinder won't heat. Iron lies in him like fish on ice. You see, yesterday I praised the neighbour's furnace. Just out of politeness!
+. Вибачення він приймає двох видів: добра робота й подарунок. Роботу зроби сам, щоб він чув молот, а не мої виправдання. А подарунок я вже придумав: старий мідний носик від міха. Він його обожнював, доки сорока не вкрала. || He accepts apologies in two kinds: good work and a present. Do the work yourself, so he hears a hammer and not my excuses. As for the present, I know the one: the old copper nozzle from the bellows. He adored it until a magpie stole it.
++ Помирю вас. || I'll make peace between you two.
+# deed forged 5 | Викуй п'ять речей, хай Іскрик слухає | Forge five things for Cinder to hear
+# find bellows_nose b=forest,plains t=day | Удень відшукай мідний носик міха в лісі чи на рівнині | By day, find the copper bellows nozzle in a forest or on the plains
+? Сороки носять блискуче туди, де видно сонце. Тому шукай удень. А він мовчить... Навіть не лається. Страшно. || Magpies take shiny things where the sun can see them, so search by day. And he's silent... Doesn't even swear. It's frightening.
+! Приклади до міха... Чуєш? Свистить! О, а зараз він сказав... ні, цього я не перекладатиму. Але гріє! || Hold it to the bellows... Hear that? It whistles! Oh, and now he said... no, I won't translate that. But he's heating!
+! Запам'ятай, {player}: метал терпить удар, а вогонь слово. Обох треба берегти. Ходи далі, твоя рука вже не учнівська. || Remember this, {player}: metal bears a blow, fire bears a word. Mind them both. Go on, your hand isn't an apprentice's any more.
+
+= gate_2 | Утікач | The Runaway | 100 | mod_template:sunbrass_ingot*6, mod_template:royal_flux*1
+. Іскрик утік. Не смійся. Прокидаюся, а в горні сіра жменька і підкоп... тобто підпал у бік лісу. || Cinder has run away. Don't laugh. I woke to a grey handful in the hearth and a tunnel... a scorch, that is, leading to the forest.
+. Він сам не вбереться від дощу, малий ще, років двісті. Йди вночі, коли його видно здалеку, і візьми глечик. А щоб він захотів повернутися, хай почує справжню роботу: загартуй... ні, рано ще. Нагостри кілька клинків. Він любить, як співає лезо. || He can't keep himself dry in the rain, he's little yet, two hundred or so. Go at night, when he shows from afar, and take a jar. And to make him want to come home, let him hear real work: sharpen a few blades. He loves how an edge sings.
++ Піду, доки не почався дощ. || I'll go before it rains.
+part
+# find runaway_flame b=forest,taiga t=night | Уночі впіймай Іскрика в лісі | Catch Cinder in a forest at night
+# deed sharpened 4 | Нагостри чотири клинки | Sharpen four blades
+? Гукай його тихо й чемно. І не кажи слова «багаття»! || Call him quietly and politely. And don't say the word "campfire"!
+! Живий! Холодний, злий, голодний... Іскрику, що ти там робив? *Тріск.* Каже... каже, що ходив дивитися на зорі. Хотів зрозуміти, чи вони йому рідня. || He's alive! Cold, cross, hungry... Cinder, what were you doing out there? *Crackle.* He says... he says he went to look at the stars. Wanted to know if they're his kin.
+! Сорок років живу з ним і не знав, що йому самотньо. Поможи мені ще: зробимо йому нове горно, не гірше за палац. Потрібна сонцелатунь, і потрібен хтось, хто знає, де її добувають. Гнат, шахтар, мені винен. Перекажи йому: «Іскрик змерз». || Forty years with him and I never knew he was lonely. Help me once more: we'll line him a hearth fit for a palace. We need sunbrass, and someone who knows where it's dug. Hnat the miner owes me. Tell him: "Cinder is cold".
+part by=hnat
+# visit y<40 | Спустися глибше сорокової висоти, звідки носять сонцелатунь | Go down below height forty, where sunbrass comes from
+# deed forged 6 | Викуй шість речей для обміну з Гнатом | Forge six things to trade with Hnat
+? Гордій каже, тобі до Гната з добрим залізом. Я Гнат. Поки що чую тільки порожні кишені. || Hordii says you're to come to Hnat with good iron. I'm Hnat. So far I hear empty pockets.
+! Іскрик змерз?! Чого ж ти мовчиш! Той вогонь мені ногу врятував у рік великої повені. Бери цеглу із соняшним пилом, задарма. І ось ще: скажи Гордієві, хай не бурчить на нього вранці. || Cinder is cold?! Why didn't you say so! That fire saved my leg back in the year of the flood. Take brick with sunbrass dust in it, for nothing. And tell Hordii not to grumble at him in the mornings.
+part
+# bring 6 mod_template:sunbrass_ingot | Принеси Гордієві злитки сонцелатуні | Bring Hordii sunbrass ingots
+? Цегла є, лишилася латунь на обідок. Іскрик удає, що йому байдуже, а сам уже тричі питав. || We have the brick, now the brass for the rim. Cinder pretends not to care, but he's asked three times.
+! Готово! *Вогонь обходить нове горно колом, торкає кожну цеглину й тихо гуде.* Знаєш, що він сказав? «Мало». Отже, сподобалося. || Done! *The fire walks a circle round the new hearth, touches each brick and hums softly.* Know what he said? "Small." That means he likes it.
+@ kin | Іскрику, зорі й справді твоя рідня. | Cinder, the stars really are your kin. | *Полум'я стає білим на одну мить.* Ох, {player}. Тепер він щоночі проситиметься на дах. | *The flame turns white for a heartbeat.* Oh, {player}. Now he'll beg for the roof every night.
+@ home | Рідня там, де тебе чекають. | Kin is where someone waits for you. | *Полум'я тихо тулиться до Гордієвої долоні.* ...Дим в очі потрапив. Іди вже, працюй. | *The flame leans quietly against Hordii's palm.* ...Smoke in my eyes. Go on, back to work.
+
+= gate_3 | Дві половини присяги | Two Halves of an Oath | 180 | mod_template:glacite_ingot*6, mod_template:royal_flux*2
+. Сідай, {player}. Час розказати, чому на моїй вивісці видно сліди від другого імені. Нас було двоє: я і мій брат Марко. || Sit down, {player}. It's time I told you why there's the trace of a second name on my shop sign. There were two of us: me and my brother Marko.
+. Ми присяглися не кувати зброї для війни. А потім прийшов воєвода з повною скринею. Я сказав «ні». Марко сказав «на раз». Ми розірвали присягу навпіл, і кожен кинув свою половину у вогонь. Іскрик їх виплюнув. Обидві. || We swore never to forge weapons for war. Then a warlord came with a full chest. I said "no". Marko said "just once". We tore the oath in two and each threw his half into the fire. Cinder spat them out. Both.
+. Свою я тримаю. Другу забрав вітер на високі скелі. Знайди її. І загартуй добрий клинок: хочу згадати, як це, коли робиш річ, за яку не соромно. || I kept mine. The wind took the other to the high rocks. Find it. And temper good blades: I want to remember what it's like to make a thing you're not ashamed of.
++ Знайду другу половину. || I'll find the other half.
+part
+# find torn_oath y>100 b=mountain,hills | Знайди половину присяги високо в горах, вище сотої висоти | Find the half of the oath high in the mountains, above height one hundred
+# deed tempered 3 | Загартуй три вироби | Temper three pieces
+? Паперу двадцять років, а вітер тоді був лютий. Але Іскрик каже, що чує його: свій почерк не горить. || The paper is twenty years old, and the wind was fierce that day. But Cinder says he can hear it: honest writing doesn't burn.
+! Його почерк. Літеру «М» завжди писав, як ковадло. А внизу... цього рядка я не бачив: «Якщо повернуся, то без молота». || His handwriting. He always wrote his "M" like an anvil. And at the bottom... I never saw this line: "If I come back, it will be without the hammer."
+! {player}, він викинув молот. Марко, який із ним спав! Іди до Параски: ферма біля старого тракту, вона бачила всіх, хто йшов геть. || {player}, he threw his hammer away. Marko, who slept with it! Go to Paraska: her farm is by the old road, she saw everyone who ever walked away.
+part by=paraska
+# deed oiled 3 | Змасти олією три речі для Парасчиного господарства | Oil three things for Paraska's farm
+# bring 2 #minecraft:hoes *2 | Принеси Парасці дві мотики якістю ★★ або вище | Bring Paraska two hoes of quality ★★ or better
+? Поможу, чого ж не помогти. Тільки мотики мої старші за мене. Прийди з новими, тоді й згадаю краще. || I'll help, why wouldn't I. Only my hoes are older than I am. Come with new ones and I'll remember better.
+! Марко? Високий, із сумними плечима? Ночував у мене в сіні. Удосвіта пішов до води й казав: «Тітко, хай річка забере, що я накував». Дитину якусь ніс на руках. || Marko? Tall, with sad shoulders? He slept in my hay. At dawn he went to the water and said: "Auntie, let the river take what I've forged." He was carrying a child in his arms.
+part
+# find brother_hammer b=river,beach,swamp | Знайди молот біля води: на березі річки, моря чи на болоті | Find the hammer by water: on a river bank, a shore or in a swamp
+# deed perfect 3 | Виконай три роботи бездоганно | Do three pieces of work flawlessly
+? Дитину? Він ніс дитину?.. Знайди молот, {player}. Я поки посиджу. || A child? He was carrying a child?.. Find the hammer, {player}. I'll sit here a while.
+! Дивись: на бойку вм'ятина. Маленька долоня. Так буває, коли гаряче залізо хапає той, хто не знає, що воно гаряче... Він не за скринею пішов. Він витяг із тієї війни чиюсь дитину. || Look: a dent on the face. A small palm. That happens when hot iron is grabbed by someone who doesn't know it's hot... It wasn't the chest he went for. He carried somebody's child out of that war.
+! Двадцять років я лаяв його щоранку. А він двадцять років мовчав, бо думав, що я правий. || Twenty years I cursed him every morning. And he kept silent twenty years, because he thought I was right.
+@ write | Напиши йому. | Write to him. | Напишу. Руки трусяться, але напишу. А ти куй, {player}: мені легше складати слова під молот. | I will. My hands shake, but I will. And you hammer away, {player}: words come easier to me over a hammer.
+@ wait | Повісь молот на видноті. Він знайде. | Hang the hammer in plain sight. He'll find it. | Над дверима. Так. Щоб першим побачив його, а не мою пику. | Over the door. Yes. So he sees that first and not my mug.
+
+= gate_4 | Річ, за яку не соромно | A Thing to Be Proud Of | 260 | mod_template:verdantite_ingot*6, mod_template:forge_heart_ember*1
+. Прийшла відповідь! Точніше, не відповідь. Замовлення. Без підпису, але «М» як ковадло. || An answer has come! Well, not an answer. An order. No signature, but the "M" looks like an anvil.
+[write] Мого листа, до речі, згадано одним рядком: «Прочитав. Довгий». Оце і вся наша порода. || My letter, by the way, got one line: "Read it. Long." That's our whole breed for you.
+[wait] А ще приписка: «Молот над дверима висить криво». Отже, він тут був! Уночі! І не зайшов, осел. || And a postscript: "The hammer over the door hangs crooked." So he was here! At night! And didn't come in, the donkey.
+. «Потрібні щити й обладунок для тих, хто стоїть на мурі. Не для війни. Для того, щоб діти спали». Він перевіряє мене, {player}. Або тебе. || "Shields and armour wanted for those who stand on the wall. Not for war. So that children can sleep." He's testing me, {player}. Or you.
++ Викуємо так, щоб спали міцно. || We'll forge it so they sleep soundly.
+part
+# bring 2 minecraft:shield *3 | Викуй два щити якістю ★★★ або вище | Make two shields of quality ★★★ or better
+# bring 1 minecraft:diamond_chestplate *3 | Викуй діамантовий нагрудник якістю ★★★ або вище | Make a diamond chestplate of quality ★★★ or better
+# kill 15 any t=night | Постій за муром: здолай п'ятнадцять нічних чудовиськ | Stand beyond the wall: beat fifteen monsters at night
+? Подивись спершу, від чого той мур береже. Коваль, який не бачив ночі, кує навмання. || First see what that wall guards against. A smith who hasn't seen the night forges blind.
+! Добра робота. Чесна. Іскрик відбив на ній свій знак, бачиш, язичок полум'я? Він такого не робив відтоді, як ми з Марком були удвох. || Good work. Honest work. Cinder put his mark on it, see, a tongue of flame? He hasn't done that since Marko and I were together.
+part
+# deed blueprints 3 | Викуй три вироби, яких ще не кував | Forge three things you have never forged before
+# deed perfect 5 | Виконай п'ять робіт бездоганно | Do five pieces of work flawlessly
+? Марко прислав ще рядок: «А учень твій уміє хоч щось нове?» Нахаба. Покажи йому. || Marko sent another line: "And does your apprentice know anything new?" The cheek. Show him.
+! Відніс. Знаєш, хто відчинив? Дівчина років двадцяти. На правій долоні старий опік. Сказала: «Батько каже, що у вас найтепліше горно в королівстві». || I delivered it. Know who opened the door? A girl of about twenty. An old burn on her right palm. She said: "Father says yours is the warmest hearth in the kingdom."
+! Я не знайшов, що відповісти. Іскрик знайшов: він їй уклонився. || I couldn't find an answer. Cinder did: he bowed to her.
+
+= gate_5 | Перший цвях | The First Nail | 400 | mod_template:astralite_ingot*4, mod_template:forge_heart_ember*2, mod_template:royal_flux*2
+. Вони прийдуть, {player}. Обоє, на свято першого вогню. І я панікую. Я підмів кузню двічі. Іскрик каже, що це дивно пахне. || They're coming, {player}. Both of them, for the Feast of First Fire. And I'm panicking. I've swept the forge twice. Cinder says it smells odd.
+. У нас був звичай: кожен учень кує цвях, і той цвях забивають у поріг. Марків я з люті вирвав і закинув... далеко. Глибоко. Є тільки одна людина, яка його поверне. || We had a custom: every apprentice forges a nail, and it goes into the threshold. I tore Marko's out in anger and threw it... far. Deep. There's only one person who could get it back.
++ Скажи тільки, у який бік кидав. || Just tell me which way you threw it.
+part
+# find first_nail y<0 | Знайди Марків цвях у глибині, нижче нульової висоти | Find Marko's nail in the deep, below height zero
+# deed tempered 6 | Загартуй шість виробів до свята | Temper six pieces for the feast
+# deed forged 12 | Викуй дванадцять речей: хай столи гнуться, а не полиці | Forge twelve things to fill the shelves for the feast
+? У шахту. Я кинув його в шахту, задоволений? Мені тоді здалося, що це символічно. || Down the shaft. I threw it down a mine shaft, happy? It seemed symbolic at the time.
+! Кривий! Глянь, який кривий! Це він у дев'ять років... Я тоді сміявся, а дід сказав: «Кривий цвях тримає міцніше: він пам'ятає, як його гнули». || Crooked! Look how crooked it is! He was nine... I laughed then, and Grandfather said: "A crooked nail holds better: it remembers being bent."
+part by=ostap
+# bring 1 minecraft:netherite_sword,minecraft:diamond_sword *3 | Принеси Остапові на заставу меч якістю ★★★ або вище | Leave Ostap a sword of quality ★★★ or better as a pledge
+? Бенкет для ковалів? Знаю я ковалів! Минулого разу зім'яли мені казан, «щоб перевірити». Застава, будь ласка. || A feast for smiths? I know smiths! Last time they crumpled my cauldron "to test it". A pledge, please.
+! Оце меч! Гаразд, буде бенкет. Свинина на вертелі, коржі, і окремо глечик найкращого вугілля для Іскрика. Так, я знаю про Іскрика. Він мені раз борщ підгрів. || Now that's a sword! Fine, there'll be a feast. Pork on a spit, flatbreads, and a jar of the finest coal for Cinder on the side. Yes, I know about Cinder. He warmed up a borshch for me once.
+part
+# deed perfect 8 | Виконай вісім робіт бездоганно, для святкового показу | Do eight pieces of work flawlessly for the feast-day show
+# bring 1 minecraft:diamond_axe,minecraft:netherite_axe *4 | Викуй сокиру якістю ★★★★: подарунок для Марка | Forge an axe of quality ★★★★ as a gift for Marko
+? Не молот. Молот він викинув сам. Сокиру: дрова рубати. Хай буде річ для дому. || Not a hammer. He threw the hammer away himself. An axe, for chopping wood. Let it be a thing for a home.
+! *На порозі три голоси, і всі говорять разом. У поріг забито два цвяхи: один кривий, один рівний.* || *Three voices at the threshold, all talking at once. Two nails are driven into the wood: one crooked, one straight.*
+! А третє місце твоє, {player}. Викуєш свій, коли захочеш. Хоч сьогодні, хоч через сто років. Іскрик постереже. || And the third place is yours, {player}. Forge your own when you like. Today or in a hundred years. Cinder will watch over it.
+[gate_2=kin] А вночі ми винесли його на дах, усі разом. Він дивився на зорі й уперше за двісті років не сказав ані слова. || And at night we carried him to the roof, all of us. He looked at the stars and for the first time in two hundred years said not a word.
+[gate_2=home] А вночі я спитав Іскрика, чи не хоче він знову до зір. *Тріск.* Каже: «Навіщо? Усі вже тут». || And at night I asked Cinder if he still wanted to go to the stars. *Crackle.* He says: "What for? Everyone's here."
+
+~ zorian | Зоріан Небокуй | Zorian Skyhammer | kai
+hi0 Я кую лише з тими, чиї руки вже дійшли краю свого ремесла. Повертайся, коли метал сам називатиме тебе майстром. || I forge only with those whose hands have reached the end of their craft. Come back when the metal itself calls you master.
+hi Сталь остигає, зорі ні. Кажи, {player}. || Steel cools, stars don't. Speak, {player}.
+hi9 Небо тепер має на одного коваля більше. Стань поруч, послухаємо, як воно дзвенить. || The sky has one smith more now. Stand beside me and let's hear it ring.
+me Колись давно я побачив, як падає зоря, і замість бажання загадав інструмент. Зоря образилася й дала мені обидва. З того часу я не старію і ніяк не доб'ю одного меча. || Long ago I saw a star fall and asked for a tool instead of a wish. The star took offence and gave me both. Since then I don't age, and I can't finish one sword.
+idle *Прикладає вухо до холодного клинка* || *Presses an ear to a cold blade*
+idle Сьогодні вночі небо кувало далеко на півночі. || Tonight the sky was forging far in the north.
+idle Не поспішай. Метеор теж довго летів. || No hurry. The meteor took its time too.
+
+item sky_scale | gem:star | Небесна окалина | Sky Scale | Летить угору, якщо не стискати | Drifts upwards unless you hold it
+item unfinished_blade | blade:star | Недокутий клинок | Unfinished Blade | Щоранку він трохи інший | It is a little different every morning
+item smith_name | nail:star | Порожнє тавро | Blank Maker's Mark | Чекає на ім'я | Waiting for a name
+
+= rank_1 | Рука | The Hand | 0 | mod_template:royal_flux*2
+. Перший ранг перевіряє руку. Не силу: силу має й обвал. Десять разів ударити так, щоб виправляти було нічого. || The first rank tests the hand. Not its strength: a landslide has strength. Strike ten times so there is nothing left to correct.
+# deed perfect 10 | Виконай десять робіт бездоганно | Do ten pieces of work flawlessly
+# deed forged 15 | Викуй п'ятнадцять речей | Forge fifteen things
+? Не рахуй удари. Рахуй тишу між ними. || Don't count the blows. Count the silence between them.
+! Рука твоя. Тепер можна довірити їй зоряну сталь. Іди до королівського столу. || The hand is yours. Now it can be trusted with star steel. Go to the royal table.
+= rank_2 | Вогонь і вода | Fire and Water | 0 | mod_template:royal_flux*2, mod_template:star_dust*2
+. Другий ранг стоїть у парі, над бочкою. Гарт не прощає: мить раніше й скло, мить пізніше й глина. || The second rank stands in the steam above the barrel. The quench forgives nothing: a moment early and it's glass, a moment late and it's clay.
+# deed tempered 12 | Загартуй дванадцять виробів | Temper twelve pieces
+# deed sharpened 12 | Нагостри дванадцять клинків | Sharpen twelve blades
+? Слухай шипіння. Воно закінчується на тій самій ноті. || Listen to the hiss. It always ends on the same note.
+! Чув? Та сама нота. Тепер ти її не забудеш, навіть якщо захочеш. || Heard it? The same note. You won't forget it now even if you want to.
+= rank_3 | Чужа сталь | Somebody Else's Steel | 0 | mod_template:forge_heart_ember*1, mod_template:star_dust*2
+. Майстер, який знає лише улюблене, не майстер, а звичка. Викуй те, чого досі уникав. || A master who knows only their favourites isn't a master but a habit. Forge what you've been avoiding.
+# deed blueprints 2 | Викуй два вироби, яких ще не кував | Forge two things you have never forged before
+# bring 2 #minecraft:chest_armor *3 | Принеси два нагрудники якістю ★★★ або вище | Bring two chestplates of quality ★★★ or better
+? Що саме ти відкладав? От воно і є третім рангом. || What exactly have you been putting off? That is the third rank.
+! І не страшно, правда? Страшно було тільки до першого удару. || Not so frightening, is it? It was only frightening until the first blow.
+= rank_4 | Обладунок для ворога | Armour for an Enemy | 0 | mod_template:forge_heart_ember*1, mod_template:meteor_heart*1
+. Прийшов чоловік, який колись спалив мою кузню. Просить меч, бо в його краї чудовиська. Я не можу кувати для нього. А ти? || A man came who once burnt my forge down. He asks for a sword, for there are monsters in his land. I can't forge for him. Can you?
+# bring 1 minecraft:netherite_sword *4 | Викуй незеритовий меч якістю ★★★★ | Forge a netherite sword of quality ★★★★
+# kill 30 any | Випробуй його край: здолай тридцять чудовиськ | See what his land is like: beat thirty monsters
+? Можеш відмовитися. Але ранг тоді доведеться чекати, доки ненависть остигне. У мене це триває вже триста років. || You may refuse. But then the rank must wait until the hatred cools. In my case it's been three hundred years.
+! Він узяв меч і заплакав. Я дивився й думав, що кузню він, здається, палив не з ненависті, а зі страху. Дякую, що побачив це раніше за мене. || He took the sword and wept. I watched and thought: he burnt my forge from fear, it seems, not hatred. Thank you for seeing it before I did.
+= rank_5 | Ім'я на сталі | A Name on the Steel | 0 | mod_template:forge_heart_ember*2, mod_template:star_steel_ingot*1
+. Останній ранг не про сталь. Візьми порожнє тавро, яке впало разом із зорею, і зроби стільки доброї роботи, щоб ім'я на ньому проступило саме. || The last rank is not about steel. Take the blank maker's mark that fell with a star, and do so much good work that the name appears on it by itself.
+part
+# find smith_name y>120 t=night | Уночі високо в горах знайди порожнє тавро | Find the blank maker's mark high in the mountains at night
+? Воно завжди падає вище, ніж зручно. || It always falls higher than convenient.
+! Порожнє. Добре. Тепер працюй і не підглядай. || Blank. Good. Now work, and no peeking.
+part
+# deed perfect 25 | Виконай двадцять п'ять робіт бездоганно | Do twenty-five pieces of work flawlessly
+# deed tempered 15 | Загартуй п'ятнадцять виробів | Temper fifteen pieces
+? Бачу перші літери. Ні, не скажу. || I see the first letters. No, I won't tell.
+! Дивись. *На тавро, між двома іскрами, проступило: {player}.* Його більше нема кому стерти. || Look. *On the mark, between two sparks, stands: {player}.* There's no one left who could wipe it off.
+
+= master_1 | Меч, який не хоче | The Sword That Won't | 300 | mod_template:star_dust*4, mod_template:royal_flux*2
+. Отой меч на підставці бачиш? Триста років. Щовечора я завершую його, а щоранку він знову недокутий. Я міняв вугілля, воду, молитви. || See the sword on that stand? Three hundred years. Every evening I finish it, and every morning it's unfinished again. I've changed the coal, the water, the prayers.
+. Учора він зник сам. Меч, {player}. Пішов. Здається, він комусь чогось не сказав. Знайди його, доки не взяв ніхто грубий. || Yesterday it vanished by itself. A sword, {player}. Left. I think there's something it hasn't told someone. Find it before someone rough picks it up.
+# find unfinished_blade t=night b=plains,desert,savanna | Уночі знайди клинок-утікач серед відкритого степу, савани чи пустелі | At night, find the runaway blade in open plains, savanna or desert
+# kill 20 any t=night | Здолай двадцять чудовиськ, що збираються на його дзвін | Beat twenty monsters drawn by its ringing
+? Він дзвенітиме. Не так, як метал. Так, як дзвенить у вухах, коли хтось про тебе згадав. || It will ring. Not like metal. Like your ears do when someone thinks of you.
+! Стояв у полі, вістрям до сходу? Дивно. Туди впала перша зоря. Та, на яку я загадав інструмент... || Standing in a field, point to the east? Strange. That's where the first star fell. The one I asked for a tool...
+= master_2 | Що просила зоря | What the Star Asked | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
+. Я думав усю ніч. Зоря дала мені інструмент і життя без кінця. А я навіть не спитав, чого хотіла вона. Може, меч і не меч. Може, це лист. || I thought all night. The star gave me a tool and a life without end. And I never asked what she wanted. Maybe the sword isn't a sword. Maybe it's a letter.
+. Щоб прочитати, треба говорити її мовою. Поклич зорепад і піди до місця, де він упав. І принеси окалину, яка летить угору. || To read it, you must speak her language. Go where a falling star has landed. And bring the scale that drifts upwards.
+part
+# deed stars 2 | Розбий два осердя метеоритів після зорепаду | Break the hearts of two meteorites after a starfall
+# find sky_scale y>140 | Знайди небесну окалину вище сто сорокової висоти | Find a sky scale above height one hundred and forty
+? Зорепад буває ввечері. Небо попередить: воно чемніше за людей. || Starfall comes in the evening. The sky gives warning: it's more polite than people.
+! Поклади окалину на лезо... Проступає! «Ковалю, я впала не для меча. Я впала, бо мені було самотньо нагорі». || Lay the scale on the blade... It's showing! "Smith, I did not fall for a sword. I fell because I was lonely up there."
+! Триста років. Вона триста років пише мені щоранку, а я щовечора це зачищаю. || Three hundred years. For three hundred years she has written to me every morning, and every evening I ground it off.
+= master_3 | Те, що світить удвох | What Shines Together | 600 | mod_template:meteor_heart*2, mod_template:star_steel_ingot*2, mod_template:keepsake_blacksmith*1
+. Я не доковуватиму меч. Ми зробимо інше: для неї. Щось, біля чого можна погрітися. Хай перестане бути зброєю. || I won't finish the sword. We'll make something else, for her. Something to warm oneself by. Let it stop being a weapon.
+. Мені потрібен вогонь, який знає, що таке самотність. Кажуть, у Гордія є саме такий. Спитай, чи не позичить він жарину. || I need a fire that knows what loneliness is. I hear Hordii has just the one. Ask if he'd lend an ember.
+part by=hordii
+# deed forged 15 | Викуй п'ятнадцять речей поруч з Іскриком | Forge fifteen things beside Cinder
+# bring 32 #minecraft:coals | Принеси Іскрикові вугілля в дорогу | Bring Cinder coal for the road
+? Жарину для зорі? *Тріск, тріск, тріск.* Він так швидко ще не говорив. Каже: чекай, він збере найкращу. || An ember for a star? *Crackle, crackle, crackle.* He's never talked so fast. He says: wait, he'll pick the best one.
+! Бери. Він її сам обрав. Просив передати: «Скажи, що рідня знайшлася». Я тобі цього не перекладатиму двічі, бо розкисну. || Take it. He chose it himself. He asks you to say: "Tell her the kin has been found." I won't translate that twice or I'll go soft.
+part
+# deed perfect 20 | Виконай двадцять робіт бездоганно | Do twenty pieces of work flawlessly
+# bring 1 mod_template:star_steel_ingot | Принеси злиток зоряної сталі | Bring a star steel ingot
+? Повільно. Вона чекала триста років, почекає й до вечора. || Slowly. She waited three hundred years, she'll wait until evening.
+! *Клинок розкривається, мов пелюстки, і в ньому загоряється тепле світло. Воно не гасне на світанку.* || *The blade opens like petals, and a warm light kindles inside. It does not go out at dawn.*
+! Я сьогодні знайшов сиву волосину, {player}. Перша за триста років. Здається, мене відпустили. Візьми це тавро: таких є лише стільки, скільки є ковалів, що вміють слухати. || I found a grey hair today, {player}. The first in three hundred years. I think I've been let go. Take this mark: there are only as many as there are smiths who can listen.

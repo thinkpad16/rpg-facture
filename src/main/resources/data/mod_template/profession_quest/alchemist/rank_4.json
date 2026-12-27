@@ -1,0 +1,39 @@
+{
+  "profession": "alchemist",
+  "kind": "rank",
+  "number": 4,
+  "mentor": "izolda",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "dream_petal",
+          "where": {
+            "biomes": [
+              "#c:is_floral",
+              "minecraft:flower_forest",
+              "minecraft:meadow",
+              "minecraft:sunflower_plains",
+              "minecraft:cherry_grove",
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_jungle",
+              "#c:is_jungle"
+            ],
+            "time": "night"
+          },
+          "look": 7
+        },
+        {
+          "type": "bring",
+          "count": 24,
+          "items": [
+            "mod_template:lily_powder"
+          ],
+          "stars": 4
+        }
+      ]
+    }
+  ]
+}

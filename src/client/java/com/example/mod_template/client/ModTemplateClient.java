@@ -50,11 +50,9 @@ public class ModTemplateClient implements ClientModInitializer {
             (stack, level, entity, seed) -> com.example.mod_template.client.smith.ForgeVisuals.isTongsHot(stack, level) ? 1f : 0f);
         com.example.mod_template.client.farmer.CropQualityTooltip.register();
         com.example.mod_template.client.unlock.ClientUnlocks.register();
+        com.example.mod_template.client.craft.WorkPoses.init();
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("spell_engine")) {
             com.example.mod_template.client.weapon.ClientWeapons.init();
-            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("bettercombat")) {
-                com.example.mod_template.client.inspect.WeaponCheck.register();
-            }
         }
         for (RpgOreBlock block : ModBlocks.allOreBlocks()) {
             BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutout());
@@ -158,6 +156,7 @@ public class ModTemplateClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
             com.example.mod_template.registry.ModEntities.CRYSTAL_SKELETON,
             com.example.mod_template.client.render.CrystalSkeletonRenderer::new);
+        com.example.mod_template.client.quest.ClientQuests.register();
         com.example.mod_template.client.smith.ClientSmith.register();
         com.example.mod_template.client.cook.ClientCookSeal.register();
         com.example.mod_template.client.gather.ClientGather.register();
@@ -194,9 +193,7 @@ public class ModTemplateClient implements ClientModInitializer {
         ReedMinigameClientHandler.register();
         LilyMinigameClientHandler.register();
         ProfessionKeybinds.register();
-        com.example.mod_template.client.inspect.HudAuditShots.register();
-        com.example.mod_template.client.inspect.TextureShots.register();
-        com.example.mod_template.client.inspect.MastersCheck.register();
+        com.example.mod_template.dev.DevHooks.client();
 
         ClientPlayNetworking.registerGlobalReceiver(OreConfigSyncPayload.TYPE, (payload, context) ->
             context.client().execute(() ->

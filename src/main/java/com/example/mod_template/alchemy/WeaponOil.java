@@ -163,6 +163,13 @@ public final class WeaponOil extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack oil = player.getItemInHand(hand);
         ItemStack weapon = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        if (weapon.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem) {
+            // an oil works on the blow of the blade itself: on a bow it would only be wasted
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.mod_template.oil.ranged"), true);
+            }
+            return InteractionResultHolder.fail(oil);
+        }
         if (weapon.isEmpty() || !weapon.isDamageableItem() || weapon.getItem() instanceof WeaponOil
             || com.example.mod_template.jeweler.Jewel.armor(weapon)) {
             if (!level.isClientSide) {

@@ -1,0 +1,58 @@
+{
+  "profession": "blacksmith",
+  "kind": "gate",
+  "number": 2,
+  "mentor": "hordii",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "runaway_flame",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ],
+            "time": "night"
+          },
+          "look": 12
+        },
+        {
+          "type": "deed",
+          "deed": "sharpened",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "visit",
+          "where": {
+            "max_y": 39
+          }
+        },
+        {
+          "type": "deed",
+          "deed": "forged",
+          "count": 6
+        }
+      ],
+      "mentor": "hnat"
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 6,
+          "items": [
+            "mod_template:sunbrass_ingot"
+          ]
+        }
+      ]
+    }
+  ]
+}

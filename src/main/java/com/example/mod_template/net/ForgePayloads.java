@@ -89,13 +89,14 @@ public final class ForgePayloads {
     }
 
     /**
-     * Client → server: a step of the forging game with its grade (0..1) and what it was ({@code AnvilWork.BLOW},
-     * {@code PASSED}, {@code TEMPER_BLOW}).
+     * Client → server: a step of the forging game: what it was ({@code AnvilWork.BLOW}, {@code PASSED}...) and what the
+     * smith did in it, in numbers ({@code ForgeReferee} reads them). There is no grade in it: the server gives it.
      */
-    public record Strike(BlockPos pos, float accuracy, int kind) implements CustomPacketPayload {
+    public record Strike(BlockPos pos, int kind, int[] moves) implements CustomPacketPayload {
         public static final Type<Strike> TYPE = new Type<>(ModTemplate.id("forge_strike"));
         public static final StreamCodec<ByteBuf, Strike> CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, Strike::pos, ByteBufCodecs.FLOAT, Strike::accuracy, ByteBufCodecs.VAR_INT, Strike::kind, Strike::new);
+            BlockPos.STREAM_CODEC, Strike::pos, ByteBufCodecs.VAR_INT, Strike::kind,
+            com.example.mod_template.craft.CraftGame.MOVES, Strike::moves, Strike::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

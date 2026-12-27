@@ -1,0 +1,25 @@
+{
+  "profession": "blacksmith",
+  "kind": "master",
+  "number": 2,
+  "mentor": "zorian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "stars",
+          "count": 2
+        },
+        {
+          "type": "find",
+          "find": "sky_scale",
+          "where": {
+            "min_y": 141
+          },
+          "look": 16
+        }
+      ]
+    }
+  ]
+}

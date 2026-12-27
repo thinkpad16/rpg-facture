@@ -1,0 +1,17 @@
+{
+  "profession": "farmer",
+  "kind": "rank",
+  "number": 1,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 600
+        }
+      ]
+    }
+  ]
+}

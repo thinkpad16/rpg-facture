@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/farmer/first",
+  "display": {
+    "icon": {
+      "id": "mod_template:humus"
+    },
+    "title": {
+      "translate": "advancements.mod_template.farmer.level_50.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.farmer.level_50.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:profession_level",
+      "conditions": {
+        "profession": "farmer",
+        "level": 50
+      }
+    }
+  }
+}

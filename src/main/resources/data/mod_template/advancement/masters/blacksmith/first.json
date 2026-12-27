@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/root",
+  "display": {
+    "icon": {
+      "id": "mod_template:forge_hammer"
+    },
+    "title": {
+      "translate": "advancements.mod_template.blacksmith.first.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.blacksmith.first.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "forged",
+        "count": 1
+      }
+    }
+  }
+}

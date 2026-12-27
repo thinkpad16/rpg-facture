@@ -18,7 +18,7 @@ import net.minecraft.client.Screenshot;
  * every kind this mod adds to EMI, then shoots it and the respec question at GUI scales 2, 3 and 4. Changes the
  * player's professions: run it on a disposable world only.
  */
-final class EmiAuditShots {
+public final class EmiAuditShots {
 
     static final boolean ON = "1".equals(System.getenv("FALLEN_EDEN_AUDIT_SHOTS"));
     private static final int START = 160;
@@ -30,6 +30,12 @@ final class EmiAuditShots {
     private static final List<Map.Entry<String, EmiRecipe>> CARDS = new ArrayList<>();
 
     private EmiAuditShots() {
+    }
+
+    public static void register() {
+        if (ON) {
+            net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(EmiAuditShots::tick);
+        }
     }
 
     static void tick(Minecraft mc) {

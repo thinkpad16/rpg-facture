@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.zhyva",
+      "color": "gold"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "makena"
+    },
+    "dialog": "mod_template:zhyva",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Жива Колосиста — farmer (100+)"
+}

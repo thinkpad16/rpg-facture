@@ -113,6 +113,9 @@ public final class Masterwork {
             if (e.mastery() + 1 != need) {
                 return Component.translatable("message.mod_template.mastery.order");
             }
+            if (!com.example.mod_template.quest.QuestService.rankOpen(p, profession, need)) {
+                return Component.translatable("message.mod_template.mastery.quest");
+            }
             return e.masteryXp() < Mastery.price(r) ? Component.translatable("message.mod_template.mastery.xp",
                 Mastery.price(r) - e.masteryXp()) : null;
         }
@@ -185,6 +188,7 @@ public final class Masterwork {
         } else if (profession != null && r.numbers().xp() > 0) {
             ProfessionXp.award(p, profession, Math.round(r.numbers().xp()));
         }
+        com.example.mod_template.profession.Deed.MASTERWORKS.done(p);
         ItemStack made = r.result().copy();
         if (made.getItem() instanceof WeaponTrace) {
             WeaponTrace.setPower(made, bestMastery(p, profession));

@@ -1,5 +1,6 @@
 package com.example.mod_template.smith;
 
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.jeweler.Gems;
 import com.example.mod_template.jeweler.Jewel;
@@ -69,7 +70,7 @@ public final class SmithWorld {
             }
             ItemStack held = sp.getItemInHand(hand);
             if (sp.isShiftKeyDown() && resmeltable(held)) {
-                return resmelt(sp, hand, held) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+                return resmelt(sp, hand, held, false) ? InteractionResult.SUCCESS : InteractionResult.PASS;
             }
             if (sharpenable(held)) {
                 startSharpen(sp, hand, held, hit.getBlockPos());
@@ -193,7 +194,7 @@ public final class SmithWorld {
                     return t == token[0] && sharpenable(cur) && ForgeWork.targetItem(cur) == target;
                 }
             });
-        p.level().playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.7f, 1.0f);
+        p.level().playSound(null, pos, ModSounds.FORGE_SHARPEN, SoundSource.BLOCKS, 0.7f, 1.0f);
     }
 
     /** A sharpened edge: advances mandatory unsharpened blades to oiling, or refreshes +2/3/4% dmg & 10% repair. */
@@ -215,7 +216,7 @@ public final class SmithWorld {
             if (practises(p)) {
                 ProfessionXp.award(p, Profession.BLACKSMITH, (100 + 60 * grade) * t / 2);
             }
-            p.level().playSound(null, p.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.85f, 1.35f + 0.1f * grade);
+            p.level().playSound(null, p.blockPosition(), ModSounds.FORGE_SHARPEN, SoundSource.BLOCKS, 0.85f, 1.35f + 0.1f * grade);
             p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.34f, 1.52f);
             p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.16f, 1.95f);
             if (oilNext) {
@@ -243,8 +244,9 @@ public final class SmithWorld {
         // Anti-macro server XP guard: repeat grindstone sharpening awards XP only when restoring real wear or an expired edge!
         if (prevDmg > 0 || prevHits < 30) {
             ProfessionXp.award(p, Profession.BLACKSMITH, 120 + 60 * grade);
+            com.example.mod_template.profession.Deed.SHARPENED.done(p);
         }
-        p.level().playSound(null, p.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.85f, 1.25f + 0.1f * grade);
+        p.level().playSound(null, p.blockPosition(), ModSounds.FORGE_SHARPEN, SoundSource.BLOCKS, 0.85f, 1.25f + 0.1f * grade);
         if (ForgeWork.finishStage(w, grade) > 0f) {
             // legacy finished weapon: unlocks the last third of its stars
             p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.34f, 1.52f);
@@ -261,8 +263,27 @@ public final class SmithWorld {
         return stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage() * 0.75f;
     }
 
+    /** The piece a smith was warned about, by the player object itself: leaving the game ends the offer. */
+    private record Melt(ItemStack piece, long shown, long lastClick) {
+    }
+
+    private static final java.util.Map<ServerPlayer, Melt> MELTS = new java.util.WeakHashMap<>();
+
+    /** Melting ends the piece with its enchantments and gems, so it takes a second press; a held button is not one. */
+    private static boolean confirmed(ServerPlayer p, ItemStack held) {
+        long now = p.level().getGameTime();
+        Melt m = MELTS.get(p);
+        boolean same = m != null && m.piece() == held && now - m.shown() <= 100;
+        if (same && now - m.lastClick() >= 8) {
+            MELTS.remove(p);
+            return true;
+        }
+        MELTS.put(p, new Melt(held, same ? m.shown() : now, now));
+        return false;
+    }
+
     /** «Переплавка»: a piece worn to a quarter melts back into half its metal. */
-    static boolean resmelt(ServerPlayer p, InteractionHand hand, ItemStack held) {
+    static boolean resmelt(ServerPlayer p, InteractionHand hand, ItemStack held, boolean sure) {
         if (SmithPerks.rank(p, "resmelting") <= 0) {
             return false;
         }
@@ -305,6 +326,11 @@ public final class SmithWorld {
                 return true;
             }
             out = new ItemStack(metal, back);
+        }
+        if (!sure && !confirmed(p, held)) {
+            p.displayClientMessage(Component.translatable("message.mod_template.resmelt.confirm", out.getCount(), out.getHoverName())
+                .withStyle(ChatFormatting.YELLOW), true);
+            return true;
         }
         p.setItemInHand(hand, ItemStack.EMPTY);
         if (!p.getInventory().add(out)) {
@@ -355,9 +381,9 @@ public final class SmithWorld {
 
     // ------------------------------------------------------------------ inlay
 
-    /** A piece a gem can be inlaid in at the forge anvil: a weapon or armour with an empty Jewelry socket. */
+    /** A piece a gem can be inlaid in at the forge anvil: a weapon, armour or jewelry with an empty Jewelry socket. */
     static boolean inlayable(ItemStack stack) {
-        return com.example.mod_template.jeweler.Jewel.gear(stack)
+        return com.example.mod_template.jeweler.Jewel.socketable(stack)
             && com.example.mod_template.jeweler.GemLink.sockets(stack) > com.example.mod_template.jeweler.GemLink.filled(stack);
     }
 
@@ -376,7 +402,7 @@ public final class SmithWorld {
         InteractionHand pieceHand = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         ItemStack piece = p.getItemInHand(pieceHand);
         if (!inlayable(piece)) {
-            p.displayClientMessage(Component.translatable(com.example.mod_template.jeweler.Jewel.gear(piece)
+            p.displayClientMessage(Component.translatable(com.example.mod_template.jeweler.Jewel.socketable(piece)
                 ? "message.mod_template.jeweler.no_socket" : "message.mod_template.inlay.hint"), true);
             return true;
         }

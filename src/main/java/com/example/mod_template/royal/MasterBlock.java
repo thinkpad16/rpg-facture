@@ -75,4 +75,13 @@ public final class MasterBlock extends HorizontalDirectionalBlock {
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
+
+    @Override
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context,
+                                java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        if (this == RoyalContent.GOLDEN_SCARECROW) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable("tooltip.mod_template.golden_scarecrow")
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    }
 }

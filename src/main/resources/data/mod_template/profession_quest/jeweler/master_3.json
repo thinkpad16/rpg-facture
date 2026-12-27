@@ -1,0 +1,30 @@
+{
+  "profession": "jeweler",
+  "kind": "master",
+  "number": 3,
+  "mentor": "feofan",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "stars",
+          "count": 2
+        },
+        {
+          "type": "bring",
+          "count": 2,
+          "items": [
+            "#mod_template:cut_gems"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 15
+        }
+      ]
+    }
+  ]
+}

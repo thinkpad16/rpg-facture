@@ -24,6 +24,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
@@ -192,6 +193,12 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
         boolean near = level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 9.0);
         be.idleTicks += near ? 1 : 2;
         if (be.idleTicks >= IDLE_TIMEOUT_TICKS) {
+            Player idler = be.legendPending || be.strikesDone > 0
+                ? level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12.0, false) : null;
+            if (idler != null) {
+                idler.displayClientMessage(Component.translatable("message.mod_template.mining.faded")
+                    .withStyle(ChatFormatting.YELLOW), true);
+            }
             if (be.legendPending) {
                 be.misses = Math.max(be.misses, 1);
             }
@@ -345,6 +352,8 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
                 RpgCrystalBlock.wakeNearbySpiders(sl, worldPosition, player);
                 player.displayClientMessage(Component.translatable("message.mod_template.mining.legend_lost")
                     .withStyle(ChatFormatting.YELLOW), true);
+                // the crystal itself was split without a miss: the lost Seal costs ★★★★, not the ★★★ it already earned
+                misses = 0;
                 completeCrystal(sl, player, hand, false);
             }
             return;
@@ -485,6 +494,7 @@ public final class RpgCrystalBlockEntity extends BlockEntity {
         Block.popResource(sl, worldPosition, rawStack);
 
         ProfessionXp.awardMining(player, tier, false, ProfessionXp.crystalMining(tier.ordinal(), q.level()));
+        com.example.mod_template.profession.Deed.CRYSTALS.done(player);
         sl.playSound(null, worldPosition, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.95f, legendary ? 1.4f : 1.1f);
         int rgb = RpgCrystalBlock.tierColorRgb(tier);
         Vector3f col = new Vector3f(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);

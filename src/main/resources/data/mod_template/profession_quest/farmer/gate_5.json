@@ -1,0 +1,66 @@
+{
+  "profession": "farmer",
+  "kind": "gate",
+  "number": 5,
+  "mentor": "paraska",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 400
+        },
+        {
+          "type": "find",
+          "find": "wedding_seed",
+          "where": {
+            "biomes": [
+              "#c:is_floral",
+              "minecraft:flower_forest",
+              "minecraft:meadow",
+              "minecraft:sunflower_plains",
+              "minecraft:cherry_grove",
+              "#c:is_plains",
+              "minecraft:plains",
+              "#minecraft:is_forest",
+              "#c:is_forest"
+            ],
+            "time": "day"
+          },
+          "look": 33
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 24,
+          "items": [
+            "minecraft:carrot"
+          ],
+          "stars": 3
+        }
+      ],
+      "mentor": "luka"
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 48,
+          "items": [
+            "minecraft:wheat"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "deed",
+          "deed": "tended",
+          "count": 25
+        }
+      ]
+    }
+  ]
+}

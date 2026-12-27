@@ -1,5 +1,6 @@
 package com.example.mod_template.jeweler;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.mining.OreQuality;
 import com.example.mod_template.net.JewelcraftPayloads;
@@ -55,7 +56,7 @@ public final class JewelerWork {
         PayloadTypeRegistry.playC2S().register(JewelcraftPayloads.CutPick.TYPE, JewelcraftPayloads.CutPick.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.CutPick.TYPE, (payload, context) -> context.server().execute(
             () -> pickCut(context.player(), payload.pos(), payload.hand() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND,
-                payload.cut())));
+                payload.cut(), payload.special())));
     }
 
     public static int rank(@Nullable Player player, String perk) {
@@ -203,8 +204,8 @@ public final class JewelerWork {
         ServerPlayNetworking.send(p, new JewelcraftPayloads.CutOpen(pos, hand == InteractionHand.OFF_HAND ? 1 : 0, ids, cap, recut));
     }
 
-    private static Gems.Cut manner(ServerPlayer p) {
-        if (!p.isShiftKeyDown()) {
+    private static Gems.Cut manner(ServerPlayer p, boolean special) {
+        if (!special) {
             return Gems.Cut.FACETED;
         }
         if (rank(p, "brilliant_cut") > 0) {
@@ -213,11 +214,12 @@ public final class JewelerWork {
         return rank(p, "cabochon") > 0 ? Gems.Cut.CABOCHON : Gems.Cut.FACETED;
     }
 
-    static void pickCut(ServerPlayer p, BlockPos pos, InteractionHand hand, String id) {
+    static void pickCut(ServerPlayer p, BlockPos pos, InteractionHand hand, String id, boolean special) {
         BlockState table = p.level().getBlockState(pos);
         GemCatalog.Cut cut = GemCatalog.byId(id);
         ItemStack held = p.getItemInHand(hand);
-        if (cut == null || !(table.getBlock() instanceof JewelerTableBlock) || p.distanceToSqr(pos.getCenter()) > 64) {
+        if (cut == null || !(table.getBlock() instanceof JewelerTableBlock) || p.distanceToSqr(pos.getCenter()) > 64
+            || !Claims.orTell(p, Claims.mayUse(p, pos))) {
             return;
         }
         GemCatalog.Entry was = GemLink.entryOf(held);
@@ -226,7 +228,7 @@ public final class JewelerWork {
         if (kind == null || !kind.id().equals(cut.stone()) || !canWork(p, kind) || recut && (was.legendary() || rank(p, "gem_resonance") <= 0)) {
             return;
         }
-        Gems.Cut manner = recut ? Gems.Cut.CABOCHON : manner(p);
+        Gems.Cut manner = recut ? Gems.Cut.CABOCHON : manner(p, special);
         int lines = recut ? 3 : 4 + rank(p, "facet_master") + (manner == Gems.Cut.BRILLIANT ? 2 : 0);
         float extra = (manner == Gems.Cut.CABOCHON ? 0.15f : manner == Gems.Cut.BRILLIANT ? -0.1f : 0f)
             + (rank(p, "lapidary_oath") > 0 ? 0.1f : 0f);
@@ -327,6 +329,10 @@ public final class JewelerWork {
         give(p, gem);
         GemKind kind = GemKind.byId(cut.stone());
         ProfessionXp.award(p, Profession.JEWELER, xp(p, cutXp(kind == null ? 0 : kind.level(), grade, legendary)));
+        com.example.mod_template.profession.Deed.GEMS_CUT.done(p);
+        if (legendary) {
+            com.example.mod_template.profession.Deed.LEGENDS.done(p);
+        }
         p.level().playSound(null, p.blockPosition(), legendary ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_RESONATE,
             SoundSource.BLOCKS, 1f, 1.2f + 0.1f * grade);
         String key = legendary ? "message.mod_template.jeweler.cut_legendary"
@@ -417,7 +423,7 @@ public final class JewelerWork {
             new CraftGame.Host() {
                 @Override
                 public void played(ServerPlayer sp, int grade) {
-                    madeSocket(sp, hand, grade);
+                    madeSocket(sp, hand, grade, table.getValue(JewelerTableBlock.HAS_SCALE));
                 }
 
                 @Override
@@ -427,7 +433,8 @@ public final class JewelerWork {
             });
     }
 
-    static void madeSocket(ServerPlayer p, InteractionHand hand, int grade) {
+    /** {@code scale}: gold weighed out on the scales is not lost when the socket slips. */
+    static void madeSocket(ServerPlayer p, InteractionHand hand, int grade, boolean scale) {
         ItemStack ingot = p.getItemInHand(hand);
         if (!ingot.is(Items.GOLD_INGOT)) {
             return;
@@ -435,11 +442,13 @@ public final class JewelerWork {
         int leaf = rank(p, "gold_leaf");
         boolean saved = leaf > 0 && p.getRandom().nextInt(100) < 10 * leaf;
         if (grade == 0 && rank(p, "enchanted_settings") <= 0) {
-            if (!p.getAbilities().instabuild && !saved) {
+            boolean kept = saved || scale || p.getAbilities().instabuild;
+            if (!kept) {
                 ingot.shrink(1);
             }
             p.level().playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1f, 1.4f);
-            p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_slipped").withStyle(ChatFormatting.RED), true);
+            p.displayClientMessage(Component.translatable(kept ? "message.mod_template.jeweler.socket_slipped_kept"
+                : "message.mod_template.jeweler.socket_slipped").withStyle(ChatFormatting.RED), true);
             ProfessionXp.award(p, Profession.JEWELER, 1);
             return;
         }
@@ -448,6 +457,7 @@ public final class JewelerWork {
         }
         give(p, new ItemStack(JewelerContent.GEM_SOCKET));
         ProfessionXp.award(p, Profession.JEWELER, xp(p, 4 + 2 * grade));
+        com.example.mod_template.profession.Deed.SOCKETS.done(p);
         p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.4f, 1.9f);
         p.displayClientMessage(Component.translatable("message.mod_template.jeweler.socket_made_plain").withStyle(ChatFormatting.GOLD), true);
     }

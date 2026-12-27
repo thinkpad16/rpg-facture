@@ -1,0 +1,386 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mod_template:item/quest/recipe_scrap"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "mod_template:item/quest/recipe_scrap"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "mod_template:item/quest/notebook_page"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "mod_template:item/quest/silver_collar"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "mod_template:item/quest/teacher_flask"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "mod_template:item/quest/memory_vial"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "mod_template:item/quest/moon_dew"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "mod_template:item/quest/dream_petal"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "mod_template:item/quest/glass_heart"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "mod_template:item/quest/last_word"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "mod_template:item/quest/cinder_poker"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "mod_template:item/quest/bellows_nose"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "mod_template:item/quest/runaway_flame"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "mod_template:item/quest/torn_oath"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "mod_template:item/quest/brother_hammer"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "mod_template:item/quest/first_nail"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "mod_template:item/quest/sky_scale"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 17
+      },
+      "model": "mod_template:item/quest/unfinished_blade"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 18
+      },
+      "model": "mod_template:item/quest/smith_name"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19
+      },
+      "model": "mod_template:item/quest/royal_ladle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 20
+      },
+      "model": "mod_template:item/quest/troll_note"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 21
+      },
+      "model": "mod_template:item/quest/bent_spoon"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 22
+      },
+      "model": "mod_template:item/quest/troll_recipe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 23
+      },
+      "model": "mod_template:item/quest/hill_herb"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 24
+      },
+      "model": "mod_template:item/quest/king_apron"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 25
+      },
+      "model": "mod_template:item/quest/cold_bowl"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 26
+      },
+      "model": "mod_template:item/quest/ghost_salt"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 27
+      },
+      "model": "mod_template:item/quest/soldier_button"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 28
+      },
+      "model": "mod_template:item/quest/straw_glove"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 29
+      },
+      "model": "mod_template:item/quest/old_hat"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 30
+      },
+      "model": "mod_template:item/quest/salt_bag"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 31
+      },
+      "model": "mod_template:item/quest/scare_heart"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 32
+      },
+      "model": "mod_template:item/quest/milestone"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 33
+      },
+      "model": "mod_template:item/quest/wedding_seed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 34
+      },
+      "model": "mod_template:item/quest/barren_soil"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 35
+      },
+      "model": "mod_template:item/quest/winter_seed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 36
+      },
+      "model": "mod_template:item/quest/spring_ring"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 37
+      },
+      "model": "mod_template:item/quest/debt_list"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 38
+      },
+      "model": "mod_template:item/quest/owl_feather"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 39
+      },
+      "model": "mod_template:item/quest/acorn_king"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 40
+      },
+      "model": "mod_template:item/quest/wolf_bell"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 41
+      },
+      "model": "mod_template:item/quest/leshy_cards"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 42
+      },
+      "model": "mod_template:item/quest/first_seed"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 43
+      },
+      "model": "mod_template:item/quest/green_voice"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 44
+      },
+      "model": "mod_template:item/quest/name_ribbon"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 45
+      },
+      "model": "mod_template:item/quest/dew_crown"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 46
+      },
+      "model": "mod_template:item/quest/tuning_fork"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 47
+      },
+      "model": "mod_template:item/quest/silent_stone"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 48
+      },
+      "model": "mod_template:item/quest/old_loupe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 49
+      },
+      "model": "mod_template:item/quest/music_box"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 50
+      },
+      "model": "mod_template:item/quest/half_ring"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 51
+      },
+      "model": "mod_template:item/quest/lullaby_shard"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 52
+      },
+      "model": "mod_template:item/quest/first_light"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 53
+      },
+      "model": "mod_template:item/quest/blind_crown"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 54
+      },
+      "model": "mod_template:item/quest/shadow_facet"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 55
+      },
+      "model": "mod_template:item/quest/miner_lamp"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 56
+      },
+      "model": "mod_template:item/quest/knock_stone"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 57
+      },
+      "model": "mod_template:item/quest/stone_pawn"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 58
+      },
+      "model": "mod_template:item/quest/crystal_ear"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 59
+      },
+      "model": "mod_template:item/quest/tiny_pick"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 60
+      },
+      "model": "mod_template:item/quest/thirty_marks"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 61
+      },
+      "model": "mod_template:item/quest/deep_key"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 62
+      },
+      "model": "mod_template:item/quest/father_spoon"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 63
+      },
+      "model": "mod_template:item/quest/heart_of_heat"
+    }
+  ]
+}

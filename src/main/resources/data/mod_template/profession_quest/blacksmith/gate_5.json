@@ -1,0 +1,62 @@
+{
+  "profession": "blacksmith",
+  "kind": "gate",
+  "number": 5,
+  "mentor": "hordii",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "first_nail",
+          "where": {
+            "max_y": -1
+          },
+          "look": 15
+        },
+        {
+          "type": "deed",
+          "deed": "tempered",
+          "count": 6
+        },
+        {
+          "type": "deed",
+          "deed": "forged",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "minecraft:netherite_sword",
+            "minecraft:diamond_sword"
+          ],
+          "stars": 3
+        }
+      ],
+      "mentor": "ostap"
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 8
+        },
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "minecraft:diamond_axe",
+            "minecraft:netherite_axe"
+          ],
+          "stars": 4
+        }
+      ]
+    }
+  ]
+}

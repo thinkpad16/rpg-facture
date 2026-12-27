@@ -1,0 +1,41 @@
+{
+  "profession": "alchemist",
+  "kind": "entry",
+  "mentor": "melaniia",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "minecraft:glass_bottle"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 4,
+          "items": [
+            "minecraft:spider_eye"
+          ]
+        },
+        {
+          "type": "find",
+          "find": "recipe_scrap",
+          "where": {
+            "biomes": [
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp",
+              "#minecraft:is_river",
+              "#c:is_river",
+              "#minecraft:is_forest",
+              "#c:is_forest"
+            ]
+          },
+          "look": 1
+        }
+      ]
+    }
+  ]
+}

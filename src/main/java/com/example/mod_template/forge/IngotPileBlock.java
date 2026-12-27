@@ -1,5 +1,6 @@
 package com.example.mod_template.forge;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.registry.ModBlocks;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -122,13 +123,24 @@ public final class IngotPileBlock extends HorizontalDirectionalBlock implements 
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         long now = level.getGameTime();
+        if (ForgeTongsItem.tongsBehindHammer(stack, hand, player)) {
+            return useItemOn(player.getOffhandItem(), state, level, pos, player, InteractionHand.OFF_HAND, hit);
+        }
 
         // 1. Forge Tongs: place a held ingot safely onto the pile, or lift the hottest/top ingot without burns!
         if (stack.getItem() instanceof ForgeTongsItem) {
             if (ForgeTongsItem.hasHeldMetal(stack)) {
                 ItemStack held = ForgeTongsItem.getHeldMetal(stack, level.registryAccess());
-                if (!ForgeMetalLogic.isPlaceableIngot(held) || pile.isFull()) {
-                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                if (pile.isFull()) {
+                    return tellFull(level, player);
+                }
+                if (!ForgeMetalLogic.isPlaceableIngot(held)) {
+                    // the hands are on the tongs: a bar must not be lifted bare-handed instead
+                    if (!level.isClientSide) {
+                        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.pile.ingots_only")
+                            .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+                    }
+                    return ItemInteractionResult.sidedSuccess(level.isClientSide);
                 }
                 if (!level.isClientSide) {
                     float temp = ForgeTongsItem.getHeldTemperature(stack, now);
@@ -166,7 +178,7 @@ public final class IngotPileBlock extends HorizontalDirectionalBlock implements 
         // 2. Any placeable ingot in hand: add 1 bar (or up to 1 full layer = 6 bars when sneaking)
         if (ForgeMetalLogic.isPlaceableIngot(stack)) {
             if (pile.isFull()) {
-                return ItemInteractionResult.CONSUME;
+                return tellFull(level, player);
             }
             if (!level.isClientSide) {
                 int want = player.isShiftKeyDown() ? Math.min(IngotPileBlockEntity.PER_LAYER, stack.getCount()) : 1;
@@ -188,6 +200,14 @@ public final class IngotPileBlock extends HorizontalDirectionalBlock implements 
         }
 
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    private static ItemInteractionResult tellFull(Level level, Player player) {
+        if (!level.isClientSide) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.pile.full")
+                .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
@@ -273,7 +293,7 @@ public final class IngotPileBlock extends HorizontalDirectionalBlock implements 
         BlockPos placePos = clickedPos.above();
         if (!clickedState.isFaceSturdy(level, clickedPos, Direction.UP)
             || !level.getBlockState(placePos).canBeReplaced()
-            || !level.mayInteract(player, placePos)) {
+            || !Claims.mayChange(player, placePos)) {
             return InteractionResult.PASS;
         }
 

@@ -78,8 +78,7 @@ public final class FittingShowcase {
                 // the next piece's bare blade on the anvil
                 piece++;
                 if (piece >= PIECES.length) {
-                    phase = 20; // last, the oiling game on its parchment
-                    oilTicks = 0;
+                    phase = 20;
                     return;
                 }
                 String id = PIECES[piece];
@@ -136,74 +135,13 @@ public final class FittingShowcase {
                 phase = 0;
             }
             case 20 -> {
-                if (oilGame(mc)) {
-                    mc.options.hideGui = false;
-                    ModTemplate.LOGGER.info("Fitting showcase done, anvil at {}", anvilPos);
-                    ticks = -1;
-                }
+                mc.options.hideGui = false;
+                ModTemplate.LOGGER.info("Fitting showcase done, anvil at {}", anvilPos);
+                ticks = -1;
             }
             default -> {
             }
         }
-    }
-
-    private static int oilTicks;
-
-    /** Plays the oiling game by itself: rubs the piece row by row, dips the rag once, films it. True when over. */
-    private static boolean oilGame(Minecraft mc) {
-        int t = ++oilTicks;
-        if (t == 1) {
-            net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse("paladins:diamond_claymore"));
-            mc.setScreen(new com.example.mod_template.client.craft.CraftGameScreen(new com.example.mod_template.craft.CraftGame.Start(
-                com.example.mod_template.craft.CraftGame.OIL, 0, BlockPos.ZERO, 7L, 6, 0f, BuiltInRegistries.ITEM.getId(item))));
-            return false;
-        }
-        if (!(mc.screen instanceof com.example.mod_template.client.craft.CraftGameScreen game)) {
-            return t > 3;
-        }
-        int w = game.width;
-        int h = game.height;
-        double cx = w / 2.0 - 18;
-        double cy = h / 2.0 + 4;
-        if (t == 4) {
-            shot(mc, "oil_rules");
-            game.mouseClicked(cx, cy, 0); // past the rules card
-            return false;
-        }
-        if (t == 6) {
-            game.mouseClicked(cx, cy, 0);
-        }
-        if (t >= 6 && t < 200) {
-            // a zigzag over the piece: across and back, a little lower each pass
-            int k = t - 6;
-            double row = (k / 14) % 11;
-            double across = (k % 14) / 13.0;
-            if (((int) (k / 14)) % 2 == 1) {
-                across = 1 - across;
-            }
-            double x = cx - 72 + across * 144;
-            double y = cy - 72 + row * 14.4;
-            game.mouseMoved(x, y);
-            if (t == 70) {
-                game.mouseReleased(x, y, 0);
-                game.mouseClicked(w / 2.0 + 98, h / 2.0 + 6 + 30, 0); // the rag in the bottle
-                game.mouseClicked(x, y, 0);
-            }
-        }
-        if (t == 40) {
-            shot(mc, "oil_mid");
-        }
-        if (t == 120) {
-            shot(mc, "oil_late");
-        }
-        if (t == 260) {
-            shot(mc, "oil_done");
-        }
-        if (t > 300) {
-            game.onClose();
-            return true;
-        }
-        return false;
     }
 
     private static void shot(Minecraft mc, String what) {

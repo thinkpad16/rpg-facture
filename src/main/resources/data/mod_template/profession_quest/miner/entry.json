@@ -1,0 +1,34 @@
+{
+  "profession": "miner",
+  "kind": "entry",
+  "mentor": "hnat",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 24,
+          "items": [
+            "#minecraft:coals"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:raw_iron",
+            "minecraft:iron_ingot"
+          ]
+        },
+        {
+          "type": "find",
+          "find": "miner_lamp",
+          "where": {
+            "max_y": 29
+          },
+          "look": 55
+        }
+      ]
+    }
+  ]
+}

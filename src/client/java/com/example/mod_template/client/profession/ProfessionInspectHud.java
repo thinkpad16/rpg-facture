@@ -144,7 +144,7 @@ public final class ProfessionInspectHud {
         if (card == null) {
             return;
         }
-        Component emiHint = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")
+        Component emiHint = com.example.mod_template.client.compat.RecipeViewer.PRESENT
             ? Component.translatable("hud.mod_template.inspect.emi_hint",
                 ProfessionKeybinds.FORGE_GUIDE.getTranslatedKeyMessage())
             : null;
@@ -260,11 +260,9 @@ public final class ProfessionInspectHud {
                 Component.translatable(ok ? "hud.mod_template.inspect.jeweler.act_cut" : "hud.mod_template.inspect.jeweler.locked", raw.level()),
                 ok ? ForgeUi.COL_GREEN : ForgeUi.COL_RED));
         } else if (cut) {
-            boolean readySet = Jewel.socketable(off) && GemLink.sockets(off) > GemLink.filled(off);
-            card.accent = readySet ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
-            card.rows.add(new Row(
-                Component.translatable(readySet ? "hud.mod_template.inspect.jeweler.act_set" : "hud.mod_template.inspect.jeweler.need_gear"),
-                readySet ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+            // a cut gem goes into its socket at the anvil, not here
+            card.accent = ForgeUi.COL_WARN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.jeweler.act_set"), ForgeUi.COL_WARN));
         } else if (main.is(net.minecraft.world.item.Items.GOLD_INGOT)) {
             boolean ok = creative || jLvl >= com.example.mod_template.jeweler.JewelerWork.socketLevels()[0];
             card.accent = ok ? ForgeUi.COL_GREEN : ForgeUi.COL_RED;
@@ -632,7 +630,8 @@ public final class ProfessionInspectHud {
         int reqLvl = activeRec != null ? activeRec.numbers().level() : 0;
         if (minerLvl < reqLvl && !molten) {
             card.rows.add(new Row(
-                Component.translatable("hud.mod_template.inspect.crucible.need_level", Math.max(0, minerLvl), reqLvl),
+                minerLvl < 0 ? Component.translatable("hud.mod_template.inspect.crucible.join")
+                    : Component.translatable("hud.mod_template.inspect.crucible.need_level", minerLvl, reqLvl),
                 ForgeUi.COL_RED));
         } else if (molten) {
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.crucible.cue_pour"),

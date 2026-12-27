@@ -1,0 +1,382 @@
+{
+  "forge.strike": {
+    "subtitle": "subtitles.mod_template.forge.strike",
+    "sounds": [
+      {
+        "name": "mod_template:forge/strike1",
+        "volume": 1.0
+      },
+      {
+        "name": "mod_template:forge/strike2",
+        "volume": 1.0
+      },
+      {
+        "name": "mod_template:forge/strike3",
+        "volume": 1.0
+      },
+      {
+        "name": "mod_template:forge/strike4",
+        "volume": 1.0
+      },
+      {
+        "name": "mod_template:forge/strike5",
+        "volume": 1.0
+      }
+    ]
+  },
+  "forge.perfect": {
+    "subtitle": "subtitles.mod_template.forge.perfect",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event"
+      }
+    ]
+  },
+  "forge.miss": {
+    "subtitle": "subtitles.mod_template.forge.miss",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.step",
+        "type": "event"
+      }
+    ]
+  },
+  "forge.temper": {
+    "subtitle": "subtitles.mod_template.forge.temper",
+    "sounds": [
+      {
+        "name": "mod_template:forge/temper1",
+        "volume": 1.0
+      },
+      {
+        "name": "mod_template:forge/temper2",
+        "volume": 1.0
+      },
+      {
+        "name": "mod_template:forge/temper3",
+        "volume": 1.0
+      }
+    ]
+  },
+  "forge.flip": {
+    "subtitle": "subtitles.mod_template.forge.flip",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event"
+      }
+    ]
+  },
+  "forge.fit": {
+    "subtitle": "subtitles.mod_template.forge.fit",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.use",
+        "type": "event"
+      }
+    ]
+  },
+  "forge.quench": {
+    "subtitle": "subtitles.mod_template.forge.quench",
+    "sounds": [
+      {
+        "name": "mod_template:forge/quench",
+        "volume": 0.46
+      }
+    ]
+  },
+  "forge.bellows": {
+    "subtitle": "subtitles.mod_template.forge.bellows",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event"
+      }
+    ]
+  },
+  "forge.sharpen": {
+    "subtitle": "subtitles.mod_template.forge.sharpen",
+    "sounds": [
+      {
+        "name": "mod_template:forge/sharpen1",
+        "volume": 0.22
+      },
+      {
+        "name": "mod_template:forge/sharpen2",
+        "volume": 0.29
+      },
+      {
+        "name": "mod_template:forge/sharpen3",
+        "volume": 0.23
+      },
+      {
+        "name": "mod_template:forge/sharpen4",
+        "volume": 0.21
+      }
+    ]
+  },
+  "forge.oil": {
+    "subtitle": "subtitles.mod_template.forge.oil",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event"
+      }
+    ]
+  },
+  "forge.done": {
+    "subtitle": "subtitles.mod_template.forge.done",
+    "sounds": [
+      {
+        "name": "minecraft:block.smithing_table.use",
+        "type": "event"
+      }
+    ]
+  },
+  "seal.rune": {
+    "subtitle": "subtitles.mod_template.seal.rune",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event"
+      }
+    ]
+  },
+  "seal.spark": {
+    "subtitle": "subtitles.mod_template.seal.spark",
+    "sounds": [
+      {
+        "name": "mod_template:seal/spark1",
+        "volume": 0.35
+      },
+      {
+        "name": "mod_template:seal/spark2",
+        "volume": 0.45
+      }
+    ]
+  },
+  "seal.crack": {
+    "subtitle": "subtitles.mod_template.seal.crack",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "seal.won": {
+    "subtitle": "subtitles.mod_template.seal.won",
+    "sounds": [
+      {
+        "name": "mod_template:seal/won",
+        "volume": 0.63
+      }
+    ]
+  },
+  "seal.lost": {
+    "subtitle": "subtitles.mod_template.seal.lost",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event"
+      }
+    ]
+  },
+  "mining.pan": {
+    "subtitle": "subtitles.mod_template.mining.pan",
+    "sounds": [
+      {
+        "name": "mod_template:mining/pan1",
+        "volume": 0.62
+      },
+      {
+        "name": "mod_template:mining/pan2",
+        "volume": 0.77
+      }
+    ]
+  },
+  "mining.polish": {
+    "subtitle": "subtitles.mod_template.mining.polish",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "mining.pour": {
+    "subtitle": "subtitles.mod_template.mining.pour",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.pop",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.stir": {
+    "subtitle": "subtitles.mod_template.craft.stir",
+    "sounds": [
+      {
+        "name": "mod_template:craft/stir1",
+        "volume": 0.61
+      },
+      {
+        "name": "mod_template:craft/stir2",
+        "volume": 0.68
+      },
+      {
+        "name": "mod_template:craft/stir3",
+        "volume": 1.0
+      }
+    ]
+  },
+  "craft.splash": {
+    "subtitle": "subtitles.mod_template.craft.splash",
+    "sounds": [
+      {
+        "name": "mod_template:craft/splash1",
+        "volume": 0.64
+      },
+      {
+        "name": "mod_template:craft/splash2",
+        "volume": 0.71
+      }
+    ]
+  },
+  "craft.grind": {
+    "subtitle": "subtitles.mod_template.craft.grind",
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.grind_miss": {
+    "subtitle": "subtitles.mod_template.craft.grind_miss",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.step",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.drip": {
+    "subtitle": "subtitles.mod_template.craft.drip",
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water_into_cauldron",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.cut": {
+    "subtitle": "subtitles.mod_template.craft.cut",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.cut_spoiled": {
+    "subtitle": "subtitles.mod_template.craft.cut_spoiled",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.break",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.prong_bend": {
+    "subtitle": "subtitles.mod_template.craft.prong_bend",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.prong_set": {
+    "subtitle": "subtitles.mod_template.craft.prong_set",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.use",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.prong_slip": {
+    "subtitle": "subtitles.mod_template.craft.prong_slip",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.engrave": {
+    "subtitle": "subtitles.mod_template.craft.engrave",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.engrave_slip": {
+    "subtitle": "subtitles.mod_template.craft.engrave_slip",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.engrave_done": {
+    "subtitle": "subtitles.mod_template.craft.engrave_done",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.rune": {
+    "subtitle": "subtitles.mod_template.craft.rune",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.rune_wrong": {
+    "subtitle": "subtitles.mod_template.craft.rune_wrong",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.break",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.done": {
+    "subtitle": "subtitles.mod_template.craft.done",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.levelup",
+        "type": "event"
+      }
+    ]
+  },
+  "craft.failed": {
+    "subtitle": "subtitles.mod_template.craft.failed",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event"
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 package com.example.mod_template.farmer;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.gather.Satchel;
 import java.util.ArrayList;
@@ -105,7 +106,7 @@ public final class SeedStorage {
             ItemStack seeds = player.getMainHandItem();
             if (seeds.isEmpty() || !FarmerRules.isSeed(seeds)) return InteractionResult.PASS;
             if (world.isClientSide) return InteractionResult.SUCCESS;
-            if (!world.mayInteract(player, hit.getBlockPos())) return InteractionResult.FAIL;
+            if (!Claims.mayChange(player, hit.getBlockPos())) return InteractionResult.FAIL;
             if (!plain(seeds) || !plain(player.getOffhandItem()) || seeds.getCount() < 32) {
                 player.displayClientMessage(Component.translatable("message.mod_template.seed_compost_need"), true);
                 return InteractionResult.FAIL;
@@ -161,9 +162,20 @@ public final class SeedStorage {
 
         @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (!level.isClientSide && level.getBlockEntity(pos) instanceof Drawers drawers) {
-                player.openMenu(drawers);
+                if (drawers.takenBy(player)) {
+                    // two open pages of one vault would overwrite each other
+                    player.displayClientMessage(Component.translatable("message.mod_template.seed_cabinet.busy"), true);
+                } else {
+                    player.openMenu(drawers);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        @Override protected List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+            // a cabinet that leaves packed with its seeds (onRemove) does not drop an empty one as well
+            return params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY)
+                instanceof Drawers drawers && drawers.vaultSize() > 54 ? List.of() : super.getDrops(state, params);
         }
 
         @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
@@ -194,6 +206,14 @@ public final class SeedStorage {
      */
     public static final class Drawers extends BlockEntity implements MenuProvider {
         private final List<ItemStack> vault = new ArrayList<>();
+        /** Who has the cabinet open: one player at a time. */
+        @Nullable
+        private Player viewer;
+
+        boolean takenBy(Player other) {
+            return viewer != null && viewer != other && !viewer.isRemoved()
+                && viewer.containerMenu instanceof CabinetMenu open && open.drawers == this;
+        }
 
         public Drawers(BlockPos pos, BlockState state) {
             super(DRAWERS, pos, state);
@@ -278,6 +298,7 @@ public final class SeedStorage {
 
         @Override
         public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {
+            viewer = player;
             return new CabinetMenu(id, inv, this);
         }
     }

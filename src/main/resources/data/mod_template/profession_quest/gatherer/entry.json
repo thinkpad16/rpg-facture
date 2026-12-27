@@ -1,0 +1,42 @@
+{
+  "profession": "gatherer",
+  "kind": "entry",
+  "mentor": "luka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "#minecraft:small_flowers"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "minecraft:sweet_berries",
+            "minecraft:glow_berries",
+            "minecraft:apple"
+          ]
+        },
+        {
+          "type": "find",
+          "find": "debt_list",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#minecraft:is_jungle",
+              "#c:is_jungle"
+            ]
+          },
+          "look": 37
+        }
+      ]
+    }
+  ]
+}

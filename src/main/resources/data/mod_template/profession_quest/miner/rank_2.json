@@ -1,0 +1,25 @@
+{
+  "profession": "miner",
+  "kind": "rank",
+  "number": 2,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "smelted",
+          "count": 20
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 3
+        }
+      ]
+    }
+  ]
+}

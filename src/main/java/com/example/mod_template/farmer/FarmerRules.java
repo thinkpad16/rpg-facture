@@ -192,6 +192,7 @@ public final class FarmerRules {
         HarvestDiary diary = HarvestDiary.of(farmer);
         long day = HarvestDiary.gameDay(farmer.server);
         int tired = diary.record(day, crop.id().toString());
+        com.example.mod_template.profession.Deed.HARVESTED.done(farmer);
         if (known) {
             int diversity = HarvestDiary.diversityPercent(diary.cropsToday(day));
             int base = ProfessionXp.crop(crop.tier(), best.level());

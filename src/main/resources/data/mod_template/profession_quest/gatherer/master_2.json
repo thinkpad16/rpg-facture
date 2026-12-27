@@ -1,0 +1,48 @@
+{
+  "profession": "gatherer",
+  "kind": "master",
+  "number": 2,
+  "mentor": "mavka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "mod_template:ambermorel_mushroom",
+            "mod_template:amber_moss_clump"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 60
+        }
+      ],
+      "mentor": "luka"
+    },
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "dew_crown",
+          "where": {
+            "time": "dawn",
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp",
+              "#minecraft:is_river",
+              "#c:is_river"
+            ]
+          },
+          "look": 45
+        }
+      ]
+    }
+  ]
+}

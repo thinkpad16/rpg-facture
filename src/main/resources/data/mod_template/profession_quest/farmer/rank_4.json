@@ -1,0 +1,41 @@
+{
+  "profession": "farmer",
+  "kind": "rank",
+  "number": 4,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "barren_soil",
+          "where": {
+            "biomes": [
+              "#c:is_desert",
+              "minecraft:desert",
+              "#minecraft:is_badlands",
+              "#c:is_badlands"
+            ]
+          },
+          "look": 34
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 64,
+          "items": [
+            "minecraft:bone_meal"
+          ]
+        },
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 300
+        }
+      ]
+    }
+  ]
+}

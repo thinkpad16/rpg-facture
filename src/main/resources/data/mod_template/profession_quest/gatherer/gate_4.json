@@ -1,0 +1,55 @@
+{
+  "profession": "gatherer",
+  "kind": "gate",
+  "number": 4,
+  "mentor": "luka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "leshy_cards",
+          "where": {
+            "biomes": [
+              "#c:is_swamp",
+              "minecraft:swamp",
+              "minecraft:mangrove_swamp",
+              "#minecraft:is_jungle",
+              "#c:is_jungle",
+              "#minecraft:is_forest",
+              "#c:is_forest"
+            ],
+            "time": "dusk"
+          },
+          "look": 41
+        },
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 60
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 6,
+          "items": [
+            "mod_template:amber_moss_clump"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "bring",
+          "count": 6,
+          "items": [
+            "mod_template:golden_sedge_plume",
+            "mod_template:spatterdock_cup"
+          ],
+          "stars": 3
+        }
+      ]
+    }
+  ]
+}

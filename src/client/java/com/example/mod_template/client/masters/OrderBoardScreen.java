@@ -15,7 +15,6 @@ import com.example.mod_template.station.StationRecipes;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -199,11 +198,16 @@ final class OrderBoardScreen extends WorkScreen {
             return;
         }
         int have = 0;
+        int same = 0;
         for (ItemStack s : minecraft.player.getInventory().items) {
+            same += com.example.mod_template.orders.Order.same(o.want(), s) ? s.getCount() : 0;
             have += com.example.mod_template.orders.Order.same(o.want(), s) && Stock.fit(s, o.stars()) ? s.getCount() : 0;
         }
         recipe(g, o.want(), ix, by - 19, iw);
-        button(g, ix, by, iw, Component.translatable("screen.mod_template.orders.deliver", Math.min(have, o.count()), o.count()), have >= o.count(),
+        // there, but not good enough: the button stays alive, the server says what is wrong with it
+        boolean unfit = have < o.count() && same >= o.count();
+        button(g, ix, by, iw, Component.translatable(unfit ? "screen.mod_template.orders.unfit" : "screen.mod_template.orders.deliver",
+            Math.min(have, o.count()), o.count()), unfit || have >= o.count(),
             () -> send(What.DELIVER, o.id(), Do.NO_RECIPE));
     }
 
@@ -321,7 +325,7 @@ final class OrderBoardScreen extends WorkScreen {
     }
 
     private void recipe(GuiGraphics g, ItemStack want, int x, int y, int w) {
-        if (FabricLoader.getInstance().isModLoaded("emi")) {
+        if (com.example.mod_template.client.compat.RecipeViewer.PRESENT) {
             button(g, x, y, w, Component.translatable("screen.mod_template.orders.recipe"), true, 0xFF4A4060,
                 () -> com.example.mod_template.client.compat.emi.EmiOpen.recipes(want));
         }

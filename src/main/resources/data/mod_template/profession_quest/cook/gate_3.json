@@ -1,0 +1,67 @@
+{
+  "profession": "cook",
+  "kind": "gate",
+  "number": 3,
+  "mentor": "ostap",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "hill_herb",
+          "where": {
+            "biomes": [
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain"
+            ],
+            "min_y": 91,
+            "time": "day"
+          },
+          "look": 23
+        },
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 35
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 4,
+          "items": [
+            "minecraft:pumpkin_pie"
+          ],
+          "stars": 2
+        }
+      ],
+      "mentor": "luka"
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "minecraft:mushroom_stew",
+            "minecraft:rabbit_stew",
+            "minecraft:beetroot_soup"
+          ],
+          "stars": 2
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:baked_potato"
+          ],
+          "stars": 2
+        }
+      ]
+    }
+  ]
+}

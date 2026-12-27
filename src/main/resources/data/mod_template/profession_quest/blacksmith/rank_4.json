@@ -1,0 +1,24 @@
+{
+  "profession": "blacksmith",
+  "kind": "rank",
+  "number": 4,
+  "mentor": "zorian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "minecraft:netherite_sword"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "kill",
+          "count": 30
+        }
+      ]
+    }
+  ]
+}

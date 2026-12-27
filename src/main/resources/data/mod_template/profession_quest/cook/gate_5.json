@@ -1,0 +1,69 @@
+{
+  "profession": "cook",
+  "kind": "gate",
+  "number": 5,
+  "mentor": "ostap",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "king_apron",
+          "where": {
+            "biomes": [
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains",
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain",
+              "#minecraft:is_river",
+              "#c:is_river"
+            ],
+            "time": "day"
+          },
+          "look": 24
+        },
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 80
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:bread"
+          ],
+          "stars": 3
+        }
+      ],
+      "mentor": "paraska"
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 24,
+          "items": [
+            "minecraft:bread"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "bring",
+          "count": 12,
+          "items": [
+            "minecraft:pumpkin_pie"
+          ],
+          "stars": 3
+        }
+      ]
+    }
+  ]
+}

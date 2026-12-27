@@ -44,7 +44,7 @@ public final class ProfessionCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("profession")
-            .requires(src -> src.hasPermission(2))
+            .requires(Perms.node("profession", 2))
             .then(Commands.literal("show")
                 .executes(ctx -> show(ctx, List.of(ctx.getSource().getPlayerOrException())))
                 .then(Commands.argument("players", EntityArgument.players())
@@ -67,6 +67,7 @@ public final class ProfessionCommand {
                 .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                     .executes(ctx -> change(ctx, IntegerArgumentType.getInteger(ctx, "amount"), "отримав досвід",
                         (d, p, v) -> {
+                            // the admin's word: past any gate
                             d.addXp(p, v);
                             return d.isChosen(p);
                         }))))))
@@ -98,6 +99,9 @@ public final class ProfessionCommand {
                 done++;
                 PlayerProfessions.Entry e = data.get(profession);
                 String name = player.getGameProfile().getName();
+                com.example.mod_template.ledger.PlayerLedger.event(player, verb + " " + profession.id() + " " + e.level()
+                    + " [" + ctx.getSource().getTextName() + "]");
+                com.example.mod_template.quest.QuestService.refresh(player);
                 ctx.getSource().sendSuccess(() -> Component.literal(name + " " + verb + ": " + profession.defaultName()
                     + " · рівень " + e.level() + " (" + e.xp() + "/" + e.xpNeeded() + ")"), true);
             } else {

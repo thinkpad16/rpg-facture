@@ -79,8 +79,7 @@ public final class OrderBoard {
                 case CANCEL -> cancel(p, payload.id());
                 case ROYAL -> royal(p, payload.recipe());
                 case COLLECT -> {
-                    Parcels.get(p.server).collect(p);
-                    yield null;
+                    yield Parcels.get(p.server).collect(p) ? null : Component.translatable("message.mod_template.parcels.full");
                 }
             };
             tell(p, no);
@@ -100,6 +99,7 @@ public final class OrderBoard {
             }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            Parcels.get(server).readNotes(handler.getPlayer());
             if (!Parcels.get(server).of(handler.getPlayer().getUUID()).isEmpty()) {
                 handler.getPlayer().sendSystemMessage(Component.translatable("message.mod_template.parcels.waiting").withStyle(ChatFormatting.GOLD));
             }
@@ -188,6 +188,9 @@ public final class OrderBoard {
                 orders.add(new Order(orders.newId(), who, name, want, ask.count(), ask.stars(), pay, ask.coins(), only,
                     System.currentTimeMillis() + rules.days * DAY));
                 keep(p);
+                if (!only.isEmpty() && server.getPlayerList().getPlayerByName(only) == null) {
+                    p.sendSystemMessage(Component.translatable("message.mod_template.orders.only_away", only).withStyle(ChatFormatting.YELLOW));
+                }
                 p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1f);
             }
             after.run();
@@ -222,14 +225,26 @@ public final class OrderBoard {
         return Order.same(o.want(), s) && Stock.fit(s, o.stars()) && !EnchantmentHelper.hasTag(s, EnchantmentTags.CURSE);
     }
 
-    /** What an order asks for, out of the bag, the poorest stars first; null (and nothing taken) when it is not all there. */
+    /** A thing with more in it than the order asks: enchanted, with gems or with a trace. */
+    static boolean special(ItemStack s) {
+        return s.isEnchanted() || com.example.mod_template.jeweler.GemLink.on() && com.example.mod_template.jeweler.GemLink.filled(s) > 0
+            || com.example.mod_template.royal.WeaponTrace.of(s) != null;
+    }
+
+    /** A delivery that would take a special thing, waiting for the second press: which order, and until when. */
+    private record Sure(int order, long until) {
+    }
+
+    private static final java.util.Map<UUID, Sure> SURE = new java.util.HashMap<>();
+
+    /** What an order asks for, out of the bag, plain things first and the poorest stars first; null (and nothing taken) when it is not all there. */
     @Nullable
     static List<ItemStack> takeWanted(List<ItemStack> bag, Order o) {
         List<ItemStack> fit = new ArrayList<>(bag.stream().filter(s -> good(o, s)).toList());
         if (fit.stream().mapToInt(ItemStack::getCount).sum() < o.count()) {
             return null;
         }
-        fit.sort(Comparator.comparingInt(Stars::of));
+        fit.sort(Comparator.comparing(OrderBoard::special).thenComparingInt(Stars::of));
         List<ItemStack> out = new ArrayList<>();
         int need = o.count();
         for (ItemStack s : fit) {
@@ -258,7 +273,16 @@ public final class OrderBoard {
         if (!o.mayTake(name)) {
             return line("only", o.only());
         }
-        List<ItemStack> goods = takeWanted(p.getInventory().items, o);
+        List<ItemStack> bag = p.getInventory().items;
+        int plain = bag.stream().filter(s -> good(o, s) && !special(s)).mapToInt(ItemStack::getCount).sum();
+        int all = bag.stream().filter(s -> good(o, s)).mapToInt(ItemStack::getCount).sum();
+        long now = p.serverLevel().getGameTime();
+        Sure sure = SURE.remove(p.getUUID());
+        if (all >= o.count() && plain < o.count() && (sure == null || sure.order() != id || now > sure.until())) {
+            SURE.put(p.getUUID(), new Sure(id, now + 200));
+            return line("special");
+        }
+        List<ItemStack> goods = takeWanted(bag, o);
         if (goods == null) {
             return whyNot(p, o);
         }
@@ -267,12 +291,13 @@ public final class OrderBoard {
         Parcels.give(p.server, o.owner(), goods);
         Parcels.give(p.server, p.getUUID(), o.pay());
         Coins.give(p.server, p.getUUID(), name, o.coins(), "order of " + o.ownerName());
+        com.example.mod_template.profession.Deed.ORDERS.done(p);
         MutableComponent what = title(o);
         p.sendSystemMessage(Component.translatable("message.mod_template.orders.paid", what, o.ownerName()).withStyle(ChatFormatting.GREEN));
         p.level().playSound(null, p.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 1.2f);
         ServerPlayer owner = p.server.getPlayerList().getPlayer(o.owner());
+        Parcels.tell(p.server, o.owner(), Component.translatable("message.mod_template.orders.ready", what, name).withStyle(ChatFormatting.GOLD));
         if (owner != null) {
-            owner.sendSystemMessage(Component.translatable("message.mod_template.orders.ready", what, name).withStyle(ChatFormatting.GOLD));
             owner.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 1f, 1.2f);
             keep(owner);
         }
@@ -323,10 +348,7 @@ public final class OrderBoard {
     private static void expire(MinecraftServer server) {
         for (Order o : Orders.get(server).takeExpired(System.currentTimeMillis())) {
             refund(server, o);
-            ServerPlayer owner = server.getPlayerList().getPlayer(o.owner());
-            if (owner != null) {
-                owner.sendSystemMessage(Component.translatable("message.mod_template.orders.expired", title(o)).withStyle(ChatFormatting.GRAY));
-            }
+            Parcels.tell(server, o.owner(), Component.translatable("message.mod_template.orders.expired", title(o)).withStyle(ChatFormatting.GRAY));
         }
     }
 

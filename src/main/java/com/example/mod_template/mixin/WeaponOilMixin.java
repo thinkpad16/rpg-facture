@@ -26,5 +26,6 @@ public abstract class WeaponOilMixin {
     private void modTemplate$oiledBlow(LivingEntity victim, DamageSource source, float amount, Operation<Void> original) {
         original.call(victim, source, amount);
         WeaponOil.struck(victim, source);
+        com.example.mod_template.smith.Tempering.struck(victim, source);
     }
 }

@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/cook/first",
+  "display": {
+    "icon": {
+      "id": "minecraft:campfire"
+    },
+    "title": {
+      "translate": "advancements.mod_template.cook.level_50.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.cook.level_50.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:profession_level",
+      "conditions": {
+        "profession": "cook",
+        "level": 50
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/blacksmith/blueprints",
+  "display": {
+    "icon": {
+      "id": "mod_template:heavy_forge_hammer"
+    },
+    "title": {
+      "translate": "advancements.mod_template.blacksmith.blueprints_many.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.blacksmith.blueprints_many.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "blueprints",
+        "count": 100
+      }
+    }
+  }
+}

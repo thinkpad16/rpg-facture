@@ -1,5 +1,6 @@
 package com.example.mod_template.smith;
 
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionXp;
@@ -46,6 +47,15 @@ public final class SmithOil {
             && !ForgeWork.isBlank(stack) && !(stack.getItem() instanceof ForgeOilItem);
     }
 
+    /** Why the oil does not take this piece (a language key). */
+    static String refusal(ItemStack stack) {
+        if (ForgeWork.needsSharpen(stack)) {
+            return "message.mod_template.anvil.needs_sharpen";
+        }
+        return stack.getItem() instanceof net.minecraft.world.item.ArmorItem ? "message.mod_template.oil.armor"
+            : "message.mod_template.oil.what";
+    }
+
     /** Writes a protective forge oil durability coat (grade 1..3) onto a finished piece. */
     static void applyOilCoat(ItemStack piece, int grade) {
         int g = Math.max(1, Math.min(3, grade));
@@ -64,7 +74,7 @@ public final class SmithOil {
             return;
         }
         if (!oilable(target)) {
-            p.displayClientMessage(Component.translatable("message.mod_template.oil.what"), true);
+            p.displayClientMessage(Component.translatable(refusal(target)), true);
             return;
         }
         var targetItem = ForgeWork.targetItem(target);
@@ -121,8 +131,8 @@ public final class SmithOil {
             if (SmithWorld.practises(p)) {
                 ProfessionXp.award(p, Profession.BLACKSMITH, (120 + 70 * grade) * t / 2);
             }
-            p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.45f, 1.2f);
-            p.level().playSound(null, p.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.72f, 1.12f);
+            p.level().playSound(null, p.blockPosition(), ModSounds.FORGE_OIL, SoundSource.PLAYERS, 0.45f, 1.2f);
+            p.level().playSound(null, p.blockPosition(), ModSounds.FORGE_DONE, SoundSource.PLAYERS, 0.72f, 1.12f);
             p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.36f, 1.48f);
             p.level().playSound(null, p.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.16f, 1.92f);
             p.serverLevel().sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getY() + 1.1, p.getZ(), 10 + 4 * grade, 0.35, 0.25, 0.35, 0.4);
@@ -137,13 +147,14 @@ public final class SmithOil {
         applyOilCoat(piece, grade);
         p.inventoryMenu.broadcastChanges();
         ProfessionXp.award(p, Profession.BLACKSMITH, 120 + 60 * grade);
-        p.level().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.45f, 1.15f + 0.08f * grade);
+        com.example.mod_template.profession.Deed.OILED.done(p);
+        p.level().playSound(null, p.blockPosition(), ModSounds.FORGE_OIL, SoundSource.PLAYERS, 0.45f, 1.15f + 0.08f * grade);
         p.level().playSound(null, p.blockPosition(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.PLAYERS, 0.28f, 1.08f + 0.06f * grade);
         p.serverLevel().sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getY() + 1.1, p.getZ(), 6 + 4 * grade, 0.3, 0.2, 0.3, 0.4);
         p.displayClientMessage(Component.translatable("message.mod_template.oil.done", Math.round(SPARE[grade] * 100), LASTS[grade])
             .withStyle(ChatFormatting.GOLD), true);
         if (!ForgeWork.finishedBySharpening(piece) && ForgeWork.finishStage(piece, grade) > 0f) {
-            p.level().playSound(null, p.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.55f, 1.18f);
+            p.level().playSound(null, p.blockPosition(), ModSounds.FORGE_DONE, SoundSource.PLAYERS, 0.55f, 1.18f);
             p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.32f, 1.46f);
             p.displayClientMessage(Component.translatable("message.mod_template.stage.oiled", grade).withStyle(ChatFormatting.GOLD), false);
         }

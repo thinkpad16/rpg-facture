@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/blacksmith/first",
+  "display": {
+    "icon": {
+      "id": "mod_template:forge_tongs"
+    },
+    "title": {
+      "translate": "advancements.mod_template.blacksmith.blueprints.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.blacksmith.blueprints.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "blueprints",
+        "count": 25
+      }
+    }
+  }
+}

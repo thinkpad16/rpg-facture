@@ -154,6 +154,7 @@ public final class SmithWorldRenderer {
         // Crisp silver-gold razor glint sweep flashing across the wheel top whenever a blade section completes!
         if (glint > 0.02f) {
             float gx = Mth.lerp(1.0f - glint, -0.26f, 0.26f);
+            transVc = buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX)); // the blade has closed the first one
             drawBox(pose, transVc, gx - 0.055f, 0.382f, 0.02f, gx + 0.055f, 0.415f, 0.16f,
                 1.0f, 0.96f, 0.72f, 0.72f * glint, LightTexture.FULL_BRIGHT);
         }

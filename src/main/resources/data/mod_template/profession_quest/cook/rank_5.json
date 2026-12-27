@@ -1,0 +1,33 @@
+{
+  "profession": "cook",
+  "kind": "rank",
+  "number": 5,
+  "mentor": "kasian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 250
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:golden_carrot"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:pumpkin_pie"
+          ],
+          "stars": 4
+        }
+      ]
+    }
+  ]
+}

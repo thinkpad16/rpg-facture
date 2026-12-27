@@ -1,0 +1,41 @@
+{
+  "profession": "farmer",
+  "kind": "rank",
+  "number": 5,
+  "mentor": "zhyva",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 64,
+          "items": [
+            "#minecraft:saplings"
+          ]
+        },
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 800
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains",
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain"
+            ],
+            "weather": "rain"
+          }
+        }
+      ]
+    }
+  ]
+}

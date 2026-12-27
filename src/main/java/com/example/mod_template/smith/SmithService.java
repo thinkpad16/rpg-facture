@@ -37,7 +37,9 @@ public final class SmithService {
         PayloadTypeRegistry.playC2S().register(ForgePayloads.Hammer.TYPE, ForgePayloads.Hammer.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(ForgePayloads.Strike.TYPE,
-            (payload, context) -> AnvilWork.strike(context.player(), payload.pos(), payload.accuracy(), payload.kind()));
+            (payload, context) -> ForgeReferee.received(context.player(), payload));
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register(
+            (handler, server) -> ForgeReferee.forget(handler.getPlayer().getUUID()));
         ServerPlayNetworking.registerGlobalReceiver(ForgePayloads.Stop.TYPE,
             (payload, context) -> AnvilWork.stop(context.player(), payload.pos()));
         ServerPlayNetworking.registerGlobalReceiver(ForgePayloads.Hammer.TYPE,

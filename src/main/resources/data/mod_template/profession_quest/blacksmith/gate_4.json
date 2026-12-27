@@ -1,0 +1,49 @@
+{
+  "profession": "blacksmith",
+  "kind": "gate",
+  "number": 4,
+  "mentor": "hordii",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 2,
+          "items": [
+            "minecraft:shield"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "minecraft:diamond_chestplate"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "kill",
+          "count": 15,
+          "where": {
+            "time": "night"
+          }
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "blueprints",
+          "count": 3
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

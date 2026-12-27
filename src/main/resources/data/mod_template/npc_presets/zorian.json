@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.zorian",
+      "color": "gold"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "kai"
+    },
+    "dialog": "mod_template:zorian",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Зоріан Небокуй — blacksmith (100+)"
+}

@@ -52,10 +52,11 @@ public final class JewelcraftPayloads {
     }
 
     /** Client to server: cut the stone in this hand (0 main, 1 off) into this cut (a GemCatalog id). */
-    public record CutPick(BlockPos pos, int hand, String cut) implements CustomPacketPayload {
+    public record CutPick(BlockPos pos, int hand, String cut, boolean special) implements CustomPacketPayload {
         public static final Type<CutPick> TYPE = new Type<>(ModTemplate.id("jeweler_cut_pick"));
         public static final StreamCodec<ByteBuf, CutPick> CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, CutPick::pos, ByteBufCodecs.VAR_INT, CutPick::hand, ByteBufCodecs.stringUtf8(128), CutPick::cut,
+            ByteBufCodecs.BOOL, CutPick::special,
             CutPick::new);
 
         @Override

@@ -1,0 +1,25 @@
+{
+  "profession": "miner",
+  "kind": "master",
+  "number": 1,
+  "mentor": "dubyn",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "father_spoon",
+          "where": {
+            "max_y": -51
+          },
+          "look": 62
+        },
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 50
+        }
+      ]
+    }
+  ]
+}

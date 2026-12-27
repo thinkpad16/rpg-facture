@@ -18,6 +18,7 @@ public final class CarryWork {
         final int extraPortionPercent;
         final int upgradePercent;
         int produced;
+        String cook = "";
 
         Work(CropQuality stars, CookBonus bonus, @Nullable Player player, int extraPortionPercent, int upgradePercent) {
             this.stars = stars;
@@ -55,6 +56,13 @@ public final class CarryWork {
         return true;
     }
 
+    /** Who cooked what is being shared out, for the meal synergies ({@link MealSynergy}). */
+    public static void signed(String cook) {
+        if (current != null) {
+            current.cook = cook;
+        }
+    }
+
     public static int end() {
         Work w = current;
         current = null;
@@ -74,6 +82,10 @@ public final class CarryWork {
             CropQuality stars = w.upgradePercent > 0 && random.nextInt(100) < w.upgradePercent ? CookRules.perkQuality(w.stars) : w.stars;
             CropQuality.writeToStack(stack, stars);
             CookBonus.write(stack, w.bonus);
+            if (!w.cook.isEmpty()) {
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, stack,
+                    t -> t.putString(MealSynergy.KEY, w.cook));
+            }
         }
         w.produced += stack.getCount();
     }

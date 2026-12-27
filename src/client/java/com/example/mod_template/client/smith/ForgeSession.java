@@ -1,11 +1,13 @@
 package com.example.mod_template.client.smith;
 
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.forge.ForgeAnvilBlock;
 import com.example.mod_template.forge.ForgeAnvilBlockEntity;
 import com.example.mod_template.forge.ForgeFlame;
 import com.example.mod_template.net.ForgePayloads;
 import com.example.mod_template.smith.AnvilWork;
 import com.example.mod_template.smith.AnvilWork;
+import com.example.mod_template.smith.ForgeRules;
 import com.example.mod_template.smith.ForgeWork;
 import com.example.mod_template.smith.LegendFinale;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -47,19 +49,8 @@ public final class ForgeSession {
 
     // the pace of the game, in ticks, before the tier's speed (blends KCD2 hold-to-charge wind-up with fair, readable windows)
     private static final int LEAD_IN = 16;
-    private static final int[] MARK_TICKS = {48, 40};
-    private static final int[] MARK_GAP = {10, 8};
-    private static final float[] MARK_ZONE = {0.30f, 0.25f};
-    private static final float[] MARK_CORE = {0.115f, 0.092f};
-    private static final int LATE = 8;
-    private static final int CHARGE_FULL_TICKS = 9;
     private static final int CHARGE_MAX_TICKS = 28;
-    private static final float CHARGE_BAR_MAX = 1.35f;
     private static final int FLIP_ANIM_TICKS = 9;
-    private static final int TEMPER_INTRO = 16;
-    private static final int SWEEP_TICKS = 58;
-    private static final int SWEEP_GAP = 10;
-    private static final float SWEEP_ZONE = 0.22f;
 
     @Nullable
     private static ForgeSession active;
@@ -127,13 +118,7 @@ public final class ForgeSession {
     /** The marks struck in this session: pixel, grade. */
     private final java.util.List<int[]> scored = new java.util.ArrayList<>();
     // tempering
-    private final int sweeps;
-    private final int spots;
-    private final int sweepTicks;
-    private final float sweepZone;
-    private float[] windowsAll = new float[0];
-    private long hits;
-    private int strays;
+    private final ForgeRules.Temper temper;
     private int strayAt = -100;
     private int lastRunCued = -1;
     // the Seal of Legend
@@ -143,17 +128,13 @@ public final class ForgeSession {
     private int[] runePix = new int[0];
     private int[] osuPix = new int[0];
     private boolean legendSent;
+    /** What was struck in the Seal so far, for the server to judge. */
+    private final it.unimi.dsi.fastutil.ints.IntArrayList legendMoves = new it.unimi.dsi.fastutil.ints.IntArrayList();
     private int lastRuneCued = -1;
     private int lastOsuCued = -1;
     // HUD-based Seal of Legend trial for 3D-modeled items (shields, 3D hammers/crossbows without a flat 2D sprite)
     private boolean legendHudOnly;
-    private int legend3dBeat;
-    private int legend3dCount;
-    private int legend3dTick;
-    private int legend3dDur;
-    private float legend3dScore;
-    private int legend3dMiss;
-    private int legend3dMaxSeals;
+    private ForgeRules.Sparks sparks;
     private boolean legend3dCued;
 
     private ForgeSession(ForgePayloads.Start start) {
@@ -163,60 +144,16 @@ public final class ForgeSession {
         this.scorch = start.scorch();
         this.flipsDone = start.flipsDone();
         this.startTemp = Math.max(start.temp(), start.minTemp() + 1);
-        // Multi-stage alternating tempering scaled by tier, complexity, material quality, or datapack override (0..10 passes)
-        this.sweeps = start.temperStages() >= 0
-            ? Math.min(10, start.temperStages())
-            : ForgeWork.temperingStagesFor(start.tier(), start.complexity(), start.materialStars());
-        this.marks = this.sweeps <= 0 ? Math.max(1, start.strikes()) : ForgePixels.marksOf(start.strikes());
+        this.temper = new ForgeRules.Temper(start);
+        this.marks = temper.sweeps <= 0 ? Math.max(1, start.strikes()) : ForgePixels.marksOf(start.strikes());
         this.flipPoints = ForgeWork.flipPoints(start.strikes(), start.tier());
         this.markGrades = new int[marks];
         java.util.Arrays.fill(this.markGrades, -1);
         this.resultIcon = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(start.result()));
         this.unitAt = LEAD_IN;
-        this.spots = Math.min(3, 1 + (start.tier() >= 4 ? 1 : 0) + (start.extraSpots() > 0 || (start.complexity() >= 3 && start.tier() >= 3) ? 1 : 0));
-        this.sweepTicks = Math.max(40, Math.round(SWEEP_TICKS * start.time()));
-        this.sweepZone = Mth.clamp(SWEEP_ZONE * start.size(), 0.15f, 0.34f);
-        this.windowsAll = this.sweeps > 0
-            ? spotsFor(start.pos().asLong() ^ start.result().hashCode() ^ start.done(), sweeps, spots, sweepZone)
-            : new float[0];
-    }
-
-    /** Hot spots for every pass: centres apart from each other, kept off the very grip and tip. */
-    private static float[] spotsFor(long seed, int sweeps, int spots, float zone) {
-        java.util.Random r = new java.util.Random(seed);
-        float[] out = new float[sweeps * spots * 2];
-        for (int run = 0; run < sweeps; run++) {
-            float[] centres = new float[spots];
-            for (int k = 0; k < spots; k++) {
-                float c = 0;
-                for (int tries = 0; tries < 20; tries++) {
-                    c = 0.14f + zone / 2 + r.nextFloat() * (0.72f - zone);
-                    boolean apart = true;
-                    for (int j = 0; j < k; j++) {
-                        apart &= Math.abs(centres[j] - c) > zone * 1.3f;
-                    }
-                    if (apart) {
-                        break;
-                    }
-                }
-                centres[k] = c;
-            }
-            java.util.Arrays.sort(centres);
-            for (int k = 0; k < spots; k++) {
-                int w = run * spots + k;
-                out[w * 2] = centres[k] - zone / 2;
-                out[w * 2 + 1] = centres[k] + zone / 2;
-            }
-        }
-        return out;
     }
 
     public static void begin(ForgePayloads.Start start) {
-        if (active != null && active.start.pos().equals(start.pos()) && active.state == 0) {
-            active.done = Math.max(active.done, start.done());
-            active.temp = start.temp();
-            return;
-        }
         active = new ForgeSession(start);
     }
 
@@ -292,13 +229,11 @@ public final class ForgeSession {
     }
 
     public float chargeMin() {
-        float base = start.targetForce() >= 3 ? 0.50f : 0.26f;
-        return Mth.clamp(base - 0.05f * start.potionLevel(), 0.16f, 0.60f);
+        return ForgeRules.chargeMin(start);
     }
 
     public float chargeMax() {
-        float base = start.targetForce() >= 3 ? 1.08f : 0.80f;
-        return Mth.clamp(base + 0.06f * start.potionLevel(), chargeMin() + 0.36f, 1.28f);
+        return ForgeRules.chargeMax(start);
     }
 
     /** True when the player currently holds the exact hammer (Light or Heavy Sledgehammer) required by this blank. */
@@ -348,7 +283,7 @@ public final class ForgeSession {
         scored.clear();
         unitAt = ticks + FLIP_ANIM_TICKS + 5;
         mc.player.swing(AnvilWork.strikingHammer(mc.player) == mc.player.getMainHandItem() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
-        send(1f, AnvilWork.FLIP);
+        send(AnvilWork.FLIP);
         say("flipped", 0xFFFFD868);
         Vec3 c = ForgeVisuals.workCentre(start.pos(), facing(mc, start.pos()));
         for (int i = 0; i < 6; i++) {
@@ -358,11 +293,11 @@ public final class ForgeSession {
     }
 
     private void releaseStrike(Minecraft mc) {
-        float c = Mth.clamp(chargeTicks / (float) CHARGE_FULL_TICKS, 0f, CHARGE_BAR_MAX);
+        int wound = chargeTicks;
         charging = false;
         chargeTicks = 0;
         sweetCued = false;
-        strikeWithCharge(mc, c);
+        strikeWithCharge(mc, wound);
     }
 
     /** The Seal of Legend is being played: the blade is shown as it is, however it has cooled. */
@@ -387,7 +322,7 @@ public final class ForgeSession {
         if (a == null || !a.charging) {
             return 0f;
         }
-        float c = (a.chargeTicks + partial) / (float) CHARGE_FULL_TICKS;
+        float c = (a.chargeTicks + partial) / (float) ForgeRules.CHARGE_FULL_TICKS;
         return Mth.clamp((c - a.chargeMax()) / 0.25f, 0f, 1f);
     }
 
@@ -417,7 +352,7 @@ public final class ForgeSession {
         ForgeSession a = active;
         kick *= 0.55f;
         roll *= 0.68f;
-        float liftTarget = a != null && a.charging ? Mth.clamp(a.chargeTicks / (float) CHARGE_FULL_TICKS, 0f, 1.15f) : 0f;
+        float liftTarget = a != null && a.charging ? Mth.clamp(a.chargeTicks / (float) ForgeRules.CHARGE_FULL_TICKS, 0f, 1.15f) : 0f;
         lift += (liftTarget - lift) * 0.28f;
         if (a == null) {
             return;
@@ -480,7 +415,7 @@ public final class ForgeSession {
                         sweetCued = false;
                     } else if (mc.options.keyAttack.isDown()) {
                         boolean preMark = share(0) < 0;
-                        int poiseCap = Math.max(1, Math.round(CHARGE_FULL_TICKS * ((chargeMin() + chargeMax()) * 0.5f)));
+                        int poiseCap = Math.max(1, Math.round(ForgeRules.CHARGE_FULL_TICKS * ((chargeMin() + chargeMax()) * 0.5f)));
                         if (preMark) {
                             // Allow pre-charging during the nextMark preview and holding poised at sweet-spot until mark lights!
                             if (chargeTicks < poiseCap) {
@@ -489,7 +424,7 @@ public final class ForgeSession {
                         } else {
                             chargeTicks++;
                         }
-                        if (!sweetCued && chargeTicks / (float) CHARGE_FULL_TICKS >= chargeMin()) {
+                        if (!sweetCued && chargeTicks / (float) ForgeRules.CHARGE_FULL_TICKS >= chargeMin()) {
                             sweetCued = true;
                             mc.level.playLocalSound(pos, SoundEvents.ANVIL_STEP, SoundSource.PLAYERS,
                                 0.18f, 1.88f, false);
@@ -518,22 +453,15 @@ public final class ForgeSession {
     // ---------------------------------------------------------------- the steps
 
     private boolean tempering() {
-        return sweeps > 0 && done >= marks;
-    }
-
-    private int markingPhase() {
-        return Math.min(flipPoints.length, flipsDone);
+        return temper.sweeps > 0 && done >= marks;
     }
 
     private int stage() {
-        return Math.min(1, markingPhase());
+        return ForgeRules.stage(start, flipsDone);
     }
 
     private int markTicks() {
-        float quicken = start.tier() >= 5 ? Math.max(0.86f, 1f - 0.014f * done)
-            : start.tier() >= 4 ? Math.max(0.90f, 1f - 0.010f * done) : 1f;
-        int floor = stage() == 0 ? 30 : 26;
-        return Math.max(floor, Math.round(MARK_TICKS[stage()] * start.time() * quicken));
+        return ForgeRules.markTicks(start, stage(), done);
     }
 
     /** How far the live mark has run (0 lit, 0.5 on the frame, 1 in the heart), or -1 before it lights. */
@@ -547,23 +475,11 @@ public final class ForgeSession {
 
     /** The tempering pass at this moment, or -1 between passes; and the line's place along the piece. */
     private int run(float partial) {
-        float into = ticks + partial - unitAt - TEMPER_INTRO;
-        if (into < 0) {
-            return -1;
-        }
-        int run = (int) Math.floor(into / (sweepTicks + SWEEP_GAP));
-        return run < sweeps && into - run * (sweepTicks + SWEEP_GAP) <= sweepTicks ? run : -1;
+        return temper.run(ticks + partial - unitAt);
     }
 
     private float line(float partial) {
-        int run = run(partial);
-        if (run < 0) {
-            return -1;
-        }
-        float into = ticks + partial - unitAt - TEMPER_INTRO - run * (sweepTicks + SWEEP_GAP);
-        float raw = Mth.clamp(into / sweepTicks, 0f, 1f);
-        // Alternate forward (grip -> tip) and reverse (tip -> grip) passes across multi-stage tempering!
-        return (run & 1) == 1 ? (1f - raw) : raw;
+        return temper.line(ticks + partial - unitAt);
     }
 
     /** The game's own clock: marks lighting and running out, the passes of the tempering. */
@@ -592,14 +508,14 @@ public final class ForgeSession {
                 mc.level.playLocalSound(pos, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 0.35f,
                     1.22f + 0.12f * stage(), false);
             }
-            if (share > 1f + LATE / (float) markTicks()) {
+            if (share > 1f + ForgeRules.LATE / (float) markTicks()) {
                 // let pass: spoiled, and the mark goes red
                 int spot = spotPixel(mc);
                 scored.add(new int[] {spot, 0});
                 if (done >= 0 && done < markGrades.length) {
                     markGrades[done] = 0;
                 }
-                send(0f, AnvilWork.PASSED);
+                send(AnvilWork.PASSED);
                 say("passed", 0xFFE05040);
                 streak = 0;
                 Vec3 at = markPoint(mc, spot);
@@ -609,12 +525,12 @@ public final class ForgeSession {
                     }
                 }
                 mc.level.playLocalSound(pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.25f, 1.6f, false);
-                next(MARK_GAP[stage()]);
+                next(ForgeRules.markGap(stage()));
             }
             return;
         }
         int t = ticks - unitAt;
-        if (t >= 0 && t < TEMPER_INTRO && t % 5 == 0) {
+        if (t >= 0 && t < ForgeRules.TEMPER_INTRO && t % 5 == 0) {
             mc.level.playLocalSound(pos, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.PLAYERS, 0.6f, 1.15f + (t % 4) * 0.1f, false);
             rainSparks(mc);
         }
@@ -623,12 +539,8 @@ public final class ForgeSession {
             lastRunCued = run;
             mc.level.playLocalSound(pos, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.3f, 1.5f + 0.12f * run, false);
         }
-        if (t > TEMPER_INTRO + sweeps * (sweepTicks + SWEEP_GAP)) {
-            int total = Math.max(1, sweeps * spots);
-            float net = (hits == 0L ? 0 : Long.bitCount(hits)) - strays * 0.5f;
-            float share = net / total;
-            int grade = share >= 0.62f ? 3 : share >= 0.42f ? 2 : share >= 0.22f ? 1 : 0;
-            send(grade / 3f, AnvilWork.PASSED);
+        if (t > temper.length()) {
+            send(AnvilWork.PASSED);
             waitFor = start.strikes();
         }
     }
@@ -637,18 +549,17 @@ public final class ForgeSession {
     private void next(int gap) {
         done++;
         unitAt = ticks + gap;
-        if (done >= start.strikes() && sweeps <= 0) {
+        if (done >= start.strikes() && temper.sweeps <= 0) {
             waitFor = start.strikes();
         } else if (tempering()) {
-            unitAt = ticks + MARK_GAP[1] + 4;
-            hits = 0L;
-            strays = 0;
+            unitAt = ticks + ForgeRules.markGap(1) + 4;
             lastRunCued = -1;
         }
     }
 
-    private void send(float acc, int kind) {
-        ClientPlayNetworking.send(new ForgePayloads.Strike(start.pos(), acc, kind));
+    /** Tells the server what was done; the grade is its own to give. */
+    private void send(int kind, int... moves) {
+        ClientPlayNetworking.send(new ForgePayloads.Strike(start.pos(), kind, moves));
     }
 
     /** The heart of the live mark: the spot of its band. */
@@ -711,26 +622,26 @@ public final class ForgeSession {
             if (share >= 0) {
                 o.mark = spotPixel(Minecraft.getInstance());
                 o.share = share;
-                o.zone = Math.max(0.18f, MARK_ZONE[stage()] * start.size());
-                o.core = Math.max(0.068f, MARK_CORE[stage()] * start.size());
+                o.zone = Math.max(0.18f, ForgeRules.zone(start, stage()));
+                o.core = Math.max(0.068f, ForgeRules.core(start, stage()));
             } else if (!needsFlip() && flipAnim <= 0 && waitFor < 0) {
                 o.nextMark = spotPixel(Minecraft.getInstance());
             }
             return o;
         }
         float t = ticks + partial - unitAt;
-        if (t >= 0 && t < TEMPER_INTRO) {
-            o.warm = t / TEMPER_INTRO;
-        } else if (t >= TEMPER_INTRO) {
+        if (t >= 0 && t < ForgeRules.TEMPER_INTRO) {
+            o.warm = t / ForgeRules.TEMPER_INTRO;
+        } else if (t >= ForgeRules.TEMPER_INTRO) {
             o.warm = 1f;
         }
         int run = run(partial);
         if (run >= 0) {
             o.line = line(partial);
-            o.windows = java.util.Arrays.copyOfRange(windowsAll, run * spots * 2, (run + 1) * spots * 2);
-            o.hit = new boolean[spots];
-            for (int k = 0; k < spots; k++) {
-                o.hit[k] = (hits & (1L << (run * spots + k))) != 0L;
+            o.windows = java.util.Arrays.copyOfRange(temper.windows, run * temper.spots * 2, (run + 1) * temper.spots * 2);
+            o.hit = new boolean[temper.spots];
+            for (int k = 0; k < temper.spots; k++) {
+                o.hit[k] = temper.hit(run * temper.spots + k);
             }
         }
         return o;
@@ -743,10 +654,10 @@ public final class ForgeSession {
 
     /** A blow of the hammer at the work: judged by the game's moment and where the eye points, and told the server. */
     public void strike(Minecraft mc) {
-        strikeWithCharge(mc, 0.80f);
+        strikeWithCharge(mc, Math.round(ForgeRules.CHARGE_FULL_TICKS * 0.8f));
     }
 
-    private void strikeWithCharge(Minecraft mc, float charge) {
+    private void strikeWithCharge(Minecraft mc, int wound) {
         if (state != 0 || ticks - lastStrike < 4 || mc.player == null || mc.level == null) {
             return;
         }
@@ -758,7 +669,7 @@ public final class ForgeSession {
             }
             lastStrike = ticks;
             say("flip_first", 0xFFFFD050);
-            mc.level.playLocalSound(pos, SoundEvents.ANVIL_STEP, SoundSource.PLAYERS, 0.35f, 0.9f, false);
+            mc.level.playLocalSound(pos, ModSounds.FORGE_MISS, SoundSource.PLAYERS, 0.35f, 0.9f, false);
             return;
         }
         if (!(mc.level.getBlockEntity(pos) instanceof ForgeAnvilBlockEntity anvil) || !ForgeWork.isBlank(anvil.work())) {
@@ -786,53 +697,17 @@ public final class ForgeSession {
                 temperBlow(mc, pos, null, null, null, centre);
                 return;
             }
-            float share = share(0);
-            if (share < 0) {
+            if (share(0) < 0) {
                 whiff(mc, pos);
                 return;
             }
-            float off = Math.abs(share - 0.5f);
-            float zone = Math.max(0.165f, MARK_ZONE[stage()] * start.size());
-            float core = Math.max(0.060f, MARK_CORE[stage()] * start.size());
-            int grade = share > 1f ? 1 : off <= core / 2 ? 3 : off <= zone / 2 ? 2 : 1;
-            boolean tap = charge < 0.22f && start.targetForce() > 1;
-            boolean weak = !tap && charge < chargeMin();
-            boolean over = charge > chargeMax() + 0.10f;
-            boolean tooHot = temp > start.overheatTemp();
-            if (tap) {
-                grade = Math.max(1, Math.min(2, grade));
-            } else if (weak || over) {
-                grade = Math.max(1, grade - 1);
-            }
-            if (tooHot) {
-                grade = Math.max(1, grade - 1);
-                scorch = Math.min(1f, scorch + 0.09f
-                    * com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(start.potionLevel()));
-            }
-            if (tooHot) {
-                streak = 0;
-                say("overheat", 0xFFFF5A30);
-            } else if (grade == 3) {
-                streak++;
-                say("exquisite", 0xFFFFC83C);
-            } else if (grade == 2) {
-                streak++;
-                say(weak ? "weak_ok" : over ? "overcharge" : "fine", weak || over ? 0xFFE8C050 : 0xFF7AD070);
-            } else {
-                streak = 0;
-                String why = tap || weak ? "weak" : over ? "overcharge" : share < 0.5f ? "early" : "late";
-                say(why, 0xFFE08A40);
-            }
-            if (done >= 0 && done < markGrades.length) {
-                markGrades[done] = grade;
-            }
-            send(grade / 3f, AnvilWork.BLOW);
+            int grade = settleBlow(wound, 0);
             hit(mc, grade / 3f, centre);
             if (grade == 3) {
-                mc.level.playLocalSound(pos, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.30f,
+                mc.level.playLocalSound(pos, ModSounds.FORGE_PERFECT, SoundSource.PLAYERS, 0.30f,
                     1.48f + 0.04f * Math.min(6, streak), false);
             }
-            next(MARK_GAP[stage()]);
+            next(ForgeRules.markGap(stage()));
             return;
         }
         ForgePixels.Picture pic = forming.picture();
@@ -868,55 +743,15 @@ public final class ForgeSession {
             whiff(mc, pos); // nowhere near the mark: the hammer rings off the anvil, the mark waits
             return;
         }
-        float off = Math.abs(share - 0.5f);
-        float zone = Math.max(0.165f, MARK_ZONE[stage()] * start.size());
-        float core = Math.max(0.060f, MARK_CORE[stage()] * start.size());
-        float heartDist = start.tier() >= 5 ? 2.30f : start.tier() == 4 ? 2.50f : 2.80f;
-        int grade = share > 1f ? 1 : off <= core / 2 ? 3 : off <= zone / 2 ? 2 : 1;
-        if (d > heartDist) {
-            grade = Math.max(1, grade - 1); // on the band but off the heart
-        }
-        boolean tap = charge < 0.22f && start.targetForce() > 1;
-        boolean weak = !tap && charge < chargeMin();
-        boolean over = charge > chargeMax() + 0.10f;
-        boolean tooHot = temp > start.overheatTemp();
-        if (tap) {
-            grade = Math.max(1, Math.min(2, grade));
-        } else if (weak || over) {
-            grade = Math.max(1, grade - 1);
-        }
-        if (tooHot) {
-            grade = Math.max(1, grade - 1);
-            scorch = Math.min(1f, scorch + 0.09f
-                * com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(start.potionLevel()));
-        }
-        if (tooHot) {
-            streak = 0;
-            say("overheat", 0xFFFF5A30);
-        } else if (grade == 3) {
-            streak++;
-            say("exquisite", 0xFFFFC83C);
-        } else if (grade == 2) {
-            streak++;
-            say(weak ? "weak_ok" : over ? "overcharge" : "fine", weak || over ? 0xFFE8C050 : 0xFF7AD070);
-        } else {
-            streak = 0;
-            String why = tap || weak ? "weak" : over ? "overcharge"
-                : d > heartDist && off <= zone / 2 ? "off_heart" : share < 0.5f ? "early" : "late";
-            say(why, 0xFFE08A40);
-        }
+        int grade = settleBlow(wound, Math.round(d * 100f));
         scored.add(new int[] {spot, grade});
-        if (done >= 0 && done < markGrades.length) {
-            markGrades[done] = grade;
-        }
-        send(grade / 3f, AnvilWork.BLOW);
         hit(mc, grade / 3f, ForgeVisuals.workPoint(pos, facing, pic, sx, sy, isFlipped));
         if (grade == 3) {
-            mc.level.playLocalSound(pos, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.30f,
+            mc.level.playLocalSound(pos, ModSounds.FORGE_PERFECT, SoundSource.PLAYERS, 0.30f,
                 1.48f + 0.04f * Math.min(6, streak), false);
         }
         if (streak >= 3) {
-            mc.level.playLocalSound(pos, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.16f,
+            mc.level.playLocalSound(pos, ModSounds.FORGE_STRIKE, SoundSource.PLAYERS, 0.16f,
                 1.62f + 0.06f * Math.min(6, streak - 3), false);
             Vec3 sp = ForgeVisuals.workPoint(pos, facing, pic, sx, sy, isFlipped);
             for (int k = 0; k < 4; k++) {
@@ -925,7 +760,30 @@ public final class ForgeSession {
                     Math.cos(a) * 0.14, 0.16, Math.sin(a) * 0.14);
             }
         }
-        next(MARK_GAP[stage()]);
+        next(ForgeRules.markGap(stage()));
+    }
+
+    /** The blow on the live mark: judged as the server will judge it, told in words, sent. Its grade. */
+    private int settleBlow(int wound, int off) {
+        int since = ticks - unitAt;
+        boolean tooHot = temp > start.overheatTemp();
+        ForgeRules.Blow blow = ForgeRules.blow(start, stage(), done, since, wound, off, tooHot);
+        if (tooHot) {
+            scorch = Math.min(1f, scorch + 0.09f
+                * com.example.mod_template.alchemy.ProfessionEffects.scorchResistFactor(start.potionLevel()));
+        }
+        streak = blow.grade() >= 2 && !tooHot ? streak + 1 : 0;
+        say(blow.why(), switch (blow.why()) {
+            case "overheat" -> 0xFFFF5A30;
+            case "exquisite" -> 0xFFFFC83C;
+            case "fine" -> 0xFF7AD070;
+            default -> blow.grade() == 2 ? 0xFFE8C050 : 0xFFE08A40;
+        });
+        if (done >= 0 && done < markGrades.length) {
+            markGrades[done] = blow.grade();
+        }
+        send(AnvilWork.BLOW, since, wound, off);
+        return blow.grade();
     }
 
     /** A blow while tempering: in a hot spot under the line it tempers it, anywhere else on the piece it strays. */
@@ -936,30 +794,28 @@ public final class ForgeSession {
             whiff(mc, pos);
             return;
         }
-        float line = line(0);
-        for (int k = 0; k < spots; k++) {
-            int w = run * spots + k;
-            if ((hits & (1L << w)) == 0L && line >= windowsAll[w * 2] && line <= windowsAll[w * 2 + 1]) {
-                hits |= 1L << w;
-                send(1f, AnvilWork.TEMPER_BLOW);
-                streak++;
-                say("tempered", 0xFFFFC83C);
-                // the hot spot under the line takes the blow
-                float u = (windowsAll[w * 2] + windowsAll[w * 2 + 1]) / 2f;
-                Vec3 sparkAt = pic != null
-                    ? ForgeVisuals.workPoint(pos, facing(mc, pos), pic, pic.w() * u, pic.h() * (1 - u), flipped())
-                    : where;
-                hit(mc, 1f, sparkAt);
-                mc.level.playLocalSound(pos, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.30f, 1.36f + 0.14f * run, false);
-                mc.level.playLocalSound(pos, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.18f, 1.72f + 0.10f * run, false);
-                return;
-            }
+        int at0 = ticks - unitAt;
+        int w = temper.blow(at0);
+        if (w == -2) {
+            return;
         }
-        strays++;
+        send(AnvilWork.TEMPER_BLOW, at0);
+        if (w >= 0) {
+            streak++;
+            say("tempered", 0xFFFFC83C);
+            // the hot spot under the line takes the blow
+            float u = (temper.windows[w * 2] + temper.windows[w * 2 + 1]) / 2f;
+            Vec3 sparkAt = pic != null
+                ? ForgeVisuals.workPoint(pos, facing(mc, pos), pic, pic.w() * u, pic.h() * (1 - u), flipped())
+                : where;
+            hit(mc, 1f, sparkAt);
+            mc.level.playLocalSound(pos, ModSounds.FORGE_TEMPER, SoundSource.PLAYERS, 0.30f, 1.36f + 0.14f * run, false);
+            mc.level.playLocalSound(pos, ModSounds.FORGE_STRIKE, SoundSource.PLAYERS, 0.18f, 1.72f + 0.10f * run, false);
+            return;
+        }
         strayAt = ticks;
         streak = 0;
         say("stray", 0xFFE05040);
-        send(0.2f, AnvilWork.TEMPER_BLOW);
         hit(mc, 0.2f, where);
     }
 
@@ -1004,7 +860,7 @@ public final class ForgeSession {
         if (legend == null && waitFor < 0) {
             say("whiff", 0xFFB0A090);
         }
-        mc.level.playLocalSound(pos, SoundEvents.ANVIL_STEP, SoundSource.PLAYERS, 0.5f, 0.7f, false);
+        mc.level.playLocalSound(pos, ModSounds.FORGE_MISS, SoundSource.PLAYERS, 0.5f, 0.7f, false);
         kick = 1.2f;
         roll = side * 0.6f;
         side = -side;
@@ -1019,15 +875,11 @@ public final class ForgeSession {
         if (f == null) {
             // 3D-modeled item (shield, 3D hammer/crossbow): real crosshair golden-spark Seal of Legend trial (no auto-win!)
             legendHudOnly = true;
-            legend3dCount = start.tier() >= 5 ? 6 : 5;
-            legend3dDur = Math.max(26, Math.round((start.tier() >= 5 ? 36 : 42) * Mth.clamp(start.time(), 0.78f, 1.25f)));
-            legend3dBeat = 0;
-            legend3dTick = -16;
-            legend3dScore = 0f;
-            legend3dMiss = 0;
-            legend3dMaxSeals = 3;
+            sparks = new ForgeRules.Sparks(start);
             legend3dCued = false;
             legendSent = false;
+            legendAt = ticks;
+            legendMoves.clear();
             waitFor = -1;
             if (mc.player != null) {
                 mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mod_template.forge.legend")
@@ -1035,16 +887,13 @@ public final class ForgeSession {
             }
             return;
         }
-        float matDiff = ForgeWork.materialDifficulty(start.materialStars(), start.maxMatStar());
-        double ease = Math.max(0.0, Math.min(0.32, start.potionLevel() * 0.08 - matDiff * 0.08));
-        int bestStar = Math.max(4, start.maxMatStar());
-        LegendFinale.Spec spec = LegendFinale.Spec.forCraft(start.tier(), bestStar, start.result().getPath(), ease, start.complexity());
-        long seed = start.pos().asLong() * 31 ^ start.result().hashCode();
-        LegendFinale.Plan plan = LegendFinale.plan(spec, seed);
+        LegendFinale.Run run = ForgeRules.seal(start);
+        LegendFinale.Plan plan = run.plan();
         runePix = pixels(f, plan.memUs(), plan.memVs());
         osuPix = pixels(f, plan.osuUs(), plan.osuVs());
-        legend = new LegendFinale.Run(spec, plan, 0);
+        legend = run;
         legendAt = ticks;
+        legendMoves.clear();
         legendSent = false;
         lastRuneCued = -1;
         lastOsuCued = -1;
@@ -1084,20 +933,19 @@ public final class ForgeSession {
         for (int i = 0; i < spec.memoryCount(); i++) {
             if (i > lastRuneCued && now >= LegendFinale.memoryShowStart(spec, run.start(), i)) {
                 lastRuneCued = i;
-                mc.level.playLocalSound(pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8f, 0.9f + 0.1f * i, false);
+                mc.level.playLocalSound(pos, ModSounds.SEAL_RUNE, SoundSource.PLAYERS, 0.8f, 0.9f + 0.1f * i, false);
             }
         }
         if (run.phase() == LegendFinale.PHASE_OSU) {
             int node = run.nextOsuNode();
             if (node >= 0 && node > lastOsuCued && now >= LegendFinale.osuAppear(run.plan(), run.memoryDoneAt(), node)) {
                 lastOsuCued = node;
-                mc.level.playLocalSound(pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 0.35f, 1.4f, false);
+                mc.level.playLocalSound(pos, ModSounds.SEAL_SPARK, SoundSource.PLAYERS, 0.35f, 1.4f, false);
             }
         }
         if (run.finished() && !legendSent) {
             legendSent = true;
-            int grade = LegendFinale.strictGrade(run.performance(), run.misclicks(), spec.maxSeals());
-            send(grade / 3f, AnvilWork.LEGEND);
+            sendSeal(ForgeRules.SEAL_BLADE);
             waitFor = ticks;
         }
         if (legendSent && ticks - waitFor > 60) {
@@ -1116,29 +964,36 @@ public final class ForgeSession {
             }
             return;
         }
-        legend3dTick++;
-        if (legend3dTick == 0 && !legend3dCued) {
+        boolean lost = sparks.step();
+        if (sparks.tick == 0 && !legend3dCued) {
             legend3dCued = true;
-            mc.level.playLocalSound(pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 0.45f,
-                1.32f + 0.08f * legend3dBeat, false);
+            mc.level.playLocalSound(pos, ModSounds.SEAL_SPARK, SoundSource.PLAYERS, 0.45f,
+                1.32f + 0.08f * sparks.beat, false);
         }
-        int curDur = Math.max(20, legend3dDur - legend3dBeat * 2);
-        if (legend3dTick > curDur + 6) {
-            // Beat expired untouched: cracks a golden seal
-            legend3dMiss++;
-            legend3dBeat++;
-            legend3dTick = -10;
+        if (lost) {
+            // the spark burned out untouched: it cracks a golden seal
             legend3dCued = false;
             say("passed", 0xFFE05040);
-            mc.level.playLocalSound(pos, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.45f, 1.35f, false);
+            mc.level.playLocalSound(pos, ModSounds.SEAL_CRACK, SoundSource.PLAYERS, 0.45f, 1.35f, false);
         }
-        if (legend3dBeat >= legend3dCount || legend3dMiss >= legend3dMaxSeals) {
+        endSparks();
+    }
+
+    private void endSparks() {
+        if (sparks.over() && !legendSent) {
             legendSent = true;
-            float perf = legend3dCount > 0 ? (legend3dScore / legend3dCount) : 0f;
-            int grade = LegendFinale.strictGrade(perf, legend3dMiss, legend3dMaxSeals);
-            send(grade / 3f, AnvilWork.LEGEND);
+            sendSeal(ForgeRules.SEAL_SPARKS);
             waitFor = ticks;
         }
+    }
+
+    /** The Seal is played out: which way it was played, how long it took, what was struck. */
+    private void sendSeal(int way) {
+        int[] moves = new int[legendMoves.size() + 2];
+        moves[0] = way;
+        moves[1] = ticks - legendAt;
+        legendMoves.getElements(0, moves, 2, legendMoves.size());
+        send(AnvilWork.LEGEND, moves);
     }
 
     /** Blow during the 3D-item crosshair Seal of Legend trial. */
@@ -1146,40 +1001,29 @@ public final class ForgeSession {
         if (legendSent) {
             return;
         }
-        int curDur = Math.max(20, legend3dDur - legend3dBeat * 2);
-        if (legend3dTick < 0) {
+        int beat = sparks.beat;
+        int g = sparks.blow();
+        if (g < 0) {
             whiff(mc, pos);
             return;
         }
-        float p = Mth.clamp(legend3dTick / (float) curDur, 0f, 1f);
-        float off = Math.abs(p - 0.5f);
+        legendMoves.add(ticks - legendAt);
         Vec3 centre = ForgeVisuals.workCentre(pos, facing);
-        if (off <= 0.09f) {
-            legend3dScore += 1.0f;
+        if (g == 3) {
             say("exquisite", 0xFFFFD848);
             hit(mc, 1.0f, centre);
-            mc.level.playLocalSound(pos, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.40f, 1.55f + 0.07f * legend3dBeat, false);
-        } else if (off <= 0.19f) {
-            legend3dScore += 0.65f;
+            mc.level.playLocalSound(pos, ModSounds.FORGE_PERFECT, SoundSource.PLAYERS, 0.40f, 1.55f + 0.07f * beat, false);
+        } else if (g == 2) {
             say("fine", 0xFF7AD070);
             hit(mc, 0.7f, centre);
-            mc.level.playLocalSound(pos, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.35f, false);
+            mc.level.playLocalSound(pos, ModSounds.FORGE_STRIKE, SoundSource.PLAYERS, 0.35f, 1.35f, false);
         } else {
-            legend3dMiss++;
             say("stray", 0xFFE05040);
             hit(mc, 0.2f, centre);
-            mc.level.playLocalSound(pos, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.45f, 1.25f, false);
+            mc.level.playLocalSound(pos, ModSounds.SEAL_CRACK, SoundSource.PLAYERS, 0.45f, 1.25f, false);
         }
-        legend3dBeat++;
-        legend3dTick = -10;
         legend3dCued = false;
-        if (legend3dBeat >= legend3dCount || legend3dMiss >= legend3dMaxSeals) {
-            legendSent = true;
-            float perf = legend3dCount > 0 ? (legend3dScore / legend3dCount) : 0f;
-            int grade = LegendFinale.strictGrade(perf, legend3dMiss, legend3dMaxSeals);
-            send(grade / 3f, AnvilWork.LEGEND);
-            waitFor = ticks;
-        }
+        endSparks();
     }
 
     /** A blow during the seal: a rune struck back from memory, or a spark struck as its ring closes. */
@@ -1188,14 +1032,16 @@ public final class ForgeSession {
         if (legendSent) {
             return;
         }
-        float now = legendNow(0);
+        int now = ticks - legendAt;
+        int struck;
         int result;
         int hitPix = -1;
         if (run.phase() == LegendFinale.PHASE_OSU) {
             int node = run.nextOsuNode();
             int px = node >= 0 ? osuPix[node] : -1;
             boolean on = at != null && px >= 0 && near(pic, at, px, 4.2f);
-            result = run.clickOsu(on ? node : -1, now);
+            struck = on ? node : -1;
+            result = run.clickOsu(struck, now);
             hitPix = px;
         } else {
             int rune = -1;
@@ -1207,10 +1053,13 @@ public final class ForgeSession {
                     rune = i;
                 }
             }
+            struck = rune;
             result = run.clickMemory(rune, now);
             hitPix = rune >= 0 ? runePix[rune] : -1;
         }
         BlockPos pos = start.pos();
+        legendMoves.add(now);
+        legendMoves.add(struck);
         if (result == LegendFinale.RESULT_IGNORED) {
             whiff(mc, pos);
             return;
@@ -1218,7 +1067,7 @@ public final class ForgeSession {
         mc.player.swing(AnvilWork.strikingHammer(mc.player) == mc.player.getMainHandItem() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         if (result == LegendFinale.RESULT_STRAY) {
             strayAt = ticks;
-            mc.level.playLocalSound(pos, SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.7f, 0.7f, false);
+            mc.level.playLocalSound(pos, ModSounds.SEAL_CRACK, SoundSource.PLAYERS, 0.7f, 0.7f, false);
             kick = 1.5f;
             return;
         }
@@ -1226,7 +1075,7 @@ public final class ForgeSession {
             : ForgeVisuals.workCentre(pos, facing(mc, pos));
         hit(mc, result / 3f, where);
         if (result == 3) {
-            mc.level.playLocalSound(pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9f, 1.6f, false);
+            mc.level.playLocalSound(pos, ModSounds.SEAL_RUNE, SoundSource.PLAYERS, 0.9f, 1.6f, false);
         }
     }
 
@@ -1372,7 +1221,7 @@ public final class ForgeSession {
         } else if (legendHudOnly) {
             step = "legend";
             how = "legend_sparks";
-            progress = Math.min(legend3dBeat, legend3dCount) + "/" + legend3dCount;
+            progress = Math.min(sparks.beat, sparks.count) + "/" + sparks.count;
             stepComp = net.minecraft.network.chat.Component.translatable("hud.mod_template.forge.step.legend");
             howComp = net.minecraft.network.chat.Component.translatable("hud.mod_template.forge.how.legend_sparks");
         } else if (state == 2) {
@@ -1425,9 +1274,9 @@ public final class ForgeSession {
             int run = Math.max(0, run(partial));
             int stageIdx = Math.min(6, run);
             step = "temper";
-            how = run(partial) < 0 && ticks - unitAt < TEMPER_INTRO ? "temper_wait"
+            how = run(partial) < 0 && ticks - unitAt < ForgeRules.TEMPER_INTRO ? "temper_wait"
                 : (run & 1) == 1 ? "temper_rev" : "temper";
-            progress = Math.min(sweeps, run + 1) + "/" + sweeps + "  " + Long.bitCount(hits) + "/" + sweeps * spots + " ✦";
+            progress = Math.min(temper.sweeps, run + 1) + "/" + temper.sweeps + "  " + temper.hitCount() + "/" + temper.sweeps * temper.spots + " ✦";
             stepComp = net.minecraft.network.chat.Component.translatable("hud.mod_template.forge.temper_stage." + stageIdx);
             howComp = net.minecraft.network.chat.Component.translatable("hud.mod_template.forge.how." + how);
         }
@@ -1448,10 +1297,10 @@ public final class ForgeSession {
         }
         String tempStr = Math.round(temp) + "°C";
         String right = inLegend() ? progress : (progress.isEmpty() ? tempStr : progress + "  " + tempStr);
-        int maxSealsDisp = legend != null ? legend.spec().maxSeals() : (legendHudOnly ? legend3dMaxSeals : 0);
+        int maxSealsDisp = legend != null ? legend.spec().maxSeals() : (legendHudOnly ? ForgeRules.Sparks.MAX_SEALS : 0);
         int sealsW = inLegend() ? maxSealsDisp * 9 + 6 : 0;
         int iconPad = 24;
-        int totalSlotsPreview = marks + flipPoints.length + sweeps;
+        int totalSlotsPreview = marks + flipPoints.length + temper.sweeps;
         int pipWPreview = totalSlotsPreview > 19 ? 4 : totalSlotsPreview > 13 ? 6 : 8;
         int gapPreview = totalSlotsPreview > 19 ? 1 : totalSlotsPreview > 13 ? 2 : 3;
         int minPipRowW = totalSlotsPreview * pipWPreview + Math.max(0, totalSlotsPreview - 1) * gapPreview + 20;
@@ -1479,7 +1328,7 @@ public final class ForgeSession {
             : overheated ? (ticks / 4 % 2 == 0 ? 0xFFFF6848 : 0xFFFFD0B0) : ForgeUi.COL_CREAM;
         int rightX = x0 + w - 7 - font.width(right);
         if (inLegend()) {
-            int curMiss = legend != null ? legend.misclicks() : legend3dMiss;
+            int curMiss = legend != null ? legend.misclicks() : sparks.misses;
             int intact = Math.max(0, maxSealsDisp - curMiss);
             int sx = x0 + w - 7 - maxSealsDisp * 9;
             for (int i = 0; i < maxSealsDisp; i++) {
@@ -1509,7 +1358,7 @@ public final class ForgeSession {
         // Framed stage stepper + strike quality pips along bottom strip of panel
         if (showPips) {
             int py = y0 + 43;
-            int totalSlots = marks + flipPoints.length + sweeps; // marks + flip diamonds + multi-stage temper pips
+            int totalSlots = marks + flipPoints.length + temper.sweeps; // marks + flip diamonds + multi-stage temper pips
             int pipW = totalSlots > 19 ? 4 : totalSlots > 13 ? 6 : 8;
             int gap = totalSlots > 19 ? 1 : totalSlots > 13 ? 2 : 3;
             int rowW = totalSlots * pipW + (totalSlots - 1) * gap;
@@ -1547,7 +1396,7 @@ public final class ForgeSession {
             }
             // Multi-stage tempering progress pips (one pip per tempering pass!)
             int curRun = tempering() ? Math.max(0, run(partial)) : -1;
-            for (int r = 0; r < sweeps; r++) {
+            for (int r = 0; r < temper.sweeps; r++) {
                 int tc;
                 if (!tempering()) {
                     tc = 0xFF3E3228;
@@ -1600,9 +1449,9 @@ public final class ForgeSession {
             int c1 = gx + Math.round(gw * 0.59f);
             g.fill(z0, gy, z1, gy + gh, 0xFF3E8E50);
             g.fill(c0, gy, c1, gy + gh, 0xFFFFD248);
-            int curDur = Math.max(20, legend3dDur - legend3dBeat * 2);
-            if (legend3dTick >= 0) {
-                float p = Mth.clamp((legend3dTick + partial) / (float) curDur, 0f, 1f);
+            int curDur = sparks.duration();
+            if (sparks.tick >= 0) {
+                float p = Mth.clamp((sparks.tick + partial) / (float) curDur, 0f, 1f);
                 int curX = gx + Math.round(gw * p);
                 boolean inCore = Math.abs(p - 0.5f) <= 0.09f;
                 g.fill(curX - 2, gy - 2, curX + 2, gy + gh + 2, inCore ? 0xFFFFFFFF : 0xFFFFE678);
@@ -1616,11 +1465,11 @@ public final class ForgeSession {
                 int gh = 6;
                 g.fill(gx - 1, gy - 1, gx + gw + 1, gy + gh + 1, 0xCC120B08);
                 g.fill(gx, gy, gx + gw, gy + gh, 0xCC241812);
-                for (int k = 0; k < spots; k++) {
-                    int idx = run * spots + k;
-                    boolean hitSpot = (hits & (1L << idx)) != 0L;
-                    int xA = gx + Math.round(gw * Mth.clamp(windowsAll[idx * 2], 0f, 1f));
-                    int xB = gx + Math.round(gw * Mth.clamp(windowsAll[idx * 2 + 1], 0f, 1f));
+                for (int k = 0; k < temper.spots; k++) {
+                    int idx = run * temper.spots + k;
+                    boolean hitSpot = temper.hit(idx);
+                    int xA = gx + Math.round(gw * Mth.clamp(temper.windows[idx * 2], 0f, 1f));
+                    int xB = gx + Math.round(gw * Mth.clamp(temper.windows[idx * 2 + 1], 0f, 1f));
                     g.fill(xA, gy, xB, gy + gh, hitSpot ? 0xFF56D878 : 0xFFFF9A28);
                 }
                 int lx = gx + Math.round(gw * Mth.clamp(line(partial), 0f, 1f));
@@ -1632,8 +1481,8 @@ public final class ForgeSession {
             int gx = sw / 2 - gw / 2;
             int gy = sh / 2 + 24;
             if (liveShare >= 0f) {
-                float zone = Math.max(0.18f, MARK_ZONE[stage()] * start.size());
-                float core = Math.max(0.068f, MARK_CORE[stage()] * start.size());
+                float zone = Math.max(0.18f, ForgeRules.zone(start, stage()));
+                float core = Math.max(0.068f, ForgeRules.core(start, stage()));
                 int th = 4;
                 g.fill(gx - 1, gy - 1, gx + gw + 1, gy + th + 1, 0xCC120B08);
                 g.fill(gx, gy, gx + gw, gy + th, 0xCC261D17);
@@ -1650,12 +1499,12 @@ public final class ForgeSession {
             }
             if (usesCharge()) {
                 int ch = 6;
-                int s0 = gx + Math.round(gw * Mth.clamp(chargeMin() / CHARGE_BAR_MAX, 0f, 1f));
-                int s1 = gx + Math.round(gw * Mth.clamp(chargeMax() / CHARGE_BAR_MAX, 0f, 1f));
+                int s0 = gx + Math.round(gw * Mth.clamp(chargeMin() / ForgeRules.CHARGE_BAR_MAX, 0f, 1f));
+                int s1 = gx + Math.round(gw * Mth.clamp(chargeMax() / ForgeRules.CHARGE_BAR_MAX, 0f, 1f));
                 var fLbl = net.minecraft.network.chat.Component.translatable(
                     start.targetForce() >= 3 ? "hud.mod_template.forge.hammer_heavy" : "hud.mod_template.forge.hammer_light");
                 if (charging) {
-                    float c = Mth.clamp((chargeTicks + partial) / (float) CHARGE_FULL_TICKS, 0f, CHARGE_BAR_MAX);
+                    float c = Mth.clamp((chargeTicks + partial) / (float) ForgeRules.CHARGE_FULL_TICKS, 0f, ForgeRules.CHARGE_BAR_MAX);
                     boolean inSweet = c >= chargeMin() && c <= chargeMax() + 0.10f;
                     boolean overC = c > chargeMax() + 0.10f;
                     int rimCol = overC ? 0xFFFF4628 : inSweet ? 0xFFFFE878 : ForgeUi.BRASS_MID;
@@ -1663,7 +1512,7 @@ public final class ForgeSession {
                     g.fill(gx, gy, gx + gw, gy + ch, 0xD4241A13);
                     g.fill(s0, gy, s1, gy + ch, 0xFF6E5216);
                     int fillCol = overC ? 0xFFFF4628 : inSweet ? 0xFFFFE66A : 0xFFE6802C;
-                    int fillW = Math.round(gw * (c / CHARGE_BAR_MAX));
+                    int fillW = Math.round(gw * (c / ForgeRules.CHARGE_BAR_MAX));
                     g.fill(gx, gy, gx + fillW, gy + ch, fillCol);
                     if (fillW > 0) {
                         g.fill(gx, gy, gx + fillW, gy + 1, 0x44FFFFFF);

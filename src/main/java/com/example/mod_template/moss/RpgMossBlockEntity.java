@@ -1,5 +1,6 @@
 package com.example.mod_template.moss;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.herb.HerbQuality;
 import com.example.mod_template.moss.MossMinigameLogic.CutOutcome;
 import com.example.mod_template.moss.MossMinigameLogic.MossDropResult;
@@ -302,6 +303,9 @@ public class RpgMossBlockEntity extends BlockEntity {
             return;
         }
         MossCluster cluster = getClusterForFace(clickedFace);
+        if (!Claims.orTell(player, Claims.mayChange(player, cluster.nodes().stream().map(n -> n.pos()).toList()))) {
+            return;
+        }
         if (!cluster.controllerPos().equals(worldPosition) || cluster.controllerFacing() != clickedFace) {
             if (serverLevel.getBlockEntity(cluster.controllerPos()) instanceof RpgMossBlockEntity ctrlBe) {
                 ctrlBe.handleControllerClick(player, cluster, new Vec3(hitX, hitY, hitZ));

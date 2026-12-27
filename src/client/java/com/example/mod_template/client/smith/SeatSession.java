@@ -1,9 +1,11 @@
 package com.example.mod_template.client.smith;
 
+import com.example.mod_template.registry.ModSounds;
 import com.example.mod_template.forge.ForgeAnvilBlock;
 import com.example.mod_template.forge.ForgeAnvilBlockEntity;
 import com.example.mod_template.net.ForgePayloads;
 import com.example.mod_template.smith.AnvilWork;
+import com.example.mod_template.smith.ForgeRules;
 import com.example.mod_template.smith.ForgeWork;
 import com.example.mod_template.smith.ForgingRecipes;
 import java.util.ArrayList;
@@ -36,16 +38,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class SeatSession {
 
-    /** Ticks from the fitting going on to the first square lighting: its run onto the blade plays first. */
-    private static final int LEAD_IN = 12;
-    /** Brief rhythm breath between blows with pre-mark aim preview. */
-    private static final int BLOW_GAP = 10;
-    private static final int MARK_TICKS = 26;
-    private static final float ZONE = 0.30f;
-    private static final float CORE = 0.11f;
-    /** How long past the heart the square waits before this blow is counted loose. */
-    private static final float GIVE_UP = 1.3f;
-
     @Nullable
     private static SeatSession active;
     /** The last loose fitting a session was made for (its time), so one fitting is played once. */
@@ -55,16 +47,15 @@ public final class SeatSession {
     private final long at;
     private final int[] marks;
     private final int totalBlows;
+    private final ForgeRules.Seat rules;
+    /** Two numbers to a blow, for the server to judge: ticks since its mark lit (−1: let pass), how far aside. */
+    private final int[] moves;
     private final int tier;
-    private final int markTicks;
-    private final float zone;
-    private final float core;
     private final int remainingFittings;
     private final int[] blowGrades;
     private final ItemStack resultIcon;
     private int blowIndex;
     private int blowStartTick;
-    private int gradeSum;
     private int ticks;
     private boolean sent;
     private int endIn = -1;
@@ -73,30 +64,19 @@ public final class SeatSession {
     private int wordColor;
     private int wordAt = -100;
 
-    /** Number of riveting blows required to seat a fitting tightly for a given recipe tier. */
-    public static int blowsForTier(int tier) {
-        return tier >= 5 ? 5 : tier == 4 ? 4 : 3;
-    }
-
     private SeatSession(BlockPos pos, long at, int[] marks, int tier, int potionLvl, int remainingFittings, ItemStack resultIcon) {
         this.pos = pos;
         this.at = at;
-        this.totalBlows = blowsForTier(tier);
+        this.rules = ForgeRules.Seat.of(tier, potionLvl);
+        this.totalBlows = rules.blows();
+        this.moves = new int[totalBlows * 2];
         this.marks = marks;
         this.tier = tier;
         this.remainingFittings = remainingFittings;
         this.resultIcon = resultIcon;
         this.blowGrades = new int[totalBlows];
         Arrays.fill(this.blowGrades, -1);
-        this.blowStartTick = LEAD_IN;
-        int baseTicks = tier >= 5 ? 20 : tier == 4 ? 23 : MARK_TICKS;
-        float baseZone = tier >= 5 ? 0.21f : tier == 4 ? 0.24f : ZONE;
-        float baseCore = tier >= 5 ? 0.072f : tier == 4 ? 0.085f : CORE;
-        float timeFac = com.example.mod_template.alchemy.ProfessionEffects.forgeTimeFactor(potionLvl);
-        float sizeFac = com.example.mod_template.alchemy.ProfessionEffects.forgeSizeFactor(potionLvl);
-        this.markTicks = Math.max(15, Math.round(baseTicks * timeFac));
-        this.zone = Math.min(0.36f, baseZone * sizeFac);
-        this.core = Math.min(0.14f, baseCore * sizeFac);
+        this.blowStartTick = ForgeRules.Seat.LEAD_IN;
     }
 
     /** The seating at this anvil, while blows remain. */
@@ -167,7 +147,7 @@ public final class SeatSession {
             ItemStack icon = wk != null
                 ? new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(wk.recipe()))
                 : work.copyWithCount(1);
-            active = new SeatSession(p.immutable(), time, markPixels(work, loose, blowsForTier(tier)), tier, potionLvl, rem, icon);
+            active = new SeatSession(p.immutable(), time, markPixels(work, loose, ForgeRules.Seat.blowsForTier(tier)), tier, potionLvl, rem, icon);
             return;
         }
     }
@@ -184,8 +164,9 @@ public final class SeatSession {
             mc.level.playLocalSound(pos, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS,
                 0.30f, 1.25f + 0.10f * blowIndex, false);
         }
-        if (share(0) > GIVE_UP) {
+        if (share(0) > ForgeRules.Seat.GIVE_UP) {
             mc.level.playLocalSound(pos, SoundEvents.CHAIN_STEP, SoundSource.PLAYERS, 0.6f, 1.15f, false);
+            moves[blowIndex * 2] = -1;
             recordBlow(1, "loose", 0xFFE08A40);
         }
     }
@@ -195,9 +176,7 @@ public final class SeatSession {
     }
 
     private int currentMarkTicks() {
-        // Slightly brisker on later blows of a fitting to give a natural hammer cadence.
-        float step = Math.max(0.84f, 1.0f - 0.045f * blowIndex);
-        return Math.max(14, Math.round(markTicks * step));
+        return rules.ticks(blowIndex);
     }
 
     /** How far the active blow's square has run: lit at 0, on the frame at 0.5, closed on the heart at 1; -1 before it lights. */
@@ -225,8 +204,8 @@ public final class SeatSession {
         }
         o.mark = mk;
         o.share = Math.min(share, 1.15f);
-        o.zone = a.zone;
-        o.core = a.core;
+        o.zone = a.rules.zone();
+        o.core = a.rules.core();
         return o;
     }
 
@@ -239,7 +218,7 @@ public final class SeatSession {
         float share = share(0);
         if (share < 0) {
             // before the square lights: too soon, wait for the next rivet mark
-            mc.level.playLocalSound(pos, SoundEvents.ANVIL_STEP, SoundSource.PLAYERS, 0.5f, 0.7f, false);
+            mc.level.playLocalSound(pos, ModSounds.FORGE_MISS, SoundSource.PLAYERS, 0.5f, 0.7f, false);
             say("early", 0xFFE08A40);
             return;
         }
@@ -254,23 +233,22 @@ public final class SeatSession {
             ForgePixels.Picture pic = shown.pic();
             float[] hit = ForgeVisuals.pickWork(pos, facing, pic, mc.player.getEyePosition(), mc.player.getViewVector(1f));
             if (hit == null) {
-                mc.level.playLocalSound(pos, SoundEvents.ANVIL_STEP, SoundSource.PLAYERS, 0.5f, 0.7f, false);
+                mc.level.playLocalSound(pos, ModSounds.FORGE_MISS, SoundSource.PLAYERS, 0.5f, 0.7f, false);
                 say("whiff", 0xFFB0A090);
                 return; // off the piece: the hammer rings on the anvil, the square waits
             }
             d = (float) Math.hypot(hit[0] - (mk % pic.w() + 0.5f), hit[1] - (mk / pic.w() + 0.5f)) * 16f / pic.size();
             if (d > 6f) {
-                mc.level.playLocalSound(pos, SoundEvents.ANVIL_STEP, SoundSource.PLAYERS, 0.5f, 0.7f, false);
+                mc.level.playLocalSound(pos, ModSounds.FORGE_MISS, SoundSource.PLAYERS, 0.5f, 0.7f, false);
                 say("wide", 0xFFB0A090);
                 return;
             }
         }
-        float off = Math.abs(share - 0.5f);
-        int g = share > 0.5f + zone / 2 ? 1 : off <= core / 2 ? 3 : off <= zone / 2 ? 2 : 1;
-        float heartDist = tier >= 5 ? 2.2f : tier == 4 ? 2.5f : 3.0f;
-        if (d > heartDist) {
-            g = Math.max(1, g - 1); // on the fitting but off its heart
-        }
+        int since = ticks - blowStartTick;
+        int aside = Math.round(d * 100f);
+        int g = rules.grade(blowIndex, since, aside);
+        moves[blowIndex * 2] = since;
+        moves[blowIndex * 2 + 1] = aside;
         String w = g == 3 ? "tight" : g == 2 ? "snug" : share < 0.5f ? "early" : "late";
         int col = g == 3 ? 0xFFFFC83C : g == 2 ? 0xFF7AD070 : 0xFFE08A40;
         Vec3 where = shown != null && mk >= 0
@@ -281,11 +259,11 @@ public final class SeatSession {
         ForgeSession.pulseTap(g / 3f);
         float pitchStep = 0.08f * blowIndex;
         if (g == 3) {
-            mc.level.playLocalSound(pos, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.32f, 1.42f + pitchStep, false);
+            mc.level.playLocalSound(pos, ModSounds.FORGE_FIT, SoundSource.PLAYERS, 0.32f, 1.42f + pitchStep, false);
             mc.level.playLocalSound(pos, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.38f, 1.48f + pitchStep, false);
             mc.level.addParticle(ParticleTypes.FLASH, where.x, where.y + 0.05, where.z, 0, 0, 0);
         } else if (g == 2) {
-            mc.level.playLocalSound(pos, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.28f, 1.24f + pitchStep, false);
+            mc.level.playLocalSound(pos, ModSounds.FORGE_FIT, SoundSource.PLAYERS, 0.28f, 1.24f + pitchStep, false);
         } else {
             mc.level.playLocalSound(pos, SoundEvents.CHAIN_STEP, SoundSource.PLAYERS, 0.55f, 1.08f, false);
         }
@@ -302,16 +280,14 @@ public final class SeatSession {
         if (blowIndex < blowGrades.length) {
             blowGrades[blowIndex] = g;
         }
-        gradeSum += g;
         blowIndex++;
         say(w, colour);
         if (blowIndex >= totalBlows) {
             sent = true;
             endIn = 26;
-            float avgNorm = Mth.clamp(gradeSum / (float) (totalBlows * 3), 1f / 3f, 1f);
-            ClientPlayNetworking.send(new ForgePayloads.Strike(pos, avgNorm, AnvilWork.SEAT));
+            ClientPlayNetworking.send(new ForgePayloads.Strike(pos, AnvilWork.SEAT, moves));
         } else {
-            blowStartTick = ticks + BLOW_GAP;
+            blowStartTick = ticks + ForgeRules.Seat.BLOW_GAP;
         }
     }
 
@@ -406,16 +382,16 @@ public final class SeatSession {
             int by = y0 + 29;
             g.fill(bx - 1, by - 1, bx + bw + 1, by + 7, 0xFF100A07);
             g.fill(bx, by, bx + bw, by + 6, 0xFF281F18);
-            int z0 = bx + Math.round(bw * Mth.clamp(0.5f - zone / 2f, 0f, 1f));
-            int z1 = bx + Math.round(bw * Mth.clamp(0.5f + zone / 2f, 0f, 1f));
-            int c0 = bx + Math.round(bw * Mth.clamp(0.5f - core / 2f, 0f, 1f));
-            int c1 = bx + Math.round(bw * Mth.clamp(0.5f + core / 2f, 0f, 1f));
+            int z0 = bx + Math.round(bw * Mth.clamp(0.5f - rules.zone() / 2f, 0f, 1f));
+            int z1 = bx + Math.round(bw * Mth.clamp(0.5f + rules.zone() / 2f, 0f, 1f));
+            int c0 = bx + Math.round(bw * Mth.clamp(0.5f - rules.core() / 2f, 0f, 1f));
+            int c1 = bx + Math.round(bw * Mth.clamp(0.5f + rules.core() / 2f, 0f, 1f));
             g.fill(z0, by, z1, by + 6, 0xFF3E8E4C);
             g.fill(c0, by, c1, by + 6, 0xFFFFD048);
             g.fill(z0, by, z1, by + 1, 0x44FFFFFF);
             if (sh >= 0f) {
                 int cx = bx + Math.round(bw * Mth.clamp(sh, 0f, 1f));
-                boolean inCore = Math.abs(sh - 0.5f) <= core / 2f;
+                boolean inCore = Math.abs(sh - 0.5f) <= rules.core() / 2f;
                 g.fill(cx - 1, by - 2, cx + 2, by + 8, inCore ? 0xFFFFF8C0 : 0xFFFFFFFF);
             }
 

@@ -1,5 +1,6 @@
 package com.example.mod_template.jeweler;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.compat.ItemLevels;
 import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.farmer.CropQuality;
@@ -88,7 +89,8 @@ public final class Jewelcraft {
 
     static void pick(ServerPlayer p, BlockPos pos, String id) {
         BlockState table = p.level().getBlockState(pos);
-        if (!(table.getBlock() instanceof JewelerTableBlock) || p.distanceToSqr(pos.getCenter()) > 64 || !JewelerWork.practises(p)) {
+        if (!(table.getBlock() instanceof JewelerTableBlock) || p.distanceToSqr(pos.getCenter()) > 64
+            || !Claims.orTell(p, Claims.mayUse(p, pos)) || !JewelerWork.practises(p)) {
             return;
         }
         ForgingRecipe recipe = find(id);
@@ -247,6 +249,10 @@ public final class Jewelcraft {
         }
         JewelerWork.give(p, piece);
         ProfessionXp.award(p, Profession.JEWELER, JewelerWork.xp(p, JewelerWork.pieceXp(recipe.level(), grade)));
+        com.example.mod_template.profession.Deed.JEWELS.done(p);
+        if (stars >= 4) {
+            com.example.mod_template.profession.Deed.LEGENDS.done(p);
+        }
         p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.1f + 0.1f * grade);
         p.displayClientMessage(Component.translatable("message.mod_template.jewelcraft.made", piece.getHoverName(),
             "★".repeat(Math.max(1, stars))).withStyle(ChatFormatting.AQUA), true);

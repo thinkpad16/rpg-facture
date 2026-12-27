@@ -39,6 +39,9 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
     private int dipPulseTier = 2;
     private int dipPulseComplex = 2;
     private float dipPulseMatDiff;
+    /** What was poured in instead of water for a special quench; null: an ordinary barrel. */
+    @Nullable
+    private com.example.mod_template.smith.Tempering.Kind infusion;
 
     public record RetrievedMetal(ItemStack item, float tempC) { }
 
@@ -159,7 +162,7 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
 
     /** Places one metal bar inside the quenching barrel, preserving its live temperature. */
     public boolean insertMetal(ItemStack single, float tempC) {
-        if (!storedItem.isEmpty() || single.isEmpty()) {
+        if (!storedItem.isEmpty() || single.isEmpty() || infusion != null) {
             return false;
         }
         if (ForgeWork.legendPending(single) || ((ForgeWork.isForged(single) || ForgeWork.needsMidQuench(single))
@@ -206,7 +209,22 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         return new RetrievedMetal(out, temp);
     }
 
+    @Nullable
+    public com.example.mod_template.smith.Tempering.Kind infusion() {
+        return infusion;
+    }
+
+    public void setInfusion(@Nullable com.example.mod_template.smith.Tempering.Kind infusion) {
+        this.infusion = infusion;
+        setChanged();
+        syncToClients();
+    }
+
     public void dropContents(Level level, BlockPos pos) {
+        if (infusion != null) {
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, com.example.mod_template.smith.Tempering.infusion(infusion));
+            infusion = null;
+        }
         if (!storedItem.isEmpty()) {
             ItemStack drop = storedItem.copy();
             ForgeMetalLogic.writeStackTemperature(drop, itemTempC, level.getGameTime());
@@ -283,6 +301,9 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         tag.putInt("DipTier", dipPulseTier);
         tag.putInt("DipComplex", dipPulseComplex);
         tag.putFloat("DipMatDiff", dipPulseMatDiff);
+        if (infusion != null) {
+            tag.putString("Infusion", infusion.id());
+        }
         if (!storedItem.isEmpty()) {
             Tag saved = storedItem.save(registries);
             if (saved instanceof CompoundTag itemTag) {
@@ -303,6 +324,7 @@ public final class QuenchBarrelBlockEntity extends BlockEntity {
         dipPulseTier = tag.contains("DipTier") ? tag.getInt("DipTier") : 2;
         dipPulseComplex = tag.contains("DipComplex") ? tag.getInt("DipComplex") : 2;
         dipPulseMatDiff = tag.getFloat("DipMatDiff");
+        infusion = com.example.mod_template.smith.Tempering.Kind.byId(tag.getString("Infusion"));
         storedItem = tag.contains("StoredItem", Tag.TAG_COMPOUND)
             ? ItemStack.parseOptional(registries, tag.getCompound("StoredItem"))
             : ItemStack.EMPTY;

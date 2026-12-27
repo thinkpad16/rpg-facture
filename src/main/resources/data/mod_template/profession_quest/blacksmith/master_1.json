@@ -1,0 +1,36 @@
+{
+  "profession": "blacksmith",
+  "kind": "master",
+  "number": 1,
+  "mentor": "zorian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "unfinished_blade",
+          "where": {
+            "time": "night",
+            "biomes": [
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains",
+              "#c:is_desert",
+              "minecraft:desert",
+              "#minecraft:is_savanna",
+              "#c:is_savanna"
+            ]
+          },
+          "look": 17
+        },
+        {
+          "type": "kill",
+          "count": 20,
+          "where": {
+            "time": "night"
+          }
+        }
+      ]
+    }
+  ]
+}

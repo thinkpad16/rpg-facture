@@ -1,0 +1,42 @@
+{
+  "profession": "alchemist",
+  "kind": "master",
+  "number": 2,
+  "mentor": "izolda",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 24,
+          "items": [
+            "#mod_template:powders"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "deed",
+          "deed": "researched",
+          "count": 1
+        }
+      ],
+      "mentor": "melaniia"
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "mod_template:phoenix_ash"
+          ]
+        },
+        {
+          "type": "deed",
+          "deed": "perfect",
+          "count": 12
+        }
+      ]
+    }
+  ]
+}

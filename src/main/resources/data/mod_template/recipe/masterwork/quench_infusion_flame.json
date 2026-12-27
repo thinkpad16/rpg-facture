@@ -1,0 +1,31 @@
+{
+  "type": "mod_template:masterwork",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "mod_template:fire_oil"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:star_fragment"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:royal_flux"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "mod_template:quench_infusion_flame",
+    "count": 1
+  },
+  "profession": "alchemist",
+  "level": 40,
+  "coins": 250,
+  "xp": 500
+}

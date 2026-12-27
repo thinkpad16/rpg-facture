@@ -1,0 +1,31 @@
+{
+  "profession": "gatherer",
+  "kind": "gate",
+  "number": 1,
+  "mentor": "luka",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "owl_feather",
+          "where": {
+            "time": "night",
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_taiga",
+              "#c:is_taiga"
+            ]
+          },
+          "look": 38
+        },
+        {
+          "type": "deed",
+          "deed": "gathered",
+          "count": 15
+        }
+      ]
+    }
+  ]
+}

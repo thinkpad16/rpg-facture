@@ -1,0 +1,25 @@
+{
+  "profession": "blacksmith",
+  "kind": "rank",
+  "number": 3,
+  "mentor": "zorian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "deed",
+          "deed": "blueprints",
+          "count": 2
+        },
+        {
+          "type": "bring",
+          "count": 2,
+          "items": [
+            "#minecraft:chest_armor"
+          ],
+          "stars": 3
+        }
+      ]
+    }
+  ]
+}

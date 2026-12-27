@@ -187,7 +187,12 @@ final class MasterworkScreen extends WorkScreen {
         boolean open;
         if (mastery) {
             iy = wrapped(g, Component.translatable("screen.mod_template.masters.rank_gives"), ix, iy, iw, ForgeUi.COL_MUTED) + 2;
-            open = level(tab) >= Profession.MAX_LEVEL && m.rank() + 1 == n.level() && m.xp() >= Mastery.price(r);
+            boolean waits = m.rank() + 1 == n.level() && com.example.mod_template.client.quest.ClientQuests.rankWaits(tab);
+            open = level(tab) >= Profession.MAX_LEVEL && m.rank() + 1 == n.level() && m.xp() >= Mastery.price(r) && !waits;
+            if (waits) {
+                need(g, Component.translatable("screen.mod_template.masters.quest"), "!", false, ix, iy, iw);
+                iy += 13;
+            }
             if (m.rank() < n.level()) {
                 need(g, Component.translatable("screen.mod_template.masters.xp"), brief(m.xp()) + "/" + brief(Mastery.price(r)), m.xp() >= Mastery.price(r), ix, iy, iw);
                 iy += 13;
@@ -217,6 +222,7 @@ final class MasterworkScreen extends WorkScreen {
         }
         boolean done = mastery && m.rank() >= n.level();
         Component text = done ? Component.translatable("screen.mod_template.masters.done")
+            : mastery && m.rank() + 1 < n.level() ? Component.translatable("screen.mod_template.masters.rank_first", Mastery.roman(m.rank() + 1))
             : Component.translatable(mastery ? "screen.mod_template.masters.raise" : "screen.mod_template.masters.make");
         button(g, ix, y + h0 - 21, iw, text, !done && open && all && rich, () -> {
             if (ask()) {

@@ -1,0 +1,42 @@
+{
+  "profession": "miner",
+  "kind": "gate",
+  "number": 2,
+  "mentor": "hnat",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "stone_pawn",
+          "where": {
+            "max_y": -1
+          },
+          "look": 57
+        },
+        {
+          "type": "deed",
+          "deed": "smelted",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 2
+        },
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 15
+        }
+      ]
+    }
+  ]
+}

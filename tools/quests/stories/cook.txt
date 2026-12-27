@@ -1,0 +1,191 @@
+~ ostap | Остап Казан | Ostap Cauldron | steve
+hi0 Куди в чоботях на кухню?! А, голодний. Голодним можна. Я Остап, колись королівський кухар, тепер вільний. Сядь, посьорбай, тоді говори. || Boots in my kitchen?! Ah, you're hungry. The hungry may. I'm Ostap, once a royal cook, now a free one. Sit, slurp, then talk.
+hi {player}! Скуштуй. Ні, спершу скуштуй, потім «добрий день». Ну? Чого бракує? || {player}! Taste this. No, taste first, then "good day". Well? What's missing?
+hi9 Знаєш, {player}, я сьогодні їв твоє і забув, що я кухар. Це найвища похвала, іншої не буде. || You know, {player}, today I ate your cooking and forgot I'm a cook. That's the highest praise, there won't be another.
+full Два горщики на вогні вже маєш, {player}. Третій збіжить. Зніми один, тоді й почнемо. || You've two pots on the fire already, {player}. A third will boil over. Take one off and we'll begin.
+me Мене вигнали з палацу за правду. Король спитав, чи смачно. Я сказав «ні». Він сам варив. Відтоді годую подорожніх. А по п'ятницях... по п'ятницях приходить Гризло. Троль. Сказав, що з'їсть корчму, якщо хоч раз не догоджу. || I was thrown out of the palace for the truth. The king asked if it was tasty. I said "no". He'd cooked it himself. Since then I feed travellers. And on Fridays... on Fridays comes Gryzlo. A troll. He said he'd eat the tavern if I ever fail to please.
+idle Більше кропу. Завжди більше кропу. || More dill. Always more dill.
+idle *Куштує, морщиться, виливає, починає знову* || *Tastes, frowns, pours it out, starts again*
+idle Котра сьогодні? П'ятниця?! А, ні. Видихаю. || What day is it? Friday?! Ah, no. Breathing out.
+
+item royal_ladle | spoon:gold | Королівський ополоник | Royal Ladle | Викинутий із вежі. Влучно | Thrown from a tower. With good aim
+item troll_note | letter:stone | Записка від троля | Note from a Troll | «Мало солі. Г.» | "Not enough salt. G."
+item bent_spoon | spoon:iron | Погнута ложечка | Bent Teaspoon | Надто маленька для троля. Він її беріг | Far too small for a troll. He kept it safe
+item troll_recipe | book:brown | Книга з одного рецепта | One-Recipe Book | Усі сторінки порожні, крім останньої | Every page is blank but the last
+item hill_herb | flower:green | Зілля з Лисого пагорба | Bald Hill Herb | Пахне так, ніби хтось кличе вечеряти | It smells like being called to supper
+item king_apron | cloth:gold | Фартух з гербом | Apron with a Crest | Пляма від варення саме на короні | A jam stain right on the crown
+
+= entry | Чого бракує? | What's Missing? | 25 | minecraft:cooked_beef*8, minecraft:bowl*8
+. У кухарі? Дивись мені в очі. ...Добре, голод є. Без голоду кухар це писар: переписує чуже. || A cook, eh? Look me in the eye. ...Good, there's hunger. Without hunger a cook's just a scribe copying others.
+. Принеси мені прості продукти. Найпростіші! На них нічого не сховаєш. І якщо знайдеш мій ополоник, цілую руки. Його викинули з вежі слідом за мною, а він літав краще. || Bring me simple food. The simplest! You can't hide anything behind it. And if you find my ladle, I'll kiss your hands. It was thrown from the tower after me, and it flew better.
++ Уже чую, чого бракує. Ополоника. || I can already tell what's missing. The ladle.
+# bring 12 minecraft:potato,minecraft:carrot,minecraft:beetroot | Принеси овочів: картоплі, моркви чи буряків | Bring vegetables: potatoes, carrots or beetroots
+# bring 6 minecraft:egg | Принеси яєць | Bring eggs
+# find royal_ladle b=plains,hills,forest | Знайди королівський ополоник серед рівнин, пагорбів чи лісу | Find the royal ladle on plains, hills or in a forest
+? Летів він гарно. З розворотом. || It flew beautifully. With a spin.
+! Мій золотий! Трохи пом'ятий, як і я. Диви, жодна картоплина не гнила. Ти дивишся, що береш! Це половина кухні. || My golden one! A bit dented, like me. Look, not one rotten potato. You look at what you pick! That's half of cooking.
+! Фартух на цвяху, {player}. Друга половина кухні: мити руки. || The apron's on the nail, {player}. The other half of cooking is washing your hands.
+
+= gate_1 | П'ятниця | Friday | 50 | minecraft:sugar*16, minecraft:honey_bottle*4
+. П'ятниця, {player}. Минулої він з'їв миску. Не юшку, а саму миску. І лишив записку, та вітер видув її надвір. Знайди: там критика! || It's Friday, {player}. Last week he ate the bowl. Not the soup, the bowl itself. And left a note, but the wind blew it outside. Find it: it's a review!
+. А ще наготуй усього потроху. Хочу побачити, від чого в нього ворухнеться брова. Вона одна, але промовиста. || And cook a bit of everything. I want to see what makes his eyebrow move. He has just one, but it's eloquent.
++ Критика від троля. Годиться. || A troll's review. I'm in.
+# deed dishes 12 | Приготуй дванадцять страв | Cook twelve dishes
+# find troll_note b=hills,mountain,forest,plains | Знайди записку від троля на пагорбах, у лісі чи на рівнині | Find the troll's note in hills, forest or on the plains
+? Чуєш, земля двигтить? То ще далеко. Помішуй. || Feel the ground shaking? He's still far. Keep stirring.
+! «Мало солі. Г.» МАЛО СОЛІ?! ...*Куштує.* Мало солі. || "Not enough salt. G." NOT ENOUGH SALT?! ...*Tastes.* Not enough salt.
+! {player}, він має рацію. Троль має СМАК! Я двадцять років готував королям, і жоден не помітив! || {player}, he's right. The troll has TASTE! I cooked for kings for twenty years and not one of them noticed!
+
+= gate_2 | Дуже маленька ложечка | A Very Small Spoon | 100 | minecraft:golden_carrot*8, mod_template:royal_saffron*1
+. Він плакав, {player}. Уперше! З'їв ложку вареників, і сльоза... казан довелося замінити. Чому? Там же не було цибулі! || He cried, {player}. First time ever! He ate a spoonful of varenyky, and a tear... I had to replace the cauldron. Why? There was no onion in it!
+. Потім щось шукав по кишенях, не знайшов, заревів і втік. Земля й досі в тріщинах. Він щось загубив. Знайди, що. || Then he searched his pockets for something, didn't find it, howled and ran off. The ground's still cracked. He lost something. Find what.
++ Піду по тріщинах. || I'll follow the cracks.
+part
+# find bent_spoon b=mountain,hills,taiga | Знайди тролеву пропажу в горах, на пагорбах чи в тайзі | Find what the troll lost in mountains, hills or taiga
+# deed dishes 20 | Приготуй двадцять страв | Cook twenty dishes
+? Обережно: якщо він сидить і мовчить, це схоже на скелю. А якщо скеля зітхає, то це він. || Careful: when he sits in silence he looks like a rock. And if a rock sighs, that's him.
+! Чайна ложечка?! Дитяча. Погнута зубами. Маленькими зубами. Гризле, звідки в тебе?.. || A teaspoon?! A child's. Bent by teeth. Little teeth. Gryzlo, where did you get?..
+part
+# bring 16 minecraft:bread *1 | Принеси хліб якістю ★ або вище | Bring bread of quality ★ or better
+# bring 6 minecraft:pumpkin_pie | Принеси гарбузових пирогів | Bring pumpkin pies
+? Наступної п'ятниці покладу ложечку біля миски. І пиріг. Діти люблять пироги. || Next Friday I'll put the spoon beside the bowl. And a pie. Children love pie.
+! Узяв ложечку двома пальцями. Довго дивився. А тоді сказав, уперше сказав, а не заревів: «Мама». || He took the spoon with two fingers. Looked at it for long. And then he said, said and not roared, for the first time: "Mama."
+! Його мати була людиною, {player}. Знайшла в лісі тролятко й годувала з ложечки. || His mother was human, {player}. She found a troll baby in the woods and fed him with a teaspoon.
+
+= gate_3 | Лисий пагорб | Bald Hill | 180 | minecraft:golden_carrot*16, mod_template:royal_saffron*2
+. Він тепер приходить і вдень. Сидить під вікном, дме на суп, щоб швидше охолов, і зносить мені дах. Каже одне слово: «Не то». || He comes in the daytime now. Sits under the window, blows on the soup to cool it, and takes my roof off. He says two words: "Not it."
+. Він шукає мамину юшку, {player}. Сімдесят років ходить по корчмах і їсть усе підряд, бо шукає. Я сам мало не заплакав, але сіль не дозволила. || He's looking for his mother's soup, {player}. Seventy years he's been going from tavern to tavern, eating everything, because he's looking. I nearly cried myself, but there was enough salt already.
++ Знайдемо йому ту юшку. || We'll find him that soup.
+part
+# find hill_herb b=hills,mountain y>90 t=day | Удень знайди зілля з Лисого пагорба вище дев'яностої висоти | By day, find the Bald Hill herb above height ninety
+# deed dishes 35 | Приготуй тридцять п'ять страв, шукаючи той смак | Cook thirty-five dishes, searching for that taste
+? Він казав, у хаті пахло пагорбом. А в нього, між іншим, ніс як мій казан. || He said the house smelled of the hill. And his nose, mind you, is the size of my cauldron.
+! Чебрець, але не чебрець... Збирач знатиме. Лука! Неси йому пирога, він за пиріг розкаже навіть, де бували його чоботи. || Thyme, but not thyme... The gatherer will know. Luka! Take him a pie, for a pie he'll tell you even where his boots have been.
+part by=luka
+# bring 4 minecraft:pumpkin_pie *2 | Принеси Луці гарбузові пироги якістю ★★ | Bring Luka pumpkin pies of quality ★★
+? Пиріг? Для мене? Ні за що? ...А, за щось. Гаразд, показуй своє зілля. || Pie? For me? For nothing? ...Ah, for something. All right, show me your herb.
+! Мамина приправа. Так її звуть, інакше не чув. Росте лише біля хат, де когось чекали. Клади наприкінці, і то думаючи про нього, а не про суп. || Mother's seasoning. That's its name, I've never heard another. It grows only by houses where someone was waited for. Add it last, and think of him, not of the soup.
+part
+# bring 8 minecraft:mushroom_stew,minecraft:rabbit_stew,minecraft:beetroot_soup *2 | Принеси вісім супів якістю ★★ на пробу | Bring eight soups of quality ★★ to try
+# bring 16 minecraft:baked_potato *2 | Принеси печену картоплю якістю ★★ | Bring baked potatoes of quality ★★
+? П'ятниця завтра. Я прав фартух двічі. Дихай, Остапе. || It's Friday tomorrow. I've washed the apron twice. Breathe, Ostap.
+! З'їв. Поставив миску. І каже: «Майже». МАЙЖЕ, {player}! Ніколи ще слово «майже» не було таким смачним! || He ate it. Put the bowl down. And said: "Almost." ALMOST, {player}! Never has the word "almost" been so delicious!
+
+= gate_4 | Остання сторінка | The Last Page | 260 | minecraft:golden_carrot*24, mod_template:black_truffle*1
+. Гризло приніс мені книгу. Мамину. Каже, не вміє читати й соромився. {player}, вона порожня. Лише на останній сторінці... а останню він загубив, коли біг! || Gryzlo brought me a book. His mother's. He says he can't read and was ashamed. {player}, it's blank. Only the last page has... and he lost the last page while running!
+. Точніше, загубив усю книгу. Точніше, з'їв палітурку, а решта випала. Ну троль же. Допоможи. || That is, he lost the whole book. That is, he ate the cover and the rest fell out. Well, he's a troll. Help me.
++ Хоч не з'їв останню сторінку. || At least he didn't eat the last page.
+part
+# find troll_recipe b=forest,taiga,swamp t=dusk | Надвечір знайди книгу з одного рецепта в лісі, тайзі чи на болоті | At dusk, find the one-recipe book in a forest, taiga or swamp
+# deed dishes 50 | Приготуй п'ятдесят страв | Cook fifty dishes
+? Він сидить і тримає мою руку. Точніше, моя рука десь у його руці. || He's sitting holding my hand. That is, my hand is somewhere in his.
+! Читаю: «Юшка для Гризлика. Води, скільки є. Картоплі, скільки знайдеш. І посолити, коли він засміється». *Вони обидва довго мовчать.* || I'm reading: "Soup for little Gryzlyk. Water, however much there is. Potatoes, however many you find. And salt it when he laughs." *They both say nothing for long.*
+part
+# bring 24 minecraft:baked_potato *3 | Принеси печеної картоплі якістю ★★★ | Bring baked potatoes of quality ★★★
+# bring 6 minecraft:rabbit_stew *2 | Принеси кроляче рагу якістю ★★ | Bring rabbit stew of quality ★★
+? Скільки солі, розумієш? Скільки він сміявся! Ніхто не міг відтворити, бо він більше не сміявся! || How much salt, you see? As much as he laughed! Nobody could get it right, because he never laughed again!
+! Я розказав йому, як мене викинули з вежі, а за мною ополоник. І влучив. Він засміявся! Я кинув сіль! || I told him how I was thrown from the tower and the ladle after me. And how it hit. He laughed! I threw in the salt!
+! *Троль сьорбає крихітною ложечкою. Довго, дуже довго.* «То», — каже він. || *The troll sips with the tiny spoon. For long, so long.* "It", he says.
+
+= gate_5 | Бенкет для ворогів | A Feast for Enemies | 400 | minecraft:golden_apple*4, mod_template:black_truffle*2, mod_template:royal_saffron*2
+. Сядь, бо впадеш. Лист із палацу. Король старий, їсти не може, нічого не смакує. Просить мене назад. МЕНЕ. Того, хто сказав «ні»! || Sit, or you'll fall over. A letter from the palace. The king is old, he can't eat, nothing has any taste. He asks me back. ME. The one who said "no"!
+. Гризло каже: «Їсти сам — не смачно». Мудріший за весь двір. Отже, так: король прийде СЮДИ. Сяде біля троля. І їстиме те, що всі. || Gryzlo says: "Eat alone, not tasty." Wiser than the whole court. So here's how it'll be: the king comes HERE. He sits beside the troll. And he eats what everyone eats.
++ Накриваю на всіх. || I'll lay the table for everyone.
+part
+# find king_apron b=plains,hills,river t=day | Удень знайди фартух з гербом: король кинув його, коли йшов із кухні назавжди | By day, find the apron with a crest: the king threw it away when he left the kitchen for good
+# deed dishes 80 | Приготуй вісімдесят страв | Cook eighty dishes
+? Він же любив готувати, той король. Погано, але ЛЮБИВ. А я зі своїм «ні»... || He loved to cook, that king. Badly, but he LOVED it. And I with my "no"...
+! Пляма від варення. Він пробував зробити його для сестри. Знаєш що, {player}? Він не їстиме в нас. Він у нас ГОТУВАТИМЕ. || A jam stain. He tried to make some for his sister. Know what, {player}? He won't be eating here. He'll be COOKING here.
+part by=paraska
+# bring 16 minecraft:bread *3 | Принеси Парасці хліб якістю ★★★ на обмін | Bring Paraska bread of quality ★★★ to trade
+? Король, троль і Остап на одній кухні? Боронь боже. Звісно, допоможу! Давай хліб, а я дам що до хліба. || A king, a troll and Ostap in one kitchen? Heaven forbid. Of course I'll help! Give me the bread and I'll give you what goes with it.
+! Масло, мед, цибуля. І опудало пришлю: хай носить тарілки, воно не їсть. || Butter, honey, onions. And I'll send the scarecrow to carry plates; he doesn't eat.
+part
+# bring 24 minecraft:bread *4 | Принеси двадцять чотири хлібини якістю ★★★★ | Bring twenty-four loaves of quality ★★★★
+# bring 12 minecraft:pumpkin_pie *3 | Принеси дванадцять пирогів якістю ★★★ | Bring twelve pies of quality ★★★
+? Їдуть! Земля двигтить! Або це Гризло підстрибує. Обидва хвилюються. || They're coming! The ground is shaking! Or that's Gryzlo jumping. They're both nervous.
+! *Король у заплямованому фартуху ріже цибулю й плаче. Троль подає йому дуже маленьку ложечку. «Спробуй. Посоли, коли засміюся».* || *The king in a stained apron chops onions and weeps. The troll hands him a very small spoon. "Try. Salt when I laugh."*
+! {player}! Він спитав, чи смачно! Знову спитав! І знаєш, що я відповів? || {player}! He asked if it was tasty! He asked again! And know what I said?
+@ truth | «Ні. Але дай я покажу, чого бракує». | "No. But let me show you what's missing." | «Нарешті!» — каже король і регоче так, що Гризло солить усе підряд. | "At last!" says the king, and laughs so hard that Gryzlo salts everything in sight.
+@ kind | «Так. Бо ти варив для когось». | "Yes. Because you cooked it for someone." | Король мовчить, а тоді їсть. Повну миску. Уперше за рік. | The king says nothing, and then he eats. A full bowl. For the first time in a year.
+
+~ kasian | Касіян Безсонний | Kasian the Sleepless | efe
+hi0 Я готую для тих, хто вже не їсть. Прийдеш, коли навчишся годувати всіх, хто їсть. || I cook for those who no longer eat. Come when you've learned to feed everyone who does.
+hi Сідай, {player}. Сьогодні тихо: лише сьомеро за столом, і п'ятеро з них прозорі. || Sit, {player}. It's quiet today: only seven at the table, and five of them are see-through.
+hi9 За моїм столом лишилося місце. Завжди лишатиметься, {player}. Для живого. || There's a place left at my table. There always will be, {player}. For someone living.
+me Я не сплю двісті років. Обіцяв одному вояку гарячу вечерю, коли повернеться. Він повернувся... холодним. Але прийшов же. Довелося навчитися годувати й таких. || I haven't slept for two hundred years. I promised a soldier a hot supper when he returned. He returned... cold. But he came. I had to learn to feed that kind too.
+idle *Ставить зайву тарілку й комусь киває* || *Sets an extra plate and nods to someone*
+idle Парою їдять. Подають гарячим, а далі вони самі. || They eat the steam. You serve it hot, and they do the rest.
+idle Не бійся протягу, він по добавку. || Don't mind the draught, he's here for seconds.
+
+item cold_bowl | bowl:grey | Холодна миска | Cold Bowl | Чиясь вечеря, яка чекала надто довго | Somebody's supper that waited too long
+item ghost_salt | bag:silver | Сіль забутих | Salt of the Forgotten | Виварена зі сліз, пролитих від сміху | Boiled down from tears of laughter
+item soldier_button | coin:brass | Ґудзик вояка | Soldier's Button | Пришитий ниткою, якою шнурують ковбаси | Sewn on with sausage string
+
+= rank_1 | Нагодувати | To Feed | 0 | mod_template:royal_saffron*2
+. Перший ранг не про смак. Голодний не питає рецепта. Готуй, доки перестануть приходити з порожніми очима. || The first rank isn't about taste. The hungry don't ask for recipes. Cook until they stop coming with empty eyes.
+# deed dishes 150 | Приготуй сто п'ятдесят страв | Cook one hundred and fifty dishes
+? Ще один прийшов. І ще. Не дивись на чергу, дивись у казан. || Another has come. And another. Don't look at the queue, look at the pot.
+! Чуєш? Ложки стукають, а ніхто не говорить. Це найкраща тиша на світі. || Hear that? Spoons clinking and no one talking. It's the best silence in the world.
+= rank_2 | Просте | The Simple | 0 | mod_template:royal_saffron*2, mod_template:star_dust*2
+. Другий ранг: хліб. Не смійся. Хліб не пробачає нічого, а люди пробачають усе за хліб. || The second rank: bread. Don't laugh. Bread forgives nothing, and people forgive anything for bread.
+# bring 32 minecraft:bread *4 | Принеси тридцять дві хлібини якістю ★★★★ | Bring thirty-two loaves of quality ★★★★
+# bring 32 minecraft:baked_potato *3 | Принеси тридцять дві печені картоплини якістю ★★★ | Bring thirty-two baked potatoes of quality ★★★
+? Дай тісту спокій. Йому, на відміну від мене, треба спати. || Leave the dough alone. Unlike me, it needs sleep.
+! Скоринка співає. Я чув таке двічі. || The crust is singing. I've heard that twice.
+= rank_3 | Чужа кухня | Another's Kitchen | 0 | mod_template:black_truffle*1, mod_template:star_dust*2
+. Третій ранг мандрує. Смак країв не вивчиш біля своєї печі. Постій на морі, у піску, у снігу й принюхайся. || The third rank wanders. You can't learn the taste of lands by your own stove. Stand by the sea, in sand, in snow, and sniff.
+# visit b=ocean,beach t=dawn | Вдихни море на світанку | Breathe in the sea at dawn
+# visit b=desert,badlands,savanna t=day | Вдихни спеку пустелі чи савани вдень | Breathe in the heat of a desert or savanna by day
+# visit b=snowy,taiga t=night | Вдихни мороз снігів чи тайги вночі | Breathe in the frost of snow or taiga at night
+# deed dishes 80 | Приготуй вісімдесят страв | Cook eighty dishes
+? Що чуєш? Сіль. Дим. Тишу. То три приправи, яких не продають. || What do you smell? Salt. Smoke. Silence. Three seasonings nobody sells.
+! Тепер у твоїй юшці є далечінь. Прозорі гості просили передати: «Як удома, тільки за морем». || There's distance in your soup now. The see-through guests say: "Like home, only across the sea."
+= rank_4 | Холодна миска | The Cold Bowl | 0 | mod_template:black_truffle*1, mod_template:meteor_heart*1
+. Одна миска стоїть у чистому полі сто років. Хтось лишив вечерю синові й не дочекався. Син щойно прийшов до мене. Він прозорий і дуже голодний. || A bowl has stood in an open field for a hundred years. Someone left supper for a son and never saw him come. The son has just come to me. He's see-through and very hungry.
+part
+# find cold_bowl b=plains,hills,savanna t=night | Уночі знайди холодну миску серед рівнин, пагорбів чи савани | At night, find the cold bowl on plains, hills or savanna
+? Він сидить і крутить ґудзик. Не каже, що голодний. Мама вчила не просити. || He's sitting there twisting a button. He doesn't say he's hungry. His mother taught him not to ask.
+! Мамина. Він упізнав щербинку. Тепер треба, щоб була гаряча. || It's hers. He knew the chip on the rim. Now it must be hot.
+part
+# bring 12 minecraft:rabbit_stew,minecraft:mushroom_stew,minecraft:beetroot_soup *3 | Принеси дванадцять супів якістю ★★★ | Bring twelve soups of quality ★★★
+# deed dishes 60 | Приготуй шістдесят страв | Cook sixty dishes
+? Гарячою, {player}. Сто років холодна була. || Hot, {player}. It's been cold for a hundred years.
+! Поїв. Витер миску шкоринкою, поцілував дно й розтанув. А ґудзик лишився. Ґудзики нікуди не поспішають. || He ate. Wiped the bowl with a crust, kissed the bottom and melted away. The button stayed. Buttons are never in a hurry.
+= rank_5 | Стіл без краю | The Endless Table | 0 | mod_template:black_truffle*2, mod_template:star_steel_ingot*1
+. Останній ранг накриває для всіх: живих, прозорих і тих, хто ще не народився. Рахувати марно. Просто готуй. || The last rank lays the table for all: living, see-through and not yet born. No use counting. Just cook.
+# deed dishes 250 | Приготуй двісті п'ятдесят страв | Cook two hundred and fifty dishes
+# bring 16 minecraft:golden_carrot *4 | Принеси шістнадцять золотих морквин якістю ★★★★ | Bring sixteen golden carrots of quality ★★★★
+# bring 16 minecraft:pumpkin_pie *4 | Принеси шістнадцять пирогів якістю ★★★★ | Bring sixteen pies of quality ★★★★
+? Місця вистачить. Столи виростають, коли є чим накрити. || There'll be room. Tables grow when there's something to put on them.
+! *Стіл іде далі, ніж видно. Хтось із того краю підносить кухоль і гукає твоє ім'я, {player}.* || *The table runs farther than you can see. Someone at the far end raises a mug and calls your name, {player}.*
+
+= master_1 | Сіль забутих | Salt of the Forgotten | 300 | mod_template:star_dust*4, mod_template:royal_saffron*2
+. Скажу тобі, чому не сплю. Не від горя. Мені здається, що засну, а хтось прийде, постукає, постоїть і піде голодним. || I'll tell you why I don't sleep. Not from grief. I feel that if I fall asleep, someone will come, knock, stand there and leave hungry.
+. А ще мені двісті років бракує однієї солі. Такої, від якої страва пам'ятає сміх. Вона осідає там, де колись дуже веселилися. || And for two hundred years I've lacked one salt. The kind that makes a dish remember laughter. It settles where people were once very merry.
+# find ghost_salt b=beach,desert,savanna,badlands t=dusk | Надвечір знайди сіль забутих біля моря чи серед пісків | At dusk, find the salt of the forgotten by the sea or among sands
+# deed dishes 80 | Приготуй вісімдесят страв | Cook eighty dishes
+? Лизни й усміхнешся сам не знатимеш чого. Оце вона. || Lick it, and you'll smile without knowing why. That's the one.
+! *Він солить порожню воду. Куштує. Плечі здригаються.* Це ж... це мій вояк сміється. Я забув, як він сміявся. || *He salts plain water. Tastes it. His shoulders shake.* That's... that's my soldier laughing. I'd forgotten how he laughed.
+= master_2 | Ґудзик | The Button | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
+. Він жодного разу не з'їв ту вечерю, {player}. Двісті років приходить, сідає й дивиться. А я все думав, що недосолив. || He has never eaten that supper, {player}. For two hundred years he comes, sits and looks. And I kept thinking I'd under-salted it.
+. Остап, кажуть, нагодував троля, який не їв нічого «свого» сімдесят років. Спитай, як він здогадався. || I hear Ostap fed a troll who hadn't tasted anything of "his own" for seventy years. Ask how he worked it out.
+part by=ostap
+# bring 12 minecraft:bread *4 | Принеси Остапові хліб якістю ★★★★ | Bring Ostap bread of quality ★★★★
+# deed dishes 60 | Приготуй шістдесят страв | Cook sixty dishes
+? Касіян?! Живий ще? Не спить досі? Ох, дурне... Дай хліба, думати будемо. *Гризло ввічливо підсуває скелю, щоб ти сів.* || Kasian?! Still alive? Still not sleeping? Oh, the silly... Give me bread, we'll think. *Gryzlo politely pushes up a rock for you to sit on.*
+! Питання неправильне. Не «чого бракує у страві», а «кого бракує за столом». Хай Касіян сяде. Він же завжди СТОЇТЬ, чи не так? || It's the wrong question. Not "what's missing in the dish" but "who's missing at the table". Let Kasian sit down. He's always STANDING, isn't he?
+part
+# find soldier_button t=night b=plains,forest,hills | Уночі знайди ґудзик вояка: він загубив його, коли йшов до тебе | At night, find the soldier's button: he lost it on his way to you
+? Сісти? Я ж кухар. Кухар стоїть... Двісті років стою. || Sit? But I'm a cook. A cook stands... For two hundred years I've been standing.
+! Мій шов. Я пришив його ковбасною ниткою ввечері перед походом. Він сказав: «Поїмо, як вернуся. Удвох». УДВОХ, {player}. || My stitching. I sewed it on with sausage string the night before the march. He said: "We'll eat when I'm back. The two of us." THE TWO OF US, {player}.
+= master_3 | Вечеря на двох | Supper for Two | 600 | mod_template:meteor_heart*2, mod_template:star_steel_ingot*2, mod_template:keepsake_cook*1
+. Сьогодні я не кухар. Сьогодні готуєш ти. А я... я сяду. Руки не знають, куди дітися. || Today I'm no cook. Today you cook. And I... I'll sit. My hands don't know where to go.
+. Хай буде те, що він просив: хліб, юшка й пиріг. І світло з неба, бо ми збиралися вечеряти під зорями. || Let it be what he asked for: bread, soup and pie. And light from the sky, for we meant to sup under the stars.
+# bring 8 minecraft:rabbit_stew *4 | Принеси вісім порцій кролячого рагу якістю ★★★★ | Bring eight rabbit stews of quality ★★★★
+# bring 16 minecraft:bread *4 | Принеси шістнадцять хлібин якістю ★★★★ | Bring sixteen loaves of quality ★★★★
+# deed stars 1 | Розбий осердя метеорита: вони мали вечеряти під зорями | Break the heart of a meteorite: they were to sup under the stars
+# deed dishes 120 | Приготуй сто двадцять страв | Cook one hundred and twenty dishes
+? Сиджу. Дивно. З цього боку стіл здається вищим. || I'm sitting. Strange. The table looks higher from this side.
+! *Дві миски. Дві ложки. Прозорий вояк дивиться, як Касіян робить перший ковток, і тільки тоді бере ложку сам.* || *Two bowls. Two spoons. The see-through soldier watches Kasian take the first sip, and only then picks up his own spoon.*
+! *До ранку вони сміються. А на світанку Касіян спить, поклавши голову на стіл, і хтось накрив його старою шинеллю.* На столі лишилося дещо для тебе. || *They laugh till morning. At dawn Kasian sleeps with his head on the table, and someone has covered him with an old greatcoat.* Something has been left on the table for you.

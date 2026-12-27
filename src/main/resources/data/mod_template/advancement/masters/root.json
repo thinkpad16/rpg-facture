@@ -1,0 +1,24 @@
+{
+  "display": {
+    "icon": {
+      "id": "mod_template:masterwork_table"
+    },
+    "title": {
+      "translate": "advancements.mod_template.root.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.root.description"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/block/dark_oak_planks.png",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:profession_level",
+      "conditions": {}
+    }
+  }
+}

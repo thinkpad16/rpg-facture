@@ -31,6 +31,8 @@ loom {
     }
 }
 
+loom.createRemapConfigurations(sourceSets.test)
+
 fabricApi {
     configureDataGeneration {
         client = true
@@ -96,10 +98,25 @@ dependencies {
     // through their entrypoints ("jade", "datarewriter", "datarewriter_client"), so without them nothing changes.
     def compatJars = fileTree(dir: 'libs/compat', include: '*.jar')
     modCompileOnly compatJars
+    // NPCs_LD's own window library: only the in-game check of its editor (QuestsCheck, not in the released jar) names it
+    modClientCompileOnly fileTree(dir: 'libs/compat/nested', include: '*.jar')
     if (project.hasProperty('devMods')) {
         modLocalRuntime compatJars
+        // Loom leaves out the library packed inside NPCs_LD, and without it the game does not start
+        modLocalRuntime fileTree(dir: 'libs/compat/nested', include: '*.jar')
     }
 
+    // Open Parties and Claims, the pack's land claims: only compat/OpacClaims names its classes. -Pclaims puts it (and the
+    // config library it needs) into the dev game as well.
+    def claimsJars = fileTree(dir: 'libs/claims', include: '*.jar')
+    modCompileOnly claimsJars
+    if (project.hasProperty('claims')) {
+        modLocalRuntime claimsJars
+    }
+
+    // The mentors' dialogs are read by NPCs_LD's own reader and checker in the tests (skipped where the jar is absent).
+    modTestImplementation fileTree(dir: 'libs/compat', include: 'NPCs_LD-*.jar')
+    modTestImplementation fileTree(dir: 'libs/compat/nested', include: '*.jar')
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.3"
 }
@@ -122,6 +139,11 @@ processResources {
                 "minecraft_version": project.minecraft_version,
                 "loader_version": project.loader_version
     }
+}
+
+// without the pack's NPCs_LD beside the project the check of its dialogs has nothing to compile against
+if (fileTree(dir: 'libs/compat', include: 'NPCs_LD-*.jar').isEmpty()) {
+    sourceSets.test.java.exclude '**/NpcsLdDialogsTest.java'
 }
 
 def targetJavaVersion = 21
@@ -153,7 +175,22 @@ java {
     withSourcesJar()
 }
 
+// The released jar leaves the self-tests, showcases and /testground out (gradle/dev-classes.txt); with -PdevTools they stay
+// in and the jar says so in its name: that one is for the test instance (scripts/deploy-prism.ps1), not for players.
+def devTools = project.hasProperty('devTools')
+def devClasses = file('gradle/dev-classes.txt').readLines().collect { it.trim() }.findAll { it && !it.startsWith('#') }
+tasks.withType(Jar).configureEach {
+    inputs.property 'devTools', devTools
+}
+if (devTools) {
+    remapJar { // the whole name: Loom sets the version part itself
+        archiveFileName.set("${project.archives_base_name}-${project.version}-devtools.jar")
+    }
+}
 jar {
+    if (!devTools) {
+        devClasses.each { exclude "${it}.class", "${it}\$*.class" }
+    }
     from("LICENSE.txt") {
         rename { "${it}_${project.archives_base_name}" }
     }

@@ -1,0 +1,35 @@
+{
+  "profession": "cook",
+  "kind": "master",
+  "number": 1,
+  "mentor": "kasian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "ghost_salt",
+          "where": {
+            "biomes": [
+              "#minecraft:is_beach",
+              "#c:is_beach",
+              "#c:is_desert",
+              "minecraft:desert",
+              "#minecraft:is_savanna",
+              "#c:is_savanna",
+              "#minecraft:is_badlands",
+              "#c:is_badlands"
+            ],
+            "time": "dusk"
+          },
+          "look": 26
+        },
+        {
+          "type": "deed",
+          "deed": "dishes",
+          "count": 80
+        }
+      ]
+    }
+  ]
+}

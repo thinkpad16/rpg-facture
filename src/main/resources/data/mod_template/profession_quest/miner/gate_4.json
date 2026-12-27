@@ -1,0 +1,42 @@
+{
+  "profession": "miner",
+  "kind": "gate",
+  "number": 4,
+  "mentor": "hnat",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "tiny_pick",
+          "where": {
+            "max_y": -31
+          },
+          "look": 59
+        },
+        {
+          "type": "deed",
+          "deed": "mined",
+          "count": 30
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "#mod_template:graded_metals"
+          ],
+          "stars": 3
+        },
+        {
+          "type": "deed",
+          "deed": "panned",
+          "count": 12
+        }
+      ]
+    }
+  ]
+}

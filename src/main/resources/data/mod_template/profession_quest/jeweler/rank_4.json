@@ -1,0 +1,25 @@
+{
+  "profession": "jeweler",
+  "kind": "rank",
+  "number": 4,
+  "mentor": "feofan",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "mod_template:cut_ruby"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "deed",
+          "deed": "jewels",
+          "count": 6
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package com.example.mod_template.farmer;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.profession.Profession;
 import com.example.mod_template.profession.ProfessionService;
@@ -79,9 +80,10 @@ public final class HerdCare {
         }
         boolean drover = ProfessionService.get(farmer).get(Profession.FARMER).rank("drover") > 0;
         int radius = drover ? 8 : 5;
+        int better = CropQuality.readFromStack(feed).level() + 1; // better feed takes the place of a poorer one
         var nearby = farmer.serverLevel().getEntitiesOfClass(Animal.class, farmer.getBoundingBox().inflate(radius),
-            a -> a.getType() == target.getType() && allowed(farmer, a) && remaining(a) == 0
-                && a.distanceToSqr(farmer) <= radius * radius && a.isFood(feed) && farmer.hasLineOfSight(a));
+            a -> a.getType() == target.getType() && allowed(farmer, a) && (remaining(a) == 0 || care(a) < better)
+                && a.distanceToSqr(farmer) <= radius * radius && a.isFood(feed) && farmer.hasLineOfSight(a) && Claims.mayTouch(farmer, a));
         nearby.sort(Comparator.comparingDouble(a -> a.distanceToSqr(target)));
         int count = 0;
         Animal lastFed = null;
@@ -112,7 +114,8 @@ public final class HerdCare {
     }
 
     public static void fed(ServerPlayer farmer, Animal animal, ItemStack feed) {
-        if (!allowed(farmer, animal) || FarmerRules.isFakePlayer(farmer) || !FarmerRules.isFarmer(farmer) || care(animal) > 0) {
+        if (!allowed(farmer, animal) || FarmerRules.isFakePlayer(farmer) || !FarmerRules.isFarmer(farmer)
+            || care(animal) > CropQuality.readFromStack(feed).level()) {
             return;
         }
         int quality = CropQuality.readFromStack(feed).level();

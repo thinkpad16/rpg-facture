@@ -1,0 +1,18 @@
+{
+  "npc": {
+    "name": {
+      "translate": "npc.mod_template.izolda",
+      "color": "gold"
+    },
+    "name_visible": true,
+    "skin": {
+      "type": "default",
+      "name": "makena"
+    },
+    "dialog": "mod_template:izolda",
+    "style": "npcs_ld:parchment",
+    "invulnerable": true,
+    "silent": true
+  },
+  "comment": "Ізольда Срібна — alchemist (100+)"
+}

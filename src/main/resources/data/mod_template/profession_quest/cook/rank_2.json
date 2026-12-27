@@ -1,0 +1,28 @@
+{
+  "profession": "cook",
+  "kind": "rank",
+  "number": 2,
+  "mentor": "kasian",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "minecraft:bread"
+          ],
+          "stars": 4
+        },
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "minecraft:baked_potato"
+          ],
+          "stars": 3
+        }
+      ]
+    }
+  ]
+}

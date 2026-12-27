@@ -123,6 +123,7 @@ public final class RpgWeapons {
         sorted.forEach(KINDS::remove);
         tab(key, icon);
         Weapon.register(ITEM_CONFIG.value.weapons, sorted, key);
+        sorted.forEach(e -> ModArms.ALL.add(e.item()));
     }
 
     private static void list() {

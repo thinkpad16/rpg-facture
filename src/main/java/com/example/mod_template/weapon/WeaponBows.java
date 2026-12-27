@@ -2,6 +2,7 @@ package com.example.mod_template.weapon;
 
 import com.example.mod_template.ModTemplate;
 import net.fabric_extras.ranged_weapon.api.RangedConfig;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.spell_engine.api.spell.container.SpellContainers;
@@ -38,6 +39,8 @@ public final class WeaponBows {
         bow(NAMED, "red_bough_bow", Equipment.Tier.TIER_5, RpgWeapons.NAMED_REPAIR, "red_leaves");
         RangedWeapon.register(CONFIG.value.bows, SERIES, RpgWeapons.SHIELDS_TAB);
         RangedWeapon.register(CONFIG.value.bows, NAMED, RpgWeapons.SHIELDS_TAB);
+        SERIES.forEach(e -> ModArms.ALL.add(BuiltInRegistries.ITEM.get(e.id())));
+        NAMED.forEach(e -> ModArms.ALL.add(BuiltInRegistries.ITEM.get(e.id())));
         CONFIG.save();
     }
 

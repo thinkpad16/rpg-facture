@@ -1,5 +1,6 @@
 package com.example.mod_template.mining.crystal;
 
+import com.example.mod_template.compat.Claims;
 import com.example.mod_template.mining.VeinMobBudget;
 import com.example.mod_template.mining.MinerData;
 import com.example.mod_template.mining.Mining;
@@ -135,14 +136,14 @@ public final class CrystalCaveMobs {
 
         int spawned = 0;
         for (int i = 0; i < desired && budget.remaining() > 0; i++) {
-            BlockPos spot = findEchoSpot(level, orePos, player.blockPosition(), rnd, 9, 16);
+            BlockPos spot = findEchoSpot(level, orePos, player, rnd, 9, 16);
             if (spot == null) {
                 // Connected cave/strip-mine tunnel BFS: guarantees spawning down the actual corridor behind/beside the miner!
-                spot = findTunnelBfsSpot(level, player.blockPosition(), orePos, rnd);
+                spot = findTunnelBfsSpot(level, player, orePos, rnd);
             }
             if (spot == null) {
                 // Narrow chamber radial fallback (still >= 5.5 blocks from player — never right in their face!)
-                spot = findEchoSpot(level, orePos, player.blockPosition(), rnd, 6, 9);
+                spot = findEchoSpot(level, orePos, player, rnd, 6, 9);
             }
             if (spot == null) {
                 continue;
@@ -163,8 +164,9 @@ public final class CrystalCaveMobs {
     }
 
     @Nullable
-    private static BlockPos findEchoSpot(ServerLevel level, BlockPos center, BlockPos playerPos,
+    private static BlockPos findEchoSpot(ServerLevel level, BlockPos center, ServerPlayer player,
                                          RandomSource rnd, int minDist, int maxDist) {
+        BlockPos playerPos = player.blockPosition();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int attempt = 0; attempt < 48; attempt++) {
             double ang = rnd.nextDouble() * Math.PI * 2.0;
@@ -181,7 +183,7 @@ public final class CrystalCaveMobs {
                 if (p.distSqr(playerPos) < 30.25) {
                     continue;
                 }
-                if (isStandableCaveSpot(level, p)) {
+                if (isStandableCaveSpot(level, p) && Claims.mayChange(player, p)) { // never into a stranger's home
                     return p.immutable();
                 }
             }
@@ -194,7 +196,8 @@ public final class CrystalCaveMobs {
      * find a standable spot 8..16 blocks (fallback 6..8 blocks) away from the player without spawning inside rock.
      */
     @Nullable
-    private static BlockPos findTunnelBfsSpot(ServerLevel level, BlockPos playerPos, BlockPos orePos, RandomSource rnd) {
+    private static BlockPos findTunnelBfsSpot(ServerLevel level, ServerPlayer player, BlockPos orePos, RandomSource rnd) {
+        BlockPos playerPos = player.blockPosition();
         java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
         java.util.HashSet<BlockPos> visited = new java.util.HashSet<>();
         java.util.ArrayList<BlockPos> ideal = new java.util.ArrayList<>();
@@ -208,9 +211,9 @@ public final class CrystalCaveMobs {
         while (!queue.isEmpty() && budget-- > 0) {
             BlockPos cur = queue.poll();
             double d2Player = cur.distSqr(playerPos);
-            if (d2Player >= 64.0 && d2Player <= 256.0 && isStandableCaveSpot(level, cur)) {
+            if (d2Player >= 64.0 && d2Player <= 256.0 && isStandableCaveSpot(level, cur) && Claims.mayChange(player, cur)) {
                 ideal.add(cur);
-            } else if (d2Player >= 33.0 && d2Player < 64.0 && isStandableCaveSpot(level, cur)) {
+            } else if (d2Player >= 33.0 && d2Player < 64.0 && isStandableCaveSpot(level, cur) && Claims.mayChange(player, cur)) {
                 near.add(cur);
             }
             if (cur.distSqr(orePos) > 256.0) {

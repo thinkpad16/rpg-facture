@@ -1,0 +1,53 @@
+{
+  "profession": "farmer",
+  "kind": "gate",
+  "number": 2,
+  "mentor": "paraska",
+  "parts": [
+    {
+      "tasks": [
+        {
+          "type": "find",
+          "find": "milestone",
+          "where": {
+            "biomes": [
+              "#c:is_plains",
+              "minecraft:plains",
+              "minecraft:sunflower_plains",
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_hill",
+              "#c:is_hill",
+              "#minecraft:is_mountain",
+              "#c:is_mountain"
+            ],
+            "time": "dusk"
+          },
+          "look": 32
+        },
+        {
+          "type": "deed",
+          "deed": "tended",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "tasks": [
+        {
+          "type": "bring",
+          "count": 32,
+          "items": [
+            "minecraft:wheat"
+          ],
+          "stars": 1
+        },
+        {
+          "type": "deed",
+          "deed": "harvested",
+          "count": 96
+        }
+      ]
+    }
+  ]
+}

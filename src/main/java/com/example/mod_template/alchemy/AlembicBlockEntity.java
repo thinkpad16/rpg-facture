@@ -197,6 +197,7 @@ public final class AlembicBlockEntity extends StationBlockEntity {
             give(p, elixir);
             // as much as two brews of its best potion
             ProfessionXp.award(p, Profession.ALCHEMIST, 2 * Alchemy.brewXp(best, grade));
+            com.example.mod_template.profession.Deed.DISTILLED.done(p);
             level.playSound(null, worldPosition, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 0.8f, 1.2f);
             p.displayClientMessage(Component.translatable("message.mod_template.alembic.elixir").withStyle(ChatFormatting.GOLD), true);
             return;
@@ -216,6 +217,7 @@ public final class AlembicBlockEntity extends StationBlockEntity {
         give(p, out);
         // half of what brewing the potion gives
         ProfessionXp.award(p, Profession.ALCHEMIST, Math.max(5 + 2 * grade, Alchemy.brewXp(recipe, grade) / 2));
+        com.example.mod_template.profession.Deed.DISTILLED.done(p);
         level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.8f, 1.1f);
         p.displayClientMessage(Component.translatable("message.mod_template.alembic.done", out.getHoverName())
             .withStyle(ChatFormatting.AQUA), true);

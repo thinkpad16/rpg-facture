@@ -31,7 +31,7 @@ public final class ClientJewelcraft {
         ClientPlayNetworking.registerGlobalReceiver(JewelcraftPayloads.Book.TYPE,
             (payload, context) -> {
                 ForgingRecipes.JEWEL_CLIENT.loadJson(payload.recipes());
-                if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("emi")) {
+                if (com.example.mod_template.client.compat.RecipeViewer.PRESENT) {
                     com.example.mod_template.client.compat.emi.EmiUnlocks.reload();
                 }
             });
