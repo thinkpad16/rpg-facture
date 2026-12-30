@@ -9,7 +9,17 @@
         {
           "type": "deed",
           "deed": "dishes",
-          "count": 150
+          "count": 100
+        },
+        {
+          "type": "bring",
+          "count": 8,
+          "items": [
+            "minecraft:rabbit_stew",
+            "minecraft:mushroom_stew",
+            "minecraft:beetroot_soup"
+          ],
+          "stars": 3
         }
       ]
     }

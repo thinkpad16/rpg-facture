@@ -36,6 +36,10 @@
           "type": "bring",
           "count": 12,
           "items": [
+            "mod_template:ambermorel_mushroom",
+            "mod_template:gloomshroom_mushroom",
+            "mod_template:amber_moss_clump",
+            "mod_template:starlight_moss_clump",
             "#mod_template:powders"
           ],
           "stars": 3

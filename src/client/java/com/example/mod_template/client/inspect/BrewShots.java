@@ -139,6 +139,11 @@ public final class BrewShots {
             case 3 -> brew(mc);
             case 5 -> StationShots.step(mc, since);
             case 6 -> book(mc);
+            case 7 -> wisp(mc);
+            case 8 -> pages(mc);
+            case 10 -> oil(mc);
+            case 11 -> things(mc);
+            case 12 -> trail(mc);
             case 4 -> {
                 look(mc, BrewParts.TRAY, true);
                 if (since == 14) {
@@ -190,18 +195,18 @@ public final class BrewShots {
                 point(mc, x + 152 + 14 + 118, y + 68);
             }
             case 54 -> shot(mc, "b1_jug");
-            case 56 -> s.mouseClicked(x + 12 + 24 + 8, y - 8, 0);
+            case 56 -> s.mouseClicked(x + 12 + 72 + 8, y - 8, 0);
             case 58 -> point(mc, x + 152 + 14 + 30, y + 168);
             case 64 -> shot(mc, "b2_ready");
-            case 66 -> s.mouseClicked(x + 12 + 48 + 8, y - 8, 0);
+            case 66 -> s.mouseClicked(x + 12 + 96 + 8, y - 8, 0);
             case 68 -> point(mc, x + 40, y + 160);
             case 74 -> shot(mc, "b3_pinned");
-            case 76 -> s.mouseClicked(x + 12 + 96 + 8, y - 8, 0);
+            case 76 -> s.mouseClicked(x + 12 + 144 + 8, y - 8, 0);
             case 78 -> s.mouseClicked(x + 23, y + 38, 0);
-            case 80 -> point(mc, x + 12 + 96 + 8, y - 8);
+            case 80 -> point(mc, x + 12 + 144 + 8, y - 8);
             case 86 -> shot(mc, "b4_bases");
-            case 87 -> s.mouseClicked(x + 12 + 120 + 8, y - 8, 0);
-            case 88 -> point(mc, x + 12 + 120 + 8, y - 8);
+            case 87 -> s.mouseClicked(x + 12 + 168 + 8, y - 8, 0);
+            case 88 -> point(mc, x + 12 + 168 + 8, y - 8);
             case 94 -> shot(mc, "b5_stand");
             case 96 -> { // the stars are taken off again: they are kept for good
                 s.mouseClicked(x + 12 + 8, y - 8, 0);
@@ -229,6 +234,342 @@ public final class BrewShots {
         } else if (since == 190) {
             next(mc);
         }
+    }
+
+    /** «pages»: the pages of elixirs and of secret formulas. */
+    private static void pages(Minecraft mc) {
+        if (since < 34) {
+            look(mc, BrewParts.BOOK, true);
+            if (since == 30) {
+                tap(mc);
+            }
+            return;
+        }
+        var s = mc.screen;
+        if (s == null) {
+            if (since == 60) {
+                ModTemplate.LOGGER.error("BREW FAIL the book did not open");
+            }
+            if (since >= 60) {
+                next(mc);
+            }
+            return;
+        }
+        int x = (s.width - 304) / 2;
+        int y = (s.height - 190) / 2;
+        switch (since) {
+            case 40 -> s.mouseClicked(x + 12 + 24 + 8, y - 8, 0);
+            case 41 -> point(mc, 4, 4);
+            case 48 -> shot(mc, "e0_start");
+            case 50 -> {
+                s.mouseClicked(x + 12 + 5 * 14 + 5, y + 15, 0); // an ether, a powder, two catalysts
+                s.mouseClicked(x + 12 + 4 * 21 + 5, y + 33, 0);
+                s.mouseClicked(x + 12 + 18 + 5, y + 46 + 5, 0);
+                s.mouseClicked(x + 12 + 3 * 18 + 5, y + 46 + 23, 0);
+            }
+            case 58 -> shot(mc, "e1_two");
+            case 60 -> point(mc, x + 12 + 5, y + 15);
+            case 66 -> shot(mc, "e2_ether");
+            case 68 -> point(mc, x + 12 + 2 * 18 + 5, y + 46 + 18 + 5);
+            case 74 -> shot(mc, "e3_catalyst");
+            case 76 -> s.mouseClicked(x + 12 + 48 + 8, y - 8, 0);
+            case 77 -> point(mc, 4, 4);
+            case 84 -> shot(mc, "s0_secrets");
+            case 86 -> s.mouseClicked(x + 30 + 5, y + 25 + 15 + 5, 0);
+            case 92 -> shot(mc, "s1_tries");
+            case 94 -> s.mouseClicked(x + 30 + 5, y + 25 + 5, 0);
+            case 100 -> shot(mc, "s2_found");
+            case 102 -> s.mouseClicked(x + 30 + 36 + 5, y + 25 + 30 + 5, 0);
+            case 104 -> point(mc, x + 152 + 14 + 30, y + 168);
+            case 110 -> shot(mc, "s3_new");
+            case 112 -> {
+                s.mouseClicked(x + 12 + 8, y - 8, 0);
+                mc.setScreen(null);
+                next(mc);
+            }
+            default -> { }
+        }
+    }
+
+    /** Something found, something half known. */
+    private static void searched(ServerPlayer p) {
+        var search = AlchemistData.of(p).search();
+        var secrets = com.example.mod_template.alchemy.formula.Secrets.get(p.server);
+        for (int n : new int[] {0, 3, 6, 9}) {
+            if (!search.solved().contains(n)) {
+                search.solve(n);
+            }
+        }
+        for (var ether : com.example.mod_template.alchemy.ether.Ether.values()) { // an atlas filled more and more, the last ether whole
+            var stuffs = com.example.mod_template.alchemy.formula.Catalyst.present();
+            for (int i = 0; i < stuffs.size() * (ether.ordinal() + 1) / 9; i++) {
+                AlchemistData.of(p).atlas().add(com.example.mod_template.alchemy.formula.Atlas.pair(ether, stuffs.get(i)));
+            }
+        }
+        search.seek(1);
+        search.hint(1, 0);
+        search.hint(1, 2);
+        var secret = secrets.formula(1);
+        var all = com.example.mod_template.alchemy.formula.Catalyst.present();
+        for (int i = 0; i < 7; i++) {
+            var f = new com.example.mod_template.alchemy.formula.Formula(secret.ether(), com.example.mod_template.alchemy.formula.Formula.POWDER_KINDS.get(i % 6),
+                i > 3 ? secret.first() : all.get(i), all.get(i + 9) == secret.first() ? all.get(i + 1) : all.get(i + 9));
+            search.tried(f.id() + "|" + com.example.mod_template.alchemy.formula.Secrets.compare(secret, f).pack());
+        }
+    }
+
+    private static com.example.mod_template.alchemy.ether.EtherWisp wisp;
+
+    /** «wisp:fire»: a wisp in the open, the lamp in hand; the eye follows it a little late, as a player's does. */
+    private static void wisp(Minecraft mc) {
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getItem(i).getItem() instanceof com.example.mod_template.alchemy.ether.EtherLamp) {
+                mc.player.getInventory().selected = i;
+            }
+        }
+        if (since == 1) {
+            server(mc, BrewShots::open);
+        }
+        if (since < 60) {
+            return;
+        }
+        if (wisp == null || wisp.isRemoved()) {
+            wisp = null;
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof com.example.mod_template.alchemy.ether.EtherWisp w && (wisp == null || w.distanceTo(mc.player) < wisp.distanceTo(mc.player))) {
+                    wisp = w;
+                }
+            }
+        }
+        int got = mc.player.getInventory().countItem(com.example.mod_template.alchemy.ether.EtherContent.flask(
+            com.example.mod_template.alchemy.ether.Ether.byId(name.substring(5))));
+        if (wisp != null && since < 700) {
+            Vec3 d = wisp.heart().subtract(mc.player.getEyePosition());
+            float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+            float pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
+            mc.player.setYRot(Mth.approachDegrees(mc.player.getYRot(), yaw, badly ? 1.5f : 9f));
+            mc.player.setXRot(Mth.approachDegrees(mc.player.getXRot(), pitch, badly ? 1.5f : 9f));
+            boolean far = d.length() > 6;
+            KeyMapping.set(InputConstants.getKey(mc.options.keyUp.saveString()), far);
+            if (since == 66) {
+                shot(mc, "w0_seen");
+            }
+            if (far && since % 40 == 0) {
+                shot(mc, "w1_way" + since);
+            }
+            if (!far) {
+                press(mc, true);
+                shot(mc, "w2_near");
+            }
+            if (wisp.fill() > 0.55f) {
+                shot(mc, "w3_drawn" + got);
+            }
+            if (got > 0) {
+                shot(mc, "w4_caught" + got);
+            }
+        }
+        if (got >= 3 || since == 760) {
+            KeyMapping.set(InputConstants.getKey(mc.options.keyUp.saveString()), false);
+            press(mc, false);
+            ModTemplate.LOGGER.info("BREW {} {} -> {} bottles in {} ticks", got >= 2 ? "ok  " : "FAIL", name, got, since);
+            next(mc);
+        }
+    }
+
+    /** «trail:life»: an elder wisp is drawn to the last bottle, then followed on foot to the spring it leads to. */
+    private static void trail(Minecraft mc) {
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getItem(i).getItem() instanceof com.example.mod_template.alchemy.ether.EtherLamp) {
+                mc.player.getInventory().selected = i;
+            }
+        }
+        if (since == 1) {
+            server(mc, BrewShots::open);
+        }
+        if (since < 60) {
+            return;
+        }
+        if (wisp == null || wisp.isRemoved()) {
+            wisp = null;
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e instanceof com.example.mod_template.alchemy.ether.EtherWisp w && w.elder()) {
+                    wisp = w;
+                }
+            }
+        }
+        boolean spring = wisp != null && wisp.spring();
+        boolean over = wisp == null || since > 2400 || spring && wisp.been(0) > 90;
+        if (wisp != null && !over) {
+            Vec3 d = wisp.heart().add(0, spring ? 0.9 : 0, 0).subtract(mc.player.getEyePosition());
+            float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+            float pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
+            mc.player.setYRot(Mth.approachDegrees(mc.player.getYRot(), yaw, 9f));
+            mc.player.setXRot(Mth.approachDegrees(mc.player.getXRot(), pitch, 9f));
+            boolean on = d.horizontalDistance() > (spring ? 6 : 5);
+            KeyMapping.set(InputConstants.getKey(mc.options.keyUp.saveString()), on);
+            KeyMapping.set(InputConstants.getKey(mc.options.keyJump.saveString()), on && (mc.player.horizontalCollision || mc.player.isInWater()));
+            press(mc, wisp.free() && !on);
+            if (wisp.leads() && wisp.been(0) > 12) {
+                shot(mc, "t0_calls");
+            }
+            if (wisp.leads() && wisp.been(0) > 60 && d.length() > 9) {
+                shot(mc, "t1_leads");
+            }
+            if (spring && wisp.been(0) > 12) {
+                shot(mc, "t2_opens");
+            }
+            if (spring && wisp.been(0) > 70) {
+                shot(mc, "t3_spring");
+            }
+        }
+        if (over) {
+            for (var key : new KeyMapping[] {mc.options.keyUp, mc.options.keyJump}) {
+                KeyMapping.set(InputConstants.getKey(key.saveString()), false);
+            }
+            press(mc, false);
+            ModTemplate.LOGGER.info("BREW {} {} -> {} in {} ticks", spring ? "ok  " : "FAIL", name, spring ? "a spring" : "no spring", since);
+            next(mc);
+        }
+    }
+
+    /** «oil:fire»: the oil rubbed into a sword, the blade dripping, a blow on a zombie. */
+    private static void oil(Minecraft mc) {
+        if (since == 1) {
+            mc.player.getInventory().selected = 0;
+            server(mc, p -> {
+                BlockPos at = meadow(p.serverLevel());
+                p.serverLevel().setDayTime(6000);
+                p.connection.teleport(at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.5, 0f, 12f);
+                p.getInventory().clearContent();
+                p.removeAllEffects();
+                ItemStack oil = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ModTemplate.id(name.substring(4) + "_oil")), 2);
+                com.example.mod_template.alchemy.PotionGrade.write(oil, com.example.mod_template.alchemy.PotionGrade.PERFECT);
+                p.getInventory().selected = 0;
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, oil);
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+            });
+        } else if (since == 60) {
+            press(mc, true);
+        } else if (since == 76) {
+            shot(mc, "o0_rub");
+        } else if (since == 100) {
+            press(mc, false);
+            server(mc, p -> {
+                ItemStack sword = p.getOffhandItem();
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+                p.server.setDifficulty(net.minecraft.world.Difficulty.EASY, true);
+                p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(24)).forEach(e -> e.discard());
+                var husk = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+                husk.setNoAi(true);
+                husk.moveTo(p.getX(), p.getY(), p.getZ() + 2.4, 180f, 0f);
+                husk.setYHeadRot(180f);
+                p.serverLevel().addFreshEntity(husk);
+            });
+        } else if (since == 130) {
+            shot(mc, "o1_drips");
+            KeyMapping.click(InputConstants.getKey(mc.options.keyAttack.saveString()));
+        } else if (since > 130 && since < 160) {
+            if (since % 3 == 0) {
+                shot(mc, "o2_blow" + since);
+            }
+        } else if (since == 170) {
+            server(mc, p -> ModTemplate.LOGGER.info("BREW ok   {} coat {}", name, com.example.mod_template.alchemy.WeaponOil.coat(p.getMainHandItem())));
+            next(mc);
+        }
+    }
+
+    /** The new things' own words: each is pointed at in the bag. */
+    private static void things(Minecraft mc) {
+        if (since == 1) {
+            server(mc, p -> {
+                p.getInventory().clearContent();
+                var fire = com.example.mod_template.alchemy.ether.Ether.FIRE;
+                var f = new com.example.mod_template.alchemy.formula.Formula(fire, com.example.mod_template.gather.GatherKind.HERB,
+                    com.example.mod_template.alchemy.formula.Catalyst.BLAZE, com.example.mod_template.alchemy.formula.Catalyst.PRISMARINE);
+                ItemStack elixir = com.example.mod_template.alchemy.formula.ElixirItem.make(f, 3, 1.6f);
+                com.example.mod_template.alchemy.PotionGrade.write(elixir, com.example.mod_template.alchemy.PotionGrade.PERFECT);
+                var hidden = com.example.mod_template.alchemy.formula.Secrets.get(p.server).formula(4);
+                ItemStack secret = com.example.mod_template.alchemy.formula.Secrets.reveal(p.server, hidden.id(),
+                    com.example.mod_template.alchemy.formula.ElixirItem.make(hidden, 1, 1f));
+                ItemStack sword = new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+                ItemStack oil = new ItemStack(com.example.mod_template.alchemy.AlchemyContent.oils().get(1));
+                com.example.mod_template.alchemy.PotionGrade.write(oil, com.example.mod_template.alchemy.PotionGrade.PERFECT);
+                p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, sword);
+                p.getInventory().selected = 0;
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, oil.copy());
+                com.example.mod_template.alchemy.WeaponOil.rub(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                ItemStack coated = p.getOffhandItem().copy();
+                p.getInventory().clearContent();
+                ItemStack[] row = {new ItemStack(com.example.mod_template.alchemy.ether.EtherContent.LAMP),
+                    com.example.mod_template.alchemy.ether.EtherContent.flask(fire, 3), elixir, secret, oil, coated,
+                    new ItemStack(net.minecraft.world.item.Items.PRISMARINE_SHARD)};
+                for (int i = 0; i < row.length; i++) {
+                    p.getInventory().setItem(9 + i, row[i]);
+                }
+                int i = 18;
+                for (var item : com.example.mod_template.alchemy.AlchemyContent.oils()) {
+                    p.getInventory().setItem(i++, new ItemStack(item));
+                }
+            });
+        } else if (since == 20) {
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        } else if (since > 24 && since < 24 + 7 * 8 && mc.screen != null) {
+            int i = (since - 25) / 8;
+            point(mc, (mc.screen.width - 176) / 2.0 + 8 + 18 * i + 8, (mc.screen.height - 166) / 2.0 + 84 + 8);
+            if ((since - 25) % 8 == 7) {
+                shot(mc, "t" + i);
+            }
+        } else if (since == 90) {
+            mc.setScreen(null);
+            server(mc, p -> com.example.mod_template.alchemy.formula.ElixirItem.make(com.example.mod_template.alchemy.formula.Secrets.get(p.server).formula(4), 3, 1f)
+                .finishUsingItem(p.level(), p));
+        } else if (since == 100) {
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            point(mc, 2, 2);
+        } else if (since == 110) {
+            shot(mc, "t8_effects");
+            mc.setScreen(null);
+            next(mc);
+        }
+    }
+
+    /** Dry ground with a clear way of a dozen steps to the south. */
+    private static BlockPos meadow(ServerLevel level) {
+        var top = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING;
+        for (int i = 0; i < 80; i++) {
+            BlockPos at = level.getHeightmapPos(top, table.offset((int) (Math.cos(i * 0.9) * (60 + i * 12)), 0, (int) (Math.sin(i * 0.9) * (60 + i * 12))));
+            boolean good = true;
+            for (int z = 0; good && z <= 14; z += 2) {
+                BlockPos step = level.getHeightmapPos(top, at.offset(z / 6, 0, z));
+                good = Math.abs(step.getY() - at.getY()) <= 1 && level.getFluidState(step.below()).isEmpty()
+                    && level.getBlockState(step.below()).isSolid() && !level.getBlockState(step.below()).is(net.minecraft.tags.BlockTags.LEAVES);
+            }
+            if (good) {
+                return at;
+            }
+        }
+        throw new IllegalStateException("no meadow");
+    }
+
+    /** Out of doors, a wisp some steps ahead. */
+    private static void open(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        var ether = com.example.mod_template.alchemy.ether.Ether.byId(name.substring(name.indexOf(':') + 1));
+        com.example.mod_template.profession.ProfessionService.get(p).setLevel(com.example.mod_template.profession.Profession.ALCHEMIST, 100);
+        com.example.mod_template.profession.ProfessionService.changed(p);
+        boolean night = ether == com.example.mod_template.alchemy.ether.Ether.ARCANE || ether == com.example.mod_template.alchemy.ether.Ether.SOUL;
+        level.getEntitiesOfClass(com.example.mod_template.alchemy.ether.EtherWisp.class, p.getBoundingBox().inflate(300)).forEach(e -> e.discard());
+        p.server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+        p.setHealth(p.getMaxHealth());
+        level.setDayTime(night ? 18000 : ether == com.example.mod_template.alchemy.ether.Ether.STORM ? 12800 : 6000);
+        BlockPos at = meadow(level);
+        p.connection.teleport(at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.5, 0f, 5f);
+        p.getInventory().clearContent();
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.example.mod_template.alchemy.ether.EtherContent.LAMP));
+        p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 8));
+        BlockPos there = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.offset(2, 0, 11));
+        com.example.mod_template.alchemy.ether.EtherWorld.call(level, there.above(), ether, 100, name.startsWith("trail:") || number("FALLEN_EDEN_BREW_ELDER") > 0);
     }
 
     /** The mouse, as the screen sees it. */
@@ -285,6 +626,8 @@ public final class BrewShots {
 
     /** Back to the table; FALLEN_EDEN_BREW_SEALS=n: with so many recipes sealed already. */
     private static void home(ServerPlayer p) {
+        ProfessionService.get(p).setLevel(Profession.ALCHEMIST, 100); // the stations are shown at a lower one
+        ProfessionService.changed(p);
         var clean = com.example.mod_template.alchemy.AlchemistData.of(p).flawless();
         clean.clear();
         var all = com.example.mod_template.alchemy.brew.BrewSteps.all(p.level());
@@ -313,9 +656,35 @@ public final class BrewShots {
         name = badly ? r.substring(1) : r;
         SHOT.clear();
         press(mc, false);
-        if (name.startsWith("grind:") || name.startsWith("rack") || name.startsWith("distill") || name.startsWith("blend") || name.startsWith("runes")) {
+        if (name.startsWith("grind:") || name.startsWith("rack") || name.startsWith("shelf") || name.startsWith("distill") || name.startsWith("blend") || name.startsWith("runes")) {
             server(mc, BrewShots::station);
             go(5);
+            return;
+        }
+        if (name.startsWith("wisp:")) {
+            wisp = null;
+            go(7);
+            return;
+        }
+        if (name.startsWith("trail:")) {
+            wisp = null;
+            go(12);
+            return;
+        }
+        if (name.startsWith("oil:")) {
+            go(10);
+            return;
+        }
+        if (name.equals("things")) {
+            go(11);
+            return;
+        }
+        if (name.equals("pages")) {
+            name = "mod_template:formula/earth/resin/iron/blaze";
+            server(mc, BrewShots::home);
+            server(mc, BrewShots::pockets);
+            server(mc, BrewShots::searched);
+            go(8);
             return;
         }
         if (name.equals("book")) {
@@ -580,6 +949,7 @@ public final class BrewShots {
         level.setWeatherParameters(100000, 0, false, false);
         p.setGameMode(GameType.SURVIVAL);
         p.removeAllEffects();
+        p.removeEffect(net.ledok.potions_ld.registry.EffectRegistry.POTION_SICKNESS); // it outlasts milk, and this world came with it
         Vec3 at = BrewParts.toWorld(17, 0, -11, table, Direction.NORTH);
         p.connection.teleport(at.x, Y, at.z, 0f, 40f);
         var data = ProfessionService.get(p);
@@ -609,7 +979,8 @@ public final class BrewShots {
     private static void pockets(ServerPlayer p) {
         p.getInventory().clearContent();
         table(p.serverLevel());
-        for (var r : com.example.mod_template.alchemy.brew.BrewSteps.all(p.level())) {
+        var formula = com.example.mod_template.alchemy.formula.Formula.of(ResourceLocation.parse(name));
+        for (var r : formula != null ? java.util.List.of(formula.recipe()) : com.example.mod_template.alchemy.brew.BrewSteps.all(p.level())) {
             if (!r.id().toString().equals(name)) {
                 continue;
             }

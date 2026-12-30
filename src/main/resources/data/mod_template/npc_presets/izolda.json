@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.izolda",
-      "color": "gold"
+      "translate": "npc.mod_template.izolda"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "makena"
+      "name": "mod_template:entity/mentor/izolda"
     },
     "dialog": "mod_template:izolda",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

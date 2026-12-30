@@ -2,24 +2,31 @@ package com.example.mod_template.client.alchemy;
 
 import com.example.mod_template.alchemy.AlchemyContent;
 import com.example.mod_template.alchemy.PotionGrade;
+import com.example.mod_template.alchemy.RecipeSheet;
 import com.example.mod_template.alchemy.brew.BrewBase;
 import com.example.mod_template.alchemy.WeaponOil;
 import com.example.mod_template.client.profession.ProfessionProgress;
+import com.example.mod_template.client.profession.ProfessionUiPrefs;
 import com.example.mod_template.herb.HerbQuality;
 import com.example.mod_template.profession.Profession;
+import com.example.mod_template.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.ledok.potions_ld.recipe.CountedIngredient;
 import net.ledok.potions_ld.recipe.PotionBrewingRecipeType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -38,8 +45,32 @@ public final class ClientAlchemy {
         StationClient.register();
         WorkHand.register();
         ItemTooltipCallback.EVENT.register(ClientAlchemy::tooltip);
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            ItemStack held = player.getItemInHand(hand);
+            ResourceLocation recipe = RecipeSheet.recipe(held);
+            if (recipe != null && player instanceof LocalPlayer reader) {
+                read(reader, recipe);
+            }
+            return InteractionResultHolder.pass(held);
+        });
         BrewLooks.register();
         BrewClient.register();
+        ClientEther.register();
+    }
+
+    /** A written recipe is read: it is marked with a star in the reader's own book. */
+    private static void read(LocalPlayer reader, ResourceLocation recipe) {
+        int level = ProfessionProgress.levelIn(Profession.ALCHEMIST);
+        String id = recipe.toString();
+        boolean had = ProfessionUiPrefs.brewPinned(id);
+        if (level >= 0 && !had) {
+            ProfessionUiPrefs.pinBrew(id);
+            reader.playSound(ModSounds.get("brew.stamp"), 0.5f, 1.3f);
+        }
+        int need = com.example.mod_template.alchemy.Alchemy.recipeLevel(recipe);
+        reader.displayClientMessage(level < 0 ? Component.translatable("message.mod_template.written_recipe.not_yours")
+            : level < need ? Component.translatable("message.mod_template.written_recipe.later", need)
+            : Component.translatable(had ? "message.mod_template.written_recipe.marked_already" : "message.mod_template.written_recipe.marked"), true);
     }
 
     private static void tooltip(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.TooltipFlag flag,
@@ -121,8 +152,14 @@ public final class ClientAlchemy {
             lines.add(1, Component.translatable("tooltip.mod_template.oil.coat." + WeaponOil.id(kind), coat.getInt("hits"))
                 .withStyle(WeaponOil.color(kind)));
         }
+        var catalyst = com.example.mod_template.alchemy.formula.Catalyst.of(stack);
+        if (catalyst != null && ProfessionProgress.levelIn(Profession.ALCHEMIST) >= catalyst.level()) {
+            for (var line : com.example.mod_template.alchemy.formula.ElixirEffects.lines(com.example.mod_template.alchemy.formula.ElixirEffects.catalyst(catalyst), 4)) {
+                lines.add(Component.translatable("tooltip.mod_template.catalyst", line.text()).withStyle(ChatFormatting.DARK_AQUA));
+            }
+        }
         String hint = stack.is(AlchemyContent.MORTAR.asItem()) ? "mortar" : stack.is(AlchemyContent.ALEMBIC.asItem()) ? "alembic"
-            : stack.is(AlchemyContent.CIRCLE.asItem()) ? "transmutation_circle"
+            : stack.is(AlchemyContent.CIRCLE.asItem()) ? "transmutation_circle" : stack.is(AlchemyContent.SHELF.asItem()) ? "alchemist_shelf"
             : stack.is(AlchemyContent.PHILOSOPHERS_STONE) ? "philosophers_stone" : null;
         if (hint != null) {
             lines.add(Component.translatable("tooltip.mod_template." + hint).withStyle(ChatFormatting.GRAY));

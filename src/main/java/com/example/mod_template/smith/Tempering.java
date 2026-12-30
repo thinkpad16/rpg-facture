@@ -52,7 +52,9 @@ public final class Tempering {
     public static final int LEVEL = 30;
     public static final int COOLDOWN = 160;
     public static final int SLOW_TICKS = 50;
-    public static final int BURN_SECONDS = 3;
+    /** Fire of the special quench: this much damage, or this share of the striker's own fire power when that is more. */
+    public static final float FLAME_DAMAGE = 3f;
+    public static final float FLAME_SHARE = 0.25f;
     public static final float HEAL = 2f;
 
     public enum Kind {
@@ -226,7 +228,8 @@ public final class Tempering {
         }
         switch (kind) {
             case ICE -> victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1), player);
-            case FLAME -> victim.igniteForSeconds(BURN_SECONDS);
+            case FLAME -> com.example.mod_template.alchemy.ether.SchoolPower.strike(victim, player,
+                com.example.mod_template.alchemy.ether.Ether.FIRE, flame(player));
             case SOUL -> {
                 if (player.getHealth() >= player.getMaxHealth()) {
                     return; // nothing to heal: it waits for a blow that needs it
@@ -237,6 +240,12 @@ public final class Tempering {
         READY.put(player, now + COOLDOWN);
         LivingEntity at = kind == Kind.SOUL ? player : victim;
         level.sendParticles(kind.puff, at.getX(), at.getY(0.6), at.getZ(), 8, 0.25, 0.3, 0.25, 0.02);
+    }
+
+    private static float flame(ServerPlayer player) {
+        var power = com.example.mod_template.alchemy.ether.Ether.attribute(com.example.mod_template.alchemy.ether.Ether.FIRE.power());
+        double own = power == null || player.getAttribute(power) == null ? 0 : player.getAttributeValue(power);
+        return Math.max(FLAME_DAMAGE, (float) (own * FLAME_SHARE));
     }
 
     private static void say(ServerPlayer p, String key, ChatFormatting color) {

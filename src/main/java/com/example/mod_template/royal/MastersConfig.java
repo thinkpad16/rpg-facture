@@ -1,6 +1,7 @@
 package com.example.mod_template.royal;
 
 import com.example.mod_template.ModTemplate;
+import com.example.mod_template.alchemy.formula.ElixirRules;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
@@ -12,7 +13,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** {@code config/mod_template_masters.json}: the falling star, the order board and the pan's finds. Read when the server starts. */
+/**
+ * {@code config/mod_template_masters.json}: the falling star, the order board, the pan's finds and the elixirs. Read when
+ * the server starts and by {@code /alchemy reload}.
+ */
 public final class MastersConfig {
 
     /** The server's clock for «every day at 20:00» and for the day of the royal orders. */
@@ -20,6 +24,7 @@ public final class MastersConfig {
     public Starfall starfall = new Starfall();
     public Orders orders = new Orders();
     public Finds finds = new Finds();
+    public Elixirs elixirs = new Elixirs();
 
     public static final class Starfall {
         public boolean enabled = true;
@@ -57,32 +62,65 @@ public final class MastersConfig {
         public int oldCoin = 10;
     }
 
+    public static final class Elixirs {
+        /** Percent of the usual strength, for every elixir at once. */
+        public int strength = ElixirRules.STRENGTH;
+        /** How long an elixir works, before its powder and its brewer add to that. */
+        public int minutes = ElixirRules.MINUTES;
+        /** How often the lamp calls wisps out, percent of the usual; 0: never. */
+        public int wisps = 100;
+        /** Whether a spent elder wisp leads to a spring. */
+        public boolean springs = true;
+        /** Whether one who has found a secret formula may write it down for others. */
+        public boolean secretSheets = true;
+    }
+
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static MastersConfig now = new MastersConfig();
+    /** The owner's file could not be read: it is not written over. */
+    private static boolean broken;
 
     public static MastersConfig get() {
         return now;
     }
 
-    public static void load() {
-        Path file = FabricLoader.getInstance().getConfigDir().resolve("mod_template_masters.json");
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("mod_template_masters.json");
+    }
+
+    /** False when the file cannot be read: what was in force stays so. */
+    public static boolean load() {
+        Path file = file();
         MastersConfig read = null;
         if (Files.exists(file)) {
             try {
                 read = GSON.fromJson(Files.readString(file), MastersConfig.class);
             } catch (IOException | JsonParseException e) {
                 // the owner's file stays as it is: they will want to mend it, not to find it overwritten
-                ModTemplate.LOGGER.error("config/mod_template_masters.json cannot be read, the usual numbers are used", e);
-                now = new MastersConfig();
-                return;
+                ModTemplate.LOGGER.error("config/mod_template_masters.json cannot be read, the numbers stay as they were", e);
+                broken = true;
+                return false;
             }
         }
+        broken = false;
         now = read == null ? new MastersConfig() : read;
+        save();
+        return true;
+    }
+
+    /** Puts what a command has changed in force and writes it down; false when it could not be written. */
+    public static boolean save() {
         now.mend();
+        ElixirRules.set(now.elixirs.strength, now.elixirs.minutes);
+        if (broken) {
+            return false;
+        }
         try {
-            Files.writeString(file, GSON.toJson(now));
+            Files.writeString(file(), GSON.toJson(now));
+            return true;
         } catch (IOException e) {
             ModTemplate.LOGGER.warn("config/mod_template_masters.json cannot be written", e);
+            return false;
         }
     }
 
@@ -91,6 +129,10 @@ public final class MastersConfig {
         orders = orders == null ? new Orders() : orders;
         finds = finds == null ? new Finds() : finds;
         finds.oldCoin = clamp(finds.oldCoin, 1, 100_000);
+        elixirs = elixirs == null ? new Elixirs() : elixirs;
+        elixirs.strength = clamp(elixirs.strength, 10, 300);
+        elixirs.minutes = clamp(elixirs.minutes, 1, 60);
+        elixirs.wisps = clamp(elixirs.wisps, 0, 400);
         Starfall s = starfall;
         s.hour = clamp(s.hour, 0, 23);
         s.minute = clamp(s.minute, 0, 59);

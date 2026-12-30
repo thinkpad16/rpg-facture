@@ -2938,8 +2938,11 @@ class ModTemplateTest {
 
     @Test
     void alchemistOilsStarsDrinkTimesAndBrewArtAreConsistent() throws Exception {
-        // five oils, each with its own effect; the oil's grade, «Бойові масла» and a poison groove add blows
-        String[] oils = {"poison", "fire", "frost", "weakness", "blessed"};
+        // the oils, each with its own effect; the oil's grade, «Бойові масла» and a poison groove add blows
+        String[] oils = java.util.Arrays.stream(com.example.mod_template.alchemy.OilKind.values())
+            .map(com.example.mod_template.alchemy.OilKind::id).toArray(String[]::new);
+        assertEquals(java.util.List.of("poison", "fire", "frost", "weakness", "blessed"), java.util.List.of(oils).subList(0, 5),
+            "a coat keeps its oil by number");
         for (int k = 0; k < oils.length; k++) {
             assertEquals(oils[k], com.example.mod_template.alchemy.WeaponOil.id(k));
         }
@@ -2949,7 +2952,9 @@ class ModTemplateTest {
         assertEquals(8, com.example.mod_template.alchemy.WeaponOil.hits(1, 0, 0));
         assertEquals(12, com.example.mod_template.alchemy.WeaponOil.hits(3, 0, 0));
         assertEquals(19, com.example.mod_template.alchemy.WeaponOil.hits(3, 2, 1));
-        for (int k = com.example.mod_template.alchemy.WeaponOil.POISON; k <= com.example.mod_template.alchemy.WeaponOil.WEAKNESS; k++) {
+        assertEquals(0, com.example.mod_template.alchemy.WeaponOil.seconds(com.example.mod_template.alchemy.WeaponOil.FIRE, 3), "fire oil sets nothing on fire");
+        for (int k : new int[]{com.example.mod_template.alchemy.WeaponOil.POISON, com.example.mod_template.alchemy.WeaponOil.FROST,
+            com.example.mod_template.alchemy.WeaponOil.WEAKNESS}) {
             assertTrue(com.example.mod_template.alchemy.WeaponOil.seconds(k, 0) > 0, oils[k]);
             for (int g = 1; g < 4; g++) {
                 assertTrue(com.example.mod_template.alchemy.WeaponOil.seconds(k, g) > com.example.mod_template.alchemy.WeaponOil.seconds(k, g - 1),
@@ -2996,8 +3001,9 @@ class ModTemplateTest {
         assertEquals(1, com.example.mod_template.alchemy.BrewedDrinks.scaledAmplifier(0, 1));
         assertEquals(4, com.example.mod_template.alchemy.BrewedDrinks.scaledAmplifier(3, 5));
 
-        // three new oil recipes fit the 4-slot table; every oil and brew has its own 16x16 art and model
-        for (String oil : new String[]{"frost_oil", "weakness_oil", "blessed_oil"}) {
+        // the oil recipes fit the 4-slot table; every oil and brew has its own 16x16 art and model
+        for (String oil : java.util.Arrays.stream(oils).map(o -> o + "_oil").toList()) {
+            assertNotNull(com.example.mod_template.alchemy.Alchemy.LEVELS.get("mod_template:alchemy/" + oil), oil);
             try (var in = ModTemplateTest.class.getResourceAsStream("/data/mod_template/recipe/alchemy/" + oil + ".json")) {
                 assertNotNull(in, "Missing oil recipe " + oil);
                 JsonObject r = JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();

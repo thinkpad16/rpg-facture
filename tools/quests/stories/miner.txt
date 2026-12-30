@@ -125,7 +125,8 @@ item heart_of_heat | gem:ember | Жарина з-під дна | Ember from Belo
 
 = rank_1 | Вага | Weight | 0 | mod_template:royal_nugget*2
 . Перший ранг міряють спиною. Не нарікай і не лічи: камінь чує й те, й те. || The first rank is measured by your back. Don't grumble and don't count: stone hears both.
-# deed mined 80 | Розколи вісімдесят жил | Break eighty veins
+# deed mined 60 | Розколи шістдесят жил | Break sixty veins
+# deed panned 16 | Намий шістнадцять лотків: вода теж має вагу | Pan sixteen times: water has weight too
 ? Болить? То не біль, то гора тебе запам'ятовує. || Does it ache? That isn't pain, it's the mountain memorising you.
 ! Стоїш рівно. Отже, несеш правильно. || You stand straight. So you carry it right.
 = rank_2 | Вогонь у плавильні | Fire in the Crucible | 0 | mod_template:royal_nugget*2, mod_template:star_dust*2

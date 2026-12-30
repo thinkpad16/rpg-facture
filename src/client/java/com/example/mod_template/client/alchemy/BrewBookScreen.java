@@ -3,6 +3,7 @@ package com.example.mod_template.client.alchemy;
 import com.example.mod_template.alchemy.Alchemy;
 import com.example.mod_template.alchemy.VanillaBrews;
 import com.example.mod_template.alchemy.brew.BrewBase;
+import com.example.mod_template.alchemy.formula.Formula;
 import com.example.mod_template.alchemy.brew.BrewNet;
 import com.example.mod_template.alchemy.brew.BrewPlan;
 import com.example.mod_template.alchemy.brew.BrewSeals;
@@ -28,6 +29,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -57,7 +59,8 @@ public final class BrewBookScreen extends Screen {
 
     /** The tabs over the book. */
     private enum Tab {
-        ALL("pages"), READY("ready"), PINNED("star"), UNSEALED("seal_1"), BASES("jug"),
+        ALL("pages"), /** Elixirs put together from ethers, powders and catalysts, and the secret ones among them. */
+        ELIXIRS(null), SECRETS(null), READY("ready"), PINNED("star"), UNSEALED("seal_1"), BASES("jug"),
         /** What the brewing stand makes too: with the potions of other mods there are hundreds, so they keep to their own page. */
         STAND(null);
 
@@ -76,6 +79,7 @@ public final class BrewBookScreen extends Screen {
                 case UNSEALED -> e.flawless() == 0 && !e.stand();
                 case BASES -> BrewBase.of(e.recipe().value().output()) != null;
                 case STAND -> e.stand();
+                case ELIXIRS, SECRETS -> false;
             };
         }
     }
@@ -100,12 +104,18 @@ public final class BrewBookScreen extends Screen {
     private final float speed;
     private final List<String> journal;
     private final Map<String, Integer> flawless;
+    private final CompoundTag secrets;
+    private final List<String> atlas;
+    private ElixirPage elixir;
+    private SecretPage secret;
     /** What lies in the chests beside the table and goes into some brew. */
     private final List<ItemStack> stored;
     /** How many recipes the table has in all, and how many of them this master has sealed. */
     private int recipes;
     private int sealed;
     private final List<Entry> all = new ArrayList<>();
+    /** The elixirs marked with a star: they are in no list of recipes, so they are put together here. */
+    private List<Entry> elixirs = List.of();
     private List<Entry> shown = List.of();
     private Entry chosen;
     private int page;
@@ -115,13 +125,16 @@ public final class BrewBookScreen extends Screen {
     private int x;
     private int y;
 
-    private BrewBookScreen(BlockPos pos, float speed, List<String> journal, Map<String, Integer> flawless, List<ItemStack> stored) {
+    private BrewBookScreen(BlockPos pos, float speed, List<String> journal, Map<String, Integer> flawless, List<ItemStack> stored,
+                           CompoundTag secrets, List<String> atlas) {
         super(Component.translatable("screen.mod_template.brew_book"));
         this.pos = pos;
         this.speed = speed;
         this.journal = journal;
         this.flawless = flawless;
         this.stored = stored;
+        this.secrets = secrets;
+        this.atlas = atlas;
     }
 
     static void open(BrewNet.OpenBook payload) {
@@ -129,7 +142,8 @@ public final class BrewBookScreen extends Screen {
         if (mc.level == null || mc.player == null || !(mc.level.getBlockEntity(payload.pos()) instanceof AlchemyTableBlockEntity)) {
             return;
         }
-        mc.setScreen(new BrewBookScreen(payload.pos(), payload.speed(), payload.journal(), payload.flawless(), payload.stored()));
+        mc.setScreen(new BrewBookScreen(payload.pos(), payload.speed(), payload.journal(), payload.flawless(), payload.stored(),
+            payload.secrets(), payload.atlas()));
         mc.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.get("brew.page"), 1f, 0.7f));
     }
 
@@ -152,10 +166,82 @@ public final class BrewBookScreen extends Screen {
             filter();
         });
         addRenderableWidget(search);
-        if (all.isEmpty()) {
+        boolean first = all.isEmpty();
+        if (first) {
             read();
         }
+        int level = ProfessionProgress.levelIn(Profession.ALCHEMIST);
+        elixir = new ElixirPage(level, this::have, atlas);
+        secret = new SecretPage(secrets, level);
+        marked();
         filter();
+        if (first) {
+            openOn();
+        }
+        leaf();
+    }
+
+    /** The book opens on the elixir that lies on the table, or on the marked one looked at last. */
+    private void openOn() {
+        AlchemyTableBlockEntity table = table();
+        ResourceLocation on = table == null ? null : table.brewing() != null ? table.brewing().id() : table.offered();
+        Formula f = on == null ? null : Formula.of(on);
+        if (f != null) {
+            ElixirPage.show(f);
+            tab = Tab.ELIXIRS;
+        } else if (on == null && tab == Tab.PINNED) {
+            shown.stream().filter(e -> e.recipe().id().equals(lastRecipe)).findFirst().ifPresent(e -> chosen = e);
+        }
+    }
+
+    /** The marked elixirs this alchemist is up to; what a mod that went away made is passed over. */
+    private void marked() {
+        int level = ProfessionProgress.levelIn(Profession.ALCHEMIST);
+        List<Entry> out = new ArrayList<>();
+        for (String id : ProfessionUiPrefs.brewPins()) {
+            ResourceLocation at = ResourceLocation.tryParse(id);
+            Formula f = at == null ? null : Formula.of(at);
+            if (f != null && f.level() <= level && table() != null) {
+                out.add(entry(f, secret.number(f)));
+            }
+        }
+        out.sort(Comparator.comparing((Entry e) -> !e.ready()).thenComparing(e -> -e.level()).thenComparing(e -> e.recipe().id().toString()));
+        elixirs = out;
+    }
+
+    private boolean composing() {
+        return tab == Tab.ELIXIRS || tab == Tab.SECRETS;
+    }
+
+    /** On the pages of elixirs the brew across is the one put together, or the secret one that was found. */
+    private void leaf() {
+        search.visible = !composing();
+        if (!composing()) {
+            // an elixir stays across only where it is listed
+            if (chosen == null || Formula.is(chosen.recipe().id()) && shown.stream().noneMatch(e -> e.recipe().id().equals(chosen.recipe().id()))) {
+                chosen = shown.isEmpty() ? null : shown.get(0);
+            }
+            return;
+        }
+        Formula f = tab == Tab.ELIXIRS ? elixir.formula() : secret.found(secret.chosen());
+        chosen = f == null || table() == null ? null : entry(f, tab == Tab.SECRETS ? secret.chosen() : secret.number(f));
+    }
+
+    private Entry entry(Formula f, int hidden) {
+        RecipeHolder<PotionBrewingRecipe> r = f.recipe();
+        if (hidden >= 0) {
+            r = new RecipeHolder<>(r.id(), new PotionBrewingRecipe(r.value().ingredients(),
+                SecretPage.bottle(f, hidden).copyWithCount(Formula.FLASKS), r.value().cookingTime()));
+        }
+        int brews = 99;
+        for (CountedIngredient c : r.value().ingredients()) {
+            brews = Math.min(brews, have(c) / Math.max(1, table().needs(c)));
+        }
+        return new Entry(r, brews, journal.contains(f.note()), f.level(), flawless.getOrDefault(f.note(), 0));
+    }
+
+    private int have(ItemStack one) {
+        return have(new CountedIngredient(net.minecraft.world.item.crafting.Ingredient.of(one.getItem()), 1));
     }
 
     /** What can be brewed at this level, the brews there is enough for first, then those of the highest level. */
@@ -187,6 +273,12 @@ public final class BrewBookScreen extends Screen {
             }
             all.add(new Entry(r, brews, journal.contains(r.id().toString()), need, clean));
         }
+        for (var e : flawless.entrySet()) { // a clean elixir is a seal too
+            if (e.getValue() > 0 && e.getKey().startsWith("mod_template:formula/")) {
+                recipes++;
+                sealed++;
+            }
+        }
         all.sort(Comparator.comparing((Entry e) -> !e.ready()).thenComparing(e -> -e.level())
             .thenComparing(e -> e.recipe().value().output().getHoverName().getString()).thenComparing(e -> e.recipe().id().toString()));
         ResourceLocation now = table.brewing() != null ? table.brewing().id() : table.offered() != null ? table.offered() : lastRecipe;
@@ -211,7 +303,8 @@ public final class BrewBookScreen extends Screen {
     private void filter() {
         String q = search == null ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
         // a search on the first tab goes through everything
-        shown = all.stream().filter(e -> tab.shows(e) || tab == Tab.ALL && !q.isEmpty()).filter(e -> {
+        shown = java.util.stream.Stream.concat(all.stream(), elixirs.stream()).filter(e -> Formula.is(e.recipe().id())
+            ? tab == Tab.PINNED || tab == Tab.ALL && !q.isEmpty() : tab.shows(e) || tab == Tab.ALL && !q.isEmpty()).filter(e -> {
             if (q.isEmpty() || e.recipe().value().output().getHoverName().getString().toLowerCase(Locale.ROOT).contains(q)) {
                 return true;
             }
@@ -243,11 +336,16 @@ public final class BrewBookScreen extends Screen {
             g.fill(tx + 1, ty + 1, tx + 21, y - 2, t == tab ? 0xFFE9D6AE : inside(mx, my, tx, y - 19, 22, 16) ? 0xFFB08450 : 0xFF8A5C34);
             if (t.icon != null) {
                 icon(g, t.icon, tx + 4, ty + 2, 14);
+            } else if (t == Tab.SECRETS) {
+                ElixirPage.effect(g, com.example.mod_template.alchemy.formula.ElixirEffects.spark(com.example.mod_template.alchemy.ether.Ether.ARCANE),
+                    tx + 4, ty + 1, 14);
             } else {
                 g.pose().pushPose();
                 g.pose().translate(tx + 5, ty + 2, 0);
                 g.pose().scale(0.75f, 0.75f, 1f);
-                g.renderItem(new ItemStack(Items.BREWING_STAND), 0, 0);
+                g.renderItem(t == Tab.STAND ? new ItemStack(Items.BREWING_STAND) : com.example.mod_template.alchemy.formula.ElixirItem.make(
+                    new Formula(com.example.mod_template.alchemy.ether.Ether.FIRE, com.example.mod_template.gather.GatherKind.HERB,
+                        com.example.mod_template.alchemy.formula.Catalyst.SUGAR, null), 1, 1f), 0, 0);
                 g.pose().popPose();
             }
         }
@@ -264,7 +362,9 @@ public final class BrewBookScreen extends Screen {
             g.fill(x + W / 2 + i, y, x + W / 2 + i + 1, y + H, a << 24 | 0x6B4A22);
         }
         frame(g, x + 6, y + 6, W / 2 - 14, H - 12);
-        g.fill(x + 12, y + 9, x + 137, y + 23, 0xFF4A2C14);
+        if (!composing()) {
+            g.fill(x + 12, y + 9, x + 137, y + 23, 0xFF4A2C14);
+        }
         frame(g, x + W / 2 + 8, y + 6, W / 2 - 14, H - 12);
     }
 
@@ -284,9 +384,17 @@ public final class BrewBookScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float partial) {
         super.render(g, mx, my, partial);
         List<Component> tip = new ArrayList<>();
-        list(g, mx, my, tip);
+        switch (tab) {
+            case ELIXIRS -> elixir.render(g, x, y, mx, my, tip);
+            case SECRETS -> secret.list(g, x, y, mx, my, tip);
+            default -> list(g, mx, my, tip);
+        }
         if (chosen != null) {
             recipe(g, mx, my, tip);
+        } else if (tab == Tab.SECRETS) {
+            secret.page(g, x + W / 2 + 14, y, mx, my, tip);
+            button(g, x + W / 2 + 14, y + H - 28, 78, Component.translatable(secret.chosen() == secret.sought()
+                ? "screen.mod_template.secrets.seeking" : "screen.mod_template.secrets.seek"), secret.canSeek(), mx, my);
         }
         for (Tab t : Tab.values()) {
             if (inside(mx, my, tabX(t), y - 19, 22, 16)) {
@@ -377,6 +485,12 @@ public final class BrewBookScreen extends Screen {
         g.pose().popPose();
     }
 
+    /** The wax seal of a found secret. */
+    static void seal(GuiGraphics g, int x, int y, int size) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(BrewClient.picture("seal_3"), x, y, size, size, 0, 0, 16, 16, 16, 16);
+    }
+
     private static Component sealName(int flawless) {
         return Component.translatable("screen.mod_template.brew_book.seal." + BrewSeals.of(flawless)).withStyle(switch (BrewSeals.of(flawless)) {
             case 1 -> net.minecraft.ChatFormatting.RED;
@@ -428,7 +542,7 @@ public final class BrewBookScreen extends Screen {
         int px = x + W / 2 + 14;
         g.renderItem(r.output(), px, y + 11);
         g.renderItemDecorations(font, r.output(), px, y + 11);
-        text(g, r.output().getHoverName(), px + 20, y + 11, 92, INK, 2);
+        text(g, Component.literal(r.output().getHoverName().getString()), px + 20, y + 11, 92, INK, 2); // in ink, whatever its own colour
         boolean pinned = ProfessionUiPrefs.brewPinned(chosen.recipe().id().toString());
         g.setColor(1f, 1f, 1f, pinned ? 1f : 0.3f);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
@@ -436,6 +550,8 @@ public final class BrewBookScreen extends Screen {
         g.setColor(1f, 1f, 1f, 1f);
         if (inside(mx, my, px + 113, y + 10, 16, 16)) {
             tip.add(Component.translatable(pinned ? "screen.mod_template.brew_book.unpin" : "screen.mod_template.brew_book.pin_it"));
+            tip.add(Component.translatable("screen.mod_template.brew_book.write_1").withStyle(net.minecraft.ChatFormatting.GRAY));
+            tip.add(Component.translatable("screen.mod_template.brew_book.write_2").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
 
         int cy = y + 32;
@@ -550,6 +666,18 @@ public final class BrewBookScreen extends Screen {
             cx = thrown(g, cx, py, i, stuffs, mx, my, tip);
         }
         step(g, "glass", cx + 2, py, 1, mx, my, tip);
+        var ether = plan.temper().ether();
+        if (ether != null) { // whose temper the pot will have
+            g.pose().pushPose();
+            g.pose().translate(px + 94, py, 0);
+            g.pose().scale(0.875f, 0.875f, 1f);
+            g.renderItem(new ItemStack(com.example.mod_template.alchemy.ether.EtherContent.flask(ether)), 0, 0);
+            g.pose().popPose();
+            if (inside(mx, my, px + 94, py, 15, 15)) {
+                tip.add(ether.title().copy().withStyle(ether.style()));
+                tip.add(Component.translatable(plan.temper().key()).withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
+        }
         for (int turn = 0; turn < plan.turns(); turn++) {
             int ry = py + 18 + turn * 15 - (plan.turns() > 4 ? turn : 0);
             g.fill(px, ry - 1, px + 128, ry, 0x40A07A44);
@@ -624,12 +752,23 @@ public final class BrewBookScreen extends Screen {
 
     private void text(GuiGraphics g, Component text, int tx, int ty, int w, int color, int lines) {
         List<FormattedCharSequence> split = font.split(text, w);
+        if (lines == 2 && split.size() > 2) { // the long name of an elixir goes in smaller letters
+            split = font.split(text, w * 4 / 3);
+            g.pose().pushPose();
+            g.pose().translate(tx, ty, 0);
+            g.pose().scale(0.75f, 0.75f, 1f);
+            for (int i = 0; i < Math.min(3, split.size()); i++) {
+                g.drawString(font, split.get(i), 0, i * 9 - (split.size() > 2 ? 2 : 0), color, false);
+            }
+            g.pose().popPose();
+            return;
+        }
         for (int i = 0; i < Math.min(lines, split.size()); i++) {
             g.drawString(font, split.get(i), tx, ty + i * 9 + (split.size() == 1 && lines == 2 ? 4 : 0), color, false);
         }
     }
 
-    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+    static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && my >= y && mx < x + w && my < y + h;
     }
 
@@ -641,8 +780,19 @@ public final class BrewBookScreen extends Screen {
             return true;
         }
         setFocused(null);
+        if (tab == Tab.ELIXIRS && elixir.click(mx, my, x, y, button == 1) || tab == Tab.SECRETS && secret.click(mx, my, x, y)) {
+            leaf();
+            turnPage();
+            return true;
+        }
+        if (tab == Tab.SECRETS && chosen == null && secret.canSeek() && inside(mx, my, x + W / 2 + 14, y + H - 28, 78, 14)) {
+            ClientPlayNetworking.send(new BrewNet.Seek(secret.chosen()));
+            secret.seek();
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.get("brew.stamp"), 1f, 0.6f));
+            return true;
+        }
         int from = page * COLS * ROWS;
-        for (int i = 0; i < COLS * ROWS && from + i < shown.size(); i++) {
+        for (int i = 0; !composing() && i < COLS * ROWS && from + i < shown.size(); i++) {
             if (inside(mx, my, x + 12 + i % COLS * CELL, y + 28 + i / COLS * CELL, CELL - 1, CELL - 1)) {
                 if (button == 1) {
                     pin(shown.get(from + i));
@@ -659,14 +809,15 @@ public final class BrewBookScreen extends Screen {
                 tab = t;
                 page = 0;
                 filter();
+                leaf();
                 turnPage();
                 return true;
             }
         }
-        if (inside(mx, my, x + 12, y + H - 26, 12, 14)) {
+        if (!composing() && inside(mx, my, x + 12, y + H - 26, 12, 14)) {
             return turn(-1);
         }
-        if (inside(mx, my, x + 122, y + H - 26, 12, 14)) {
+        if (!composing() && inside(mx, my, x + 122, y + H - 26, 12, 14)) {
             return turn(1);
         }
         int px = x + W / 2 + 14;
@@ -691,6 +842,7 @@ public final class BrewBookScreen extends Screen {
 
     private void pin(Entry e) {
         ProfessionUiPrefs.pinBrew(e.recipe().id().toString());
+        marked();
         filter();
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(ModSounds.get("brew.stamp"), 1.3f, 0.4f));
     }

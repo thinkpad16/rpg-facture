@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.dubyn",
-      "color": "gold"
+      "translate": "npc.mod_template.dubyn"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "noor"
+      "name": "mod_template:entity/mentor/dubyn"
     },
     "dialog": "mod_template:dubyn",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

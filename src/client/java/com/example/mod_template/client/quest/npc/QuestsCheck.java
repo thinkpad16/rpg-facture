@@ -37,6 +37,7 @@ import net.ledok.npcsld.dialog.runtime.DialogSession;
 import net.ledok.npcsld.dialog.runtime.DialogSessions;
 import net.ledok.npcsld.network.EditorPayloads;
 import net.ledok.npcsld.npc.NpcEntity;
+import net.ledok.npcsld.quest.JournalEntry;
 import net.ledok.vectorlib.client.canvas.CanvasGroup;
 import net.ledok.vectorlib.client.canvas.VectorCanvas;
 import net.ledok.vectorlib.client.presentation.CanvasScreen;
@@ -88,6 +89,8 @@ public final class QuestsCheck {
             first();
         } else if (phase.equals("2")) {
             second();
+        } else if (phase.equals("7")) {
+            QuestsTour.plan();
         }
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.level == null || client.player == null || client.getOverlay() != null) {
@@ -105,17 +108,17 @@ public final class QuestsCheck {
         });
     }
 
-    private static void then(int wait, Runnable run) {
+    static void then(int wait, Runnable run) {
         planned += wait;
         STEPS.add(new Step(planned, run));
     }
 
-    private static void shot(int wait, String name) {
+    static void shot(int wait, String name) {
         then(wait, () -> Screenshot.grab(Minecraft.getInstance().gameDirectory, "quests_" + name + ".png",
             Minecraft.getInstance().getMainRenderTarget(), m -> { }));
     }
 
-    private static void check(String what, boolean ok, Object seen) {
+    static void check(String what, boolean ok, Object seen) {
         if (ok) {
             good++;
         } else {
@@ -124,11 +127,11 @@ public final class QuestsCheck {
         ModTemplate.LOGGER.info("QUESTS {} {}: {}", ok ? "ok  " : "FAIL", what, seen);
     }
 
-    private interface OnServer {
+    interface OnServer {
         void run(MinecraftServer server, ServerPlayer p) throws Exception;
     }
 
-    private static void server(OnServer run) {
+    static void server(OnServer run) {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         server.submit(() -> {
@@ -141,7 +144,7 @@ public final class QuestsCheck {
     }
 
     /** What the command answered. */
-    private static String command(ServerPlayer p, String command) {
+    static String command(ServerPlayer p, String command) {
         StringBuilder said = new StringBuilder();
         CommandSource ear = new CommandSource() {
             @Override
@@ -172,7 +175,7 @@ public final class QuestsCheck {
 
     // ------------------------------------------------------------------ talking
 
-    private static Object field(Object of, String name) throws ReflectiveOperationException {
+    static Object field(Object of, String name) throws ReflectiveOperationException {
         Field f = of.getClass().getDeclaredField(name);
         f.setAccessible(true);
         return f.get(of);
@@ -220,7 +223,7 @@ public final class QuestsCheck {
         return DialogGraph.CODEC.encodeStart(p.registryAccess().createSerializationContext(JsonOps.INSTANCE), graph).getOrThrow().getAsJsonObject();
     }
 
-    private static int offered(ServerPlayer p, DialogSession s, String key) throws ReflectiveOperationException {
+    static int offered(ServerPlayer p, DialogSession s, String key) throws ReflectiveOperationException {
         List<?> all = (List<?>) field(s, "offered");
         for (int i = 0; i < all.size(); i++) {
             GraphNode node = (GraphNode) call(all.get(i), "node");
@@ -272,7 +275,7 @@ public final class QuestsCheck {
 
     // ------------------------------------------------------------------ one quest
 
-    private static void prepare(ServerPlayer p, Quest q) {
+    static void prepare(ServerPlayer p, Quest q) {
         PlayerProfessions data = ProfessionService.get(p);
         QuestLog log = QuestLog.of(p);
         data.resetAll();
@@ -307,7 +310,7 @@ public final class QuestsCheck {
     }
 
     /** Does the part's tasks: brings what is asked for, finds what is hidden, counts the rest as done. */
-    private static void work(ServerPlayer p, Quest q, QuestLog.Active a) throws ReflectiveOperationException {
+    static void work(ServerPlayer p, Quest q, QuestLog.Active a) throws ReflectiveOperationException {
         List<Quest.Task> tasks = a.tasks(q);
         for (int i = 0; i < tasks.size(); i++) {
             Quest.Task t = tasks.get(i);
@@ -316,9 +319,7 @@ public final class QuestsCheck {
                     Item item = thing(p, t);
                     for (int left = t.count(); left > 0; left -= item.getDefaultMaxStackSize()) {
                         ItemStack s = new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize()));
-                        if (t.stars() > 0) {
-                            CropQuality.writeToStack(s, CropQuality.byLevel(t.stars()));
-                        }
+                        stars(s, t.stars());
                         p.getInventory().add(s);
                     }
                 }
@@ -327,8 +328,26 @@ public final class QuestsCheck {
                     found.setAccessible(true);
                     found.invoke(null, p, q.id(), i);
                 }
+                case DEED -> { // the way the craft itself counts it
+                    for (int n = a.progress(i); n < t.count(); n++) {
+                        t.deed().orElseThrow().done(p);
+                    }
+                }
                 default -> a.progress(i, t.count());
             }
+        }
+    }
+
+    private static void stars(ItemStack s, int stars) {
+        if (stars <= 0) {
+            return;
+        }
+        if (s.getItem() instanceof com.example.mod_template.alchemy.formula.ElixirItem) {
+            com.example.mod_template.alchemy.PotionGrade.write(s, com.example.mod_template.alchemy.PotionGrade.of(stars - 1));
+        } else if (BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals(ModTemplate.MOD_ID)) {
+            com.example.mod_template.herb.HerbQuality.writeToStack(s, com.example.mod_template.herb.HerbQuality.byLevel(stars - 1));
+        } else {
+            CropQuality.writeToStack(s, CropQuality.byLevel(stars));
         }
     }
 
@@ -375,9 +394,42 @@ public final class QuestsCheck {
         return all;
     }
 
+    /** The server's side of NPCs_LD's journal: what this player was last told of the quests. */
+    @SuppressWarnings("unchecked")
+    private static List<JournalEntry> told(ServerPlayer p) throws ReflectiveOperationException {
+        Field sent = net.ledok.npcsld.quest.QuestJournal.class.getDeclaredField("SENT");
+        sent.setAccessible(true);
+        return ((Map<java.util.UUID, Map<ResourceLocation, List<JournalEntry>>>) sent.get(null)).getOrDefault(p.getUUID(), Map.of())
+            .getOrDefault(ModTemplate.id("quests"), List.of());
+    }
+
+    /** Whether the journal says of the quest what is true now; {@code things} is what its reward must be. */
+    private static boolean noted(ServerPlayer p, Quest q, JournalEntry.Status status, Map<String, Integer> things) throws ReflectiveOperationException {
+        QuestService.refresh(p);
+        JournalEntry e = told(p).stream().filter(x -> x.id().equals(ModTemplate.id(q.id()))).findFirst().orElse(null);
+        QuestLog.Active a = QuestLog.of(p).active(q.id());
+        String wrong = e == null ? "is not there" : e.status() != status ? "says " + e.status() : "";
+        if (wrong.isEmpty()) {
+            String words = e.description().getString();
+            Map<String, Integer> gifts = new TreeMap<>();
+            e.rewards().forEach(s -> gifts.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum));
+            boolean done = status == JournalEntry.Status.COMPLETED;
+            wrong = words.length() < 20 || words.contains("{t:") || words.contains("{player}") || words.contains("mod_template") ? "has bad words: " + words
+                : a != null && e.objectives().size() != a.tasks(q).size() ? "has " + e.objectives().size() + " tasks"
+                : e.giverAt().flatMap(JournalEntry.Place::npc).isEmpty() ? "does not know the mentor"
+                : status == JournalEntry.Status.READY && e.target().isEmpty() ? "does not say where to go"
+                : done && !gifts.equals(things) ? "promises " + gifts : "";
+        }
+        if (!wrong.isEmpty()) {
+            check(q.id() + " in the journal, " + status, false, wrong);
+        }
+        return wrong.isEmpty();
+    }
+
     private static void play(ServerPlayer p, Quest q) throws ReflectiveOperationException {
         prepare(p, q);
         String key = q.id().replace('/', '.');
+        boolean noted = noted(p, q, JournalEntry.Status.AVAILABLE, null);
         if (QuestService.state(p, q) != QuestService.State.OFFER) {
             check(q.id(), false, "is not offered: " + QuestService.state(p, q));
             return;
@@ -401,8 +453,10 @@ public final class QuestsCheck {
                 check(q.id(), false, "part " + (part + 1) + " did not begin");
                 return;
             }
+            noted &= noted(p, q, JournalEntry.Status.ACTIVE, null);
             boolean early = say(p, talk(p, q.mentorOf(part)), key + ".ready");
             work(p, q, a);
+            noted &= noted(p, q, JournalEntry.Status.READY, null);
             if (early || QuestService.state(p, q) != QuestService.State.READY) {
                 check(q.id(), false, "part " + (part + 1) + (early ? " could be handed in at once" : " is not ready: " + a.tasks(q)));
                 return;
@@ -416,6 +470,7 @@ public final class QuestsCheck {
         }
         Map<String, Integer> bag = bag(p);
         Map<String, Integer> promised = promised(p, q);
+        noted &= noted(p, q, JournalEntry.Status.COMPLETED, promised);
         boolean opened = switch (q.kind()) {
             case ENTRY -> ProfessionService.get(p).isChosen(q.profession());
             case GATE -> ProfessionService.get(p).level(q.profession()) > QuestConfig.get().gates.get(q.number() - 1)
@@ -423,7 +478,7 @@ public final class QuestsCheck {
             case RANK -> QuestService.rankOpen(p, q.profession(), q.number());
             case MASTER -> true;
         };
-        check(q.id(), QuestLog.of(p).rewarded(q.id()) && opened && !promised.isEmpty() && bag.equals(promised),
+        check(q.id(), noted && QuestLog.of(p).rewarded(q.id()) && opened && !promised.isEmpty() && bag.equals(promised),
             bag + (bag.equals(promised) ? "" : " but promised " + promised) + (opened ? "" : " and nothing opened"));
     }
 
@@ -450,6 +505,20 @@ public final class QuestsCheck {
             int n = i;
             then(2, () -> server((server, p) -> play(p, Quests.get(Quests.ids().get(n)))));
         }
+        then(10, () -> server((server, p) -> { // the player's own copy was built from the changes alone
+            List<JournalEntry> mine = new ArrayList<>();
+            Method all = net.ledok.npcsld.client.quest.ClientJournal.class.getDeclaredMethod("all");
+            all.setAccessible(true);
+            for (Object e : (List<?>) all.invoke(null)) {
+                mine.add((JournalEntry) e);
+            }
+            List<JournalEntry> told = told(p);
+            boolean same = mine.size() == told.size() && !told.isEmpty();
+            for (int i = 0; same && i < told.size(); i++) {
+                same = told.get(i).sameAs(mine.get(i));
+            }
+            check("the client's journal is the server's", same, mine.size() + " and " + told.size());
+        }));
         // the talk as a player sees it
         then(20, () -> server((server, p) -> {
             prepare(p, Quests.get("miner/gate_1"));

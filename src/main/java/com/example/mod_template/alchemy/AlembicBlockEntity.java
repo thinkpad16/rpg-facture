@@ -232,7 +232,8 @@ public final class AlembicBlockEntity extends StationBlockEntity {
         List<Holder<MobEffect>> seen = new ArrayList<>();
         for (ItemStack s : items) {
             PotionContents pc = s.get(DataComponents.POTION_CONTENTS);
-            if (pc == null || !pc.hasEffects() || PotionGrade.has(s, PotionGrade.BLEND)) {
+            if (pc == null || !pc.hasEffects() || PotionGrade.has(s, PotionGrade.BLEND)
+                || s.getItem() instanceof com.example.mod_template.alchemy.formula.ElixirItem) { // an elixir works alone
                 return List.of();
             }
             MobEffectInstance e = pc.getAllEffects().iterator().next();

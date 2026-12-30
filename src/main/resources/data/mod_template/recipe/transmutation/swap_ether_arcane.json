@@ -1,0 +1,17 @@
+{
+  "type": "mod_template:transmutation",
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "mod_template:ethers"
+      },
+      "count": 4
+    }
+  ],
+  "result": {
+    "id": "mod_template:ether_arcane",
+    "count": 3
+  },
+  "talent": "ore_to_metal",
+  "sample": true
+}

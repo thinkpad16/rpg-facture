@@ -112,6 +112,24 @@ final class HandTableTest {
         touch(p, table, BrewParts.TRAY, ItemStack.EMPTY, true);
         boolean back = table.getItem(0).isEmpty() && table.getItem(2).isEmpty() && p.getInventory().countItem(Items.GLASS_BOTTLE) == 3;
         ok &= say(out, "again: laid out " + again + " (last " + table.last() + "), all taken back " + back, again && back);
+
+        // paper to the book: the last brew is written down, the sheet lays it out again, and two of one recipe are one pile
+        p.getInventory().clearContent();
+        ItemStack paper = new ItemStack(Items.PAPER, 3);
+        touch(p, table, BrewParts.BOOK, paper, false);
+        touch(p, table, BrewParts.BOOK, paper, false);
+        ItemStack sheet = p.getInventory().getItem(0).copy();
+        boolean written = paper.getCount() == 1 && sheet.getCount() == 2 && SWIFT.equals(RecipeSheet.recipe(sheet)) && ShelfBlockEntity.fits(level, sheet);
+        store.setItem(0, reeds.copyWithCount(2));
+        store.setItem(1, new ItemStack(Items.NETHER_WART));
+        store.setItem(2, new ItemStack(Items.GLASS_BOTTLE, 3));
+        touch(p, table, BrewParts.TABLE, sheet, false);
+        boolean followed = store.isEmpty() && table.getItem(2).getCount() == 3 && sheet.getCount() == 2;
+        ok &= say(out, "written recipe: " + sheet.getHoverName().getString() + " × " + sheet.getCount() + " " + written + ", laid out by it " + followed,
+            written && followed);
+        for (int i = 0; i < 5; i++) {
+            table.setItem(i, ItemStack.EMPTY);
+        }
         level.setBlock(chest, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 
         // what the bases do for the drinker

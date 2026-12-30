@@ -2,6 +2,7 @@
 # Only DevTools and ClientDevTools may name them (ReleaseJarTest).
 com/example/mod_template/alchemy/AlchemySelfTest
 com/example/mod_template/alchemy/HandTableTest
+com/example/mod_template/alchemy/ether/EtherCheck
 com/example/mod_template/alchemy/AlchemyTalentTest
 com/example/mod_template/client/alchemy/AlchemyClientCheck
 com/example/mod_template/client/dev/ClientDevTools
@@ -14,6 +15,7 @@ com/example/mod_template/client/inspect/QuestsEyeCheck
 com/example/mod_template/client/inspect/TextureShots
 com/example/mod_template/client/inspect/WeaponCheck
 com/example/mod_template/client/quest/npc/QuestsCheck
+com/example/mod_template/client/quest/npc/QuestsTour
 com/example/mod_template/client/render/FittingSheet
 com/example/mod_template/client/render/FittingShowcase
 com/example/mod_template/client/render/HearthShowcase

@@ -107,6 +107,7 @@ public class ModTemplate implements ModInitializer {
             com.example.mod_template.command.FarmerCommand.register(dispatcher);
             com.example.mod_template.command.SmithCommand.register(dispatcher);
             com.example.mod_template.command.MinerCommand.register(dispatcher);
+            com.example.mod_template.command.AlchemyCommand.register(dispatcher);
         });
 
         LOGGER.info("Initialized {} RPG Ores (5), Mushrooms (4), Moss (4), Spirit Bamboo (4), Oak Resin (4), Cattails (4) & Water Lilies (4)", MOD_ID);

@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.mavka",
-      "color": "gold"
+      "translate": "npc.mod_template.mavka"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "alex"
+      "name": "mod_template:entity/mentor/mavka"
     },
     "dialog": "mod_template:mavka",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

@@ -648,6 +648,10 @@ public class ProfessionScreen extends Screen {
                         lines.add(Component.translatable("ui.mod_template.quest.bank", formatNumber(pr.bank())).withStyle(ChatFormatting.GREEN));
                     }
                 }
+                if (questTaken(pr.profession())) {
+                    lines.add(Component.translatable(com.example.mod_template.client.quest.QuestJournal.shown() ? "ui.mod_template.quest.journal"
+                        : ProfessionUiPrefs.questsPinned() ? "ui.mod_template.quest.unpin" : "ui.mod_template.quest.pin").withStyle(ChatFormatting.DARK_AQUA));
+                }
             } else if (pr.level() < Profession.MAX_LEVEL) {
                 lines.add(Component.literal(tr("xp_left", pr.level() + 1, formatNumber(pr.xpNeeded() - pr.xp()))).withStyle(ChatFormatting.GOLD));
                 lines.add(Component.literal(nextUnlockHint(pr)).withStyle(ChatFormatting.GRAY));
@@ -3604,6 +3608,11 @@ public class ProfessionScreen extends Screen {
         }
     }
 
+    private static boolean questTaken(Profession p) {
+        var line = com.example.mod_template.client.quest.ClientQuests.line(p);
+        return line != null && line.taken();
+    }
+
     private void askChooseProfession() {
         ProfessionProgress pr = currentProgress();
         Profession prof = currentTree().profession();
@@ -4244,6 +4253,17 @@ public class ProfessionScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (dialog == null && button == 0 && xpBarRect != null && xpBarRect.contains(mouseX, mouseY) && questTaken(currentProgress().profession())) {
+            if (com.example.mod_template.client.quest.QuestJournal.shown()) {
+                playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
+                com.example.mod_template.client.quest.QuestJournal.open(
+                    com.example.mod_template.client.quest.ClientQuests.line(currentProgress().profession()).quest());
+                return true;
+            }
+            ProfessionUiPrefs.pinQuests();
+            playUi(SoundEvents.UI_BUTTON_CLICK.value(), 1f, ProfessionUiPrefs.questsPinned() ? 1.2f : 0.8f);
+            return true;
+        }
         if (dialog != null) {
             if (dialog.check != null && dialog.checkRect.contains(mouseX, mouseY)) {
                 dialog.checked = !dialog.checked;

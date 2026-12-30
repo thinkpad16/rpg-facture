@@ -8,7 +8,7 @@
       "tasks": [
         {
           "type": "bring",
-          "count": 32,
+          "count": 24,
           "items": [
             "#mod_template:powders"
           ],

@@ -7,6 +7,7 @@ import com.example.mod_template.alchemy.brew.BrewPlan;
 import com.example.mod_template.alchemy.brew.BrewSeals;
 import com.example.mod_template.alchemy.brew.BrewSteps;
 import com.example.mod_template.alchemy.brew.HandBrew;
+import com.example.mod_template.alchemy.ether.Ether;
 import com.example.mod_template.client.alchemy.BrewClient;
 import com.example.mod_template.client.alchemy.BrewColors;
 import com.example.mod_template.client.alchemy.WorkHand;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -102,8 +104,9 @@ public final class AlchemyTableRenderer implements BlockEntityRenderer<AlchemyTa
         thermometer(pose, solid, fx, h, partial, light);
         foam(pose, solid, fx, h, time, light);
         pose.popPose();
-        fire(pose, solid, fx.heat.at(partial), time);
+        fire(pose, solid, fx.heat.at(partial), fx.flame(), fx.dye.at(partial), time);
         adornments(pose, solid, table.adorned(), light);
+        stones(pose, solid, table.stones(), time, light);
         medals(table, pose, solid, light);
         items(table, fx, h, partial, pose, buffers, light);
         book(table, h, fx, partial, pose, buffers, light);
@@ -407,26 +410,47 @@ public final class AlchemyTableRenderer implements BlockEntityRenderer<AlchemyTa
         return right.lengthSquared() < 1e-6f ? right.set(-1, 0, 0) : right.normalize();
     }
 
-    private static void fire(PoseStack pose, VertexConsumer vc, float heat, float time) {
+    /** The fire under the pot; the flame of an ether grows up through the plain one and takes its place. */
+    private static void fire(PoseStack pose, VertexConsumer vc, float heat, @Nullable Ether ether, float dye, float time) {
         if (heat < 0.03f) {
             return;
         }
-        TextureAtlasSprite s = PxBoxes.sprite("campfire_fire");
-        float high = 1.4f + heat * 3.6f;
+        float dyed = ether == null ? 0f : dye;
+        if (dyed < 0.95f) {
+            tongues(pose, vc, PxBoxes.sprite("campfire_fire"), heat, 1f - dyed, 1f, 0f, 2, 14, WHITE, time);
+        }
+        if (dyed > 0.05f) {
+            TextureAtlasSprite s = PxBoxes.sprite("brew_flame");
+            tongues(pose, vc, s, heat, dyed, 1f, 0f, 0, 16, 0xFF000000 | ether.color(), time);
+            tongues(pose, vc, s, heat, dyed * 0.52f, 0.56f, 0.12f, 0, 16, 0xFF000000 | ether.core(), time); // its light heart
+        }
+        // the plate glows
+        PxBoxes.top(pose, vc, PxBoxes.sprite("magma"), 14.2, 16.34, 4.2, 21.8, 11.8, PxBoxes.mix(0x7A5040, 0xFFE0B0, heat), LightTexture.FULL_BRIGHT);
+        if (dyed > 0.05f) {
+            int glow = PxBoxes.mix(PxBoxes.mix(ether.color(), 0x000000, 0.62f), PxBoxes.mix(ether.color(), ether.core(), 0.3f), heat);
+            double in = 3.8 * (1 - dyed); // spreads from the middle
+            PxBoxes.top(pose, vc, PxBoxes.sprite("white_concrete_powder"), 14.2 + in, 16.36, 4.2 + in, 21.8 - in, 11.8 - in, glow, LightTexture.FULL_BRIGHT);
+        }
+    }
+
+    /** Six tongues round the pot; {@code tall} and {@code broad} make them smaller, {@code out} brings them out a hair. */
+    private static void tongues(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, float heat, float tall, float broad, float out,
+                                float v, float h, int argb, float time) {
+        float high = (1.4f + heat * 3.6f) * tall;
         for (int i = 0; i < 6; i++) {
             float a = i * Mth.PI / 3f + 0.3f;
             float d = i % 2 == 0 ? 4.4f : 3.4f + 1.4f * heat;
-            float w = 1.6f + heat * 0.9f;
+            float w = (1.6f + heat * 0.9f) * broad;
             float up = high * (0.75f + 0.35f * Mth.sin(time * 0.9f + i * 2.1f)) * (i % 2 == 0 ? 1f : 0.8f);
             pose.pushPose();
             pose.translate(BrewParts.POT_X + Mth.cos(a) * d, 16.2, BrewParts.POT_Z + Mth.sin(a) * d);
             pose.mulPose(Axis.YP.rotation(-a + Mth.HALF_PI));
-            PxBoxes.quad(pose.last(), vc, s, -w, up, 0, -w, 0, 0, w, 0, 0, w, up, 0, 0, 2, 16, 14, 0xFFFFFFFF, LightTexture.FULL_BRIGHT, 0, 1, 0);
+            for (int side = out == 0f ? 1 : -1; side <= 1; side += 2) { // the heart is seen from both sides
+                PxBoxes.quad(pose.last(), vc, s, -w, up, side * out, -w, 0, side * out, w, 0, side * out, w, up, side * out,
+                    0, v, 16, h, argb, LightTexture.FULL_BRIGHT, 0, 1, 0);
+            }
             pose.popPose();
         }
-        // the plate glows
-        TextureAtlasSprite hot = PxBoxes.sprite("magma");
-        PxBoxes.top(pose, vc, hot, 14.2, 16.34, 4.2, 21.8, 11.8, PxBoxes.mix(0x7A5040, 0xFFE0B0, heat), LightTexture.FULL_BRIGHT);
     }
 
     // ------------------------------------------------------------------------------------------------- the hourglass
@@ -785,6 +809,30 @@ public final class AlchemyTableRenderer implements BlockEntityRenderer<AlchemyTa
             PxBoxes.box(pose, vc, s, -0.1, 12.4, 2, 0.1, 13, 14, brass, light);
             PxBoxes.box(pose, vc, s, 31.9, 12.4, 2, 32.1, 13, 14, brass, light);
         }
+    }
+
+    /** The plate of the ethers right of the medallions: a shining stone for each that a master at this table knows through and through. */
+    private static void stones(PoseStack pose, VertexConsumer vc, int stones, float time, int light) {
+        if (stones == 0) {
+            return;
+        }
+        PxBoxes.box(pose, vc, PxBoxes.sprite("brew_copper"), 24.5, 13.25, -0.22, 29.7, 15.75, 0, WHITE, light);
+        TextureAtlasSprite s = PxBoxes.sprite("white_concrete");
+        for (Ether e : Ether.values()) {
+            int n = e.ordinal();
+            double x = n < 5 ? 25.1 + n : 25.6 + (n - 5); // five above, four below, as a honeycomb lies
+            double y = n < 5 ? 15.05 : 13.95;
+            PxBoxes.box(pose, vc, s, x - 0.42, y - 0.42, -0.26, x + 0.42, y + 0.42, -0.2, 0xFF3A2218, light);
+            if ((stones & 1 << n) != 0) {
+                float beat = 0.5f + 0.5f * Mth.sin(time * 0.06f + n * 1.7f);
+                PxBoxes.box(pose, vc, s, x - 0.34, y - 0.34, -0.42, x + 0.34, y + 0.34, -0.2, PxBoxes.mix(ether(e, 0.15f), ether(e, 0.55f), beat), LightTexture.FULL_BRIGHT);
+                PxBoxes.box(pose, vc, s, x - 0.02, y + 0.04, -0.46, x + 0.24, y + 0.26, -0.4, 0xFF000000 | e.core(), LightTexture.FULL_BRIGHT);
+            }
+        }
+    }
+
+    private static int ether(Ether e, float light) {
+        return PxBoxes.mix(e.color(), e.core(), light);
     }
 
     private static void corner(PoseStack pose, VertexConsumer vc, TextureAtlasSprite s, double x0, double z0, double x1, double z1, int argb, int light) {

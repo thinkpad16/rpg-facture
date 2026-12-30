@@ -84,7 +84,7 @@
         "x": 780,
         "y": 0
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.entry.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.entry.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -107,7 +107,7 @@
         "x": 780,
         "y": 90
       },
-      "text": "{#FFD75E}{t:mod_template.alchemist.entry.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.alchemist.entry.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -152,7 +152,7 @@
         "x": 780,
         "y": 270
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_1.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_1.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -170,16 +170,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_39",
+      "id": "option_40",
       "pos": {
         "x": 780,
         "y": 360
       },
-      "text": "{#FFD75E}{t:mod_template.alchemist.gate_1.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.alchemist.gate_1.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_40",
+      "id": "condition_41",
       "pos": {
         "x": 520,
         "y": 360
@@ -192,7 +192,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_46",
+      "id": "option_47",
       "pos": {
         "x": 780,
         "y": 450
@@ -201,7 +201,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_47",
+      "id": "condition_48",
       "pos": {
         "x": 520,
         "y": 450
@@ -215,16 +215,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_54",
+      "id": "option_55",
       "pos": {
         "x": 780,
         "y": 540
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_55",
+      "id": "condition_56",
       "pos": {
         "x": 520,
         "y": 540
@@ -238,16 +238,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_60",
+      "id": "option_61",
       "pos": {
         "x": 780,
         "y": 630
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_61",
+      "id": "condition_62",
       "pos": {
         "x": 520,
         "y": 630
@@ -261,16 +261,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_67",
+      "id": "option_68",
       "pos": {
         "x": 780,
         "y": 720
       },
-      "text": "{#FFD75E}{t:mod_template.alchemist.gate_2.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.alchemist.gate_2.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_68",
+      "id": "condition_69",
       "pos": {
         "x": 520,
         "y": 720
@@ -283,7 +283,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_74",
+      "id": "option_75",
       "pos": {
         "x": 780,
         "y": 810
@@ -292,7 +292,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_75",
+      "id": "condition_76",
       "pos": {
         "x": 520,
         "y": 810
@@ -306,7 +306,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_82",
+      "id": "option_83",
       "pos": {
         "x": 780,
         "y": 900
@@ -315,7 +315,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_83",
+      "id": "condition_84",
       "pos": {
         "x": 520,
         "y": 900
@@ -329,16 +329,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_90",
+      "id": "option_91",
       "pos": {
         "x": 780,
         "y": 990
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_91",
+      "id": "condition_92",
       "pos": {
         "x": 520,
         "y": 990
@@ -352,16 +352,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_97",
+      "id": "option_98",
       "pos": {
         "x": 780,
         "y": 1080
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_98",
+      "id": "condition_99",
       "pos": {
         "x": 520,
         "y": 1080
@@ -375,16 +375,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_104",
+      "id": "option_105",
       "pos": {
         "x": 780,
         "y": 1170
       },
-      "text": "{#FFD75E}{t:mod_template.alchemist.gate_3.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.alchemist.gate_3.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_105",
+      "id": "condition_106",
       "pos": {
         "x": 520,
         "y": 1170
@@ -397,7 +397,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_111",
+      "id": "option_112",
       "pos": {
         "x": 780,
         "y": 1260
@@ -406,7 +406,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_112",
+      "id": "condition_113",
       "pos": {
         "x": 520,
         "y": 1260
@@ -420,7 +420,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_119",
+      "id": "option_120",
       "pos": {
         "x": 780,
         "y": 1350
@@ -429,7 +429,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_120",
+      "id": "condition_121",
       "pos": {
         "x": 520,
         "y": 1350
@@ -443,16 +443,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_123",
+      "id": "option_124",
       "pos": {
         "x": 780,
         "y": 1440
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_4.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_4.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_124",
+      "id": "condition_125",
       "pos": {
         "x": 520,
         "y": 1440
@@ -466,16 +466,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_129",
+      "id": "option_130",
       "pos": {
         "x": 780,
         "y": 1530
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_4.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_4.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_130",
+      "id": "condition_131",
       "pos": {
         "x": 520,
         "y": 1530
@@ -489,16 +489,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_136",
+      "id": "option_137",
       "pos": {
         "x": 780,
         "y": 1620
       },
-      "text": "{#FFD75E}{t:mod_template.alchemist.gate_4.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.alchemist.gate_4.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_137",
+      "id": "condition_138",
       "pos": {
         "x": 520,
         "y": 1620
@@ -511,7 +511,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_143",
+      "id": "option_144",
       "pos": {
         "x": 780,
         "y": 1710
@@ -520,7 +520,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_144",
+      "id": "condition_145",
       "pos": {
         "x": 520,
         "y": 1710
@@ -534,7 +534,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_151",
+      "id": "option_152",
       "pos": {
         "x": 780,
         "y": 1800
@@ -543,7 +543,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_152",
+      "id": "condition_153",
       "pos": {
         "x": 520,
         "y": 1800
@@ -557,16 +557,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_155",
+      "id": "option_156",
       "pos": {
         "x": 780,
         "y": 1890
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_156",
+      "id": "condition_157",
       "pos": {
         "x": 520,
         "y": 1890
@@ -580,16 +580,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_161",
+      "id": "option_162",
       "pos": {
         "x": 780,
         "y": 1980
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_162",
+      "id": "condition_163",
       "pos": {
         "x": 520,
         "y": 1980
@@ -603,16 +603,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_174",
+      "id": "option_175",
       "pos": {
         "x": 780,
         "y": 2070
       },
-      "text": "{#FFD75E}{t:mod_template.alchemist.gate_5.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.alchemist.gate_5.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_175",
+      "id": "condition_176",
       "pos": {
         "x": 520,
         "y": 2070
@@ -625,7 +625,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_181",
+      "id": "option_182",
       "pos": {
         "x": 780,
         "y": 2160
@@ -634,7 +634,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_182",
+      "id": "condition_183",
       "pos": {
         "x": 520,
         "y": 2160
@@ -648,7 +648,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_185",
+      "id": "option_186",
       "pos": {
         "x": 780,
         "y": 2250
@@ -657,7 +657,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_186",
+      "id": "condition_187",
       "pos": {
         "x": 520,
         "y": 2250
@@ -671,16 +671,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_193",
+      "id": "option_194",
       "pos": {
         "x": 780,
         "y": 2340
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.master_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.master_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_194",
+      "id": "condition_195",
       "pos": {
         "x": 520,
         "y": 2340
@@ -694,7 +694,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_199",
+      "id": "option_200",
       "pos": {
         "x": 780,
         "y": 2430
@@ -703,7 +703,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_200",
+      "id": "condition_201",
       "pos": {
         "x": 520,
         "y": 2430
@@ -717,16 +717,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_203",
+      "id": "option_204",
       "pos": {
         "x": 780,
         "y": 2520
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_204",
+      "id": "condition_205",
       "pos": {
         "x": 520,
         "y": 2520
@@ -740,7 +740,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_209",
+      "id": "option_210",
       "pos": {
         "x": 780,
         "y": 2610
@@ -749,7 +749,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_210",
+      "id": "condition_211",
       "pos": {
         "x": 520,
         "y": 2610
@@ -763,16 +763,16 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_213",
+      "id": "option_214",
       "pos": {
         "x": 780,
         "y": 2700
       },
-      "text": "{#7CFC7C}{t:mod_template.jeweler.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.jeweler.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_214",
+      "id": "condition_215",
       "pos": {
         "x": 520,
         "y": 2700
@@ -786,7 +786,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_219",
+      "id": "option_220",
       "pos": {
         "x": 780,
         "y": 2790
@@ -795,7 +795,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_220",
+      "id": "condition_221",
       "pos": {
         "x": 520,
         "y": 2790
@@ -809,7 +809,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_223",
+      "id": "option_224",
       "pos": {
         "x": 780,
         "y": 2880
@@ -818,7 +818,7 @@
     },
     {
       "type": "npcs_ld:dialog",
-      "id": "dialog_224",
+      "id": "dialog_225",
       "pos": {
         "x": 780,
         "y": 2880
@@ -827,7 +827,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_225",
+      "id": "option_226",
       "pos": {
         "x": 1040,
         "y": 2880
@@ -836,7 +836,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_226",
+      "id": "option_227",
       "pos": {
         "x": 780,
         "y": 2970
@@ -845,7 +845,7 @@
     },
     {
       "type": "npcs_ld:dialog",
-      "id": "dialog_227",
+      "id": "dialog_228",
       "pos": {
         "x": 780,
         "y": 2970
@@ -854,7 +854,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_228",
+      "id": "option_229",
       "pos": {
         "x": 1040,
         "y": 2970
@@ -863,7 +863,7 @@
     },
     {
       "type": "npcs_ld:option",
-      "id": "option_229",
+      "id": "option_230",
       "pos": {
         "x": 780,
         "y": 3060
@@ -912,7 +912,7 @@
     },
     {
       "type": "npcs_ld:bubble",
-      "id": "bubble_234",
+      "id": "bubble_235",
       "pos": {
         "x": 460,
         "y": 3150
@@ -923,7 +923,7 @@
     },
     {
       "type": "npcs_ld:bubble",
-      "id": "bubble_235",
+      "id": "bubble_236",
       "pos": {
         "x": 460,
         "y": 3240
@@ -934,7 +934,7 @@
     },
     {
       "type": "npcs_ld:bubble",
-      "id": "bubble_236",
+      "id": "bubble_237",
       "pos": {
         "x": 460,
         "y": 3330
@@ -950,7 +950,7 @@
         "x": 1300,
         "y": 3420
       },
-      "text": "{#FFD75E}{t:mod_template.common.call_ready}{/}",
+      "text": "{#9A3A00}{t:mod_template.common.call_ready}{/}",
       "duration": 80,
       "range": 20.0
     },
@@ -965,7 +965,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_239",
+      "id": "condition_240",
       "pos": {
         "x": 780,
         "y": 3600
@@ -979,7 +979,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_240",
+      "id": "condition_241",
       "pos": {
         "x": 780,
         "y": 3690
@@ -993,7 +993,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_241",
+      "id": "condition_242",
       "pos": {
         "x": 780,
         "y": 3780
@@ -1007,7 +1007,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_242",
+      "id": "condition_243",
       "pos": {
         "x": 780,
         "y": 3870
@@ -1021,7 +1021,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_243",
+      "id": "condition_244",
       "pos": {
         "x": 780,
         "y": 3960
@@ -1035,7 +1035,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_244",
+      "id": "condition_245",
       "pos": {
         "x": 780,
         "y": 4050
@@ -1049,7 +1049,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_245",
+      "id": "condition_246",
       "pos": {
         "x": 780,
         "y": 4140
@@ -1063,7 +1063,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_246",
+      "id": "condition_247",
       "pos": {
         "x": 780,
         "y": 4230
@@ -1077,7 +1077,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_247",
+      "id": "condition_248",
       "pos": {
         "x": 780,
         "y": 4320
@@ -1091,7 +1091,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_248",
+      "id": "condition_249",
       "pos": {
         "x": 780,
         "y": 4410
@@ -1105,7 +1105,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_249",
+      "id": "condition_250",
       "pos": {
         "x": 780,
         "y": 4500
@@ -1119,7 +1119,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_250",
+      "id": "condition_251",
       "pos": {
         "x": 780,
         "y": 4590
@@ -1133,7 +1133,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_251",
+      "id": "condition_252",
       "pos": {
         "x": 780,
         "y": 4680
@@ -1152,7 +1152,7 @@
         "x": 1300,
         "y": 4770
       },
-      "text": "{#FFD75E}{t:mod_template.common.call}{/}",
+      "text": "{#9A3A00}{t:mod_template.common.call}{/}",
       "duration": 80,
       "range": 20.0
     },
@@ -1167,7 +1167,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_254",
+      "id": "condition_255",
       "pos": {
         "x": 780,
         "y": 4950
@@ -1180,7 +1180,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_255",
+      "id": "condition_256",
       "pos": {
         "x": 780,
         "y": 5040
@@ -1193,7 +1193,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_256",
+      "id": "condition_257",
       "pos": {
         "x": 780,
         "y": 5130
@@ -1206,7 +1206,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_257",
+      "id": "condition_258",
       "pos": {
         "x": 780,
         "y": 5220
@@ -1219,7 +1219,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_258",
+      "id": "condition_259",
       "pos": {
         "x": 780,
         "y": 5310
@@ -1232,7 +1232,7 @@
     },
     {
       "type": "npcs_ld:condition",
-      "id": "condition_259",
+      "id": "condition_260",
       "pos": {
         "x": 780,
         "y": 5400
@@ -1715,11 +1715,11 @@
                 }
               },
               {
-                "title": "нагорода: minecraft:glass_bottle",
+                "title": "нагорода: mod_template:ether_lamp",
                 "action": {
                   "type": "npcs_ld:give_item",
-                  "item": "minecraft:glass_bottle",
-                  "count": 8
+                  "item": "mod_template:ether_lamp",
+                  "count": 1
                 }
               }
             ]
@@ -1744,7 +1744,16 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_41",
+            "id": "dialog_39",
+            "pos": {
+              "x": 1480,
+              "y": 110
+            },
+            "text": "{t:mod_template.alchemist.gate_1.1.done.3}"
+          },
+          {
+            "type": "npcs_ld:dialog",
+            "id": "dialog_42",
             "pos": {
               "x": 260,
               "y": 200
@@ -1753,7 +1762,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_42",
+            "id": "dialog_43",
             "pos": {
               "x": 520,
               "y": 200
@@ -1762,7 +1771,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_43",
+            "id": "option_44",
             "pos": {
               "x": 780,
               "y": 200
@@ -1771,7 +1780,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_44",
+            "id": "option_45",
             "pos": {
               "x": 780,
               "y": 290
@@ -1780,7 +1789,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_45",
+            "id": "action_46",
             "pos": {
               "x": 1040,
               "y": 290
@@ -1801,7 +1810,18 @@
                   "quest": "alchemist/gate_1",
                   "task": 1,
                   "change": {
-                    "count": 32
+                    "count": 16
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/gate_1",
+                  "task": 2,
+                  "change": {
+                    "count": 4
                   }
                 }
               }
@@ -1809,7 +1829,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_48",
+            "id": "dialog_49",
             "pos": {
               "x": 260,
               "y": 380
@@ -1818,7 +1838,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_49",
+            "id": "option_50",
             "pos": {
               "x": 780,
               "y": 380
@@ -1827,7 +1847,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_50",
+            "id": "condition_51",
             "pos": {
               "x": 520,
               "y": 470
@@ -1840,7 +1860,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_51",
+            "id": "option_52",
             "pos": {
               "x": 780,
               "y": 470
@@ -1849,7 +1869,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_52",
+            "id": "action_53",
             "pos": {
               "x": 1040,
               "y": 470
@@ -1867,7 +1887,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_53",
+            "id": "dialog_54",
             "pos": {
               "x": 1300,
               "y": 470
@@ -1923,52 +1943,56 @@
             "to": "dialog_38"
           },
           {
-            "from": "dialog_41",
-            "to": "dialog_42"
+            "from": "dialog_38",
+            "to": "dialog_39"
           },
           {
             "from": "dialog_42",
-            "to": "option_43",
-            "from_port": "options"
+            "to": "dialog_43"
           },
           {
-            "from": "dialog_42",
+            "from": "dialog_43",
             "to": "option_44",
             "from_port": "options"
           },
           {
-            "from": "option_43",
-            "to": "action_45"
-          },
-          {
-            "from": "dialog_48",
-            "to": "option_49",
+            "from": "dialog_43",
+            "to": "option_45",
             "from_port": "options"
-          },
-          {
-            "from": "dialog_48",
-            "to": "condition_50",
-            "from_port": "options"
-          },
-          {
-            "from": "condition_50",
-            "to": "option_51",
-            "from_port": "true"
-          },
-          {
-            "from": "option_51",
-            "to": "action_52"
-          },
-          {
-            "from": "action_52",
-            "to": "dialog_53"
           },
           {
             "from": "option_44",
+            "to": "action_46"
+          },
+          {
+            "from": "dialog_49",
+            "to": "option_50",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_49",
+            "to": "condition_51",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_51",
+            "to": "option_52",
+            "from_port": "true"
+          },
+          {
+            "from": "option_52",
+            "to": "action_53"
+          },
+          {
+            "from": "action_53",
+            "to": "dialog_54"
+          },
+          {
+            "from": "option_45",
             "to": "end_alchemist_gate_1"
           },
           {
-            "from": "option_49",
+            "from": "option_50",
             "to": "end_alchemist_gate_1"
           },
           {
@@ -1979,12 +2003,12 @@
           {
             "from": "offer",
             "from_port": "out",
-            "to": "dialog_41"
+            "to": "dialog_42"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_48"
+            "to": "dialog_49"
           }
         ],
         "entries": []
@@ -2002,7 +2026,7 @@
         "nodes": [
           {
             "type": "npcs_ld:action",
-            "id": "action_56",
+            "id": "action_57",
             "pos": {
               "x": 260,
               "y": 110
@@ -2024,11 +2048,22 @@
                   "quest": "alchemist/gate_2",
                   "task": 1,
                   "change": {
-                    "count": 16,
+                    "count": 12,
                     "stars": 2,
                     "items": [
                       "#mod_template:powders"
                     ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 2",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/gate_2",
+                  "task": 2,
+                  "change": {
+                    "count": 1
                   }
                 }
               }
@@ -2036,7 +2071,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_57",
+            "id": "condition_58",
             "pos": {
               "x": 480,
               "y": 110
@@ -2065,7 +2100,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_59",
+            "id": "dialog_60",
             "pos": {
               "x": 700,
               "y": 110
@@ -2074,7 +2109,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_62",
+            "id": "action_63",
             "pos": {
               "x": 260,
               "y": 200
@@ -2093,7 +2128,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_63",
+            "id": "condition_64",
             "pos": {
               "x": 480,
               "y": 200
@@ -2106,7 +2141,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_64",
+            "id": "action_65",
             "pos": {
               "x": 700,
               "y": 200
@@ -2139,7 +2174,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_65",
+            "id": "dialog_66",
             "pos": {
               "x": 960,
               "y": 200
@@ -2148,7 +2183,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_66",
+            "id": "dialog_67",
             "pos": {
               "x": 1220,
               "y": 200
@@ -2157,7 +2192,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_69",
+            "id": "dialog_70",
             "pos": {
               "x": 260,
               "y": 290
@@ -2166,7 +2201,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_70",
+            "id": "dialog_71",
             "pos": {
               "x": 520,
               "y": 290
@@ -2175,7 +2210,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_71",
+            "id": "option_72",
             "pos": {
               "x": 780,
               "y": 290
@@ -2184,7 +2219,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_72",
+            "id": "option_73",
             "pos": {
               "x": 780,
               "y": 380
@@ -2193,7 +2228,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_73",
+            "id": "action_74",
             "pos": {
               "x": 1040,
               "y": 380
@@ -2214,7 +2249,7 @@
                   "quest": "alchemist/gate_2",
                   "task": 2,
                   "change": {
-                    "count": 64
+                    "count": 4
                   }
                 }
               }
@@ -2222,7 +2257,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_76",
+            "id": "dialog_77",
             "pos": {
               "x": 260,
               "y": 470
@@ -2231,7 +2266,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_77",
+            "id": "option_78",
             "pos": {
               "x": 780,
               "y": 470
@@ -2240,7 +2275,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_78",
+            "id": "condition_79",
             "pos": {
               "x": 520,
               "y": 560
@@ -2253,7 +2288,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_79",
+            "id": "option_80",
             "pos": {
               "x": 780,
               "y": 560
@@ -2262,7 +2297,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_80",
+            "id": "action_81",
             "pos": {
               "x": 1040,
               "y": 560
@@ -2280,7 +2315,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_81",
+            "id": "dialog_82",
             "pos": {
               "x": 1300,
               "y": 560
@@ -2289,7 +2324,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_84",
+            "id": "dialog_85",
             "pos": {
               "x": 260,
               "y": 650
@@ -2298,7 +2333,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_85",
+            "id": "option_86",
             "pos": {
               "x": 780,
               "y": 650
@@ -2307,7 +2342,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_86",
+            "id": "condition_87",
             "pos": {
               "x": 520,
               "y": 740
@@ -2320,7 +2355,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_87",
+            "id": "option_88",
             "pos": {
               "x": 780,
               "y": 740
@@ -2329,7 +2364,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_88",
+            "id": "action_89",
             "pos": {
               "x": 1040,
               "y": 740
@@ -2347,7 +2382,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_89",
+            "id": "dialog_90",
             "pos": {
               "x": 1300,
               "y": 740
@@ -2397,141 +2432,141 @@
         ],
         "edges": [
           {
-            "from": "action_56",
-            "to": "condition_57"
+            "from": "action_57",
+            "to": "condition_58"
           },
           {
-            "from": "condition_57",
+            "from": "condition_58",
             "to": "end_alchemist_gate_2",
             "from_port": "false"
           },
           {
-            "from": "condition_57",
-            "to": "dialog_59",
+            "from": "condition_58",
+            "to": "dialog_60",
             "from_port": "true"
           },
           {
-            "from": "action_62",
-            "to": "condition_63"
+            "from": "action_63",
+            "to": "condition_64"
           },
           {
-            "from": "condition_63",
+            "from": "condition_64",
             "to": "end_alchemist_gate_2",
             "from_port": "false"
           },
           {
-            "from": "condition_63",
-            "to": "action_64",
+            "from": "condition_64",
+            "to": "action_65",
             "from_port": "true"
           },
           {
-            "from": "action_64",
-            "to": "dialog_65"
-          },
-          {
-            "from": "dialog_65",
+            "from": "action_65",
             "to": "dialog_66"
           },
           {
-            "from": "dialog_69",
-            "to": "dialog_70"
+            "from": "dialog_66",
+            "to": "dialog_67"
           },
           {
             "from": "dialog_70",
-            "to": "option_71",
-            "from_port": "options"
+            "to": "dialog_71"
           },
           {
-            "from": "dialog_70",
+            "from": "dialog_71",
             "to": "option_72",
             "from_port": "options"
           },
           {
-            "from": "option_71",
-            "to": "action_73"
-          },
-          {
-            "from": "dialog_76",
-            "to": "option_77",
+            "from": "dialog_71",
+            "to": "option_73",
             "from_port": "options"
-          },
-          {
-            "from": "dialog_76",
-            "to": "condition_78",
-            "from_port": "options"
-          },
-          {
-            "from": "condition_78",
-            "to": "option_79",
-            "from_port": "true"
-          },
-          {
-            "from": "option_79",
-            "to": "action_80"
-          },
-          {
-            "from": "action_80",
-            "to": "dialog_81"
-          },
-          {
-            "from": "dialog_84",
-            "to": "option_85",
-            "from_port": "options"
-          },
-          {
-            "from": "dialog_84",
-            "to": "condition_86",
-            "from_port": "options"
-          },
-          {
-            "from": "condition_86",
-            "to": "option_87",
-            "from_port": "true"
-          },
-          {
-            "from": "option_87",
-            "to": "action_88"
-          },
-          {
-            "from": "action_88",
-            "to": "dialog_89"
           },
           {
             "from": "option_72",
+            "to": "action_74"
+          },
+          {
+            "from": "dialog_77",
+            "to": "option_78",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_77",
+            "to": "condition_79",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_79",
+            "to": "option_80",
+            "from_port": "true"
+          },
+          {
+            "from": "option_80",
+            "to": "action_81"
+          },
+          {
+            "from": "action_81",
+            "to": "dialog_82"
+          },
+          {
+            "from": "dialog_85",
+            "to": "option_86",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_85",
+            "to": "condition_87",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_87",
+            "to": "option_88",
+            "from_port": "true"
+          },
+          {
+            "from": "option_88",
+            "to": "action_89"
+          },
+          {
+            "from": "action_89",
+            "to": "dialog_90"
+          },
+          {
+            "from": "option_73",
             "to": "end_alchemist_gate_2"
           },
           {
-            "from": "option_77",
+            "from": "option_78",
             "to": "end_alchemist_gate_2"
           },
           {
-            "from": "option_85",
+            "from": "option_86",
             "to": "end_alchemist_gate_2"
           },
           {
             "from": "ready",
             "from_port": "out",
-            "to": "action_56"
+            "to": "action_57"
           },
           {
             "from": "ready_2",
             "from_port": "out",
-            "to": "action_62"
+            "to": "action_63"
           },
           {
             "from": "offer",
             "from_port": "out",
-            "to": "dialog_69"
+            "to": "dialog_70"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_76"
+            "to": "dialog_77"
           },
           {
             "from": "active_5",
             "from_port": "out",
-            "to": "dialog_84"
+            "to": "dialog_85"
           }
         ],
         "entries": []
@@ -2549,7 +2584,7 @@
         "nodes": [
           {
             "type": "npcs_ld:action",
-            "id": "action_92",
+            "id": "action_93",
             "pos": {
               "x": 260,
               "y": 110
@@ -2571,7 +2606,7 @@
                   "quest": "alchemist/gate_3",
                   "task": 1,
                   "change": {
-                    "count": 12,
+                    "count": 8,
                     "stars": 2,
                     "items": [
                       "mod_template:mushroom_powder"
@@ -2583,7 +2618,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_93",
+            "id": "condition_94",
             "pos": {
               "x": 480,
               "y": 110
@@ -2612,7 +2647,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_95",
+            "id": "dialog_96",
             "pos": {
               "x": 700,
               "y": 110
@@ -2621,7 +2656,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_96",
+            "id": "dialog_97",
             "pos": {
               "x": 960,
               "y": 110
@@ -2630,7 +2665,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_99",
+            "id": "action_100",
             "pos": {
               "x": 260,
               "y": 200
@@ -2649,7 +2684,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_100",
+            "id": "condition_101",
             "pos": {
               "x": 480,
               "y": 200
@@ -2662,7 +2697,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_101",
+            "id": "action_102",
             "pos": {
               "x": 700,
               "y": 200
@@ -2695,7 +2730,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_102",
+            "id": "dialog_103",
             "pos": {
               "x": 960,
               "y": 200
@@ -2704,7 +2739,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_103",
+            "id": "dialog_104",
             "pos": {
               "x": 1220,
               "y": 200
@@ -2713,7 +2748,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_106",
+            "id": "dialog_107",
             "pos": {
               "x": 260,
               "y": 290
@@ -2722,7 +2757,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_107",
+            "id": "dialog_108",
             "pos": {
               "x": 520,
               "y": 290
@@ -2731,7 +2766,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_108",
+            "id": "option_109",
             "pos": {
               "x": 780,
               "y": 290
@@ -2740,7 +2775,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_109",
+            "id": "option_110",
             "pos": {
               "x": 780,
               "y": 380
@@ -2749,7 +2784,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_110",
+            "id": "action_111",
             "pos": {
               "x": 1040,
               "y": 380
@@ -2770,7 +2805,7 @@
                   "quest": "alchemist/gate_3",
                   "task": 2,
                   "change": {
-                    "count": 96
+                    "count": 12
                   }
                 }
               }
@@ -2778,7 +2813,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_113",
+            "id": "dialog_114",
             "pos": {
               "x": 260,
               "y": 470
@@ -2787,7 +2822,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_114",
+            "id": "option_115",
             "pos": {
               "x": 780,
               "y": 470
@@ -2796,7 +2831,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_115",
+            "id": "condition_116",
             "pos": {
               "x": 520,
               "y": 560
@@ -2809,7 +2844,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_116",
+            "id": "option_117",
             "pos": {
               "x": 780,
               "y": 560
@@ -2818,7 +2853,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_117",
+            "id": "action_118",
             "pos": {
               "x": 1040,
               "y": 560
@@ -2836,7 +2871,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_118",
+            "id": "dialog_119",
             "pos": {
               "x": 1300,
               "y": 560
@@ -2845,7 +2880,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_121",
+            "id": "dialog_122",
             "pos": {
               "x": 260,
               "y": 650
@@ -2854,7 +2889,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_122",
+            "id": "option_123",
             "pos": {
               "x": 780,
               "y": 650
@@ -2904,127 +2939,127 @@
         ],
         "edges": [
           {
-            "from": "action_92",
-            "to": "condition_93"
+            "from": "action_93",
+            "to": "condition_94"
           },
           {
-            "from": "condition_93",
+            "from": "condition_94",
             "to": "end_alchemist_gate_3",
             "from_port": "false"
           },
           {
-            "from": "condition_93",
-            "to": "dialog_95",
+            "from": "condition_94",
+            "to": "dialog_96",
             "from_port": "true"
           },
           {
-            "from": "dialog_95",
-            "to": "dialog_96"
+            "from": "dialog_96",
+            "to": "dialog_97"
           },
           {
-            "from": "action_99",
-            "to": "condition_100"
+            "from": "action_100",
+            "to": "condition_101"
           },
           {
-            "from": "condition_100",
+            "from": "condition_101",
             "to": "end_alchemist_gate_3",
             "from_port": "false"
           },
           {
-            "from": "condition_100",
-            "to": "action_101",
+            "from": "condition_101",
+            "to": "action_102",
             "from_port": "true"
           },
           {
-            "from": "action_101",
-            "to": "dialog_102"
-          },
-          {
-            "from": "dialog_102",
+            "from": "action_102",
             "to": "dialog_103"
           },
           {
-            "from": "dialog_106",
-            "to": "dialog_107"
+            "from": "dialog_103",
+            "to": "dialog_104"
           },
           {
             "from": "dialog_107",
-            "to": "option_108",
-            "from_port": "options"
+            "to": "dialog_108"
           },
           {
-            "from": "dialog_107",
+            "from": "dialog_108",
             "to": "option_109",
             "from_port": "options"
           },
           {
-            "from": "option_108",
-            "to": "action_110"
-          },
-          {
-            "from": "dialog_113",
-            "to": "option_114",
-            "from_port": "options"
-          },
-          {
-            "from": "dialog_113",
-            "to": "condition_115",
-            "from_port": "options"
-          },
-          {
-            "from": "condition_115",
-            "to": "option_116",
-            "from_port": "true"
-          },
-          {
-            "from": "option_116",
-            "to": "action_117"
-          },
-          {
-            "from": "action_117",
-            "to": "dialog_118"
-          },
-          {
-            "from": "dialog_121",
-            "to": "option_122",
+            "from": "dialog_108",
+            "to": "option_110",
             "from_port": "options"
           },
           {
             "from": "option_109",
+            "to": "action_111"
+          },
+          {
+            "from": "dialog_114",
+            "to": "option_115",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_114",
+            "to": "condition_116",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_116",
+            "to": "option_117",
+            "from_port": "true"
+          },
+          {
+            "from": "option_117",
+            "to": "action_118"
+          },
+          {
+            "from": "action_118",
+            "to": "dialog_119"
+          },
+          {
+            "from": "dialog_122",
+            "to": "option_123",
+            "from_port": "options"
+          },
+          {
+            "from": "option_110",
             "to": "end_alchemist_gate_3"
           },
           {
-            "from": "option_114",
+            "from": "option_115",
             "to": "end_alchemist_gate_3"
           },
           {
-            "from": "option_122",
+            "from": "option_123",
             "to": "end_alchemist_gate_3"
           },
           {
             "from": "ready",
             "from_port": "out",
-            "to": "action_92"
+            "to": "action_93"
           },
           {
             "from": "ready_2",
             "from_port": "out",
-            "to": "action_99"
+            "to": "action_100"
           },
           {
             "from": "offer",
             "from_port": "out",
-            "to": "dialog_106"
+            "to": "dialog_107"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_113"
+            "to": "dialog_114"
           },
           {
             "from": "active_5",
             "from_port": "out",
-            "to": "dialog_121"
+            "to": "dialog_122"
           }
         ],
         "entries": []
@@ -3042,7 +3077,7 @@
         "nodes": [
           {
             "type": "npcs_ld:action",
-            "id": "action_125",
+            "id": "action_126",
             "pos": {
               "x": 260,
               "y": 110
@@ -3089,7 +3124,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_126",
+            "id": "condition_127",
             "pos": {
               "x": 480,
               "y": 110
@@ -3118,7 +3153,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_128",
+            "id": "dialog_129",
             "pos": {
               "x": 700,
               "y": 110
@@ -3127,7 +3162,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_131",
+            "id": "action_132",
             "pos": {
               "x": 260,
               "y": 200
@@ -3146,7 +3181,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_132",
+            "id": "condition_133",
             "pos": {
               "x": 480,
               "y": 200
@@ -3159,7 +3194,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_133",
+            "id": "action_134",
             "pos": {
               "x": 700,
               "y": 200
@@ -3200,7 +3235,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_134",
+            "id": "dialog_135",
             "pos": {
               "x": 960,
               "y": 200
@@ -3209,7 +3244,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_135",
+            "id": "dialog_136",
             "pos": {
               "x": 1220,
               "y": 200
@@ -3218,7 +3253,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_138",
+            "id": "dialog_139",
             "pos": {
               "x": 260,
               "y": 290
@@ -3227,7 +3262,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_139",
+            "id": "dialog_140",
             "pos": {
               "x": 520,
               "y": 290
@@ -3236,7 +3271,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_140",
+            "id": "option_141",
             "pos": {
               "x": 780,
               "y": 290
@@ -3245,7 +3280,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_141",
+            "id": "option_142",
             "pos": {
               "x": 780,
               "y": 380
@@ -3254,7 +3289,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_142",
+            "id": "action_143",
             "pos": {
               "x": 1040,
               "y": 380
@@ -3275,7 +3310,7 @@
                   "quest": "alchemist/gate_4",
                   "task": 2,
                   "change": {
-                    "count": 128
+                    "count": 12
                   }
                 }
               }
@@ -3283,7 +3318,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_145",
+            "id": "dialog_146",
             "pos": {
               "x": 260,
               "y": 470
@@ -3292,7 +3327,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_146",
+            "id": "option_147",
             "pos": {
               "x": 780,
               "y": 470
@@ -3301,7 +3336,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_147",
+            "id": "condition_148",
             "pos": {
               "x": 520,
               "y": 560
@@ -3314,7 +3349,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_148",
+            "id": "option_149",
             "pos": {
               "x": 780,
               "y": 560
@@ -3323,7 +3358,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_149",
+            "id": "action_150",
             "pos": {
               "x": 1040,
               "y": 560
@@ -3341,7 +3376,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_150",
+            "id": "dialog_151",
             "pos": {
               "x": 1300,
               "y": 560
@@ -3350,7 +3385,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_153",
+            "id": "dialog_154",
             "pos": {
               "x": 260,
               "y": 650
@@ -3359,7 +3394,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_154",
+            "id": "option_155",
             "pos": {
               "x": 780,
               "y": 650
@@ -3409,123 +3444,123 @@
         ],
         "edges": [
           {
-            "from": "action_125",
-            "to": "condition_126"
+            "from": "action_126",
+            "to": "condition_127"
           },
           {
-            "from": "condition_126",
+            "from": "condition_127",
             "to": "end_alchemist_gate_4",
             "from_port": "false"
           },
           {
-            "from": "condition_126",
-            "to": "dialog_128",
+            "from": "condition_127",
+            "to": "dialog_129",
             "from_port": "true"
           },
           {
-            "from": "action_131",
-            "to": "condition_132"
+            "from": "action_132",
+            "to": "condition_133"
           },
           {
-            "from": "condition_132",
+            "from": "condition_133",
             "to": "end_alchemist_gate_4",
             "from_port": "false"
           },
           {
-            "from": "condition_132",
-            "to": "action_133",
+            "from": "condition_133",
+            "to": "action_134",
             "from_port": "true"
           },
           {
-            "from": "action_133",
-            "to": "dialog_134"
-          },
-          {
-            "from": "dialog_134",
+            "from": "action_134",
             "to": "dialog_135"
           },
           {
-            "from": "dialog_138",
-            "to": "dialog_139"
+            "from": "dialog_135",
+            "to": "dialog_136"
           },
           {
             "from": "dialog_139",
-            "to": "option_140",
-            "from_port": "options"
+            "to": "dialog_140"
           },
           {
-            "from": "dialog_139",
+            "from": "dialog_140",
             "to": "option_141",
             "from_port": "options"
           },
           {
-            "from": "option_140",
-            "to": "action_142"
-          },
-          {
-            "from": "dialog_145",
-            "to": "option_146",
-            "from_port": "options"
-          },
-          {
-            "from": "dialog_145",
-            "to": "condition_147",
-            "from_port": "options"
-          },
-          {
-            "from": "condition_147",
-            "to": "option_148",
-            "from_port": "true"
-          },
-          {
-            "from": "option_148",
-            "to": "action_149"
-          },
-          {
-            "from": "action_149",
-            "to": "dialog_150"
-          },
-          {
-            "from": "dialog_153",
-            "to": "option_154",
+            "from": "dialog_140",
+            "to": "option_142",
             "from_port": "options"
           },
           {
             "from": "option_141",
+            "to": "action_143"
+          },
+          {
+            "from": "dialog_146",
+            "to": "option_147",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_146",
+            "to": "condition_148",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_148",
+            "to": "option_149",
+            "from_port": "true"
+          },
+          {
+            "from": "option_149",
+            "to": "action_150"
+          },
+          {
+            "from": "action_150",
+            "to": "dialog_151"
+          },
+          {
+            "from": "dialog_154",
+            "to": "option_155",
+            "from_port": "options"
+          },
+          {
+            "from": "option_142",
             "to": "end_alchemist_gate_4"
           },
           {
-            "from": "option_146",
+            "from": "option_147",
             "to": "end_alchemist_gate_4"
           },
           {
-            "from": "option_154",
+            "from": "option_155",
             "to": "end_alchemist_gate_4"
           },
           {
             "from": "ready",
             "from_port": "out",
-            "to": "action_125"
+            "to": "action_126"
           },
           {
             "from": "ready_2",
             "from_port": "out",
-            "to": "action_131"
+            "to": "action_132"
           },
           {
             "from": "offer",
             "from_port": "out",
-            "to": "dialog_138"
+            "to": "dialog_139"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_145"
+            "to": "dialog_146"
           },
           {
             "from": "active_5",
             "from_port": "out",
-            "to": "dialog_153"
+            "to": "dialog_154"
           }
         ],
         "entries": []
@@ -3543,7 +3578,7 @@
         "nodes": [
           {
             "type": "npcs_ld:action",
-            "id": "action_157",
+            "id": "action_158",
             "pos": {
               "x": 260,
               "y": 110
@@ -3567,7 +3602,9 @@
                   "change": {
                     "count": 1,
                     "items": [
-                      "#mod_template:cut_gems"
+                      "#mod_template:cut_gems",
+                      "minecraft:diamond",
+                      "minecraft:emerald"
                     ]
                   }
                 }
@@ -3576,7 +3613,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_158",
+            "id": "condition_159",
             "pos": {
               "x": 480,
               "y": 110
@@ -3605,7 +3642,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_160",
+            "id": "dialog_161",
             "pos": {
               "x": 700,
               "y": 110
@@ -3614,7 +3651,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_163",
+            "id": "action_164",
             "pos": {
               "x": 260,
               "y": 200
@@ -3633,7 +3670,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_164",
+            "id": "condition_165",
             "pos": {
               "x": 480,
               "y": 200
@@ -3646,7 +3683,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_165",
+            "id": "action_166",
             "pos": {
               "x": 700,
               "y": 200
@@ -3687,7 +3724,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_166",
+            "id": "dialog_167",
             "pos": {
               "x": 960,
               "y": 200
@@ -3696,7 +3733,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_167",
+            "id": "dialog_168",
             "pos": {
               "x": 1220,
               "y": 200
@@ -3705,7 +3742,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_168",
+            "id": "option_169",
             "pos": {
               "x": 1480,
               "y": 200
@@ -3714,7 +3751,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_169",
+            "id": "action_170",
             "pos": {
               "x": 1740,
               "y": 200
@@ -3733,7 +3770,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_170",
+            "id": "dialog_171",
             "pos": {
               "x": 2000,
               "y": 200
@@ -3742,7 +3779,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_171",
+            "id": "option_172",
             "pos": {
               "x": 1480,
               "y": 290
@@ -3751,7 +3788,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_172",
+            "id": "action_173",
             "pos": {
               "x": 1740,
               "y": 290
@@ -3770,7 +3807,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_173",
+            "id": "dialog_174",
             "pos": {
               "x": 2000,
               "y": 290
@@ -3779,7 +3816,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_176",
+            "id": "dialog_177",
             "pos": {
               "x": 260,
               "y": 470
@@ -3788,7 +3825,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_177",
+            "id": "dialog_178",
             "pos": {
               "x": 520,
               "y": 470
@@ -3797,7 +3834,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_178",
+            "id": "option_179",
             "pos": {
               "x": 780,
               "y": 470
@@ -3806,7 +3843,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_179",
+            "id": "option_180",
             "pos": {
               "x": 780,
               "y": 560
@@ -3815,7 +3852,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_180",
+            "id": "action_181",
             "pos": {
               "x": 1040,
               "y": 560
@@ -3836,7 +3873,7 @@
                   "quest": "alchemist/gate_5",
                   "task": 1,
                   "change": {
-                    "count": 32,
+                    "count": 24,
                     "stars": 3,
                     "items": [
                       "#mod_template:powders"
@@ -3851,7 +3888,7 @@
                   "quest": "alchemist/gate_5",
                   "task": 2,
                   "change": {
-                    "count": 10
+                    "count": 8
                   }
                 }
               }
@@ -3859,7 +3896,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_183",
+            "id": "dialog_184",
             "pos": {
               "x": 260,
               "y": 650
@@ -3868,7 +3905,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_184",
+            "id": "option_185",
             "pos": {
               "x": 780,
               "y": 650
@@ -3877,7 +3914,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_187",
+            "id": "dialog_188",
             "pos": {
               "x": 260,
               "y": 740
@@ -3886,7 +3923,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_188",
+            "id": "option_189",
             "pos": {
               "x": 780,
               "y": 740
@@ -3895,7 +3932,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_189",
+            "id": "condition_190",
             "pos": {
               "x": 520,
               "y": 830
@@ -3908,7 +3945,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_190",
+            "id": "option_191",
             "pos": {
               "x": 780,
               "y": 830
@@ -3917,7 +3954,7 @@
           },
           {
             "type": "npcs_ld:action",
-            "id": "action_191",
+            "id": "action_192",
             "pos": {
               "x": 1040,
               "y": 830
@@ -3935,7 +3972,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_192",
+            "id": "dialog_193",
             "pos": {
               "x": 1300,
               "y": 830
@@ -3985,149 +4022,149 @@
         ],
         "edges": [
           {
-            "from": "action_157",
-            "to": "condition_158"
+            "from": "action_158",
+            "to": "condition_159"
           },
           {
-            "from": "condition_158",
+            "from": "condition_159",
             "to": "end_alchemist_gate_5",
             "from_port": "false"
           },
           {
-            "from": "condition_158",
-            "to": "dialog_160",
+            "from": "condition_159",
+            "to": "dialog_161",
             "from_port": "true"
           },
           {
-            "from": "action_163",
-            "to": "condition_164"
+            "from": "action_164",
+            "to": "condition_165"
           },
           {
-            "from": "condition_164",
+            "from": "condition_165",
             "to": "end_alchemist_gate_5",
             "from_port": "false"
           },
           {
-            "from": "condition_164",
-            "to": "action_165",
+            "from": "condition_165",
+            "to": "action_166",
             "from_port": "true"
           },
           {
-            "from": "action_165",
-            "to": "dialog_166"
-          },
-          {
-            "from": "dialog_166",
+            "from": "action_166",
             "to": "dialog_167"
           },
           {
             "from": "dialog_167",
-            "to": "option_168",
+            "to": "dialog_168"
+          },
+          {
+            "from": "dialog_168",
+            "to": "option_169",
             "from_port": "options"
           },
           {
-            "from": "option_168",
-            "to": "action_169"
+            "from": "option_169",
+            "to": "action_170"
           },
           {
-            "from": "action_169",
-            "to": "dialog_170"
+            "from": "action_170",
+            "to": "dialog_171"
           },
           {
-            "from": "dialog_167",
-            "to": "option_171",
+            "from": "dialog_168",
+            "to": "option_172",
             "from_port": "options"
           },
           {
-            "from": "option_171",
-            "to": "action_172"
+            "from": "option_172",
+            "to": "action_173"
           },
           {
-            "from": "action_172",
-            "to": "dialog_173"
-          },
-          {
-            "from": "dialog_176",
-            "to": "dialog_177"
+            "from": "action_173",
+            "to": "dialog_174"
           },
           {
             "from": "dialog_177",
-            "to": "option_178",
-            "from_port": "options"
+            "to": "dialog_178"
           },
           {
-            "from": "dialog_177",
+            "from": "dialog_178",
             "to": "option_179",
             "from_port": "options"
           },
           {
-            "from": "option_178",
-            "to": "action_180"
-          },
-          {
-            "from": "dialog_183",
-            "to": "option_184",
+            "from": "dialog_178",
+            "to": "option_180",
             "from_port": "options"
-          },
-          {
-            "from": "dialog_187",
-            "to": "option_188",
-            "from_port": "options"
-          },
-          {
-            "from": "dialog_187",
-            "to": "condition_189",
-            "from_port": "options"
-          },
-          {
-            "from": "condition_189",
-            "to": "option_190",
-            "from_port": "true"
-          },
-          {
-            "from": "option_190",
-            "to": "action_191"
-          },
-          {
-            "from": "action_191",
-            "to": "dialog_192"
           },
           {
             "from": "option_179",
+            "to": "action_181"
+          },
+          {
+            "from": "dialog_184",
+            "to": "option_185",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_188",
+            "to": "option_189",
+            "from_port": "options"
+          },
+          {
+            "from": "dialog_188",
+            "to": "condition_190",
+            "from_port": "options"
+          },
+          {
+            "from": "condition_190",
+            "to": "option_191",
+            "from_port": "true"
+          },
+          {
+            "from": "option_191",
+            "to": "action_192"
+          },
+          {
+            "from": "action_192",
+            "to": "dialog_193"
+          },
+          {
+            "from": "option_180",
             "to": "end_alchemist_gate_5"
           },
           {
-            "from": "option_184",
+            "from": "option_185",
             "to": "end_alchemist_gate_5"
           },
           {
-            "from": "option_188",
+            "from": "option_189",
             "to": "end_alchemist_gate_5"
           },
           {
             "from": "ready",
             "from_port": "out",
-            "to": "action_157"
+            "to": "action_158"
           },
           {
             "from": "ready_2",
             "from_port": "out",
-            "to": "action_163"
+            "to": "action_164"
           },
           {
             "from": "offer",
             "from_port": "out",
-            "to": "dialog_176"
+            "to": "dialog_177"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_183"
+            "to": "dialog_184"
           },
           {
             "from": "active_5",
             "from_port": "out",
-            "to": "dialog_187"
+            "to": "dialog_188"
           }
         ],
         "entries": []
@@ -4145,7 +4182,7 @@
         "nodes": [
           {
             "type": "npcs_ld:action",
-            "id": "action_195",
+            "id": "action_196",
             "pos": {
               "x": 260,
               "y": 110
@@ -4181,7 +4218,21 @@
                   "quest": "alchemist/master_2",
                   "task": 2,
                   "change": {
-                    "count": 12
+                    "count": 1,
+                    "items": [
+                      "mod_template:written_recipe"
+                    ]
+                  }
+                }
+              },
+              {
+                "title": "завдання 3",
+                "action": {
+                  "type": "mod_template:quest_task",
+                  "quest": "alchemist/master_2",
+                  "task": 3,
+                  "change": {
+                    "count": 8
                   }
                 }
               }
@@ -4189,7 +4240,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_196",
+            "id": "condition_197",
             "pos": {
               "x": 480,
               "y": 110
@@ -4218,7 +4269,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_198",
+            "id": "dialog_199",
             "pos": {
               "x": 700,
               "y": 110
@@ -4227,7 +4278,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_201",
+            "id": "dialog_202",
             "pos": {
               "x": 260,
               "y": 200
@@ -4236,7 +4287,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_202",
+            "id": "option_203",
             "pos": {
               "x": 780,
               "y": 200
@@ -4262,37 +4313,37 @@
         ],
         "edges": [
           {
-            "from": "action_195",
-            "to": "condition_196"
+            "from": "action_196",
+            "to": "condition_197"
           },
           {
-            "from": "condition_196",
+            "from": "condition_197",
             "to": "end_alchemist_master_2",
             "from_port": "false"
           },
           {
-            "from": "condition_196",
-            "to": "dialog_198",
+            "from": "condition_197",
+            "to": "dialog_199",
             "from_port": "true"
           },
           {
-            "from": "dialog_201",
-            "to": "option_202",
+            "from": "dialog_202",
+            "to": "option_203",
             "from_port": "options"
           },
           {
-            "from": "option_202",
+            "from": "option_203",
             "to": "end_alchemist_master_2"
           },
           {
             "from": "ready",
             "from_port": "out",
-            "to": "action_195"
+            "to": "action_196"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_201"
+            "to": "dialog_202"
           }
         ],
         "entries": []
@@ -4310,7 +4361,7 @@
         "nodes": [
           {
             "type": "npcs_ld:action",
-            "id": "action_205",
+            "id": "action_206",
             "pos": {
               "x": 260,
               "y": 110
@@ -4346,7 +4397,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_206",
+            "id": "condition_207",
             "pos": {
               "x": 480,
               "y": 110
@@ -4375,7 +4426,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_208",
+            "id": "dialog_209",
             "pos": {
               "x": 700,
               "y": 110
@@ -4384,7 +4435,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_211",
+            "id": "dialog_212",
             "pos": {
               "x": 260,
               "y": 200
@@ -4393,7 +4444,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_212",
+            "id": "option_213",
             "pos": {
               "x": 780,
               "y": 200
@@ -4419,37 +4470,37 @@
         ],
         "edges": [
           {
-            "from": "action_205",
-            "to": "condition_206"
+            "from": "action_206",
+            "to": "condition_207"
           },
           {
-            "from": "condition_206",
+            "from": "condition_207",
             "to": "end_gatherer_gate_5",
             "from_port": "false"
           },
           {
-            "from": "condition_206",
-            "to": "dialog_208",
+            "from": "condition_207",
+            "to": "dialog_209",
             "from_port": "true"
           },
           {
-            "from": "dialog_211",
-            "to": "option_212",
+            "from": "dialog_212",
+            "to": "option_213",
             "from_port": "options"
           },
           {
-            "from": "option_212",
+            "from": "option_213",
             "to": "end_gatherer_gate_5"
           },
           {
             "from": "ready",
             "from_port": "out",
-            "to": "action_205"
+            "to": "action_206"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_211"
+            "to": "dialog_212"
           }
         ],
         "entries": []
@@ -4467,7 +4518,7 @@
         "nodes": [
           {
             "type": "npcs_ld:action",
-            "id": "action_215",
+            "id": "action_216",
             "pos": {
               "x": 260,
               "y": 110
@@ -4512,7 +4563,7 @@
           },
           {
             "type": "npcs_ld:condition",
-            "id": "condition_216",
+            "id": "condition_217",
             "pos": {
               "x": 480,
               "y": 110
@@ -4541,7 +4592,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_218",
+            "id": "dialog_219",
             "pos": {
               "x": 700,
               "y": 110
@@ -4550,7 +4601,7 @@
           },
           {
             "type": "npcs_ld:dialog",
-            "id": "dialog_221",
+            "id": "dialog_222",
             "pos": {
               "x": 260,
               "y": 200
@@ -4559,7 +4610,7 @@
           },
           {
             "type": "npcs_ld:option",
-            "id": "option_222",
+            "id": "option_223",
             "pos": {
               "x": 780,
               "y": 200
@@ -4585,37 +4636,37 @@
         ],
         "edges": [
           {
-            "from": "action_215",
-            "to": "condition_216"
+            "from": "action_216",
+            "to": "condition_217"
           },
           {
-            "from": "condition_216",
+            "from": "condition_217",
             "to": "end_jeweler_gate_5",
             "from_port": "false"
           },
           {
-            "from": "condition_216",
-            "to": "dialog_218",
+            "from": "condition_217",
+            "to": "dialog_219",
             "from_port": "true"
           },
           {
-            "from": "dialog_221",
-            "to": "option_222",
+            "from": "dialog_222",
+            "to": "option_223",
             "from_port": "options"
           },
           {
-            "from": "option_222",
+            "from": "option_223",
             "to": "end_jeweler_gate_5"
           },
           {
             "from": "ready",
             "from_port": "out",
-            "to": "action_215"
+            "to": "action_216"
           },
           {
             "from": "active",
             "from_port": "out",
-            "to": "dialog_221"
+            "to": "dialog_222"
           }
         ],
         "entries": []
@@ -4774,921 +4825,921 @@
       "to_port": "ready"
     },
     {
-      "from": "condition_40",
-      "to": "option_39",
+      "from": "condition_41",
+      "to": "option_40",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_40",
+      "to": "condition_41",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_40",
+      "to": "condition_41",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_40",
+      "to": "condition_41",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_40",
+      "to": "condition_41",
       "from_port": "options"
     },
     {
-      "from": "option_39",
+      "from": "option_40",
       "to": "alchemist_gate_1",
       "to_port": "offer"
     },
     {
-      "from": "condition_47",
-      "to": "option_46",
+      "from": "condition_48",
+      "to": "option_47",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_47",
+      "to": "condition_48",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_47",
+      "to": "condition_48",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_47",
+      "to": "condition_48",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_47",
+      "to": "condition_48",
       "from_port": "options"
     },
     {
-      "from": "option_46",
+      "from": "option_47",
       "to": "alchemist_gate_1",
       "to_port": "active"
     },
     {
-      "from": "condition_55",
-      "to": "option_54",
+      "from": "condition_56",
+      "to": "option_55",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_55",
+      "to": "condition_56",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_55",
+      "to": "condition_56",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_55",
+      "to": "condition_56",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_55",
+      "to": "condition_56",
       "from_port": "options"
     },
     {
-      "from": "option_54",
+      "from": "option_55",
       "to": "alchemist_gate_2",
       "to_port": "ready"
     },
     {
-      "from": "condition_61",
-      "to": "option_60",
+      "from": "condition_62",
+      "to": "option_61",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_61",
+      "to": "condition_62",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_61",
+      "to": "condition_62",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_61",
+      "to": "condition_62",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_61",
+      "to": "condition_62",
       "from_port": "options"
     },
     {
-      "from": "option_60",
+      "from": "option_61",
       "to": "alchemist_gate_2",
       "to_port": "ready_2"
     },
     {
-      "from": "condition_68",
-      "to": "option_67",
+      "from": "condition_69",
+      "to": "option_68",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_68",
+      "to": "condition_69",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_68",
+      "to": "condition_69",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_68",
+      "to": "condition_69",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_68",
+      "to": "condition_69",
       "from_port": "options"
     },
     {
-      "from": "option_67",
+      "from": "option_68",
       "to": "alchemist_gate_2",
       "to_port": "offer"
     },
     {
-      "from": "condition_75",
-      "to": "option_74",
+      "from": "condition_76",
+      "to": "option_75",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_75",
+      "to": "condition_76",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_75",
+      "to": "condition_76",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_75",
+      "to": "condition_76",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_75",
+      "to": "condition_76",
       "from_port": "options"
     },
     {
-      "from": "option_74",
+      "from": "option_75",
       "to": "alchemist_gate_2",
       "to_port": "active"
     },
     {
-      "from": "condition_83",
-      "to": "option_82",
+      "from": "condition_84",
+      "to": "option_83",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_83",
+      "to": "condition_84",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_83",
+      "to": "condition_84",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_83",
+      "to": "condition_84",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_83",
+      "to": "condition_84",
       "from_port": "options"
     },
     {
-      "from": "option_82",
+      "from": "option_83",
       "to": "alchemist_gate_2",
       "to_port": "active_5"
     },
     {
-      "from": "condition_91",
-      "to": "option_90",
+      "from": "condition_92",
+      "to": "option_91",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_91",
+      "to": "condition_92",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_91",
+      "to": "condition_92",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_91",
+      "to": "condition_92",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_91",
+      "to": "condition_92",
       "from_port": "options"
     },
     {
-      "from": "option_90",
+      "from": "option_91",
       "to": "alchemist_gate_3",
       "to_port": "ready"
     },
     {
-      "from": "condition_98",
-      "to": "option_97",
+      "from": "condition_99",
+      "to": "option_98",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_98",
+      "to": "condition_99",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_98",
+      "to": "condition_99",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_98",
+      "to": "condition_99",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_98",
+      "to": "condition_99",
       "from_port": "options"
     },
     {
-      "from": "option_97",
+      "from": "option_98",
       "to": "alchemist_gate_3",
       "to_port": "ready_2"
     },
     {
-      "from": "condition_105",
-      "to": "option_104",
+      "from": "condition_106",
+      "to": "option_105",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_105",
+      "to": "condition_106",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_105",
+      "to": "condition_106",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_105",
+      "to": "condition_106",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_105",
+      "to": "condition_106",
       "from_port": "options"
     },
     {
-      "from": "option_104",
+      "from": "option_105",
       "to": "alchemist_gate_3",
       "to_port": "offer"
     },
     {
-      "from": "condition_112",
-      "to": "option_111",
+      "from": "condition_113",
+      "to": "option_112",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_112",
+      "to": "condition_113",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_112",
+      "to": "condition_113",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_112",
+      "to": "condition_113",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_112",
+      "to": "condition_113",
       "from_port": "options"
     },
     {
-      "from": "option_111",
+      "from": "option_112",
       "to": "alchemist_gate_3",
       "to_port": "active"
     },
     {
-      "from": "condition_120",
-      "to": "option_119",
+      "from": "condition_121",
+      "to": "option_120",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_120",
+      "to": "condition_121",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_120",
+      "to": "condition_121",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_120",
+      "to": "condition_121",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_120",
+      "to": "condition_121",
       "from_port": "options"
     },
     {
-      "from": "option_119",
+      "from": "option_120",
       "to": "alchemist_gate_3",
       "to_port": "active_5"
     },
     {
-      "from": "condition_124",
-      "to": "option_123",
+      "from": "condition_125",
+      "to": "option_124",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_124",
+      "to": "condition_125",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_124",
+      "to": "condition_125",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_124",
+      "to": "condition_125",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_124",
+      "to": "condition_125",
       "from_port": "options"
     },
     {
-      "from": "option_123",
+      "from": "option_124",
       "to": "alchemist_gate_4",
       "to_port": "ready"
     },
     {
-      "from": "condition_130",
-      "to": "option_129",
+      "from": "condition_131",
+      "to": "option_130",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_130",
+      "to": "condition_131",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_130",
+      "to": "condition_131",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_130",
+      "to": "condition_131",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_130",
+      "to": "condition_131",
       "from_port": "options"
     },
     {
-      "from": "option_129",
+      "from": "option_130",
       "to": "alchemist_gate_4",
       "to_port": "ready_2"
     },
     {
-      "from": "condition_137",
-      "to": "option_136",
+      "from": "condition_138",
+      "to": "option_137",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_137",
+      "to": "condition_138",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_137",
+      "to": "condition_138",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_137",
+      "to": "condition_138",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_137",
+      "to": "condition_138",
       "from_port": "options"
     },
     {
-      "from": "option_136",
+      "from": "option_137",
       "to": "alchemist_gate_4",
       "to_port": "offer"
     },
     {
-      "from": "condition_144",
-      "to": "option_143",
+      "from": "condition_145",
+      "to": "option_144",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_144",
+      "to": "condition_145",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_144",
+      "to": "condition_145",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_144",
+      "to": "condition_145",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_144",
+      "to": "condition_145",
       "from_port": "options"
     },
     {
-      "from": "option_143",
+      "from": "option_144",
       "to": "alchemist_gate_4",
       "to_port": "active"
     },
     {
-      "from": "condition_152",
-      "to": "option_151",
+      "from": "condition_153",
+      "to": "option_152",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_152",
+      "to": "condition_153",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_152",
+      "to": "condition_153",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_152",
+      "to": "condition_153",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_152",
+      "to": "condition_153",
       "from_port": "options"
     },
     {
-      "from": "option_151",
+      "from": "option_152",
       "to": "alchemist_gate_4",
       "to_port": "active_5"
     },
     {
-      "from": "condition_156",
-      "to": "option_155",
+      "from": "condition_157",
+      "to": "option_156",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_156",
+      "to": "condition_157",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_156",
+      "to": "condition_157",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_156",
+      "to": "condition_157",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_156",
+      "to": "condition_157",
       "from_port": "options"
     },
     {
-      "from": "option_155",
+      "from": "option_156",
       "to": "alchemist_gate_5",
       "to_port": "ready"
     },
     {
-      "from": "condition_162",
-      "to": "option_161",
+      "from": "condition_163",
+      "to": "option_162",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_162",
+      "to": "condition_163",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_162",
+      "to": "condition_163",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_162",
+      "to": "condition_163",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_162",
+      "to": "condition_163",
       "from_port": "options"
     },
     {
-      "from": "option_161",
+      "from": "option_162",
       "to": "alchemist_gate_5",
       "to_port": "ready_2"
     },
     {
-      "from": "condition_175",
-      "to": "option_174",
+      "from": "condition_176",
+      "to": "option_175",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_175",
+      "to": "condition_176",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_175",
+      "to": "condition_176",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_175",
+      "to": "condition_176",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_175",
+      "to": "condition_176",
       "from_port": "options"
     },
     {
-      "from": "option_174",
+      "from": "option_175",
       "to": "alchemist_gate_5",
       "to_port": "offer"
     },
     {
-      "from": "condition_182",
-      "to": "option_181",
+      "from": "condition_183",
+      "to": "option_182",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_182",
+      "to": "condition_183",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_182",
+      "to": "condition_183",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_182",
+      "to": "condition_183",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_182",
+      "to": "condition_183",
       "from_port": "options"
     },
     {
-      "from": "option_181",
+      "from": "option_182",
       "to": "alchemist_gate_5",
       "to_port": "active"
     },
     {
-      "from": "condition_186",
-      "to": "option_185",
+      "from": "condition_187",
+      "to": "option_186",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_186",
+      "to": "condition_187",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_186",
+      "to": "condition_187",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_186",
+      "to": "condition_187",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_186",
+      "to": "condition_187",
       "from_port": "options"
     },
     {
-      "from": "option_185",
+      "from": "option_186",
       "to": "alchemist_gate_5",
       "to_port": "active_5"
     },
     {
-      "from": "condition_194",
-      "to": "option_193",
+      "from": "condition_195",
+      "to": "option_194",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_194",
+      "to": "condition_195",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_194",
+      "to": "condition_195",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_194",
+      "to": "condition_195",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_194",
+      "to": "condition_195",
       "from_port": "options"
     },
     {
-      "from": "option_193",
+      "from": "option_194",
       "to": "alchemist_master_2",
       "to_port": "ready"
     },
     {
-      "from": "condition_200",
-      "to": "option_199",
+      "from": "condition_201",
+      "to": "option_200",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_200",
+      "to": "condition_201",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_200",
+      "to": "condition_201",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_200",
+      "to": "condition_201",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_200",
+      "to": "condition_201",
       "from_port": "options"
     },
     {
-      "from": "option_199",
+      "from": "option_200",
       "to": "alchemist_master_2",
       "to_port": "active"
     },
     {
-      "from": "condition_204",
-      "to": "option_203",
+      "from": "condition_205",
+      "to": "option_204",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_204",
+      "to": "condition_205",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_204",
+      "to": "condition_205",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_204",
+      "to": "condition_205",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_204",
+      "to": "condition_205",
       "from_port": "options"
     },
     {
-      "from": "option_203",
+      "from": "option_204",
       "to": "gatherer_gate_5",
       "to_port": "ready"
     },
     {
-      "from": "condition_210",
-      "to": "option_209",
+      "from": "condition_211",
+      "to": "option_210",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_210",
+      "to": "condition_211",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_210",
+      "to": "condition_211",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_210",
+      "to": "condition_211",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_210",
+      "to": "condition_211",
       "from_port": "options"
     },
     {
-      "from": "option_209",
+      "from": "option_210",
       "to": "gatherer_gate_5",
       "to_port": "active"
     },
     {
-      "from": "condition_214",
-      "to": "option_213",
+      "from": "condition_215",
+      "to": "option_214",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_214",
+      "to": "condition_215",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_214",
+      "to": "condition_215",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_214",
+      "to": "condition_215",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_214",
+      "to": "condition_215",
       "from_port": "options"
     },
     {
-      "from": "option_213",
+      "from": "option_214",
       "to": "jeweler_gate_5",
       "to_port": "ready"
     },
     {
-      "from": "condition_220",
-      "to": "option_219",
+      "from": "condition_221",
+      "to": "option_220",
       "from_port": "true"
     },
     {
       "from": "greet_full",
-      "to": "condition_220",
+      "to": "condition_221",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "condition_220",
+      "to": "condition_221",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "condition_220",
+      "to": "condition_221",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "condition_220",
+      "to": "condition_221",
       "from_port": "options"
     },
     {
-      "from": "option_219",
+      "from": "option_220",
       "to": "jeweler_gate_5",
       "to_port": "active"
     },
     {
       "from": "greet_full",
-      "to": "option_223",
+      "to": "option_224",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "option_223",
+      "to": "option_224",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "option_223",
+      "to": "option_224",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "option_223",
+      "to": "option_224",
       "from_port": "options"
     },
     {
-      "from": "option_223",
-      "to": "dialog_224"
+      "from": "option_224",
+      "to": "dialog_225"
     },
     {
-      "from": "dialog_224",
-      "to": "option_225",
+      "from": "dialog_225",
+      "to": "option_226",
       "from_port": "options"
     },
     {
       "from": "greet_full",
-      "to": "option_226",
+      "to": "option_227",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "option_226",
+      "to": "option_227",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "option_226",
+      "to": "option_227",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "option_226",
+      "to": "option_227",
       "from_port": "options"
     },
     {
-      "from": "option_226",
-      "to": "dialog_227"
+      "from": "option_227",
+      "to": "dialog_228"
     },
     {
-      "from": "dialog_227",
-      "to": "option_228",
+      "from": "dialog_228",
+      "to": "option_229",
       "from_port": "options"
     },
     {
       "from": "greet_full",
-      "to": "option_229",
+      "to": "option_230",
       "from_port": "options"
     },
     {
       "from": "greet_hi9",
-      "to": "option_229",
+      "to": "option_230",
       "from_port": "options"
     },
     {
       "from": "greet_hi",
-      "to": "option_229",
+      "to": "option_230",
       "from_port": "options"
     },
     {
       "from": "greet_hi0",
-      "to": "option_229",
+      "to": "option_230",
       "from_port": "options"
     },
     {
@@ -5701,17 +5752,8 @@
     },
     {
       "from": "idle_pick",
-      "to": "bubble_234",
-      "from_port": "out1"
-    },
-    {
-      "from": "bubble_234",
-      "to": "idle_pause"
-    },
-    {
-      "from": "idle_pick",
       "to": "bubble_235",
-      "from_port": "out2"
+      "from_port": "out1"
     },
     {
       "from": "bubble_235",
@@ -5720,10 +5762,19 @@
     {
       "from": "idle_pick",
       "to": "bubble_236",
-      "from_port": "out3"
+      "from_port": "out2"
     },
     {
       "from": "bubble_236",
+      "to": "idle_pause"
+    },
+    {
+      "from": "idle_pick",
+      "to": "bubble_237",
+      "from_port": "out3"
+    },
+    {
+      "from": "bubble_237",
       "to": "idle_pause"
     },
     {
@@ -5735,12 +5786,6 @@
       "to": "bubble_call_ready",
       "from_port": "value",
       "to_port": "visible"
-    },
-    {
-      "from": "condition_239",
-      "to": "gate_call_ready",
-      "from_port": "value",
-      "to_port": "inputs"
     },
     {
       "from": "condition_240",
@@ -5815,6 +5860,12 @@
       "to_port": "inputs"
     },
     {
+      "from": "condition_252",
+      "to": "gate_call_ready",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
       "from": "bubble_call_ready",
       "to": "bubble_call"
     },
@@ -5823,12 +5874,6 @@
       "to": "bubble_call",
       "from_port": "value",
       "to_port": "visible"
-    },
-    {
-      "from": "condition_254",
-      "to": "gate_call",
-      "from_port": "value",
-      "to_port": "inputs"
     },
     {
       "from": "condition_255",
@@ -5861,19 +5906,25 @@
       "to_port": "inputs"
     },
     {
+      "from": "condition_260",
+      "to": "gate_call",
+      "from_port": "value",
+      "to_port": "inputs"
+    },
+    {
       "from": "bubble_call",
       "to": "idle_wait"
     },
     {
-      "from": "option_225",
-      "to": "end"
-    },
-    {
-      "from": "option_228",
+      "from": "option_226",
       "to": "end"
     },
     {
       "from": "option_229",
+      "to": "end"
+    },
+    {
+      "from": "option_230",
       "to": "end"
     }
   ],

@@ -1,6 +1,8 @@
 package com.example.mod_template.quest;
 
 import com.example.mod_template.ModTemplate;
+import com.example.mod_template.alchemy.ether.Ether;
+import com.example.mod_template.alchemy.formula.Atlas;
 import com.example.mod_template.command.Perms;
 import com.example.mod_template.ledger.PlayerLedger;
 import com.example.mod_template.profession.Deed;
@@ -11,6 +13,7 @@ import com.example.mod_template.profession.ProfessionXp;
 import com.example.mod_template.profession.TalentRules;
 import com.example.mod_template.quest.npc.MentorNpcs;
 import com.example.mod_template.royal.Coins;
+import com.example.mod_template.royal.MastersConfig;
 import com.example.mod_template.research.Research;
 import com.example.mod_template.smith.ForgingRecipes;
 import com.example.mod_template.smith.SmithData;
@@ -97,6 +100,7 @@ public final class QuestService {
             TOLD.remove(id);
             SENT.remove(id);
             HANDED_IN.remove(id);
+            MentorNpcs.left(id);
             Hiding.leave(id);
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
@@ -227,6 +231,9 @@ public final class QuestService {
     public static int progress(ServerPlayer p, Quest q, QuestLog.Active a, int task) {
         Quest.Task t = a.tasks(q).get(task);
         if (t.type() == Quest.TaskType.BRING) {
+            if (waived(t)) {
+                return t.count();
+            }
             int have = 0;
             for (ItemStack s : p.getInventory().items) {
                 have += t.accepts(s) ? s.getCount() : 0;
@@ -285,7 +292,7 @@ public final class QuestService {
             int need;
             if (t.type() == Quest.TaskType.BRING) {
                 fits = Quest.Task::accepts;
-                need = t.count();
+                need = waived(t) ? 0 : t.count();
             } else if (t.type() == Quest.TaskType.FIND) {
                 int task = i;
                 fits = (x, s) -> QuestItem.is(s, p.getUUID(), q, a, task);
@@ -424,12 +431,26 @@ public final class QuestService {
     private static boolean left(ServerPlayer p, Deed deed) {
         return switch (deed) {
             case RESEARCHED -> Research.anyLeft(p);
+            // where the server's rules let no wisps out there is no ether, and no more of what is made of it
+            case ETHERS, ELIXIRS, SECRETS -> wisps();
+            case SPRINGS -> wisps() && MastersConfig.get().elixirs.springs;
+            case LEARNED -> wisps() && Integer.bitCount(Atlas.stones(p)) < Ether.values().length;
             case BLUEPRINTS -> {
                 SmithData smith = SmithData.of(p);
                 yield ForgingRecipes.SERVER.all().stream().anyMatch(r -> !smith.hasForged(r.id()) && Unlocks.canForge(p, r.result()));
             }
             default -> true;
         };
+    }
+
+    /** Nobody is held up for ether, or a drink on it, where the server lets no wisps out. */
+    private static boolean waived(Quest.Task t) {
+        return !t.items().isEmpty() && !wisps()
+            && t.items().stream().allMatch(i -> i.startsWith("mod_template:ether_") || i.equals("#mod_template:ethers") || i.equals("mod_template:elixir"));
+    }
+
+    private static boolean wisps() {
+        return MastersConfig.get().elixirs.wisps > 0;
     }
 
     /** Without the thing the task stands open again, but no new one hides anywhere until the mentor hears of it. */
@@ -639,6 +660,7 @@ public final class QuestService {
 
     /** After a setting changed: whoever is free now moves on at once. */
     public static void refreshAll(MinecraftServer server) {
+        MentorNpcs.changed();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             releaseAll(p);
             refresh(p);
@@ -673,6 +695,7 @@ public final class QuestService {
         if (!view.equals(SENT.put(p.getUUID(), view))) {
             ServerPlayNetworking.send(p, view);
         }
+        MentorNpcs.journal(p, view);
         for (QuestView.Line l : view.lines()) {
             if (l.ready() && firstTime(p, l.quest() + " ready")) {
                 p.sendSystemMessage(Component.translatable("message.mod_template.quest.ready", l.title(), l.mentor())
@@ -682,7 +705,8 @@ public final class QuestService {
         }
     }
 
-    static Component note(ServerPlayer p, Quest q, QuestLog.Active a, int i) {
+    /** A grey line under a task: where its thing hides, or that it is lost; empty for none. */
+    public static Component note(ServerPlayer p, Quest q, QuestLog.Active a, int i) {
         Quest.Task t = a.tasks(q).get(i);
         if (gone(p, q, a, t, i)) {
             return Component.translatable("ui.mod_template.quest.lost", Quest.mentorName(q.mentorOf(a.part())));

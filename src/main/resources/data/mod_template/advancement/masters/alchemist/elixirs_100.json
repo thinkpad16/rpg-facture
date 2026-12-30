@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/alchemist/elixir",
+  "display": {
+    "icon": {
+      "id": "mod_template:ether_life"
+    },
+    "title": {
+      "translate": "advancements.mod_template.alchemist.elixirs_100.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.alchemist.elixirs_100.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "elixirs",
+        "count": 100
+      }
+    }
+  }
+}

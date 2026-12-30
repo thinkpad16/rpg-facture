@@ -14,7 +14,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.ledok.npcsld.api.DialogEvents;
 import net.ledok.npcsld.api.NpcsLdAddon;
 import net.ledok.npcsld.dialog.DialogContext;
@@ -31,10 +33,15 @@ import net.ledok.npcsld.npc.NpcPreset;
 import net.ledok.npcsld.npc.NpcPresetManager;
 import net.ledok.npcsld.npc.NpcPresets;
 import net.ledok.npcsld.npc.NpcsLdEntities;
+import net.ledok.npcsld.npc.SkinSource;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -197,6 +204,14 @@ public final class NpcsLdMentors implements NpcsLdAddon {
         ActionTypes.register(ModTemplate.id("quest"), QUEST_DO);
         ActionTypes.register(ModTemplate.id("quest_task"), QUEST_TASK);
         ActionTypes.register(ModTemplate.id("coins"), COINS);
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof NpcEntity npc) {
+                String mentor = Mentors.get(level.getServer()).of(npc.getUUID());
+                if (mentor != null) {
+                    dress(npc, mentor);
+                }
+            }
+        });
         DialogEvents.STARTED.add((player, npc, dialog) -> {
             if (npc instanceof NpcEntity && dialog != null) {
                 String mentor = Mentors.get(player.server).of(npc.getUUID());
@@ -208,6 +223,57 @@ public final class NpcsLdMentors implements NpcsLdAddon {
                 }
             }
         });
+    }
+
+    /** What each holds: the first that the game has. */
+    private static final Map<String, List<String>> HOLDS = Map.ofEntries(
+        Map.entry("hordii", List.of("mod_template:forge_hammer")),
+        Map.entry("zorian", List.of("mod_template:heavy_forge_hammer")),
+        Map.entry("melaniia", List.of("mod_template:ether_lamp")),
+        Map.entry("izolda", List.of("mod_template:elixir")),
+        Map.entry("solomiia", List.of("mod_template:cut_ruby")),
+        Map.entry("feofan", List.of("mod_template:cut_draconite")),
+        Map.entry("hnat", List.of("minecraft:iron_pickaxe")),
+        Map.entry("dubyn", List.of("minecraft:netherite_pickaxe")),
+        Map.entry("ostap", List.of("farmersdelight:skillet", "minecraft:mushroom_stew")),
+        Map.entry("kasian", List.of("minecraft:lantern")),
+        Map.entry("paraska", List.of("mod_template:harvest_sickle")),
+        Map.entry("zhyva", List.of("minecraft:wheat")),
+        Map.entry("luka", List.of("mod_template:gatherer_satchel")),
+        Map.entry("mavka", List.of("mod_template:moondew_lily_crown")));
+
+    /** The faces the mentors were given before they had their own. */
+    private static final Map<String, String> BORROWED = Map.ofEntries(Map.entry("melaniia", "efe"), Map.entry("izolda", "makena"),
+        Map.entry("hordii", "noor"), Map.entry("zorian", "kai"), Map.entry("ostap", "steve"), Map.entry("kasian", "efe"),
+        Map.entry("paraska", "kai"), Map.entry("zhyva", "makena"), Map.entry("luka", "sunny"), Map.entry("mavka", "alex"),
+        Map.entry("solomiia", "ari"), Map.entry("feofan", "steve"), Map.entry("hnat", "steve"), Map.entry("dubyn", "noor"));
+
+    /**
+     * A mentor placed by an older version gets its own face, name and style, unless the owner has changed how it looks:
+     * then it stays as it is.
+     */
+    private static void dress(NpcEntity npc, String mentor) {
+        NpcData now = npc.data();
+        NpcPreset preset = NpcPresetManager.get().all().get(ModTemplate.id(mentor));
+        if (preset != null && now.skin() instanceof SkinSource.Default face && face.name().equals(BORROWED.get(mentor))
+            && now.name().getStyle().getColor() != null && now.style().filter(s -> s.toString().equals("npcs_ld:parchment")).isPresent()) {
+            npc.setData(now.withName(preset.npc().name()).withSkin(preset.npc().skin()).withStyle(preset.npc().style()));
+            hold(npc, mentor);
+        }
+    }
+
+    private static void hold(NpcEntity npc, String mentor) {
+        if (!npc.getMainHandItem().isEmpty()) {
+            return;
+        }
+        for (String id : HOLDS.getOrDefault(mentor, List.of())) {
+            Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(id)).orElse(null);
+            if (item != null) {
+                npc.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
+                npc.setDropChance(EquipmentSlot.MAINHAND, 0);
+                return;
+            }
+        }
     }
 
     static boolean is(Entity entity) {
@@ -232,6 +298,7 @@ public final class NpcsLdMentors implements NpcsLdAddon {
         npc.setYHeadRot(yaw);
         npc.setYBodyRot(yaw);
         npc.setPersistenceRequired();
+        hold(npc, mentor);
         if (!level.addFreshEntity(npc)) {
             return null;
         }

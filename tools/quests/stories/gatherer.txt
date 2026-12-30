@@ -100,8 +100,8 @@ part
 ? Вона завжди проростає там, де на неї ніхто не дивиться. Тож дивися трохи вбік. || It always sprouts where no one is looking. So look slightly to the side.
 ! Маленька... Чуєш, як голосно мовчить? У ній усі дерева, які ще будуть. || So tiny... Do you hear how loud its silence is? It holds all the trees yet to be.
 part by=melaniia
-# bring 12 #mod_template:powders *3 | Принеси Меланії порошки якістю ★★★ для живої води | Bring Melaniia powders of quality ★★★ for living water
-? Жива вода? Для насінини? Люблю замовлення, від яких не йде дим! Несіть порошки. || Living water? For a seed? I love commissions that don't smoke! Bring powders.
+# bring 12 mod_template:ambermorel_mushroom,mod_template:gloomshroom_mushroom,mod_template:amber_moss_clump,mod_template:starlight_moss_clump,#mod_template:powders *3 | Принеси Меланії гриби, мох або порошки якістю ★★★ для живої води | Bring Melaniia mushrooms, moss or powders of quality ★★★ for living water
+? Жива вода? Для насінини? Люблю замовлення, від яких не йде дим! Несіть лисички, світогриби, бурштиновий чи зоряний мох, а розітру я сама. || Living water? For a seed? I love commissions that don't smoke! Bring chanterelles, gloomshrooms, amber or starlight moss, and I'll do the grinding myself.
 ! *Барон обережно торкає пляшечку лапою й мурчить.* Він каже, що пахне дитинством. Його, не моїм. Йому було сім, і він заснув під дубом. || *Baron touches the bottle gently with his paw and purrs.* He says it smells of childhood. His, not mine. He was seven and fell asleep under an oak.
 part
 # bring 8 mod_template:starlight_moss_clump,mod_template:gloomshroom_mushroom,mod_template:lantern_reed_husk,mod_template:moondew_lily_crown | Принеси рослини, що світяться в темряві: насінина боїться ночі | Bring plants that glow in the dark: the seed is afraid of the night
@@ -126,7 +126,8 @@ item dew_crown | crown:green | Росяний вінок | Dew Wreath | Виси
 
 = rank_1 | М'який крок | A Soft Step | 0 | mod_template:royal_rose*2
 . Перший ранг тихий. Збирай, доки пташки перестануть замовкати, коли ти йдеш. || The first rank is quiet. Gather until the birds stop falling silent as you pass.
-# deed gathered 120 | Збери сто двадцять рослин | Gather one hundred and twenty plants
+# deed gathered 80 | Збери вісімдесят рослин | Gather eighty plants
+# visit b=forest,taiga,jungle t=dawn | Зустрінь світанок серед дерев і не сполохай пташок | Meet the dawn among trees without scaring the birds
 ? Вони ще замовкають. Одна вже ні. || They still fall silent. One no longer does.
 ! Чуєш? Не змовкли. Ти для них тепер погода. || Do you hear? They didn't stop. To them you're weather now.
 = rank_2 | Міра | Measure | 0 | mod_template:royal_rose*2, mod_template:star_dust*2

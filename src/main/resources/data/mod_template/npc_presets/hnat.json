@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.hnat",
-      "color": "yellow"
+      "translate": "npc.mod_template.hnat"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "steve"
+      "name": "mod_template:entity/mentor/hnat"
     },
     "dialog": "mod_template:hnat",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

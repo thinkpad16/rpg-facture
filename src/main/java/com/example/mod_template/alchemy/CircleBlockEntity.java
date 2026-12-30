@@ -269,7 +269,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
             // something missing: say so, never take the thing apart instead
             return ready(p, in, recipe) ? work(p, in, recipe, random) : null;
         }
-        if (AlchemyContent.isPowder(in.getItem())) {
+        if (swapped(in)) {
             return null;
         }
         int solvent = Alchemy.rank(p, "solvent");
@@ -277,6 +277,11 @@ public final class CircleBlockEntity extends StationBlockEntity {
             return dissolve(p, in, Math.max(1, solvent), p.getAbilities().instabuild || Alchemy.rank(p, "great_transmuter") > 0, random);
         }
         return null;
+    }
+
+    /** A powder or a caught ether: turned into another of its sort, stars and all, and never dissolved. */
+    private static boolean swapped(ItemStack stack) {
+        return AlchemyContent.isPowder(stack.getItem()) || com.example.mod_template.alchemy.ether.EtherContent.etherOf(stack) != null;
     }
 
     /** The talent's name exactly as the chart shows it. */
@@ -313,7 +318,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
                     : "message.mod_template.circle.need_count", need, in.getCount()).withStyle(ChatFormatting.YELLOW);
             }
         }
-        if (AlchemyContent.isPowder(in.getItem())) {
+        if (swapped(in)) {
             return Component.translatable("message.mod_template.circle.pattern").withStyle(ChatFormatting.YELLOW);
         }
         if (!creative && Alchemy.rank(p, "solvent") <= 0) {
@@ -333,7 +338,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
             ? PowderSwap.cost(in.getCount(), creative ? 3 : Alchemy.rank(p, SWAP), random)
             : talent.equals(ESSENCE) && random != null ? saved(works * need, p, random) : works * need;
         List<ItemStack> out = stacks(recipe.result(), works * recipe.result().getCount());
-        if (AlchemyContent.isPowder(recipe.result().getItem())) {
+        if (swapped(recipe.result())) {
             HerbQuality quality = HerbQuality.readFromStack(in);
             if (quality != HerbQuality.STANDARD) {
                 out.forEach(s -> HerbQuality.writeToStack(s, quality));

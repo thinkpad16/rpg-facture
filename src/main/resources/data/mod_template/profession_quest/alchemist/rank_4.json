@@ -27,11 +27,12 @@
         },
         {
           "type": "bring",
-          "count": 24,
+          "count": 6,
           "items": [
-            "mod_template:lily_powder"
+            "mod_template:ether_arcane",
+            "mod_template:ether_soul"
           ],
-          "stars": 4
+          "stars": 3
         }
       ]
     }

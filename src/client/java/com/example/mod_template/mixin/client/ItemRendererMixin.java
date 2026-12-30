@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The forge tongs show the piece they hold, glowing with its heat, between their jaws; a blank in the inventory, the
  * hand or on the ground shows as what it is on the anvil: the metal of its piece as far as it is beaten out, a bare
- * blade with the fittings it has.
+ * blade with the fittings it has. The ether lamp shines in the dark.
  */
 @Mixin(ItemRenderer.class)
 public class ItemRendererMixin {
@@ -34,5 +34,6 @@ public class ItemRendererMixin {
     private void mod_template$tongsHold(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose,
                                         MultiBufferSource buffers, int light, int overlay, BakedModel model, CallbackInfo ci) {
         ForgeVisuals.drawInTongs(stack, pose, buffers, light);
+        com.example.mod_template.client.alchemy.ClientEther.glow(stack, context, pose, buffers, overlay, model);
     }
 }

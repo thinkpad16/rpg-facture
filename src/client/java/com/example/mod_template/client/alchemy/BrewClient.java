@@ -7,6 +7,8 @@ import com.example.mod_template.alchemy.brew.BrewNet;
 import com.example.mod_template.alchemy.brew.BrewParts;
 import com.example.mod_template.alchemy.brew.BrewPlan;
 import com.example.mod_template.alchemy.brew.HandBrew;
+import com.example.mod_template.alchemy.brew.Temper;
+import com.example.mod_template.alchemy.ether.Ether;
 import com.example.mod_template.client.profession.ProfessionUiPrefs;
 import com.example.mod_template.client.render.AlchemyTableRenderer;
 import com.example.mod_template.client.render.RimLight;
@@ -60,6 +62,8 @@ public final class BrewClient {
         BlockEntityRenderers.register(BlockEntityTypeRegistry.ALCHEMY_TABLE, AlchemyTableRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(BrewNet.OpenBook.TYPE, (payload, context) ->
             context.client().execute(() -> BrewBookScreen.open(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(BrewNet.Rules.TYPE, (payload, context) ->
+            context.client().execute(() -> com.example.mod_template.alchemy.formula.ElixirRules.set(payload.strength(), payload.minutes())));
         ClientTickEvents.END_CLIENT_TICK.register(BrewClient::tick);
         ResourceLocation first = ModTemplate.id("one_click"); // before the click is taken by anyone else
         UseBlockCallback.EVENT.addPhaseOrdering(first, Event.DEFAULT_PHASE);
@@ -222,6 +226,10 @@ public final class BrewClient {
         if (known.isPresent() && known.get().value() instanceof PotionBrewingRecipe r) {
             return r.output();
         }
+        var formula = com.example.mod_template.alchemy.formula.Formula.of(recipe);
+        if (formula != null) {
+            return formula.recipe().value().output();
+        }
         var mix = com.example.mod_template.alchemy.VanillaBrews.byId(table.getLevel(), recipe);
         return mix == null ? ItemStack.EMPTY : mix.value().output();
     }
@@ -247,12 +255,17 @@ public final class BrewClient {
             case RUN -> {
                 BrewPlan.Task open = h.open();
                 if (open != null) {
-                    yield open.kind() == BrewPlan.Kind.THROW ? "throw" : open.clockwise(h.strokeIndex()) ? "stir_right" : "stir_left";
+                    yield open.kind() == BrewPlan.Kind.THROW ? "throw" : hidden(h) ? "stir_hidden" : open.clockwise(h.strokeIndex()) ? "stir_right" : "stir_left";
                 }
                 yield h.wantsAir() ? "bellows" : h.vigorous() ? "boil" : "simmer";
             }
             case DONE -> null;
         };
+    }
+
+    /** The ether of mystery does not show yet which way the ladle is to go. */
+    private static boolean hidden(HandBrew h) {
+        return h.plan.temper() == Temper.ARCANE && h.beat(h.strokeIndex()) - h.time() > Temper.VEIL;
     }
 
     @Nullable
@@ -333,7 +346,15 @@ public final class BrewClient {
             default -> 0f;
         }));
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        RimLight.pot(pose, buffers, left / HandBrew.BEAT, h.open().clockwise(h.strokeIndex()), Math.abs(left) <= h.window());
+        Ether ether = h.plan.temper().ether();
+        float round = left / h.plan.temper().gap(h.strokeIndex());
+        boolean clockwise = h.open().clockwise(h.strokeIndex());
+        boolean due = Math.abs(left) <= h.window();
+        if (ether == null) {
+            RimLight.pot(pose, buffers, round, clockwise, due);
+        } else {
+            RimLight.ether(pose, buffers, round, clockwise, due && !hidden(h), hidden(h), ether.color(), ether.core());
+        }
         pose.popPose();
     }
 }

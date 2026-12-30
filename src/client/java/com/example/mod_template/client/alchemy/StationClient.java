@@ -2,6 +2,7 @@ package com.example.mod_template.client.alchemy;
 
 import com.example.mod_template.alchemy.AlchemyContent;
 import com.example.mod_template.alchemy.AlchemyStationBlock;
+import com.example.mod_template.alchemy.ShelfBlockEntity;
 import com.example.mod_template.alchemy.StationBlockEntity;
 import com.example.mod_template.alchemy.brew.BrewNet;
 import com.example.mod_template.alchemy.brew.BrewParts;
@@ -13,6 +14,7 @@ import com.example.mod_template.alchemy.brew.StationParts;
 import com.example.mod_template.client.render.AlembicRenderer;
 import com.example.mod_template.client.render.CircleRenderer;
 import com.example.mod_template.client.render.MortarRenderer;
+import com.example.mod_template.client.render.ShelfRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -46,6 +48,16 @@ public final class StationClient {
         BlockEntityRenderers.register(AlchemyContent.MORTAR_BE, MortarRenderer::new);
         BlockEntityRenderers.register(AlchemyContent.ALEMBIC_BE, AlembicRenderer::new);
         BlockEntityRenderers.register(AlchemyContent.CIRCLE_BE, CircleRenderer::new);
+        BlockEntityRenderers.register(AlchemyContent.SHELF_BE, ShelfRenderer::new);
+        WorldRenderEvents.BLOCK_OUTLINE.register((context, outline) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (!outline.blockState().is(AlchemyContent.SHELF) || context.consumers() == null || mc.level == null
+                || !(mc.hitResult instanceof BlockHitResult hit) || !(mc.level.getBlockEntity(outline.blockPos()) instanceof ShelfBlockEntity shelf)) {
+                return true;
+            }
+            ShelfRenderer.outline(shelf, hit, context.matrixStack(), context.consumers(), context.camera().getPosition());
+            return false;
+        });
         ClientTickEvents.END_CLIENT_TICK.register(StationClient::tick);
         WorldRenderEvents.BLOCK_OUTLINE.register((context, outline) -> {
             Minecraft mc = Minecraft.getInstance();

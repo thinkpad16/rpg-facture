@@ -63,6 +63,15 @@ public final class RimLight {
         draw(pose, buffers, POT, left, due, false, c -> clockwise ? c.round : 1f - c.round);
     }
 
+    /**
+     * The pot of a brew on ether: the light has the ether's colour. {@code hidden}: it still runs both ways, and which of
+     * them is the right one nobody can tell yet.
+     */
+    public static void ether(PoseStack pose, MultiBufferSource buffers, float left, boolean clockwise, boolean due, boolean hidden, int color, int core) {
+        draw(pose, buffers, POT, left, due, false, hidden ? c -> Math.min(c.round, 1f - c.round) : c -> clockwise ? c.round : 1f - c.round,
+            PxBoxes.mix(color, 0x000000, 0.25f), color, PxBoxes.mix(color, core, 0.75f));
+    }
+
     public static void bowl(PoseStack pose, MultiBufferSource buffers, float left, boolean due) {
         draw(pose, buffers, BOWL, left, due, false, c -> 1f - Math.abs(2f * c.round - 1f));
     }
@@ -77,6 +86,11 @@ public final class RimLight {
     }
 
     private static void draw(PoseStack pose, MultiBufferSource buffers, List<Cell> cells, float left, boolean due, boolean past, Way way) {
+        draw(pose, buffers, cells, left, due, past, way, EMBER, GLOW, HOT);
+    }
+
+    private static void draw(PoseStack pose, MultiBufferSource buffers, List<Cell> cells, float left, boolean due, boolean past, Way way,
+                             int ember, int glow, int hot) {
         float gone = 1f - left; // so much of the rim glows
         if (gone <= 0f) {
             return;
@@ -90,7 +104,7 @@ public final class RimLight {
                 continue;
             }
             float head = Mth.clamp(1f - behind * 5f, 0f, 1f); // brightest where it has just come to
-            int rgb = past ? 0xE03A20 : due ? HOT : PxBoxes.mix(PxBoxes.mix(EMBER, GLOW, 0.35f + 0.65f * gone), HOT, head);
+            int rgb = past ? 0xE03A20 : due ? hot : PxBoxes.mix(PxBoxes.mix(ember, glow, 0.35f + 0.65f * gone), hot, head);
             float a = (due ? 0.95f : 0.80f + 0.15f * head) * fade;
             PxBoxes.box(pose, vc, white, c.x0 - 0.03, -0.35, c.z0 - 0.03, c.x1 + 0.03, 0.06, c.z1 + 0.03, PxBoxes.alpha(rgb, a), LightTexture.FULL_BRIGHT);
             if (due || head > 0.5f) { // its light stands a little over the metal

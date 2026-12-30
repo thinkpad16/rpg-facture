@@ -35,6 +35,7 @@ import com.example.mod_template.alchemy.Alchemy;
 import com.example.mod_template.alchemy.AlchemistData;
 import com.example.mod_template.alchemy.PotionGrade;
 import com.example.mod_template.alchemy.ProfessionEffects;
+import com.example.mod_template.alchemy.RecipeSheet;
 import com.example.mod_template.alchemy.brew.BrewBase;
 import com.example.mod_template.alchemy.brew.BrewEffects;
 import com.example.mod_template.alchemy.brew.BrewNet;
@@ -44,6 +45,9 @@ import com.example.mod_template.alchemy.brew.BrewSteps;
 import com.example.mod_template.alchemy.brew.BrewStores;
 import com.example.mod_template.alchemy.brew.HandBrew;
 import com.example.mod_template.alchemy.brew.HandWord;
+import com.example.mod_template.alchemy.formula.Atlas;
+import com.example.mod_template.alchemy.formula.Formula;
+import com.example.mod_template.alchemy.formula.Secrets;
 import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.craft.Maker;
 import com.example.mod_template.craft.MasterAtWork;
@@ -328,6 +332,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
             tag.putBoolean("mod_template.by_hand", byHand);
             tag.putInt("mod_template.seal", seal);
             tag.putInt("mod_template.adorned", adorned);
+            tag.putInt("mod_template.stones", stones);
             tag.putInt("mod_template.jug", jug == null ? 0 : jug.pack());
             tag.putInt("mod_template.jug_left", jugLeft);
             tag.putInt("mod_template.base", base == null ? 0 : base.pack());
@@ -377,6 +382,8 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
     private int seal;
     private boolean stamped;
     private int adorned;
+    /** The ethers known through and through by a master of this table, a bit for each ({@link Atlas#stones}). */
+    private int stones;
     /** The base in the jug and how many brews it is enough for; the base this batch is boiled in. */
     @Nullable
     private BrewBase.Poured jug;
@@ -423,6 +430,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
             byHand = tag.getBoolean("mod_template.by_hand");
             seal = tag.getInt("mod_template.seal");
             adorned = tag.getInt("mod_template.adorned");
+            stones = tag.getInt("mod_template.stones");
             jug = BrewBase.Poured.unpack(tag.getInt("mod_template.jug"));
             jugLeft = jug == null ? 0 : Math.max(0, tag.getInt("mod_template.jug_left"));
             base = BrewBase.Poured.unpack(tag.getInt("mod_template.base"));
@@ -579,6 +587,10 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
         if (found.isPresent() && found.get().value() instanceof PotionBrewingRecipe) {
             return (RecipeHolder<PotionBrewingRecipe>) found.get();
         }
+        com.example.mod_template.alchemy.formula.Formula formula = com.example.mod_template.alchemy.formula.Formula.of(id);
+        if (formula != null) {
+            return formula.recipe();
+        }
         return com.example.mod_template.alchemy.VanillaBrews.byId(level, id);
     }
 
@@ -603,6 +615,12 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
                     bestSize = size;
                 }
             }
+        }
+        // an elixir is nobody's recipe: whatever is laid out by its rule brews
+        com.example.mod_template.alchemy.formula.Formula formula = com.example.mod_template.alchemy.formula.Formula.read(
+            entity.inventory.subList(INPUT_SLOT_1, INPUT_SLOT_4 + 1));
+        if (formula != null && formula.level() <= entity.handLevel && matches(formula.recipe().value(), entity)) {
+            best = formula.recipe();
         }
         return Optional.ofNullable(best);
     }
@@ -636,10 +654,17 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
         return true;
     }
 
+    /** What the recipe makes here: an elixir that hits upon a secret formula of this world is that one. */
+    private static ItemStack made(AlchemyTableBlockEntity entity, RecipeHolder<PotionBrewingRecipe> recipe) {
+        ItemStack made = recipe.value().getResultItem(entity.level.registryAccess());
+        return entity.level.getServer() == null ? made
+            : com.example.mod_template.alchemy.formula.Secrets.reveal(entity.level.getServer(), recipe.id(), made);
+    }
+
     /** Whether the bottles of this recipe, as the table would make them by itself now, find a place beside the ones that stand there. */
     private static boolean canCraft(AlchemyTableBlockEntity entity, RecipeHolder<PotionBrewingRecipe> recipe) {
         if (entity.level == null) return false;
-        ItemStack made = recipe.value().getResultItem(entity.level.registryAccess());
+        ItemStack made = made(entity, recipe);
         if (made.isEmpty()) return false;
 
         ItemStack there = entity.getItem(OUTPUT_SLOT);
@@ -718,7 +743,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
 
     private static void craftItem(AlchemyTableBlockEntity entity, RecipeHolder<PotionBrewingRecipe> recipe) {
         if (entity.level == null) return;
-        ItemStack made = recipe.value().getResultItem(entity.level.registryAccess());
+        ItemStack made = made(entity, recipe);
         int outputAmount = made.getCount();
         if (entity.hasUpgrade(ItemRegistry.FORTUNE_UPGRADE) && entity.level.random.nextFloat() < PotionsLdConfig.get().fortuneChance) {
             outputAmount += PotionsLdConfig.get().fortuneBonus;
@@ -795,6 +820,9 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
             fill(player, held);
             return;
         }
+        if (hand == null && part != BrewParts.GLASS && part != BrewParts.BELLOWS && follow(player, held, sneaking)) {
+            return;
+        }
         int lag = Math.min(6, Math.max(0, player.connection.latency()) / 50);
         switch (part) {
             case POT -> {
@@ -826,6 +854,10 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
             case BOOK -> {
                 if (!alchemist) {
                     Refuse.profession(player, "message.mod_template.table.book_closed");
+                    return;
+                }
+                if (held.is(net.minecraft.world.item.Items.PAPER)) {
+                    write(player, held);
                     return;
                 }
                 BrewNet.openBook(player, worldPosition, hasUpgrade(ItemRegistry.SPEED_UPGRADE) ? (float) PotionsLdConfig.get().speedTimeMultiplier : 1f,
@@ -1056,14 +1088,17 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
         brewer = Alchemy.Brewer.of(player).pack();
         ease = CraftGame.ease(mine) + ProfessionEffects.craftEaseBonus(player, CraftGame.STIR);
         // what is written in the brewer's own journal goes quicker from the first pour
-        int journal = AlchemistData.of(player).knows(recipe.id().toString()) ? Alchemy.rank(player, "alchemy_journal") : 0;
+        int journal = AlchemistData.of(player).knows(com.example.mod_template.alchemy.formula.Formula.note(recipe.id())) ? Alchemy.rank(player, "alchemy_journal") : 0;
         maxProgress = Math.max(1, Math.round(brewTime(recipe) * (1f - 0.15f * journal)));
         progress = 1;
-        seal = BrewSeals.of(AlchemistData.of(player).flawless().getOrDefault(recipe.id().toString(), 0));
+        seal = BrewSeals.of(AlchemistData.of(player).flawless().getOrDefault(com.example.mod_template.alchemy.formula.Formula.note(recipe.id()), 0));
         stamped = false;
         adorn(player);
         player.displayClientMessage(Component.empty(), true); // "click the pot to begin" is done with
         hand = new HandBrew(BrewSteps.plan(level, recipe, maxProgress, allIn), ease, allIn);
+        if (hand.plan.temper() != com.example.mod_template.alchemy.brew.Temper.CALM) {
+            player.displayClientMessage(Component.translatable(hand.plan.temper().key()).withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        }
         if (level.random.nextInt(100) < BrewSeals.goldenPercent(seal)) {
             hand.golden(0.06f + 0.8f * level.random.nextFloat());
         }
@@ -1133,12 +1168,12 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
         brewer = Alchemy.Brewer.of(player).pack();
         brewerName = Maker.signature(player, Profession.ALCHEMIST);
         if (grade >= 2) {
-            AlchemistData.of(player).record(activeRecipe.id().toString());
+            AlchemistData.of(player).record(com.example.mod_template.alchemy.formula.Formula.note(activeRecipe.id()));
         }
         boolean richer = false;
         if (grade >= 3) {
             Deed.PERFECT.done(player);
-            int times = AlchemistData.of(player).brewedFlawless(activeRecipe.id().toString());
+            int times = AlchemistData.of(player).brewedFlawless(com.example.mod_template.alchemy.formula.Formula.note(activeRecipe.id()));
             if (times == 1) {
                 Deed.SEALED.done(player);
             }
@@ -1146,10 +1181,22 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
             seal = BrewSeals.of(times);
             richer = adorn(player);
         }
+        com.example.mod_template.alchemy.formula.Formula elixir = grade > 0 ? com.example.mod_template.alchemy.formula.Formula.of(activeRecipe.id()) : null;
+        boolean fresh = elixir != null && Atlas.brewed(player, elixir);
+        if (elixir != null) {
+            Deed.ELIXIRS.done(player);
+        }
+        if (grade > 0) {
+            Deed.BREWED.done(player);
+        }
+        stones |= fresh ? Atlas.stones(player) : 0;
         ProfessionXp.award(player, Profession.ALCHEMIST,
-            Math.round(Alchemy.brewXp(Alchemy.recipeLevel(activeRecipe.id()), grade) * poured));
+            Math.round(Alchemy.brewXp(Alchemy.recipeLevel(activeRecipe.id()), grade) * poured * (fresh ? Atlas.FRESH : 1f)));
         sound(ModSounds.get(grade >= 3 ? "brew.perfect" : grade >= 1 ? "craft.done" : "craft.failed"), 0.8f, 1f);
         MasterAtWork.stop(player);
+        if (grade > 0) {
+            com.example.mod_template.alchemy.formula.Secrets.tried(player, activeRecipe.id());
+        }
         player.displayClientMessage(Component.translatable(richer ? "message.mod_template.table.adorned"
             : "message.mod_template.table.stirred." + grade), true);
         setChanged();
@@ -1157,6 +1204,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
 
     /** The table keeps the adornments of the best master that brewed at it. True when it has just got a new one. */
     private boolean adorn(ServerPlayer player) {
+        stones |= Atlas.stones(player);
         int due = BrewSeals.adorned(AlchemistData.of(player).flawless().size());
         if (due <= adorned) {
             return false;
@@ -1237,7 +1285,7 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
         }
         int need = Alchemy.recipeLevel(id);
         if (Alchemy.level(player) < need) {
-            Refuse.level(player, "message.mod_template.table.too_hard", Profession.ALCHEMIST, need);
+            Refuse.level(player, "message.mod_template.table.not_yet", Profession.ALCHEMIST, need);
             return;
         }
         for (int i = INPUT_SLOT_1; i <= INPUT_SLOT_4; i++) {
@@ -1272,12 +1320,86 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
         for (BrewStores.Portion p : portions) {
             inventory.set(slot++, at.take(p));
         }
+        at.used().forEach(this::comesFrom);
         byHand = true;
         player.displayClientMessage(missing != null ? Component.translatable("message.mod_template.table.missing", missing)
             : brews > 1 ? Component.translatable("message.mod_template.table.laid_out_many", brews)
             : Component.translatable("message.mod_template.table.laid_out"), true);
         level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.7f, 1.1f);
         setChanged();
+    }
+
+    /**
+     * A written recipe held over the table: its brew is laid out as the book would do it, or as many of them as there is
+     * enough for. False when the thing held is no such sheet.
+     */
+    public boolean follow(ServerPlayer player, ItemStack sheet, boolean many) {
+        AlchemyTableBlockEntity main = getMainPart();
+        if (main != this) return main.follow(player, sheet, many);
+        ResourceLocation id = RecipeSheet.recipe(sheet);
+        if (id == null || level == null) {
+            return false;
+        }
+        if (!Alchemy.practises(player)) {
+            Refuse.profession(player, "message.mod_template.written_recipe.not_alchemist");
+        } else if (hand != null || progress > 0) {
+            player.displayClientMessage(Component.translatable("screen.mod_template.brew_book.lay_out.busy"), true);
+        } else if (recipeById(level, id) == null) {
+            player.displayClientMessage(Component.translatable("message.mod_template.written_recipe.lost"), true);
+        } else {
+            layOut(player, id, many);
+        }
+        return true;
+    }
+
+    /**
+     * Paper held to the book: what brews here, or lies laid out, or was brewed last is written down on a sheet. A secret
+     * elixir goes under its own name only for one who has found it.
+     */
+    private void write(ServerPlayer player, ItemStack paper) {
+        ResourceLocation id = progress > 0 && activeRecipe != null ? activeRecipe.id() : findRecipe(this).map(RecipeHolder::id).orElse(inputsEmpty() ? last : null);
+        RecipeHolder<PotionBrewingRecipe> recipe = id == null ? null : recipeById(level, id);
+        if (recipe == null) {
+            player.displayClientMessage(Component.translatable("message.mod_template.written_recipe.nothing"), true);
+            return;
+        }
+        int need = Alchemy.recipeLevel(id);
+        if (Alchemy.level(player) < need) {
+            Refuse.level(player, "message.mod_template.written_recipe.too_hard", Profession.ALCHEMIST, need);
+            return;
+        }
+        ItemStack made = recipe.value().output();
+        Formula formula = Formula.of(id);
+        int secret = formula == null ? -1 : Secrets.get(player.server).find(formula);
+        if (secret >= 0 && AlchemistData.of(player).search().solved().contains(secret)) {
+            if (!com.example.mod_template.royal.MastersConfig.get().elixirs.secretSheets) {
+                player.displayClientMessage(Component.translatable("message.mod_template.written_recipe.secret"), true);
+                return;
+            }
+            made = Secrets.reveal(player.server, id, made);
+        }
+        ItemStack sheet = RecipeSheet.write(id, recipe.value(), made);
+        Component name = sheet.getHoverName();
+        paper.consume(1, player);
+        player.getInventory().placeItemBackInInventory(sheet);
+        sound(ModSounds.get("brew.page"), 0.9f, 0.9f);
+        MasterAtWork.show(player, WorkPose.FINE, 24);
+        player.displayClientMessage(Component.translatable("message.mod_template.written_recipe.done", name), true);
+    }
+
+    /** The book has called for something out of a store beside the table: its signs fly from there to the bowls. */
+    private void comesFrom(BlockPos store) {
+        if (!(level instanceof ServerLevel world)) {
+            return;
+        }
+        // these signs fly in a bow and come down a little over a block lower than they are sent to
+        Vec3 to = BrewParts.toWorld(28, 18, 5, worldPosition, getBlockState().getValue(AlchemyTableBlock.FACING)).add(0, 1.2, 0);
+        Vec3 way = store.getCenter().subtract(to);
+        for (int i = 0; i < 7; i++) {
+            world.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, to.x, to.y, to.z, 0, way.x + (world.random.nextDouble() - 0.5) * 0.6,
+                way.y + (world.random.nextDouble() - 0.5) * 0.6, way.z + (world.random.nextDouble() - 0.5) * 0.6, 1);
+        }
+        world.playSound(null, store, SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.BLOCKS, 0.6f, 1.2f);
     }
 
     private void sound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
@@ -1346,6 +1468,11 @@ public class AlchemyTableBlockEntity extends BlockEntity implements ImplementedI
     /** Whether the last batch has just earned that seal. */
     public boolean stamped() {
         return stamped;
+    }
+
+    /** The stones in the plate on the front edge: a bit for each ether. */
+    public int stones() {
+        return stones;
     }
 
     /** How richly the table is adorned (see {@link BrewSeals#adorned}). */

@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.melaniia",
-      "color": "yellow"
+      "translate": "npc.mod_template.melaniia"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "efe"
+      "name": "mod_template:entity/mentor/melaniia"
     },
     "dialog": "mod_template:melaniia",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

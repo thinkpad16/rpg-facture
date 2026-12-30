@@ -168,6 +168,24 @@ gggggggggggggg..
 .....g..........
 ................
 '''),
+'stir_hidden': ('w=wood p=dark b=blue m=violet', '''
+.......ww.......
+.......ww.......
+.......ww.......
+.p.....ww.....p.
+.pbbbbwwwwbbbbp.
+.pbbbbwwwwbbbbp.
+..ppppwwwwpppp..
+...pppppppppp...
+...m........m...
+..mm..mmmm..mm..
+.mmm.mm..mm.mmm.
+mmmm.....mm.mmmm
+.mmm....mm..mmm.
+..mm...mm...mm..
+...m........m...
+.......mm.......
+'''),
 'glass': ('w=wood g=glass s=sand', '''
 ...wwwwwwwwww...
 ...wwwwwwwwww...
@@ -861,6 +879,42 @@ def inked(img, keep):
     return out
 
 
+FLAMES = 8
+
+
+def flame():
+    """A fire without a colour of its own, light at the root and darker at the tips: the renderer dyes it as the ether is.
+    Eight pictures one under another; the last goes over into the first."""
+    import math
+    img = Image.new('RGBA', (16, 16 * FLAMES), (0, 0, 0, 0))
+    # middle, height, half its width, phase, how many times a round it leaps
+    tongues = ((2.6, 7.5, 2.0, 0.4, 1), (7.4, 14.0, 2.9, 2.3, 1), (12.4, 9.5, 2.3, 4.4, 1), (10.2, 6.0, 1.8, 1.2, 2), (4.8, 6.0, 1.8, 3.6, 2))
+    for f in range(FLAMES):
+        turn = 2 * math.pi * f / FLAMES
+        deep = {}
+        for x in range(16):
+            for y in range(16): # y counts up from the root
+                for mid, high, half, phase, beats in tongues:
+                    top = high * (0.88 + 0.14 * math.sin(turn * beats + phase))
+                    if y > top:
+                        continue
+                    part = y / top
+                    # a drop: a little drawn in at the root, widest above it, then up into a thin tip that bends
+                    wide = half * (0.80 + 0.9 * part) * (1 - part) ** 0.75 * 1.25
+                    bend = 1.7 * part * math.sin(turn + phase + 3.0 * part)
+                    off = abs(x - mid - bend)
+                    if off <= wide + 0.25:
+                        deep[x, y] = max(deep.get((x, y), 0), (1 - off / (wide + 0.6)) * (1 - 0.62 * part))
+        for (x, y), d in deep.items():
+            tone = 255 if d > 0.60 else 232 if d > 0.40 else 192 if d > 0.20 else 146
+            img.putpixel((x, 16 * f + 15 - y), (tone, tone, tone, 255))
+        # a spark that has come off the tallest one
+        high = 12 + (f * 2) % 4
+        if f % 4 < 2:
+            img.putpixel((7 + (f // 4) * 3, 16 * f + 15 - high), (192, 192, 192, 255))
+    return img
+
+
 def tag():
     """A scrap of parchment on a thread: 32 by 32, its worn ends at the sides."""
     import random
@@ -886,12 +940,13 @@ def tag():
 
 def pictures():
     # what tells one thing from another by its colour keeps more of it
-    bright = {'stir_left': 0.75, 'stir_right': 0.75, 'head': 0.6, 'heart': 0.6, 'tail': 0.6, 'star': 0.8, 'ready': 0.8, 'jug': 0.7, 'golden': 0.85}
+    bright = {'stir_left': 0.75, 'stir_right': 0.75, 'stir_hidden': 0.75, 'head': 0.6, 'heart': 0.6, 'tail': 0.6, 'star': 0.8, 'ready': 0.8, 'jug': 0.7, 'golden': 0.85}
     out = {'gui/brew/' + name: inked(draw(rows, mats), bright.get(name, 0.35)) for name, (mats, rows) in STEPS.items()}
     out['gui/brew/tag'] = tag()
     for i, wax in enumerate(WAX):
         out['gui/brew/seal_%d' % (i + 1)] = seal(wax)
     out['block/brew_cloth'] = cloth()
+    out['block/brew_flame'] = flame()
     for name, ramp in BASES.items():
         out[name + '_base'] = draw(FLASK, 'k=wood g=glass c=%s w=bronze v=brown' % ramp)
     for i, rows in enumerate(MEDALS):

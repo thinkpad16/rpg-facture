@@ -1,0 +1,91 @@
+{
+  "panel": {
+    "texture": "npcs_ld:textures/gui/themes/parchment/panel.png",
+    "texture_width": 48,
+    "texture_height": 48,
+    "insets": 8,
+    "center_mode": "tile"
+  },
+  "width": 320,
+  "padding": 12,
+  "min_height": 60,
+  "name": {
+    "color": "#7A2E0E",
+    "shadow": false,
+    "position": "inside_top"
+  },
+  "text": {
+    "color": "#2B1B0E",
+    "shadow": false,
+    "chars_per_tick": 3,
+    "char_sound": "minecraft:block.wool.step",
+    "pitch_min": 1.6,
+    "pitch_max": 2.0,
+    "volume": 0.25
+  },
+  "options": {
+    "layout": "attached",
+    "height": 16,
+    "spacing": 3,
+    "gap": 8,
+    "texture": {
+      "texture": "npcs_ld:textures/gui/themes/parchment/button_normal.png",
+      "texture_width": 32,
+      "texture_height": 16,
+      "insets": 4
+    },
+    "hover_texture": {
+      "texture": "npcs_ld:textures/gui/themes/parchment/button_hover.png",
+      "texture_width": 32,
+      "texture_height": 16,
+      "insets": 4
+    },
+    "disabled_texture": {
+      "texture": "npcs_ld:textures/gui/themes/parchment/button_disabled.png",
+      "texture_width": 32,
+      "texture_height": 16,
+      "insets": 4
+    },
+    "text_color": "#3B2612",
+    "hover_color": "#000000",
+    "disabled_color": "#7A7060",
+    "text_shadow": false,
+    "number_prefix": true
+  },
+  "animation": {
+    "open": "slide_up",
+    "duration_ticks": 6
+  },
+  "decorations": [
+    {
+      "slot": "ornament",
+      "anchor": "top_center",
+      "texture": "npcs_ld:textures/gui/themes/parchment/ornament.png",
+      "texture_width": 48,
+      "texture_height": 12,
+      "width": 48,
+      "height": 12,
+      "offset_y": 0
+    }
+  ],
+  "placement": {
+    "mode": "screen",
+    "screen_anchor": "bottom_center",
+    "offset_y": -66,
+    "scale": 1.5
+  },
+  "dim_background": false,
+  "bubble": {
+    "fill": "#F7F2E3C6",
+    "stroke": "#FF5A4632",
+    "stroke_width": 1,
+    "corner_radius": 4,
+    "max_width": 130,
+    "padding_x": 6,
+    "padding_y": 5,
+    "text_color": "#FF3B2F22",
+    "tail_width": 7,
+    "tail_height": 4,
+    "y_offset": 0.95
+  }
+}

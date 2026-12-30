@@ -126,7 +126,8 @@ item spring_ring | ring:green | Перевесло весни | Spring's Straw B
 
 = rank_1 | Щодня | Every Day | 0 | mod_template:royal_grain*2
 . Перший ранг не диво. Він щодня. Устав, вийшов, схилився. І так, доки поле звикне до твоєї тіні. || The first rank isn't a wonder. It's every day. Rise, go out, bend down. Until the field gets used to your shadow.
-# deed harvested 600 | Збери шістсот стиглих рослин | Harvest six hundred ripe crops
+# deed harvested 400 | Збери чотириста стиглих рослин | Harvest four hundred ripe crops
+# deed tended 20 | Двадцять разів попорай худобу: вона теж чекає щоранку | Tend animals twenty times: they wait every morning too
 ? Нудьгуєш? То ти ще рахуєш. || Bored? Then you're still counting.
 ! Поле сьогодні сумувало, що ти пізно. Гарний знак. || The field missed you when you were late today. A good sign.
 = rank_2 | Найкраще | The Best | 0 | mod_template:royal_grain*2, mod_template:star_dust*2
@@ -154,7 +155,7 @@ part
 = rank_5 | Сіяти на віки | Sowing for Ages | 0 | mod_template:royal_honey*2, mod_template:star_steel_ingot*1
 . Останній ранг: посіяти те, чого не побачиш. Дерево, у тіні якого сидітиме хтось незнайомий. || The last rank: to sow what you won't live to see. A tree in whose shade a stranger will sit.
 # bring 64 #minecraft:saplings | Принеси шістдесят чотири саджанці | Bring sixty-four saplings
-# deed harvested 800 | Збери вісімсот стиглих рослин | Harvest eight hundred ripe crops
+# deed harvested 600 | Збери шістсот стиглих рослин | Harvest six hundred ripe crops
 # visit b=plains,forest,hills w=rain | Постій під дощем серед рівнин, лісу чи пагорбів | Stand in the rain on plains, in a forest or on hills
 ? Дощ прийде сам. Дощі люблять, коли на них чекають, а не кличуть. || The rain will come by itself. Rains like being waited for, not called.
 ! Через сто років тут хтось засне в холодку й не знатиме твого імені. А земля знатиме, {player}. || In a hundred years someone will doze off in this shade and not know your name. But the earth will, {player}.
@@ -169,7 +170,8 @@ part
 = master_2 | Чого боїться зерно | What a Grain Fears | 400 | mod_template:meteor_heart*1, mod_template:star_steel_ingot*1
 . Я богиня й не розумію страху. А Параска розуміє: вона сорок років боялася дороги. Хай посидить із ним. І опудало нехай: у нього теж було зерно. || I'm a goddess and don't understand fear. But Paraska does: for forty years she was afraid of a road. Let her sit with it. And the scarecrow too: he had a grain of his own.
 part by=paraska
-# bring 16 minecraft:bread *3 | Принеси Парасці шістнадцять хлібин якістю ★★★ | Bring Paraska sixteen loaves of quality ★★★
+# bring 16 minecraft:bread | Принеси Парасці шістнадцять хлібин | Bring Paraska sixteen loaves
+# bring 16 minecraft:carrot,minecraft:beetroot,minecraft:potato *3 | Принеси Парасці шістнадцять овочів якістю ★★★ до столу | Bring Paraska sixteen vegetables of quality ★★★ for the table
 # deed tended 20 | Двадцять разів попорай худобу | Tend animals twenty times
 ? Посидіти з малим? Та чого ж ні. Тільки хліба принеси, з порожнім столом розмови не буде. || Sit with the little one? Why not. Only bring bread, there's no talk at an empty table.
 ! Балакали до ранку. Знаєш, чого воно боїться? Що зійде, а навколо нікого. Казало: «Перше завжди саме». Ой, дитино... || We talked till morning. Know what it's afraid of? That it'll sprout and there'll be no one around. It said: "The first is always alone." Oh, child...

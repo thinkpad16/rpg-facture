@@ -55,6 +55,14 @@ public final class Alchemy {
         level(75, "mod_template:alchemy/long_regeneration", "mod_template:alchemy/frost_oil");
         level(80, "mod_template:alchemy/long_strength");
         level(85, "mod_template:alchemy/blessed_oil");
+        // the oils on ether, and those of the RPG Series' chances
+        level(20, "mod_template:alchemy/stone_oil");
+        level(30, "mod_template:alchemy/wind_oil", "mod_template:alchemy/tide_oil");
+        level(35, "mod_template:alchemy/hunter_oil");
+        level(50, "mod_template:alchemy/arcane_oil", "mod_template:alchemy/blood_oil");
+        level(60, "mod_template:alchemy/acid_oil");
+        level(65, "mod_template:alchemy/thunder_oil");
+        level(80, "mod_template:alchemy/leech_oil");
         level(90, "potions_ld:healing_potion_6");
         // the Loot n Explore drinks of the RPG Series (only when that mod is there: their recipes are conditional)
         level(5, "mod_template:alchemy/lne/apple_juice");
@@ -133,6 +141,10 @@ public final class Alchemy {
         if (VanillaBrews.is(id)) {
             return brewLevel(id.getPath());
         }
+        var formula = com.example.mod_template.alchemy.formula.Formula.of(id);
+        if (formula != null) {
+            return formula.level();
+        }
         return 0;
     }
 
@@ -179,6 +191,10 @@ public final class Alchemy {
      * does. Plain brewing stand mixes are left out: without a gathered ingredient they never come out clear.
      */
     public static int levelOf(net.minecraft.world.level.Level level, ItemStack drink) {
+        var formula = com.example.mod_template.alchemy.formula.ElixirItem.formula(drink);
+        if (formula != null) {
+            return formula.level();
+        }
         int best = -1;
         for (var holder : level.getRecipeManager().getAllRecipesFor(net.ledok.potions_ld.recipe.PotionBrewingRecipeType.INSTANCE)) {
             ItemStack made = holder.value().getResultItem(level.registryAccess());
@@ -204,6 +220,12 @@ public final class Alchemy {
         for (Map.Entry<String, Integer> e : LEVELS.entrySet()) {
             n += e.getValue() == level && level > 0 && present(e.getKey()) ? 1 : 0;
         }
+        for (var e : com.example.mod_template.alchemy.ether.Ether.values()) {
+            n += com.example.mod_template.alchemy.ether.EtherContent.level(e) == level ? 1 : 0;
+        }
+        for (var c : com.example.mod_template.alchemy.formula.Catalyst.present()) {
+            n += c.level() == level ? 1 : 0;
+        }
         return n;
     }
 
@@ -218,7 +240,8 @@ public final class Alchemy {
 
     /** A gathered ingredient (an herb, resin, reed, a powder) carries a quality that goes into the brew. */
     public static boolean qualityIngredient(ItemStack stack) {
-        return !stack.isEmpty() && (Satchel.fits(stack) || AlchemyContent.isPowder(stack.getItem()));
+        return !stack.isEmpty() && (Satchel.fits(stack) || AlchemyContent.isPowder(stack.getItem())
+            || com.example.mod_template.alchemy.ether.EtherContent.etherOf(stack) != null);
     }
 
     /**
@@ -385,6 +408,8 @@ public final class Alchemy {
         int amp = brewer.strong() > 0 && grade.level() >= PotionGrade.CLEAR.level() && random.nextInt(100) < 10 * brewer.strong() ? 1 : 0;
         if (stack.getItem() instanceof WeaponOil) {
             // an oil is not drunk: its grade is all it carries
+        } else if (stack.getItem() instanceof com.example.mod_template.alchemy.formula.ElixirItem) {
+            com.example.mod_template.alchemy.formula.ElixirItem.bake(stack, grade, duration, amp);
         } else if (stack.getItem() instanceof PercentageHealItem) {
             PotionGrade.setPotency(stack, PotionGrade.brewPotency(grade.heal(), brewer.spring(), brewer.medic()));
             if (brewer.medic() > 0) {

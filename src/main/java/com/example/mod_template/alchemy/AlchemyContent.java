@@ -38,6 +38,9 @@ public final class AlchemyContent {
     public static AlchemyStationBlock MORTAR;
     public static AlchemyStationBlock ALEMBIC;
     public static AlchemyStationBlock CIRCLE;
+    public static RecipeSheet WRITTEN_RECIPE;
+    public static ShelfBlock SHELF;
+    public static BlockEntityType<ShelfBlockEntity> SHELF_BE;
     public static BlockEntityType<MortarBlockEntity> MORTAR_BE;
     public static BlockEntityType<AlembicBlockEntity> ALEMBIC_BE;
     public static BlockEntityType<CircleBlockEntity> CIRCLE_BE;
@@ -58,7 +61,12 @@ public final class AlchemyContent {
         FROST_OIL = oil("frost_oil", WeaponOil.FROST);
         WEAKNESS_OIL = oil("weakness_oil", WeaponOil.WEAKNESS);
         BLESSED_OIL = oil("blessed_oil", WeaponOil.BLESSED);
-        oils = java.util.List.of(POISON_OIL, FIRE_OIL, FROST_OIL, WEAKNESS_OIL, BLESSED_OIL);
+        java.util.List<WeaponOil> all = new java.util.ArrayList<>(java.util.List.of(POISON_OIL, FIRE_OIL, FROST_OIL, WEAKNESS_OIL, BLESSED_OIL));
+        for (int k = all.size(); k < OilKind.values().length; k++) {
+            all.add(oil(OilKind.of(k).id() + "_oil", k));
+        }
+        oils = java.util.List.copyOf(all);
+        com.example.mod_template.alchemy.ether.EtherContent.init();
         for (com.example.mod_template.alchemy.brew.BrewBase base : com.example.mod_template.alchemy.brew.BrewBase.values()) {
             base.is(Registry.register(BuiltInRegistries.ITEM, ModTemplate.id(base.id()), new Item(new Item.Properties().stacksTo(16))));
         }
@@ -69,12 +77,19 @@ public final class AlchemyContent {
                     return true;
                 }
             });
+        WRITTEN_RECIPE = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("written_recipe"), new RecipeSheet(new Item.Properties().stacksTo(16)));
         MORTAR = block("mortar", AlchemyStationBlock.Kind.MORTAR, BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
             .sound(SoundType.STONE).strength(1.5f).noOcclusion());
         ALEMBIC = block("alembic", AlchemyStationBlock.Kind.ALEMBIC, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
             .sound(SoundType.COPPER).strength(2f).noOcclusion().lightLevel(s -> 5));
         CIRCLE = block("transmutation_circle", AlchemyStationBlock.Kind.CIRCLE, BlockBehaviour.Properties.of()
             .mapColor(MapColor.SNOW).sound(SoundType.CALCITE).strength(0.5f).noOcclusion().noCollission().lightLevel(s -> 4));
+        SHELF = Registry.register(BuiltInRegistries.BLOCK, ModTemplate.id("alchemist_shelf"), new ShelfBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.WOOD).sound(SoundType.WOOD).strength(2f).noOcclusion().ignitedByLava()
+            .lightLevel(s -> s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) ? 6 : 0)));
+        Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("alchemist_shelf"), new BlockItem(SHELF, new Item.Properties()));
+        SHELF_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ModTemplate.id("alchemist_shelf"),
+            BlockEntityType.Builder.of(ShelfBlockEntity::new, SHELF).build(null));
         MORTAR_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ModTemplate.id("mortar"),
             BlockEntityType.Builder.of(MortarBlockEntity::new, MORTAR).build(null));
         ALEMBIC_BE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ModTemplate.id("alembic"),
@@ -86,8 +101,11 @@ public final class AlchemyContent {
                 entries.accept(MORTAR);
                 entries.accept(ALEMBIC);
                 entries.accept(CIRCLE);
+                entries.accept(SHELF);
                 POWDERS.values().forEach(entries::accept);
                 oils.forEach(entries::accept);
+                entries.accept(com.example.mod_template.alchemy.ether.EtherContent.LAMP);
+                com.example.mod_template.alchemy.ether.EtherContent.flasks().forEach(entries::accept);
                 for (com.example.mod_template.alchemy.brew.BrewBase base : com.example.mod_template.alchemy.brew.BrewBase.values()) {
                     entries.accept(base.item());
                 }

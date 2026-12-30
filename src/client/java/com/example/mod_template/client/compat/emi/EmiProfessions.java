@@ -87,6 +87,7 @@ public final class EmiProfessions {
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(AlchemyContent.MORTAR));
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(AlchemyContent.ALEMBIC));
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(AlchemyContent.CIRCLE));
+        registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(AlchemyContent.SHELF));
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(GatherContent.DRYING_RACK_ITEM));
         registry.addWorkstation(GUIDES_CATEGORY, EmiStack.of(ModBlocks.CRUCIBLE_SMELTER));
 

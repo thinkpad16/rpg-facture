@@ -28,8 +28,12 @@ public final class BrewColors {
         if (pc != null && stack.getItem() instanceof PotionItem) {
             return pc.getColor() & 0xFFFFFF;
         }
-        if (stack.getItem() instanceof WeaponOil oil && WeaponOil.color(oil.kind()).getColor() != null) {
-            return WeaponOil.color(oil.kind()).getColor();
+        if (stack.getItem() instanceof WeaponOil oil) {
+            return com.example.mod_template.alchemy.OilKind.of(oil.kind()).color();
+        }
+        var ether = com.example.mod_template.alchemy.ether.EtherContent.etherOf(stack);
+        if (ether != null) {
+            return ether.color();
         }
         var base = com.example.mod_template.alchemy.brew.BrewBase.of(stack);
         if (base != null) {

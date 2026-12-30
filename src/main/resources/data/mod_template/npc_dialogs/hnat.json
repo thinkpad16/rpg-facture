@@ -84,7 +84,7 @@
         "x": 780,
         "y": 0
       },
-      "text": "{#7CFC7C}{t:mod_template.blacksmith.gate_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.blacksmith.gate_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -130,7 +130,7 @@
         "x": 780,
         "y": 180
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.entry.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.entry.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -153,7 +153,7 @@
         "x": 780,
         "y": 270
       },
-      "text": "{#FFD75E}{t:mod_template.miner.entry.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.miner.entry.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -198,7 +198,7 @@
         "x": 780,
         "y": 450
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_1.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_1.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -221,7 +221,7 @@
         "x": 780,
         "y": 540
       },
-      "text": "{#FFD75E}{t:mod_template.miner.gate_1.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.miner.gate_1.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -266,7 +266,7 @@
         "x": 780,
         "y": 720
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -289,7 +289,7 @@
         "x": 780,
         "y": 810
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -312,7 +312,7 @@
         "x": 780,
         "y": 900
       },
-      "text": "{#FFD75E}{t:mod_template.miner.gate_2.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.miner.gate_2.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -380,7 +380,7 @@
         "x": 780,
         "y": 1170
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -403,7 +403,7 @@
         "x": 780,
         "y": 1260
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -426,7 +426,7 @@
         "x": 780,
         "y": 1350
       },
-      "text": "{#FFD75E}{t:mod_template.miner.gate_3.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.miner.gate_3.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -494,7 +494,7 @@
         "x": 780,
         "y": 1620
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_4.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_4.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -517,7 +517,7 @@
         "x": 780,
         "y": 1710
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_4.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_4.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -540,7 +540,7 @@
         "x": 780,
         "y": 1800
       },
-      "text": "{#FFD75E}{t:mod_template.miner.gate_4.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.miner.gate_4.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -608,7 +608,7 @@
         "x": 780,
         "y": 2070
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -631,7 +631,7 @@
         "x": 780,
         "y": 2160
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -654,7 +654,7 @@
         "x": 780,
         "y": 2250
       },
-      "text": "{#FFD75E}{t:mod_template.miner.gate_5.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.miner.gate_5.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -722,7 +722,7 @@
         "x": 780,
         "y": 2520
       },
-      "text": "{#7CFC7C}{t:mod_template.miner.master_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.miner.master_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -904,7 +904,7 @@
         "x": 1300,
         "y": 3240
       },
-      "text": "{#FFD75E}{t:mod_template.common.call_ready}{/}",
+      "text": "{#9A3A00}{t:mod_template.common.call_ready}{/}",
       "duration": 80,
       "range": 20.0
     },
@@ -1092,7 +1092,7 @@
         "x": 1300,
         "y": 4500
       },
-      "text": "{#FFD75E}{t:mod_template.common.call}{/}",
+      "text": "{#9A3A00}{t:mod_template.common.call}{/}",
       "duration": 80,
       "range": 20.0
     },

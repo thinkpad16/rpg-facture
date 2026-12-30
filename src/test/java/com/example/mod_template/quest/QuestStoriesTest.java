@@ -136,6 +136,22 @@ class QuestStoriesTest {
         assertEquals(List.of(), faults);
     }
 
+    /** The alchemist's story goes through the whole craft: brewing, the lamp, elixirs, the spring, the secrets, the atlas. */
+    @Test
+    void theAlchemistLearnsTheWholeCraft() {
+        Set<String> asked = new HashSet<>();
+        for (Quest q : QUESTS.values()) {
+            if (q.profession() == Profession.ALCHEMIST) {
+                for (Quest.Part part : q.parts()) {
+                    part.tasks().forEach(t -> t.deed().ifPresent(d -> asked.add(d.name())));
+                }
+            }
+        }
+        for (String deed : List.of("BREWED", "ETHERS", "ELIXIRS", "SPRINGS", "SECRETS", "LEARNED", "RESEARCHED", "PERFECT")) {
+            assertTrue(asked.contains(deed), deed + " is asked by nobody");
+        }
+    }
+
     private static boolean there(String item) {
         ResourceLocation id = ResourceLocation.parse(item);
         return id.getNamespace().equals("minecraft") ? BuiltInRegistries.ITEM.containsKey(id)

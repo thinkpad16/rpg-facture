@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.kasian",
-      "color": "gold"
+      "translate": "npc.mod_template.kasian"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "efe"
+      "name": "mod_template:entity/mentor/kasian"
     },
     "dialog": "mod_template:kasian",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

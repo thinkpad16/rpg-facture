@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.solomiia",
-      "color": "yellow"
+      "translate": "npc.mod_template.solomiia"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "ari"
+      "name": "mod_template:entity/mentor/solomiia"
     },
     "dialog": "mod_template:solomiia",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

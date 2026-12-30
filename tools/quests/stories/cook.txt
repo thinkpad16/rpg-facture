@@ -124,7 +124,8 @@ item soldier_button | coin:brass | Ґудзик вояка | Soldier's Button | 
 
 = rank_1 | Нагодувати | To Feed | 0 | mod_template:royal_saffron*2
 . Перший ранг не про смак. Голодний не питає рецепта. Готуй, доки перестануть приходити з порожніми очима. || The first rank isn't about taste. The hungry don't ask for recipes. Cook until they stop coming with empty eyes.
-# deed dishes 150 | Приготуй сто п'ятдесят страв | Cook one hundred and fifty dishes
+# deed dishes 100 | Приготуй сто страв | Cook one hundred dishes
+# bring 8 minecraft:rabbit_stew,minecraft:mushroom_stew,minecraft:beetroot_soup *3 | Принеси вісім супів якістю ★★★ для тих, хто не дійде сам | Bring eight soups of quality ★★★ for those who can't come themselves
 ? Ще один прийшов. І ще. Не дивись на чергу, дивись у казан. || Another has come. And another. Don't look at the queue, look at the pot.
 ! Чуєш? Ложки стукають, а ніхто не говорить. Це найкраща тиша на світі. || Hear that? Spoons clinking and no one talking. It's the best silence in the world.
 = rank_2 | Просте | The Simple | 0 | mod_template:royal_saffron*2, mod_template:star_dust*2
@@ -154,7 +155,7 @@ part
 ! Поїв. Витер миску шкоринкою, поцілував дно й розтанув. А ґудзик лишився. Ґудзики нікуди не поспішають. || He ate. Wiped the bowl with a crust, kissed the bottom and melted away. The button stayed. Buttons are never in a hurry.
 = rank_5 | Стіл без краю | The Endless Table | 0 | mod_template:black_truffle*2, mod_template:star_steel_ingot*1
 . Останній ранг накриває для всіх: живих, прозорих і тих, хто ще не народився. Рахувати марно. Просто готуй. || The last rank lays the table for all: living, see-through and not yet born. No use counting. Just cook.
-# deed dishes 250 | Приготуй двісті п'ятдесят страв | Cook two hundred and fifty dishes
+# deed dishes 180 | Приготуй сто вісімдесят страв | Cook one hundred and eighty dishes
 # bring 16 minecraft:golden_carrot *4 | Принеси шістнадцять золотих морквин якістю ★★★★ | Bring sixteen golden carrots of quality ★★★★
 # bring 16 minecraft:pumpkin_pie *4 | Принеси шістнадцять пирогів якістю ★★★★ | Bring sixteen pies of quality ★★★★
 ? Місця вистачить. Столи виростають, коли є чим накрити. || There'll be room. Tables grow when there's something to put on them.

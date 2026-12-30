@@ -385,6 +385,7 @@ public final class Starfall {
         level.playSound(null, heart, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.AMBIENT, 12f, 0.6f);
         level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.mod_template.starfall.fallen",
             heart.getX(), heart.getY(), heart.getZ(), rules().lastsMinutes).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), false);
+        com.example.mod_template.alchemy.ether.EtherWorld.starFell(level.getServer());
         ModTemplate.LOGGER.info("Starfall: {} blocks at {}", s.placed.size(), heart);
         sendAll(level.getServer());
     }

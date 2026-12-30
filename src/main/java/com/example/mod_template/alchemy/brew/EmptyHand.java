@@ -28,7 +28,8 @@ final class EmptyHand {
             }
             BlockState state = level.getBlockState(hit.getBlockPos());
             Block block = state.getBlock();
-            if (!(block instanceof AlchemyTableBlock || block instanceof AlchemyStationBlock || block instanceof DryingRackBlock)) {
+            if (!(block instanceof AlchemyTableBlock || block instanceof AlchemyStationBlock || block instanceof DryingRackBlock
+                || block instanceof com.example.mod_template.alchemy.ShelfBlock)) {
                 return InteractionResult.PASS;
             }
             if (player instanceof ServerPlayer sp) {

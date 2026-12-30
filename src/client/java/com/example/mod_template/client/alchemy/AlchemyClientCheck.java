@@ -74,7 +74,8 @@ public final class AlchemyClientCheck {
         String windowBefore = Component.translatable(window).getString();
         use.setKey(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.k"));
         String after = Component.translatable(line).getString();
-        boolean keys = !after.equals(before) && after.contains("[K]") && Component.translatable(window).getString().equals(windowBefore);
+        String named = "[" + use.getTranslatedKeyMessage().getString() + "]"; // a Ukrainian keyboard says «Л» for K
+        boolean keys = !after.equals(before) && after.contains(named) && Component.translatable(window).getString().equals(windowBefore);
         use.setKey(bound);
         ok &= keys;
         out.add("bound keys: «" + before + "» → «" + after + "»" + (keys ? " (ok)" : " (FAIL)"));
@@ -140,7 +141,7 @@ public final class AlchemyClientCheck {
         ok &= looksOk;
         out.add("brew looks: " + looks + "/14" + (wrong.isEmpty() ? "" : " wrong " + wrong) + (looksOk ? " ok" : " FAIL"));
 
-        // the five oils: their own art and the line of what a blow does
+        // the oils: their own art and the line of what a blow does
         StringBuilder oils = new StringBuilder();
         boolean oilsOk = true;
         for (Item oil : AlchemyContent.oils()) {

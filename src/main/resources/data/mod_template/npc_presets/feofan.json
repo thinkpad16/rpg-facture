@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.feofan",
-      "color": "gold"
+      "translate": "npc.mod_template.feofan"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "steve"
+      "name": "mod_template:entity/mentor/feofan"
     },
     "dialog": "mod_template:feofan",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

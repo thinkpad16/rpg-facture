@@ -127,6 +127,10 @@ public final class BaseDrink {
                 other.heal(other.getMaxHealth() * ((PercentageHealItem) drink.getItem()).healFor(drink) * base.worth() / 200f);
                 got = true;
             }
+            if (drink.getItem() instanceof com.example.mod_template.alchemy.formula.ElixirItem
+                && com.example.mod_template.alchemy.formula.ElixirItem.under(other)) {
+                continue; // two elixirs do not work together, and his own is not taken from him
+            }
             for (MobEffectInstance e : given) {
                 if (e.getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL) {
                     got |= other.addEffect(new MobEffectInstance(e.getEffect(), Math.max(20, e.getDuration() * base.worth() / 100), e.getAmplifier(),

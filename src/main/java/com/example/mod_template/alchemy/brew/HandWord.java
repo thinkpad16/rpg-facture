@@ -18,7 +18,9 @@ public enum HandWord {
     // the candles round the circle have burnt down
     CANDLES_OUT(0),
     // a golden bubble was caught
-    GOLDEN(3);
+    GOLDEN(3),
+    // the ether of life has healed a mistake
+    MENDED(2);
 
     /** 0 a mistake, 1 so-so, 2 good, 3 as it should be, 4 only a remark. */
     public final int tone;

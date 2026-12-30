@@ -24,8 +24,8 @@
         },
         {
           "type": "deed",
-          "deed": "ground",
-          "count": 96
+          "deed": "brewed",
+          "count": 12
         }
       ]
     },
@@ -33,7 +33,7 @@
       "tasks": [
         {
           "type": "bring",
-          "count": 12,
+          "count": 8,
           "items": [
             "mod_template:mushroom_powder"
           ],
@@ -62,15 +62,15 @@
         {
           "type": "deed",
           "deed": "perfect",
-          "count": 6
+          "count": 5
         },
         {
           "type": "bring",
-          "count": 24,
+          "count": 3,
           "items": [
-            "#mod_template:powders"
+            "mod_template:elixir"
           ],
-          "stars": 2
+          "stars": 3
         }
       ]
     }

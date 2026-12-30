@@ -104,7 +104,8 @@ public final class AlchemySelfTest {
         boolean ok = true;
 
         boolean levels = Alchemy.recipeLevel(net.minecraft.resources.ResourceLocation.parse("mod_template:alchemy/swiftness")) == 5
-            && Alchemy.openingAt(5) == 1 + lne("apple_juice") && Alchemy.openingAt(50) == 2 + lne("enchanted_ale") + lne("inferno_chilli_oil")
+            && Alchemy.openingAt(5) == 1 + lne("apple_juice") && Alchemy.openingAt(50) == 4 + lne("enchanted_ale") + lne("inferno_chilli_oil")
+                + com.example.mod_template.alchemy.formula.Catalyst.present().stream().filter(c -> c.level() == 50).count()
             && oilLevel("poison_oil") == 25 && oilLevel("fire_oil") == 45 && oilLevel("weakness_oil") == 55
             && oilLevel("frost_oil") == 75 && oilLevel("blessed_oil") == 85;
         ok &= levels;
@@ -224,6 +225,7 @@ public final class AlchemySelfTest {
         out.add("alembic: game " + distilling + ", concentrate level " + (amp + 1) + " grade " + PotionGrade.read(conc).name().toLowerCase() + (alembicOk ? " ok" : " FAIL"));
 
         ok &= HandTableTest.run(level, player, table, tp, alembic, brewed, out);
+        ok &= com.example.mod_template.alchemy.ether.EtherCheck.run(level, player, table, tp, out);
 
         // circle: no metal any more. 4 pristine reed powders → 3 pristine moss powders (the target in the other hand)
         BlockPos cp = pos.offset(0, 0, 2);
@@ -243,7 +245,19 @@ public final class AlchemySelfTest {
         ItemStack moss = find(player, AlchemyContent.powder(GatherKind.MOSS));
         boolean swapOk = tracing && moss.getCount() == 3 && HerbQuality.readFromStack(moss) == HerbQuality.PRISTINE
             && circle.item(0).isEmpty();
+        // ether goes the same way, stars and all; storm is only caught
+        var sea = com.example.mod_template.alchemy.ether.Ether.WATER;
+        var storm = com.example.mod_template.alchemy.ether.Ether.STORM;
+        player.setItemInHand(InteractionHand.OFF_HAND, com.example.mod_template.alchemy.ether.EtherContent.flask(storm, 1));
+        ItemStack etherIn = com.example.mod_template.alchemy.ether.EtherContent.flask(sea, 3).copyWithCount(4);
+        swapOk &= CircleBlockEntity.plan(player, etherIn, null) == null;
+        player.setItemInHand(InteractionHand.OFF_HAND, com.example.mod_template.alchemy.ether.EtherContent.flask(com.example.mod_template.alchemy.ether.Ether.FIRE, 1));
+        circle.use(player, InteractionHand.MAIN_HAND, etherIn);
+        circle.use(player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        circle.played(player, 2);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        ItemStack fire = find(player, com.example.mod_template.alchemy.ether.EtherContent.flask(com.example.mod_template.alchemy.ether.Ether.FIRE));
+        swapOk &= fire.getCount() == 3 && HerbQuality.readFromStack(fire).level() == 3 && circle.item(0).isEmpty();
         // 16 pristine herb powders → 1 essence of that plant
         ItemStack herbIn = new ItemStack(AlchemyContent.powder(GatherKind.HERB), 16);
         HerbQuality.writeToStack(herbIn, HerbQuality.PRISTINE);
@@ -274,6 +288,8 @@ public final class AlchemySelfTest {
         boolean circleOk = swapOk && essenceMade && dissolved && maxProtected && exchanged;
         ok &= circleOk;
         out.add("circle: reagent 4->3 " + swapOk + ", essence " + essenceMade + ", dissolve " + planks + (circleOk ? " ok" : " FAIL"));
+
+        ok &= shelfCheck(level, player, tp, out);
 
         // potion power: strong brew never on a plain batch, never more than one level over the recipe
         Alchemy.Brewer strongBrewer = new Alchemy.Brewer(0, 0, 3, 0, 0, 0, 0, false);
@@ -357,7 +373,7 @@ public final class AlchemySelfTest {
         int drink = Alchemy.quickUse(player, 32);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AlchemyContent.POISON_OIL));
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
-        AlchemyContent.POISON_OIL.use(level, player, InteractionHand.MAIN_HAND);
+        WeaponOil.rub(player, InteractionHand.MAIN_HAND);
         var coat = WeaponOil.coat(player.getOffhandItem());
         boolean perksOk = poisonTicks == 70 && drink == 8 && coat != null && coat.getInt("hits") == 8;
         ok &= perksOk;
@@ -367,12 +383,12 @@ public final class AlchemySelfTest {
         // every oil does its own thing on a real blow (the hook is LivingEntity.hurt, so BetterCombat swings count too)
         player.removeAllEffects();
         StringBuilder oilReport = new StringBuilder();
-        boolean oilsOk = AlchemyContent.oils().size() == 5;
+        boolean oilsOk = AlchemyContent.oils().size() == OilKind.values().length;
         for (net.minecraft.world.item.Item oilItem : AlchemyContent.oils()) {
             int oilKind = ((WeaponOil) oilItem).kind();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(oilItem));
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
-            oilItem.use(level, player, InteractionHand.MAIN_HAND);
+            WeaponOil.rub(player, InteractionHand.MAIN_HAND);
             player.setItemInHand(InteractionHand.MAIN_HAND, player.getOffhandItem());
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             var oiledCoat = WeaponOil.coat(player.getMainHandItem());
@@ -389,15 +405,19 @@ public final class AlchemySelfTest {
                 var coatLeft = WeaponOil.coat(player.getMainHandItem());
                 boolean acted = switch (oilKind) {
                     case WeaponOil.POISON -> victim.hasEffect(MobEffects.POISON);
-                    case WeaponOil.FIRE -> victim.getRemainingFireTicks() <= 0 // no plain burning: it lends the weapon fire spell power
-                        && (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("spell_power")
-                        || player.getMainHandItem().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,
-                            net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers().stream()
-                            .anyMatch(e -> e.attribute().getRegisteredName().equals("spell_power:fire") && e.modifier().amount() > 0));
                     case WeaponOil.FROST -> victim.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
                     case WeaponOil.WEAKNESS -> victim.hasEffect(MobEffects.WEAKNESS);
-                    default -> dealtDamage > 2.2f;
+                    case WeaponOil.BLESSED -> dealtDamage > 2.2f;
+                    default -> victim.getRemainingFireTicks() <= 0; // no plain burning: the stats do the work
                 };
+                // and every stat of the oil stands on the weapon
+                var written = player.getMainHandItem().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,
+                    net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers();
+                acted &= !OilKind.of(oilKind).lines(1).isEmpty() || OilKind.of(oilKind).ether() != null;
+                for (OilKind.Line line : OilKind.of(oilKind).lines(1)) {
+                    acted &= written.stream().anyMatch(e -> e.attribute().equals(line.attribute())
+                        && Math.abs(e.modifier().amount() - line.percent() / 100.0) < 1e-6);
+                }
                 struck = acted && coatLeft != null && coatLeft.getInt("hits") == blowsBefore - 1 && coatLeft.getInt("kind") == oilKind;
                 victim.discard();
             }
@@ -453,6 +473,63 @@ public final class AlchemySelfTest {
 
         player.setGameMode(mode);
         return String.join("; ", out) + (ok ? " (ok)" : " (FAIL)");
+    }
+
+    /** The shelf over the table: put, take, tidied, seen by the table; and the lamp set to an ether. */
+    private static boolean shelfCheck(ServerLevel level, ServerPlayer player, BlockPos table, List<String> out) {
+        List<ItemStack> pockets = new ArrayList<>();
+        for (int i = 0; i < player.getInventory().items.size(); i++) {
+            pockets.add(player.getInventory().items.get(i));
+            player.getInventory().items.set(i, ItemStack.EMPTY);
+        }
+        BlockPos at = table.above();
+        BlockState was = level.getBlockState(at);
+        boolean places = true;
+        ShelfBlockEntity shelf = null;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            level.setBlock(at, AlchemyContent.SHELF.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, d), Block.UPDATE_ALL);
+            shelf = (ShelfBlockEntity) level.getBlockEntity(at);
+            for (int n = 0; n < ShelfBlockEntity.NOOKS; n++) {
+                places &= shelf.nookAt(shelf.inFront(n)) == n;
+            }
+        }
+        ItemStack powder = new ItemStack(AlchemyContent.powder(GatherKind.HERB), 10);
+        ItemStack ether = com.example.mod_template.alchemy.ether.EtherContent.flask(com.example.mod_template.alchemy.ether.Ether.WATER, 2);
+        boolean put = shelf.put(player, powder, 5) && powder.isEmpty() && shelf.getItem(5).getCount() == 10
+            && !level.getBlockState(at).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+            && shelf.put(player, ether, 5) && shelf.getItem(0).is(com.example.mod_template.alchemy.ether.EtherContent.flask(com.example.mod_template.alchemy.ether.Ether.WATER))
+            && level.getBlockState(at).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+            && !shelf.put(player, new ItemStack(Items.IRON_SWORD), 7) && shelf.getItem(7).isEmpty();
+        player.getInventory().items.set(12, new ItemStack(AlchemyContent.powder(GatherKind.HERB), 6));
+        player.getInventory().items.set(13, new ItemStack(Items.COBBLESTONE, 6));
+        shelf.tidy(player);
+        boolean tidied = player.getInventory().items.get(12).isEmpty() && player.getInventory().items.get(13).getCount() == 6 && shelf.getItem(5).getCount() == 16;
+        var seen = com.example.mod_template.alchemy.brew.BrewStores.of(player, table, level.getBlockState(table), List.of(
+            new net.ledok.potions_ld.recipe.CountedIngredient(net.minecraft.world.item.crafting.Ingredient.of(AlchemyContent.powder(GatherKind.HERB)), 2))).stored();
+        boolean forTable = seen.stream().mapToInt(ItemStack::getCount).sum() >= 16;
+        ShelfBlockEntity again = new ShelfBlockEntity(at, level.getBlockState(at));
+        again.loadWithComponents(shelf.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        boolean saved = again.getItem(5).getCount() == 16 && !again.getItem(0).isEmpty();
+        player.getInventory().selected = 0;
+        boolean taken = shelf.take(player, 5) && player.getMainHandItem().getCount() == 16 && shelf.getItem(5).isEmpty();
+        shelf.clearContent();
+        level.setBlock(at, was, Block.UPDATE_ALL);
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.example.mod_template.alchemy.ether.EtherContent.LAMP));
+        player.setItemInHand(InteractionHand.OFF_HAND, com.example.mod_template.alchemy.ether.EtherContent.flask(com.example.mod_template.alchemy.ether.Ether.WATER, 1));
+        player.setShiftKeyDown(true);
+        player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+        player.setShiftKeyDown(false);
+        player.stopUsingItem();
+        boolean tuned = com.example.mod_template.alchemy.ether.EtherLamp.tuned(player.getMainHandItem()) == com.example.mod_template.alchemy.ether.Ether.WATER;
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        for (int i = 0; i < pockets.size(); i++) {
+            player.getInventory().items.set(i, pockets.get(i));
+        }
+        boolean fine = places && put && tidied && forTable && saved && taken && tuned;
+        out.add("shelf: places " + places + ", put " + put + ", tidied " + tidied + ", the table sees it " + forTable + ", saved " + saved
+            + ", taken " + taken + "; lamp set " + tuned + (fine ? " ok" : " FAIL"));
+        return fine;
     }
 
     private static int oilLevel(String oil) {

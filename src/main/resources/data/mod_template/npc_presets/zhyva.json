@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.zhyva",
-      "color": "gold"
+      "translate": "npc.mod_template.zhyva"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "makena"
+      "name": "mod_template:entity/mentor/zhyva"
     },
     "dialog": "mod_template:zhyva",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

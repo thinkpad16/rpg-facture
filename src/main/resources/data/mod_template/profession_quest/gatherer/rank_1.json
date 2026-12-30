@@ -9,7 +9,21 @@
         {
           "type": "deed",
           "deed": "gathered",
-          "count": 120
+          "count": 80
+        },
+        {
+          "type": "visit",
+          "where": {
+            "biomes": [
+              "#minecraft:is_forest",
+              "#c:is_forest",
+              "#minecraft:is_taiga",
+              "#c:is_taiga",
+              "#minecraft:is_jungle",
+              "#c:is_jungle"
+            ],
+            "time": "dawn"
+          }
         }
       ]
     }

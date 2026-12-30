@@ -9,7 +9,12 @@
         {
           "type": "deed",
           "deed": "mined",
-          "count": 80
+          "count": 60
+        },
+        {
+          "type": "deed",
+          "deed": "panned",
+          "count": 16
         }
       ]
     }

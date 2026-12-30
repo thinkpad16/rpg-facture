@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.zorian",
-      "color": "gold"
+      "translate": "npc.mod_template.zorian"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "kai"
+      "name": "mod_template:entity/mentor/zorian"
     },
     "dialog": "mod_template:zorian",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

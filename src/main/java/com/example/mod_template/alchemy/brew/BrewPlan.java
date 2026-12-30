@@ -9,7 +9,7 @@ import java.util.List;
  * recipe, so every recipe of the table, a brewing stand's mix or another mod's has its own steps and the book can show
  * them beforehand.
  */
-public record BrewPlan(int turns, int turnTicks, boolean[] vigorous, int firstThrows, List<Task> tasks, int bottles) {
+public record BrewPlan(int turns, int turnTicks, boolean[] vigorous, int firstThrows, List<Task> tasks, int bottles, Temper temper) {
 
     public enum Kind {
         /** The next ingredient goes in; {@code arg}: which one. */
@@ -90,7 +90,12 @@ public record BrewPlan(int turns, int turnTicks, boolean[] vigorous, int firstTh
             tasks.add(order.get(i) == Kind.THROW ? new Task(Kind.THROW, turn, at, thrown++)
                 : new Task(Kind.STIR, turn, at, strokes(hash, level, stirs++)));
         }
-        return new BrewPlan(turns, sand / turns, vigorous, first, List.copyOf(tasks), bottles);
+        return new BrewPlan(turns, sand / turns, vigorous, first, List.copyOf(tasks), bottles, Temper.CALM);
+    }
+
+    /** The same steps with an ether in the pot. */
+    public BrewPlan with(Temper ether) {
+        return new BrewPlan(turns, turnTicks, vigorous, firstThrows, tasks, bottles, ether);
     }
 
     /** Two strokes for a beginner's recipe, three later, four for a master's; from level 30 one of them goes back. */

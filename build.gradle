@@ -101,7 +101,9 @@ dependencies {
     // NPCs_LD's own window library: only the in-game check of its editor (QuestsCheck, not in the released jar) names it
     modClientCompileOnly fileTree(dir: 'libs/compat/nested', include: '*.jar')
     if (project.hasProperty('devMods')) {
-        modLocalRuntime compatJars
+        // -PnpcsJar=<file>: the game runs with that build of NPCs_LD, such as the released one that has no quest journal
+        def otherNpcs = project.findProperty('npcsJar')
+        modLocalRuntime(otherNpcs ? compatJars.matching { exclude 'NPCs_LD-*.jar' } + files(otherNpcs) : compatJars)
         // Loom leaves out the library packed inside NPCs_LD, and without it the game does not start
         modLocalRuntime fileTree(dir: 'libs/compat/nested', include: '*.jar')
     }

@@ -8,7 +8,7 @@
       "tasks": [
         {
           "type": "bring",
-          "count": 24,
+          "count": 16,
           "items": [
             "#mod_template:powders"
           ],
@@ -32,9 +32,16 @@
           ]
         },
         {
+          "type": "bring",
+          "count": 1,
+          "items": [
+            "mod_template:written_recipe"
+          ]
+        },
+        {
           "type": "deed",
           "deed": "perfect",
-          "count": 12
+          "count": 8
         }
       ]
     }

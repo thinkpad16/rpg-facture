@@ -71,12 +71,18 @@ public final class BrewStores {
     public record Portion(Pile pile, int count) {
     }
 
+    /** A store and where it stands. */
+    private record Store(BlockPos at, Storage<ItemVariant> holds) {
+    }
+
     private final ServerPlayer player;
-    private final List<Storage<ItemVariant>> stores;
+    private final List<Store> stores;
+    /** The stores something was taken from. */
+    private final Set<BlockPos> used = new java.util.LinkedHashSet<>();
     private final List<Pile> piles = new ArrayList<>();
     private final Set<Item> known = new java.util.HashSet<>();
 
-    private BrewStores(ServerPlayer player, List<Storage<ItemVariant>> stores) {
+    private BrewStores(ServerPlayer player, List<Store> stores) {
         this.player = player;
         this.stores = stores;
     }
@@ -96,8 +102,8 @@ public final class BrewStores {
             }
         }
         int views = 0;
-        for (Storage<ItemVariant> store : s.stores) {
-            for (StorageView<ItemVariant> view : store) {
+        for (Store store : s.stores) {
+            for (StorageView<ItemVariant> view : store.holds) {
                 if (++views > MOST_VIEWS) {
                     return s;
                 }
@@ -184,20 +190,29 @@ public final class BrewStores {
             }
         }
         ItemVariant what = ItemVariant.of(portion.pile.one);
-        for (Storage<ItemVariant> store : stores) {
+        for (Store store : stores) {
             if (left <= 0) {
                 break;
             }
             try (Transaction t = Transaction.openOuter()) {
-                left -= (int) store.extract(what, left, t);
+                int got = (int) store.holds.extract(what, left, t);
                 t.commit();
+                left -= got;
+                if (got > 0) {
+                    used.add(store.at);
+                }
             }
         }
         return portion.pile.one.copyWithCount(portion.count - left);
     }
 
-    private static List<Storage<ItemVariant>> around(ServerPlayer player, BlockPos main, BlockState table) {
-        List<Storage<ItemVariant>> out = new ArrayList<>();
+    /** Where the things that were taken stood, the pockets aside. */
+    public Set<BlockPos> used() {
+        return used;
+    }
+
+    private static List<Store> around(ServerPlayer player, BlockPos main, BlockState table) {
+        List<Store> out = new ArrayList<>();
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<BlockPos> chests = new java.util.HashSet<>();
         Level level = player.level();
@@ -221,7 +236,7 @@ public final class BrewStores {
             }
             Storage<ItemVariant> store = ItemStorage.SIDED.find(level, pos.immutable(), state, be, Direction.UP);
             if (store != null && store.supportsExtraction() && seen.add(store)) {
-                out.add(store);
+                out.add(new Store(pos.immutable(), store));
             }
         }
         return out;

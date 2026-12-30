@@ -24,8 +24,8 @@
         },
         {
           "type": "deed",
-          "deed": "ground",
-          "count": 64
+          "deed": "ethers",
+          "count": 4
         }
       ]
     },
@@ -33,11 +33,16 @@
       "tasks": [
         {
           "type": "bring",
-          "count": 16,
+          "count": 12,
           "items": [
             "#mod_template:powders"
           ],
           "stars": 2
+        },
+        {
+          "type": "deed",
+          "deed": "elixirs",
+          "count": 1
         },
         {
           "type": "find",

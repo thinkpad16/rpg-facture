@@ -8,7 +8,7 @@
       "tasks": [
         {
           "type": "bring",
-          "count": 48,
+          "count": 32,
           "items": [
             "#mod_template:powders"
           ],
@@ -21,8 +21,8 @@
         },
         {
           "type": "deed",
-          "deed": "perfect",
-          "count": 15
+          "deed": "elixirs",
+          "count": 10
         }
       ]
     }

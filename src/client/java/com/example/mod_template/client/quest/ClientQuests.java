@@ -24,13 +24,22 @@ public final class ClientQuests {
     }
 
     public static void register() {
-        ClientPlayNetworking.registerGlobalReceiver(QuestView.TYPE, (payload, context) -> context.client().execute(() -> view = payload));
+        ClientPlayNetworking.registerGlobalReceiver(QuestView.TYPE, (payload, context) -> context.client().execute(() -> {
+            QuestTracker.moved(view, payload);
+            view = payload;
+        }));
         ClientPlayNetworking.registerGlobalReceiver(QuestIds.TYPE, (payload, context) -> context.client().execute(() -> ids = payload.ids()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             view = QuestView.EMPTY;
             ids = List.of();
+            QuestTracker.clear();
         }));
+        QuestTracker.register();
         EntityRendererRegistry.register(QuestContent.HIDDEN_FIND, HiddenFindRenderer::new);
+    }
+
+    static QuestView view() {
+        return view;
     }
 
     /** Every quest of the server, known only to whoever may change them. */

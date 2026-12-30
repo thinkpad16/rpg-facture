@@ -85,7 +85,7 @@ public final class QuestsEyeCheck {
     }
 
     /** The mouse over the bar of experience, where the quest is told. */
-    private static void hover(Minecraft mc) {
+    public static void hover(Minecraft mc) {
         try {
             var bar = mc.screen.getClass().getDeclaredField("xpBarRect");
             bar.setAccessible(true);

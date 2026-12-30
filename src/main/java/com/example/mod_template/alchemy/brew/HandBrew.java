@@ -37,7 +37,7 @@ public final class HandBrew {
     public static final int PROMPT = 32;
     public static final int TOO_LATE = 110;
     public static final int THROW_WINDOW = 50;
-    /** The first stroke comes this long after it is asked for, the next ones one beat apart. */
+    /** The first stroke comes this long after it is asked for, the next ones one beat apart (an ether may have its own: {@link Temper}). */
     public static final int FIRST_BEAT = 18;
     public static final int BEAT = 16;
     /** The bellows need this long to fill again. */
@@ -115,6 +115,9 @@ public final class HandBrew {
     private float goldDue = -1f;
     private int goldFrom = -1;
     private int gold;
+    /** The ether of life has healed the one mistake it heals. */
+    private boolean mended;
+    private int mendedAt = -100;
 
     public HandBrew(BrewPlan plan, float ease, boolean allIn) {
         this.plan = plan;
@@ -142,7 +145,7 @@ public final class HandBrew {
         t++;
         if (phase != Phase.FILL && phase != Phase.START) {
             // until the glass is turned the fire waits too; a fire too strong for a simmer settles by itself, and quickly
-            heat += (0.05f - heat) * (!vigorous() && heat > SIMMER[1] ? COOLING * 4f : COOLING);
+            heat += (0.05f - heat) * (!vigorous() && heat > SIMMER[1] ? COOLING * 4f : COOLING * plan.temper().cooling());
         }
         foam = Math.max(0f, foam - 0.008f);
         if (goldFrom >= 0 && gold == 0 && phase == Phase.RUN && open() != null && open().kind() == Kind.STIR) {
@@ -219,11 +222,13 @@ public final class HandBrew {
         }
         if (heat > band[1] && t - heatFrom > HEAT_GRACE) {
             float over = foam;
-            foam = Math.min(1f, foam + (boil ? 0.030f : 0.020f));
+            foam = Math.min(1f, foam + (boil ? 0.030f : 0.020f) * plan.temper().foam());
             if (over < 0.75f && foam >= 0.75f) {
+                if (!mends()) {
+                    got -= 1f; // some of it is lost in the fire
+                    mistakes++;
+                }
                 say(HandWord.BOILS_OVER);
-                got -= 1f; // some of it is lost in the fire
-                mistakes++;
             }
             return 1f;
         }
@@ -277,6 +282,10 @@ public final class HandBrew {
             if (plan.vigorous()[turn] != plan.vigorous()[turn - 1]) {
                 heatFrom = t;
             }
+            if (plan.temper() == Temper.SOUL) {
+                heat = Math.max(0.05f, heat - Temper.FED);
+                heatFrom = t; // time to feed the fire again
+            }
             to(Phase.RUN);
         } else {
             lastAct = Math.max(lastAct, t - 100);
@@ -299,13 +308,26 @@ public final class HandBrew {
     }
 
     private void score(float share, float weight) {
+        if (share < 0.5f && mends()) {
+            return; // as if it had not been
+        }
         got += share * weight;
         most += weight;
         mistakes += share < 0.5f ? 1 : 0;
     }
 
+    /** Whether the ether of life takes this mistake on itself: it does so once. */
+    private boolean mends() {
+        if (plan.temper() != Temper.LIFE || mended) {
+            return false;
+        }
+        mended = true;
+        mendedAt = t;
+        return true;
+    }
+
     private void say(HandWord w) {
-        word = w;
+        word = mendedAt == t && w.tone <= 1 ? HandWord.MENDED : w;
         wordAt = t;
         seen++;
     }
@@ -554,12 +576,12 @@ public final class HandBrew {
 
     /** When this stroke of the open stir is due. */
     public int beat(int stroke) {
-        return asked + FIRST_BEAT + stroke * BEAT;
+        return asked + FIRST_BEAT + plan.temper().after(stroke);
     }
 
     /** How far off its beat a stroke may be and still be good, in ticks; wider while somebody keeps the bellows. */
     public float window() {
-        return (3f + 4.5f * ease) * (helped() ? 1.35f : 1f);
+        return (3f + 4.5f * ease) * (helped() ? 1.35f : 1f) * plan.temper().wide();
     }
 
     public boolean helped() {
@@ -662,7 +684,7 @@ public final class HandBrew {
         tag.putIntArray("i", new int[] {phase.ordinal(), t, since, turn, thrown, thrownAt, task, asked, stroke, strokeAt,
             strokeRight ? 1 : 0, strokeGood ? 1 : 0, turnedAt, pumpAt, helperAt, heatOk, heatAll, heatFrom, mistakes, bottle,
             pouring ? 1 : 0, good, lastAct, word == null ? -1 : word.ordinal(), wordAt, alone ? 1 : 0,
-            goldFrom, gold});
+            goldFrom, gold, mended ? 1 : 0});
         tag.putIntArray("f", new int[] {bits(clock), bits(heat), bits(foam), bits(got), bits(most), bits(fill), bits(goldDue)});
         tag.putIntArray("filled", filled);
         return tag;
@@ -672,7 +694,7 @@ public final class HandBrew {
     public boolean load(CompoundTag tag) {
         int[] i = tag.getIntArray("i");
         int[] f = tag.getIntArray("f");
-        if (i.length != 28 || f.length != 7 || i[0] < 0 || i[0] >= Phase.values().length) {
+        if (i.length != 29 || f.length != 7 || i[0] < 0 || i[0] >= Phase.values().length) {
             return false;
         }
         phase = Phase.values()[i[0]];
@@ -703,6 +725,7 @@ public final class HandBrew {
         alone = i[25] != 0;
         goldFrom = i[26];
         gold = i[27];
+        mended = i[28] != 0;
         goldDue = Float.intBitsToFloat(f[6]);
         clock = Float.intBitsToFloat(f[0]);
         heat = Float.intBitsToFloat(f[1]);

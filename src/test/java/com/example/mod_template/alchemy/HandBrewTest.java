@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.example.mod_template.alchemy.brew.BrewPlan;
 import com.example.mod_template.alchemy.brew.HandBrew;
+import com.example.mod_template.alchemy.brew.HandWord;
+import com.example.mod_template.alchemy.brew.Temper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -82,6 +84,8 @@ class HandBrewTest {
         final Random random = new Random(7);
         double off;
         double wrong;
+        /** Only this stroke of the whole brew goes the wrong way; -1 none. */
+        int slip = -1;
         boolean fire = true;
         boolean pours = true;
         int slow;
@@ -129,7 +133,7 @@ class HandBrewTest {
                             if (stroke != h.strokeIndex()) {
                                 stroke = h.strokeIndex();
                                 due = h.beat(stroke) + (int) Math.round(random.nextGaussian() * off);
-                                right = open.clockwise(stroke) ^ random.nextDouble() < wrong;
+                                right = open.clockwise(stroke) ^ (random.nextDouble() < wrong || slip-- == 0);
                             }
                             if (h.time() >= due) {
                                 h.pot(right, 0);
@@ -159,6 +163,66 @@ class HandBrewTest {
             assertEquals(1f, h.poured(), 1e-4, c.toString());
             assertTrue(h.time() < Math.max(c.time * 1.35, 260) + 45 * c.bottles + 60, c + " took " + h.time());
         }
+    }
+
+    /** Every ether asks for something of its own, and none of it is beyond hands that know what they do. */
+    @Test
+    void goodHandsBrewOnEveryEtherFlawlessly() {
+        for (Temper temper : Temper.values()) {
+            for (Case c : cases()) {
+                HandBrew h = new Hands().brew(c.plan().with(temper), 0f);
+                String what = temper + " " + c;
+                assertEquals(HandBrew.Phase.DONE, h.phase(), what);
+                assertEquals(3, h.grade(), what + ": " + h.share() + " with " + h.mistakes() + " mistakes");
+                assertEquals(0, h.mistakes(), what);
+            }
+        }
+    }
+
+    /** No ether is so much harder than the others that an attentive beginner would keep away from it. */
+    @Test
+    void noEtherIsOnlyForMasters() {
+        for (Temper temper : Temper.values()) {
+            double sum = 0;
+            int n = 0;
+            for (Case c : cases()) {
+                Hands ok = new Hands();
+                ok.off = 3.2;
+                ok.slow = 12;
+                sum += ok.brew(c.plan().with(temper), 0f).grade();
+                n++;
+            }
+            assertTrue(sum / n > 1.9, temper + ": " + sum / n);
+        }
+    }
+
+    @Test
+    void lifeHealsTheFirstMistakeAndOnlyThat() {
+        for (Case c : cases()) {
+            if (c.plan().tasks().stream().noneMatch(t -> t.kind() == BrewPlan.Kind.STIR)) {
+                continue;
+            }
+            Hands once = new Hands();
+            once.slip = 0;
+            Hands again = new Hands();
+            again.slip = 0;
+            assertEquals(1, once.brew(c.plan(), 0f).mistakes(), c.toString());
+            assertEquals(0, again.brew(c.plan().with(Temper.LIFE), 0f).mistakes(), c.toString());
+        }
+        for (Temper temper : new Temper[]{Temper.CALM, Temper.LIFE}) { // a brew that boils over
+            HandBrew h = new HandBrew(new BrewPlan(1, 400, new boolean[]{false}, 1, List.of(), 0, temper), 0f, true);
+            h.glass(0);
+            for (int i = 0; i < 300 && h.foam() < 0.75f; i++) {
+                h.pump(false);
+                h.tick();
+            }
+            assertTrue(h.foam() >= 0.75f, temper + " did not boil over");
+            assertEquals(temper == Temper.LIFE ? 0 : 1, h.mistakes(), temper.toString());
+            assertEquals(temper == Temper.LIFE ? HandWord.MENDED : HandWord.BOILS_OVER, h.word());
+        }
+        Hands wild = new Hands();
+        wild.wrong = 1;
+        assertTrue(wild.brew(cases().get(60).plan().with(Temper.LIFE), 0f).mistakes() > 0, "the second one counts");
     }
 
     @Test
@@ -250,7 +314,12 @@ class HandBrewTest {
 
     @Test
     void aSavedBrewGoesOnWhereItWas() {
-        BrewPlan p = BrewPlan.of("test:save", 65, 400, 3, 3, false);
+        for (Temper temper : Temper.values()) {
+            goesOn(BrewPlan.of("test:save", 65, 400, 3, 3, false).with(temper));
+        }
+    }
+
+    private static void goesOn(BrewPlan p) {
         HandBrew h = new HandBrew(p, 0.3f, false);
         while (h.phase() == HandBrew.Phase.FILL) {
             h.pot(true, 0);

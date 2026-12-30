@@ -9,7 +9,12 @@
         {
           "type": "deed",
           "deed": "ground",
-          "count": 256
+          "count": 128
+        },
+        {
+          "type": "deed",
+          "deed": "brewed",
+          "count": 20
         }
       ]
     }

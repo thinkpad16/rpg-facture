@@ -8,7 +8,7 @@
       "tasks": [
         {
           "type": "bring",
-          "count": 32,
+          "count": 24,
           "items": [
             "#mod_template:powders"
           ],
@@ -17,7 +17,7 @@
         {
           "type": "deed",
           "deed": "perfect",
-          "count": 10
+          "count": 8
         }
       ]
     },
@@ -27,7 +27,9 @@
           "type": "bring",
           "count": 1,
           "items": [
-            "#mod_template:cut_gems"
+            "#mod_template:cut_gems",
+            "minecraft:diamond",
+            "minecraft:emerald"
           ]
         }
       ],
@@ -37,8 +39,8 @@
       "tasks": [
         {
           "type": "deed",
-          "deed": "ground",
-          "count": 192
+          "deed": "springs",
+          "count": 1
         },
         {
           "type": "find",

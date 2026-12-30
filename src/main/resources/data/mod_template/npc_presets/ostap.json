@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.ostap",
-      "color": "yellow"
+      "translate": "npc.mod_template.ostap"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "steve"
+      "name": "mod_template:entity/mentor/ostap"
     },
     "dialog": "mod_template:ostap",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

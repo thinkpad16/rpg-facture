@@ -108,6 +108,7 @@ public final class EmiForgeJump {
                 return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.JEWELER));
             } else if (state.getBlock() == com.example.mod_template.alchemy.AlchemyContent.MORTAR
                 || state.getBlock() == com.example.mod_template.alchemy.AlchemyContent.ALEMBIC
+                || state.getBlock() == com.example.mod_template.alchemy.AlchemyContent.SHELF
                 || state.getBlock() == com.example.mod_template.alchemy.AlchemyContent.CIRCLE) {
                 return display(EmiProfessions.guideRecipe(EmiProfessions.Guide.ALCHEMY));
             } else if (state.getBlock() instanceof com.example.mod_template.gather.DryingRackBlock
@@ -335,10 +336,21 @@ public final class EmiForgeJump {
             || com.example.mod_template.jeweler.GemKind.raw(stack) != null) {
             return EmiProfessions.guideRecipe(EmiProfessions.Guide.JEWELER);
         }
+        var ether = com.example.mod_template.alchemy.ether.EtherContent.etherOf(stack);
+        if (ether != null || stack.is(com.example.mod_template.alchemy.ether.EtherContent.LAMP)) {
+            return EmiHowTo.byPath("/ether/" + (ether == null ? com.example.mod_template.alchemy.ether.Ether.WATER : ether).id());
+        }
+        var written = com.example.mod_template.alchemy.RecipeSheet.recipe(stack);
+        if (stack.is(com.example.mod_template.alchemy.ether.EtherContent.ELIXIR)
+            || written != null && com.example.mod_template.alchemy.formula.Formula.is(written)) {
+            return EmiHowTo.byPath("/elixir");
+        }
         if (stack.is(com.example.mod_template.alchemy.AlchemyContent.MORTAR.asItem())
             || stack.is(com.example.mod_template.alchemy.AlchemyContent.ALEMBIC.asItem())
             || stack.is(com.example.mod_template.alchemy.AlchemyContent.CIRCLE.asItem())
+            || stack.is(com.example.mod_template.alchemy.AlchemyContent.SHELF.asItem())
             || stack.is(com.example.mod_template.alchemy.AlchemyContent.PHILOSOPHERS_STONE)
+            || stack.is(com.example.mod_template.alchemy.AlchemyContent.WRITTEN_RECIPE)
             || stack.getItem() instanceof com.example.mod_template.alchemy.WeaponOil
             || com.example.mod_template.alchemy.AlchemyContent.isPowder(stack.getItem())) {
             return EmiProfessions.guideRecipe(EmiProfessions.Guide.ALCHEMY);

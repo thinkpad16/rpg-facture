@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "mod_template:ether_water",
+    "mod_template:ether_life",
+    "mod_template:ether_earth",
+    "mod_template:ether_air",
+    "mod_template:ether_frost",
+    "mod_template:ether_fire",
+    "mod_template:ether_arcane",
+    "mod_template:ether_storm",
+    "mod_template:ether_soul"
+  ]
+}

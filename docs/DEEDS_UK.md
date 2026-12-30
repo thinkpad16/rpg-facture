@@ -29,6 +29,12 @@
 | `mod_template:sealed` | Рецептів із печаттю |
 | `mod_template:blended` | Зроблено купажів |
 | `mod_template:golden` | Спіймано золотих бульбашок |
+| `mod_template:brewed` | Зварено партій зілля |
+| `mod_template:ethers` | Набрано пляшечок ефіру |
+| `mod_template:springs` | Знайдено джерел ефіру |
+| `mod_template:elixirs` | Зварено еліксирів |
+| `mod_template:learned` | Вивчено ефірів |
+| `mod_template:secrets` | Знайдено таємних формул |
 | `mod_template:researched` | Відкрито формул |
 | `mod_template:perfect` | Бездоганних робіт |
 | `mod_template:legends` | Створено легенд ★★★★ |
@@ -46,6 +52,15 @@
 |---|---|---|
 | `mod_template:masters/alchemist/distilled` | Крапля за краплею | Пережени 25 зіль в алембіку |
 | `mod_template:masters/alchemist/first` | Перша щіпка | Розітри рослину в ступці |
+| `mod_template:masters/alchemist/ether` | Світло на нитці | Набери ефіру з вогника |
+| `mod_template:masters/alchemist/spring` | Куди веде вогник | Знайди джерело ефіру |
+| `mod_template:masters/alchemist/springs_25` | Стежками вогнів | Знайди 25 джерел ефіру |
+| `mod_template:masters/alchemist/elixir` | Не просто зілля | Звари еліксир |
+| `mod_template:masters/alchemist/elixirs_100` | Сто барв | Звари 100 еліксирів |
+| `mod_template:masters/alchemist/learned` | Ефір без таємниць | Звари на одному ефірі еліксири з кожним каталізатором |
+| `mod_template:masters/alchemist/learned_9` | Усі дев'ять ефірів | Наповни атлас кожного з 9 ефірів |
+| `mod_template:masters/alchemist/secret` | Здогадка | Знайди таємну формулу |
+| `mod_template:masters/alchemist/secrets_27` | Двадцять сім загадок | Знайди 27 таємних формул |
 | `mod_template:masters/alchemist/level_100` | Таємниця золота | Досягни 100 рівня алхіміка |
 | `mod_template:masters/alchemist/level_50` | Чиста есенція | Досягни 50 рівня алхіміка |
 | `mod_template:masters/alchemist/researched` | Власні формули | Відкрий 5 формул дослідом |

@@ -18,7 +18,11 @@ public abstract class WeaponOilMixin {
 
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private float modTemplate$blessedOil(float amount, DamageSource source) {
-        return WeaponOil.bane((LivingEntity) (Object) this, source, amount);
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.FALL)) {
+            return com.example.mod_template.alchemy.formula.Sparks.fall(self, amount);
+        }
+        return WeaponOil.bane(self, source, amount);
     }
 
     @WrapOperation(method = "hurt", at = @At(value = "INVOKE",

@@ -9,7 +9,12 @@
         {
           "type": "deed",
           "deed": "harvested",
-          "count": 600
+          "count": 400
+        },
+        {
+          "type": "deed",
+          "deed": "tended",
+          "count": 20
         }
       ]
     }

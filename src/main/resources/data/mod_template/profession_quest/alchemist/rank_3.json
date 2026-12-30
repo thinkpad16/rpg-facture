@@ -32,8 +32,8 @@
         },
         {
           "type": "deed",
-          "deed": "ground",
-          "count": 200
+          "deed": "secrets",
+          "count": 1
         }
       ]
     }

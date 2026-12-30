@@ -73,6 +73,10 @@ final class StationShots {
             data.forceRank(Profession.ALCHEMIST, perk, 1);
         }
         ProfessionService.sync(p);
+        if (what.equals("shelf")) {
+            shelf(p, level, pos);
+            return;
+        }
         BlockState state = (what.startsWith("grind:") ? AlchemyContent.MORTAR : what.equals("rack") ? GatherContent.DRYING_RACK
             : still(what) ? AlchemyContent.ALEMBIC : AlchemyContent.CIRCLE).defaultBlockState()
             .setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH);
@@ -104,6 +108,10 @@ final class StationShots {
     static void step(Minecraft mc, int since) {
         if (name.equals("rack")) {
             rack(mc, since);
+            return;
+        }
+        if (name.equals("shelf")) {
+            shelf(mc, since);
             return;
         }
         StationBlockEntity be = mc.level.getBlockEntity(at) instanceof StationBlockEntity s ? s : null;
@@ -307,6 +315,61 @@ final class StationShots {
             BrewShots.shot(mc, "3_dry");
             ModTemplate.LOGGER.info("BREW {} rack caught {} {} {} {}", all ? "ok  " : "FAIL", rack.caught(0), rack.caught(1), rack.caught(2), rack.caught(3));
             BrewShots.next(mc);
+        }
+    }
+
+    /** A shelf at the height of the eyes with one of everything on it. */
+    private static void shelf(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        at = pos.above();
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(at, AlchemyContent.SHELF.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        if (level.getBlockEntity(at) instanceof com.example.mod_template.alchemy.ShelfBlockEntity shelf) {
+            ItemStack potion = PotionContents.createItemStack(Items.POTION, Potions.REGENERATION);
+            PotionGrade.write(potion, PotionGrade.PERFECT);
+            ItemStack powder = new ItemStack(AlchemyContent.powder(GatherKind.MOSS), 20);
+            HerbQuality.writeToStack(powder, HerbQuality.CHOICE);
+            ItemStack herb = new ItemStack(GatherKind.HERB.drop(0), 12);
+            HerbQuality.writeToStack(herb, HerbQuality.PRISTINE);
+            var ether = com.example.mod_template.alchemy.ether.Ether.values();
+            ItemStack[] all = {potion, com.example.mod_template.alchemy.ether.EtherContent.flask(ether[0], 3).copyWithCount(4),
+                com.example.mod_template.alchemy.ether.EtherContent.flask(ether[ether.length - 1], 1), new ItemStack(AlchemyContent.FIRE_OIL, 3),
+                powder, new ItemStack(AlchemyContent.powder(GatherKind.RESIN), 1), herb, new ItemStack(GatherKind.LILY.drop(0), 1),
+                new ItemStack(Items.GLASS_BOTTLE, 16), new ItemStack(com.example.mod_template.alchemy.brew.BrewBase.WINE.item(), 2),
+                new ItemStack(Items.BLAZE_POWDER, 9)};
+            for (int i = 0; i < all.length; i++) {
+                shelf.setItem(i, all[i]);
+            }
+            p.getInventory().items.set(0, powder.copyWithCount(7));
+        }
+        p.connection.teleport(at.getX() + 0.5, pos.getY(), at.getZ() - 0.95, 0f, 0f);
+    }
+
+    private static void shelf(Minecraft mc, int since) {
+        int nook = since < 60 ? 4 : 1;
+        look(mc, com.example.mod_template.alchemy.ShelfBlockEntity.across(nook), com.example.mod_template.alchemy.ShelfBlockEntity.board(nook) + 2, 8.5);
+        mc.player.getInventory().selected = since < 46 ? 0 : 8;
+        switch (since) {
+            case 30 -> BrewShots.shot(mc, "0_day");
+            case 36, 62 -> BrewShots.tap(mc);
+            case 40 -> BrewShots.shot(mc, "1_put");
+            case 70 -> BrewShots.shot(mc, "2_taken");
+            case 74 -> time(mc, 18000);
+            case 110 -> BrewShots.shot(mc, "3_night");
+            case 116 -> {
+                boolean ok = mc.level.getBlockEntity(at) instanceof com.example.mod_template.alchemy.ShelfBlockEntity s && s.getItem(4).getCount() == 27
+                    && s.getItem(1).isEmpty() && mc.player.getMainHandItem().getCount() == 4;
+                ModTemplate.LOGGER.info("BREW {} shelf", ok ? "ok  " : "FAIL");
+                time(mc, 6000);
+                BrewShots.next(mc);
+            }
+            default -> { }
+        }
+    }
+
+    private static void time(Minecraft mc, long ticks) {
+        var server = mc.getSingleplayerServer();
+        if (server != null) {
+            server.execute(() -> server.overworld().setDayTime(ticks));
         }
     }
 

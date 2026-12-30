@@ -11,6 +11,15 @@
           "count": 16,
           "items": [
             "minecraft:bread"
+          ]
+        },
+        {
+          "type": "bring",
+          "count": 16,
+          "items": [
+            "minecraft:carrot",
+            "minecraft:beetroot",
+            "minecraft:potato"
           ],
           "stars": 3
         },

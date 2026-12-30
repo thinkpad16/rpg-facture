@@ -3,7 +3,9 @@ package com.example.mod_template.quest.npc;
 import com.example.mod_template.quest.Mentors;
 import com.example.mod_template.quest.Quest;
 import com.example.mod_template.quest.QuestLog;
+import com.example.mod_template.quest.QuestView;
 import java.util.List;
+import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
@@ -18,7 +20,32 @@ public final class MentorNpcs {
 
     public static final boolean PRESENT = FabricLoader.getInstance().isModLoaded("npcs_ld");
 
+    /** This NPCs_LD has a quest journal of its own (older ones do not). */
+    public static final boolean JOURNAL = PRESENT
+        && MentorNpcs.class.getClassLoader().getResource("net/ledok/npcsld/quest/QuestJournal.class") != null;
+
     private MentorNpcs() {
+    }
+
+    /** Brings the player's journal up to date, if there is one and something in it changed. */
+    public static void journal(ServerPlayer p, QuestView view) {
+        if (JOURNAL) {
+            NpcsLdJournal.send(p, view);
+        }
+    }
+
+    /** The player went away; the next time the journal starts empty. */
+    public static void left(UUID player) {
+        if (JOURNAL) {
+            NpcsLdJournal.forget(player);
+        }
+    }
+
+    /** The quests, the dialogs or the settings may be others now. */
+    public static void changed() {
+        if (JOURNAL) {
+            NpcsLdJournal.again();
+        }
     }
 
     @Nullable

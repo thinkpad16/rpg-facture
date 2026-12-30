@@ -84,7 +84,7 @@
         "x": 780,
         "y": 0
       },
-      "text": "{#7CFC7C}{t:mod_template.alchemist.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.alchemist.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -130,7 +130,7 @@
         "x": 780,
         "y": 180
       },
-      "text": "{#7CFC7C}{t:mod_template.cook.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.cook.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -176,7 +176,7 @@
         "x": 780,
         "y": 360
       },
-      "text": "{#7CFC7C}{t:mod_template.farmer.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.farmer.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -222,7 +222,7 @@
         "x": 780,
         "y": 540
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.entry.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.entry.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -245,7 +245,7 @@
         "x": 780,
         "y": 630
       },
-      "text": "{#FFD75E}{t:mod_template.gatherer.entry.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.gatherer.entry.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -290,7 +290,7 @@
         "x": 780,
         "y": 810
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_1.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_1.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -313,7 +313,7 @@
         "x": 780,
         "y": 900
       },
-      "text": "{#FFD75E}{t:mod_template.gatherer.gate_1.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.gatherer.gate_1.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -358,7 +358,7 @@
         "x": 780,
         "y": 1080
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -381,7 +381,7 @@
         "x": 780,
         "y": 1170
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -404,7 +404,7 @@
         "x": 780,
         "y": 1260
       },
-      "text": "{#FFD75E}{t:mod_template.gatherer.gate_2.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.gatherer.gate_2.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -472,7 +472,7 @@
         "x": 780,
         "y": 1530
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -495,7 +495,7 @@
         "x": 780,
         "y": 1620
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_3.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_3.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -518,7 +518,7 @@
         "x": 780,
         "y": 1710
       },
-      "text": "{#FFD75E}{t:mod_template.gatherer.gate_3.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.gatherer.gate_3.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -586,7 +586,7 @@
         "x": 780,
         "y": 1980
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_4.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_4.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -609,7 +609,7 @@
         "x": 780,
         "y": 2070
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_4.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_4.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -632,7 +632,7 @@
         "x": 780,
         "y": 2160
       },
-      "text": "{#FFD75E}{t:mod_template.gatherer.gate_4.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.gatherer.gate_4.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -700,7 +700,7 @@
         "x": 780,
         "y": 2430
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -723,7 +723,7 @@
         "x": 780,
         "y": 2520
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.gate_5.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.gate_5.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -746,7 +746,7 @@
         "x": 780,
         "y": 2610
       },
-      "text": "{#FFD75E}{t:mod_template.gatherer.gate_5.offer}{/}"
+      "text": "{#9A3A00}{t:mod_template.gatherer.gate_5.offer}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -814,7 +814,7 @@
         "x": 780,
         "y": 2880
       },
-      "text": "{#7CFC7C}{t:mod_template.gatherer.master_2.ready}{/}"
+      "text": "{#2C6414}{t:mod_template.gatherer.master_2.ready}{/}"
     },
     {
       "type": "npcs_ld:condition",
@@ -996,7 +996,7 @@
         "x": 1300,
         "y": 3600
       },
-      "text": "{#FFD75E}{t:mod_template.common.call_ready}{/}",
+      "text": "{#9A3A00}{t:mod_template.common.call_ready}{/}",
       "duration": 80,
       "range": 20.0
     },
@@ -1212,7 +1212,7 @@
         "x": 1300,
         "y": 5040
       },
-      "text": "{#FFD75E}{t:mod_template.common.call}{/}",
+      "text": "{#9A3A00}{t:mod_template.common.call}{/}",
       "duration": 80,
       "range": 20.0
     },
@@ -1353,7 +1353,7 @@
                   "quest": "alchemist/gate_3",
                   "task": 1,
                   "change": {
-                    "count": 6
+                    "count": 5
                   }
                 }
               },
@@ -1364,10 +1364,10 @@
                   "quest": "alchemist/gate_3",
                   "task": 2,
                   "change": {
-                    "count": 24,
-                    "stars": 2,
+                    "count": 3,
+                    "stars": 3,
                     "items": [
-                      "#mod_template:powders"
+                      "mod_template:elixir"
                     ]
                   }
                 }
@@ -4079,6 +4079,10 @@
                     "count": 12,
                     "stars": 3,
                     "items": [
+                      "mod_template:ambermorel_mushroom",
+                      "mod_template:gloomshroom_mushroom",
+                      "mod_template:amber_moss_clump",
+                      "mod_template:starlight_moss_clump",
                       "#mod_template:powders"
                     ]
                   }

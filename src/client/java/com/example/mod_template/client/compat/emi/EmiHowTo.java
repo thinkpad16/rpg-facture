@@ -55,6 +55,7 @@ final class EmiHowTo implements EmiRecipe {
     static final String DISH = "/dish/stars";
 
     private static final EmiRecipeCategory ALEMBIC_CATEGORY = category("alembic", AlchemyContent.ALEMBIC.asItem());
+    private static final EmiRecipeCategory ETHER_CATEGORY = category("ether", com.example.mod_template.alchemy.ether.EtherContent.LAMP);
     static final EmiRecipeCategory SOCKET_CATEGORY = category("gem_socket", JewelerContent.GEM_SOCKET);
     static final EmiRecipeCategory DISH_CATEGORY = category("dish", Items.RABBIT_STEW);
     private static final int WIDTH = 264;
@@ -125,6 +126,7 @@ final class EmiHowTo implements EmiRecipe {
         registry.addRecipe(new EmiHowTo(PotionsLdEmiPlugin.ALCHEMY_TABLE, "/base", "base", 0xFFFFB85A,
             List.of(EmiIngredient.of(bases), EmiStack.of(potion(Potions.STRENGTH, 1))), EmiStack.of(BlockRegistry.ALCHEMY_TABLE), EmiStack.of(shared), -1,
             none, none, none, none, none));
+        ethers(registry);
         // an essence in a brew
         List<EmiIngredient> essences = new ArrayList<>();
         List<EmiStack> all = new ArrayList<>();
@@ -178,6 +180,38 @@ final class EmiHowTo implements EmiRecipe {
         }
     }
 
+    /** Where each ether is caught, and what an elixir is put together from. */
+    private static void ethers(EmiRegistry registry) {
+        registry.addCategory(ETHER_CATEGORY);
+        EmiStack lamp = EmiStack.of(com.example.mod_template.alchemy.ether.EtherContent.LAMP);
+        registry.addWorkstation(ETHER_CATEGORY, lamp);
+        List<EmiStack> flasks = new ArrayList<>();
+        for (var ether : com.example.mod_template.alchemy.ether.Ether.values()) {
+            EmiStack flask = EmiStack.of(com.example.mod_template.alchemy.ether.EtherContent.flask(ether));
+            flasks.add(flask);
+            registry.addRecipe(new EmiHowTo(ETHER_CATEGORY, "/ether/" + ether.id(), "ether", 0xFF000000 | ether.color(),
+                List.of(EmiStack.of(Items.GLASS_BOTTLE)), lamp, flask, -1,
+                new Object[]{Component.translatable("tooltip.mod_template.ether.where." + ether.id())}, new Object[]{ether.level()},
+                new Object[]{}, new Object[]{}, new Object[]{},
+                new Object[]{Component.translatable(com.example.mod_template.alchemy.brew.Temper.of(ether).key())}));
+        }
+        List<EmiStack> powders = new ArrayList<>();
+        for (GatherKind kind : com.example.mod_template.alchemy.formula.Formula.POWDER_KINDS) {
+            powders.add(EmiStack.of(AlchemyContent.powder(kind)));
+        }
+        List<EmiStack> catalysts = new ArrayList<>();
+        for (var c : com.example.mod_template.alchemy.formula.Catalyst.present()) {
+            catalysts.add(EmiStack.of(c.item()));
+        }
+        ItemStack made = com.example.mod_template.alchemy.formula.ElixirItem.make(new com.example.mod_template.alchemy.formula.Formula(
+            com.example.mod_template.alchemy.ether.Ether.FIRE, GatherKind.HERB, com.example.mod_template.alchemy.formula.Catalyst.BLAZE,
+            com.example.mod_template.alchemy.formula.Catalyst.SUGAR), 1, 1f);
+        registry.addRecipe(new EmiHowTo(PotionsLdEmiPlugin.ALCHEMY_TABLE, "/elixir", "formula", 0xFFFF9A4A,
+            List.of(EmiIngredient.of(flasks), EmiIngredient.of(powders), EmiIngredient.of(catalysts)), EmiStack.of(BlockRegistry.ALCHEMY_TABLE),
+            EmiStack.of(made), -1, new Object[]{}, new Object[]{com.example.mod_template.alchemy.formula.Formula.PAIR_LEVEL}, new Object[]{},
+            new Object[]{com.example.mod_template.alchemy.formula.Secrets.NAMED}));
+    }
+
     @Nullable
     static EmiRecipe byPath(String path) {
         return EmiApi.getRecipeManager().getRecipe(ModTemplate.id(path));
@@ -204,8 +238,10 @@ final class EmiHowTo implements EmiRecipe {
     @Override public ResourceLocation getId() { return id; }
     @Override public List<EmiIngredient> getInputs() { return in; }
     @Override public List<EmiIngredient> getCatalysts() { return station.isEmpty() ? List.of() : List.of(station); }
-    /** Not listed as a way to get a potion or a dish: only the socket is really made here. */
-    @Override public List<EmiStack> getOutputs() { return category == SOCKET_CATEGORY ? List.of(out) : List.of(); }
+    /** Not listed as a way to get a potion or a dish: only the socket, an ether and an elixir have no other card. */
+    @Override public List<EmiStack> getOutputs() {
+        return category == SOCKET_CATEGORY || category == ETHER_CATEGORY || key.endsWith(".formula.") ? List.of(out) : List.of();
+    }
     @Override public boolean supportsRecipeTree() { return false; }
     @Override public int getDisplayWidth() { return WIDTH; }
     @Override public int getDisplayHeight() { return 54 + lines.size() * LINE + (chain >= 0 ? EmiChain.HEIGHT + 4 : 0); }

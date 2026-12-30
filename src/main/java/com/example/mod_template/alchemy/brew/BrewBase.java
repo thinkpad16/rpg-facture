@@ -123,7 +123,7 @@ public enum BrewBase {
             return this == HONEY || this == WINE || this == DEW;
         }
         PotionContents pc = made.get(DataComponents.POTION_CONTENTS);
-        if (pc != null && !made.is(Items.POTION)) {
+        if (pc != null && !made.is(Items.POTION) && !(made.getItem() instanceof com.example.mod_template.alchemy.formula.ElixirItem)) {
             return false; // splash and lingering ones are not drunk
         }
         List<MobEffectInstance> given = pc != null ? effects(pc) : BrewedDrinks.drinkEffects(made);

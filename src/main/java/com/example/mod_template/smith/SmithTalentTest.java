@@ -174,7 +174,7 @@ public final class SmithTalentTest {
                 p.setItemInHand(MAIN, new ItemStack(AlchemyContent.POISON_OIL));
                 p.setItemInHand(InteractionHand.OFF_HAND, r == 0 ? baked(Items.IRON_SWORD, "weapon", false, p)
                     : baked(Items.IRON_SWORD, "weapon", false, p, "poison_groove", 2));
-                p.getMainHandItem().use(level, p, MAIN);
+                WeaponOil.rub(p, MAIN);
                 hits[r] = WeaponOil.coat(p.getOffhandItem()).getInt("hits");
             }
             p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);

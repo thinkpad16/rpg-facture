@@ -1,16 +1,15 @@
 {
   "npc": {
     "name": {
-      "translate": "npc.mod_template.luka",
-      "color": "yellow"
+      "translate": "npc.mod_template.luka"
     },
     "name_visible": true,
     "skin": {
       "type": "default",
-      "name": "sunny"
+      "name": "mod_template:entity/mentor/luka"
     },
     "dialog": "mod_template:luka",
-    "style": "npcs_ld:parchment",
+    "style": "mod_template:mentor",
     "invulnerable": true,
     "silent": true
   },

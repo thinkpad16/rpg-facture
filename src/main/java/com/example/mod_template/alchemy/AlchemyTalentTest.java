@@ -262,7 +262,7 @@ public final class AlchemyTalentTest {
                 t.rank("poisoner", 2 * r);
                 p.setItemInHand(MAIN, new ItemStack(AlchemyContent.POISON_OIL));
                 p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
-                p.getMainHandItem().use(level, p, MAIN);
+                WeaponOil.rub(p, MAIN);
                 p.setItemInHand(MAIN, p.getOffhandItem().copy());
                 p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                 hits[r] = WeaponOil.coat(p.getMainHandItem()).getInt("hits");

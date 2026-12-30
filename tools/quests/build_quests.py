@@ -43,9 +43,9 @@ COMMON = {
     'lost_reply': ('Буває. Така річ не зникає назавжди: пошукай іще раз там само, вона знову чекає лише на тебе.',
                    "It happens. A thing like that never vanishes for good: look in the same place again, it's waiting only for you."),
     'how_low': ('Інколи ремесло впирається в поріг, і рівень не росте, доки не виконаєш моє прохання. Досвід тим часом не '
-                'пропадає, а збирається в запас. Усе потрібне записано в меню професій.',
+                'пропадає, а збирається в запас. Усе потрібне записано в журналі завдань і в меню професій.',
                 'Sometimes the craft meets a gate, and your level will not grow until you do what I ask. Meanwhile your experience '
-                "isn't lost: it gathers in reserve. Everything you need is written in the profession menu."),
+                "isn't lost: it gathers in reserve. Everything you need is written in the quest journal and in the profession menu."),
     'how_high': ('Перед кожним рангом майстерності я даю випробування, а ціна рангу та сама, що й була: її платять за королівським '
                  'столом. А ще є моя власна історія, її можна пройти будь-коли.',
                  'Before every rank of mastery I set a trial; the price of the rank is the same as ever and is paid at the royal '
@@ -191,6 +191,10 @@ def read(path):
             if not p['tasks'] or not p['done'] or 'remind' not in p:
                 fault(p['at'], f'{x["name"]} part {i + 1} is not whole')
     return prof, mentors, items, quests
+
+
+# inks that are read on the parchment of the talk and of the bubbles
+CALL, READY = '9A3A00', '2C6414'
 
 
 class Dialog:
@@ -366,7 +370,7 @@ def dialog(m, quests, lang):
                 continue
             state = dict(type='mod_template:quest', quest=qid, part=i + 1)
             readies.append({**state, 'state': 'ready'})
-            o = option(f'{key}.ready', (f'✔ {q["uk"]}: готово', f'✔ {q["en"]}: done'), {**state, 'state': 'ready'}, '7CFC7C')
+            o = option(f'{key}.ready', (f'✔ {q["uk"]}: готово', f'✔ {q["en"]}: done'), {**state, 'state': 'ready'}, READY)
             d.quest = qid
             final = i == len(q['parts']) - 1
             a = d.action(780, qid, 'hand_in', part=i + 1, then=() if final else numbers(q, i + 1))
@@ -394,7 +398,7 @@ def dialog(m, quests, lang):
         if q['mentor'] == m['id']:
             offer = dict(type='mod_template:quest', quest=qid, state='offer')
             calls.append(offer)
-            o = option(f'{key}.offer', (f'❗ {q["uk"]}', f'❗ {q["en"]}'), offer, 'FFD75E')
+            o = option(f'{key}.offer', (f'❗ {q["uk"]}', f'❗ {q["en"]}'), offer, CALL)
             d.quest = qid
             last, x = d.pages(780, f'{key}.offer', q['offer'], [(o, None)])
             yes = d.node('option', x, text=d.text(f'{key}.yes', q['yes']))
@@ -448,7 +452,7 @@ def dialog(m, quests, lang):
         d.edge(b, pause)
     prev = pause
     for name, conds, words in (('call_ready', readies, COMMON['call_ready']), ('call', calls, COMMON['call'])):
-        b = d.node('bubble', 1300, id='bubble_' + name, text=d.text('common.' + name, words, 'FFD75E'), duration=80, range=20.0)
+        b = d.node('bubble', 1300, id='bubble_' + name, text=d.text('common.' + name, words, CALL), duration=80, range=20.0)
         d.edge(prev, b)
         gate = d.node('gate', 1040, y=d.y + 90, id='gate_' + name, mode='or')
         d.edge(gate, b, 'value', 'visible')
@@ -531,8 +535,8 @@ def main():
         say(f'npc.mod_template.{m["id"]}', m['uk'], m['en'])
         write(os.path.join(DATA, 'npc_dialogs', m['id'] + '.json'), dialog(m, quests, lang))
         write(os.path.join(DATA, 'npc_presets', m['id'] + '.json'), {
-            'npc': {'name': {'translate': f'npc.mod_template.{m["id"]}', 'color': 'gold' if m['high'] else 'yellow'}, 'name_visible': True,
-                    'skin': {'type': 'default', 'name': m['skin']}, 'dialog': f'mod_template:{m["id"]}', 'style': 'npcs_ld:parchment',
+            'npc': {'name': {'translate': f'npc.mod_template.{m["id"]}'}, 'name_visible': True,
+                    'skin': {'type': 'default', 'name': 'mod_template:entity/mentor/' + m['id']}, 'dialog': f'mod_template:{m["id"]}', 'style': 'mod_template:mentor',
                     'invulnerable': True, 'silent': True},
             'comment': f'{m["uk"]} — {m["prof"]}' + (' (100+)' if m['high'] else '')})
     for l, name in (('uk', 'uk_ua'), ('en', 'en_us')):

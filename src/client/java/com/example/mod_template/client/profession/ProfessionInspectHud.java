@@ -213,6 +213,8 @@ public final class ProfessionInspectHud {
             card = inspectAlembic(alembic, main);
         } else if (block == AlchemyContent.CIRCLE && level.getBlockEntity(pos) instanceof CircleBlockEntity circle) {
             card = inspectCircle(circle, main);
+        } else if (block == AlchemyContent.SHELF && level.getBlockEntity(pos) instanceof com.example.mod_template.alchemy.ShelfBlockEntity shelf) {
+            card = inspectShelf(mc, shelf, hit, main);
         } else if (block instanceof net.ledok.potions_ld.blocks.AlchemyTableBlock) {
             card = inspectAlchemyTable(mc, hit, main);
         } else if (block instanceof DryingRackBlock && level.getBlockEntity(pos) instanceof DryingRackBlockEntity rack) {
@@ -408,6 +410,19 @@ public final class ProfessionInspectHud {
         if (held.getItem() instanceof net.ledok.potions_ld.items.StationUpgradeItem) {
             card.accent = ForgeUi.COL_GREEN;
             card.rows.add(new Row(Component.translatable("hud.mod_template.brew.upgrade_on"), ForgeUi.COL_GREEN));
+        } else if (alchemist && hand == null && table.brewing() == null && com.example.mod_template.alchemy.RecipeSheet.recipe(held) != null) {
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.brew.follow"), ForgeUi.COL_GREEN));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.brew.follow_many"), ForgeUi.COL_MUTED));
+        } else if (alchemist && aim.part() == BrewParts.BOOK && held.is(net.minecraft.world.item.Items.PAPER)) {
+            boolean lies = false;
+            for (int i = 0; i < 4; i++) {
+                lies |= !table.getItem(i).isEmpty();
+            }
+            ItemStack what = !made.isEmpty() || lies ? made : BrewClient.output(table, table.last());
+            card.accent = what.isEmpty() ? ForgeUi.COL_WARN : ForgeUi.COL_GREEN;
+            card.rows.add(what.isEmpty() ? new Row(Component.translatable("message.mod_template.written_recipe.nothing"), ForgeUi.COL_WARN)
+                : new Row(Component.translatable("hud.mod_template.brew.write", what.getHoverName()), ForgeUi.COL_GREEN));
         } else if (hand != null) {
             String step = BrewClient.step(hand);
             card.rows.add(new Row(Component.translatable("hud.mod_template.brew.done"), Component.literal(Math.round(hand.done() * 100) + "%"),
@@ -509,6 +524,34 @@ public final class ProfessionInspectHud {
             card.rows.add(new Row(trimName(in.getHoverName(), 28), ForgeUi.COL_CREAM));
             card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.circle.start"), ForgeUi.COL_GREEN));
         }
+        return card;
+    }
+
+    // ---------------------------------------------------------------- the alchemist's shelf
+
+    /** The thing in the place looked at, its quality and what the hand would do. */
+    private static Card inspectShelf(Minecraft mc, com.example.mod_template.alchemy.ShelfBlockEntity shelf, BlockHitResult hit, ItemStack held) {
+        ItemStack at = shelf.getItem(shelf.nookAt(hit.getLocation()));
+        int filled = 0;
+        for (int i = 0; i < com.example.mod_template.alchemy.ShelfBlockEntity.NOOKS; i++) {
+            filled += shelf.getItem(i).isEmpty() ? 0 : 1;
+        }
+        Card card = new Card(at.isEmpty() ? new ItemStack(AlchemyContent.SHELF) : at.copyWithCount(1),
+            Component.translatable("hud.mod_template.inspect.shelf.title"),
+            Component.literal(filled + "/" + com.example.mod_template.alchemy.ShelfBlockEntity.NOOKS),
+            ForgeUi.COL_GOLD, filled > 0 ? ForgeUi.COL_GREEN : ForgeUi.COL_CREAM);
+        card.theme = ForgeUi.PlaqueTheme.IRON_BRASS;
+        if (!at.isEmpty()) {
+            var quality = com.example.mod_template.client.render.ShelfRenderer.quality(at);
+            Integer color = quality == null ? null : quality.getColor();
+            card.rows.add(new Row(trimName(at.getHoverName(), 24), Component.literal("×" + at.getCount()),
+                color == null ? ForgeUi.COL_CREAM : 0xFF000000 | color, ForgeUi.COL_GOLD));
+        }
+        boolean fits = com.example.mod_template.alchemy.ShelfBlockEntity.fits(mc.level, held);
+        card.accent = fits || held.isEmpty() && !at.isEmpty() ? ForgeUi.COL_GREEN : 0;
+        String does = held.isEmpty() ? mc.player.isShiftKeyDown() || at.isEmpty() ? "tidy" : "take" : fits ? "put" : "wrong";
+        card.rows.add(new Row(Component.translatable("hud.mod_template.inspect.shelf." + does),
+            does.equals("wrong") || does.equals("tidy") && !mc.player.isShiftKeyDown() ? ForgeUi.COL_MUTED : ForgeUi.COL_GREEN));
         return card;
     }
 
