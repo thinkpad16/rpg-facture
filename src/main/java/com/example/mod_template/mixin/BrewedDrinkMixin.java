@@ -1,6 +1,7 @@
 package com.example.mod_template.mixin;
 
 import com.example.mod_template.alchemy.BrewedDrinks;
+import com.example.mod_template.alchemy.brew.BaseDrink;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -20,12 +21,20 @@ public abstract class BrewedDrinkMixin {
 
     @Inject(method = "completeUsingItem", at = @At("HEAD"))
     private void modTemplate$startDrink(CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (!self.level().isClientSide) {
+            BaseDrink.begin(self, useItem);
+        }
         BrewedDrinks.begin(useItem);
     }
 
     @Inject(method = "completeUsingItem", at = @At("RETURN"))
     private void modTemplate$endDrink(CallbackInfo ci) {
         BrewedDrinks.end();
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (!self.level().isClientSide) {
+            BaseDrink.end(self);
+        }
     }
 
     @ModifyVariable(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z",

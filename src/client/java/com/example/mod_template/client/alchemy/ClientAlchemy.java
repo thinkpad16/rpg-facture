@@ -2,34 +2,26 @@ package com.example.mod_template.client.alchemy;
 
 import com.example.mod_template.alchemy.AlchemyContent;
 import com.example.mod_template.alchemy.PotionGrade;
-import com.example.mod_template.alchemy.StationBlockEntity;
+import com.example.mod_template.alchemy.brew.BrewBase;
 import com.example.mod_template.alchemy.WeaponOil;
 import com.example.mod_template.client.profession.ProfessionProgress;
 import com.example.mod_template.herb.HerbQuality;
 import com.example.mod_template.profession.Profession;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.ledok.potions_ld.recipe.CountedIngredient;
 import net.ledok.potions_ld.recipe.PotionBrewingRecipeType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 
 /** The alchemist on the client: the games, the blocks' contents drawn, powder and oil colours, tooltips. */
 public final class ClientAlchemy {
@@ -43,11 +35,11 @@ public final class ClientAlchemy {
         BlockRenderLayerMap.INSTANCE.putBlock(AlchemyContent.ALEMBIC, RenderType.translucent());
         BlockRenderLayerMap.INSTANCE.putBlock(AlchemyContent.CIRCLE, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(AlchemyContent.MORTAR, RenderType.cutout());
-        BlockEntityRenderers.register(AlchemyContent.MORTAR_BE, c -> ClientAlchemy::renderMortar);
-        BlockEntityRenderers.register(AlchemyContent.ALEMBIC_BE, c -> ClientAlchemy::renderAlembic);
-        BlockEntityRenderers.register(AlchemyContent.CIRCLE_BE, c -> ClientAlchemy::renderCircle);
+        StationClient.register();
+        WorkHand.register();
         ItemTooltipCallback.EVENT.register(ClientAlchemy::tooltip);
         BrewLooks.register();
+        BrewClient.register();
     }
 
     private static void tooltip(ItemStack stack, Item.TooltipContext context, net.minecraft.world.item.TooltipFlag flag,
@@ -76,6 +68,20 @@ public final class ClientAlchemy {
         if (essence > 0) {
             lines.add(Math.min(2, lines.size()), Component.translatable("tooltip.mod_template.alchemy.essence", essence)
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        BrewBase.Poured poured = BrewBase.in(stack);
+        if (poured != null) { // what it was boiled in, and what that gives
+            lines.add(Math.min(2, lines.size()), Component.translatable(poured.base().lineKey(stack), poured.base().lineNumber(stack, poured.grade()))
+                .withStyle(s -> s.withColor(bright(poured.base().color))));
+        }
+        BrewBase base = BrewBase.of(stack);
+        if (base != null) {
+            int g = PotionGrade.read(stack).level();
+            lines.add(Math.min(2, lines.size()), Component.translatable(base.lineKey(ItemStack.EMPTY), base.worth(g)).withStyle(s -> s.withColor(bright(base.color))));
+            lines.add(Math.min(3, lines.size()), Component.translatable("tooltip.mod_template.base.how").withStyle(ChatFormatting.GRAY));
+        }
+        if (PotionGrade.has(stack, PotionGrade.BLEND)) {
+            lines.add(1, Component.translatable("tooltip.mod_template.potion.blend").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         if (concentrate) {
             lines.add(1, Component.translatable("tooltip.mod_template.potion.concentrate").withStyle(ChatFormatting.AQUA));
@@ -123,6 +129,12 @@ public final class ClientAlchemy {
         }
     }
 
+    /** A colour light enough to be read on a tooltip. */
+    private static int bright(int rgb) {
+        int most = Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255));
+        return com.example.mod_template.client.render.PxBoxes.mix(rgb, 0xFFFFFF, most < 200 ? 0.45f : 0.25f) & 0xFFFFFF;
+    }
+
     /** «Чуття інгредієнтів»: which table recipes an ingredient goes into. */
     private static List<Component> uses(Item item) {
         var level = Minecraft.getInstance().level;
@@ -145,66 +157,5 @@ public final class ClientAlchemy {
             }
             return out;
         });
-    }
-
-    // ------------------------------------------------------------------ renderers
-
-    private static float yaw(StationBlockEntity be) {
-        return -be.getBlockState().getValue(HorizontalDirectionalBlock.FACING).toYRot();
-    }
-
-    private static void renderMortar(StationBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light,
-                                     int overlay) {
-        ItemStack in = be.item(0);
-        if (in.isEmpty()) {
-            return;
-        }
-        int shown = Math.min(4, 1 + in.getCount() / 16);
-        for (int i = 0; i < shown; i++) {
-            pose.pushPose();
-            pose.translate(0.5, 0.22 + i * 0.025, 0.5);
-            pose.mulPose(Axis.YP.rotationDegrees(yaw(be) + i * 53));
-            pose.mulPose(Axis.XP.rotationDegrees(90));
-            pose.scale(0.32f, 0.32f, 0.32f);
-            Minecraft.getInstance().getItemRenderer().renderStatic(in, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY,
-                pose, buffers, be.getLevel(), i);
-            pose.popPose();
-        }
-    }
-
-    private static void renderAlembic(StationBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light,
-                                      int overlay) {
-        float[][] spots = {{0.22f, 0.78f}, {0.5f, 0.84f}, {0.78f, 0.78f}};
-        for (int i = 0; i < be.size(); i++) {
-            ItemStack s = be.item(i);
-            if (s.isEmpty()) {
-                continue;
-            }
-            pose.pushPose();
-            pose.translate(0.5, 0, 0.5);
-            pose.mulPose(Axis.YP.rotationDegrees(yaw(be)));
-            pose.translate(spots[i][0] - 0.5, 0.3, spots[i][1] - 0.5);
-            pose.scale(0.3f, 0.3f, 0.3f);
-            Minecraft.getInstance().getItemRenderer().renderStatic(s, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY,
-                pose, buffers, be.getLevel(), i);
-            pose.popPose();
-        }
-    }
-
-    private static void renderCircle(StationBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light,
-                                     int overlay) {
-        ItemStack in = be.item(0);
-        if (in.isEmpty() || be.getLevel() == null) {
-            return;
-        }
-        float t = be.getLevel().getGameTime() + partial;
-        float speed = be.inGame() ? 8f : 2f;
-        pose.pushPose();
-        pose.translate(0.5, 0.45 + Math.sin(t * 0.08) * 0.05, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(t * speed));
-        pose.scale(0.45f, 0.45f, 0.45f);
-        Minecraft.getInstance().getItemRenderer().renderStatic(in, ItemDisplayContext.FIXED, 0xF000F0, OverlayTexture.NO_OVERLAY,
-            pose, buffers, be.getLevel(), 0);
-        pose.popPose();
     }
 }

@@ -1,0 +1,27 @@
+{
+  "parent": "mod_template:masters/alchemist/first",
+  "display": {
+    "icon": {
+      "id": "minecraft:potion"
+    },
+    "title": {
+      "translate": "advancements.mod_template.alchemist.blended.title"
+    },
+    "description": {
+      "translate": "advancements.mod_template.alchemist.blended.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "mod_template:deed",
+      "conditions": {
+        "deed": "blended",
+        "count": 1
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "parent": "block/block",
   "ambientocclusion": false,
   "textures": {
-    "particle": "mod_template:block/transmutation_circle",
+    "particle": "mod_template:block/transmutation_circle_whole",
     "circle": "mod_template:block/transmutation_circle"
   },
   "elements": [

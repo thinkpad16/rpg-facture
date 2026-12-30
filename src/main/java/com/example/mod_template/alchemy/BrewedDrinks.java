@@ -53,6 +53,12 @@ public final class BrewedDrinks {
         return PotionGrade.drinkTime(s) != 1f || PotionGrade.drinkAmp(s) > 0;
     }
 
+    /** Whether it is a thing to be drunk (or eaten) for its effects. */
+    public static boolean isDrink(ItemStack s) {
+        return s.has(DataComponents.POTION_CONTENTS) || s.getItem() instanceof net.ledok.potions_ld.items.PercentageHealItem
+            || !drinkEffects(s).isEmpty();
+    }
+
     public static void begin(ItemStack s) {
         if (brewed(s)) {
             DRINKING.set(s.copy());

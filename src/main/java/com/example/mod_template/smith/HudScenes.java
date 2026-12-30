@@ -163,7 +163,7 @@ public final class HudScenes {
             }
             look = Vec3.atCenterOf(plant).add(0, -0.2, 0);
         } else if (name.startsWith("game")) {
-            CraftGame.start(p, at, CraftGame.STIR, 6, 0.1f, 0xD8343A, new CraftGame.Host() {
+            CraftGame.start(p, at, CraftGame.CUT, 6, 0.1f, 0xD8343A, new CraftGame.Host() {
                 @Override
                 public void played(ServerPlayer player, int grade) {
                     ModTemplate.LOGGER.info("HUD SHOTS rules card: FAIL, closed unread game was played with grade {}", grade);

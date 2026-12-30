@@ -1,12 +1,17 @@
 package com.example.mod_template.client.compat.jade;
 
 import com.example.mod_template.ModTemplate;
+import com.example.mod_template.client.alchemy.BrewClient;
+import com.example.mod_template.client.alchemy.StationClient;
 import com.example.mod_template.client.inspect.InspectEmbed;
 import com.example.mod_template.client.inspect.InspectPanel;
+import net.ledok.potions_ld.blocks.AlchemyTableBlock;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec2;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -36,6 +41,23 @@ public final class JadeInspect implements IWailaPlugin {
         registration.addAfterRenderCallback((box, rect, g, accessor) -> {
             Rect2i r = rect.rect;
             InspectEmbed.markBox(r.getY() + r.getHeight());
+        });
+        // the pot and the hourglass stand higher than the alchemy table's block: Jade's own ray sees the wall behind them
+        registration.addRayTraceCallback((hit, accessor, original) -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (StationClient.mine(mc, StationClient.aimed(mc))) {
+                return null; // the same at the small stations
+            }
+            BrewClient.Aim aim = BrewClient.aim(mc, mc.hitResult);
+            if (aim != null && mc.player != null && aim.table().hand() != null && mc.player.getUUID().equals(aim.table().brewerId())) {
+                return null; // the brewer's eyes are on the pot: everything is said over it
+            }
+            if (aim == null || accessor instanceof BlockAccessor b && b.getBlock() instanceof AlchemyTableBlock) {
+                return accessor;
+            }
+            BlockHitResult at = (BlockHitResult) mc.hitResult;
+            return registration.blockAccessor().hit(at).blockState(mc.level.getBlockState(at.getBlockPos()))
+                .blockEntity(mc.level.getBlockEntity(at.getBlockPos())).build();
         });
         InspectEmbed.setExternalActiveCheck(state -> {
             IWailaConfig cfg = IWailaConfig.get();

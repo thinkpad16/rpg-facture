@@ -17,21 +17,6 @@ public final class TablePlay extends Play {
     public int misses;
     public int perfect;
 
-    // Stir
-    public float ladle;
-    public float speed = 0.085f;
-    public float zone;
-
-    // Grind: pulse centres (in units of the bowl's radius) and whether each was taken (1 hit, -1 missed)
-    public final float[][] pulses;
-    public final int[] taken;
-
-    // Distill
-    public float heat = 0.3f;
-    public float prevHeat = 0.3f;
-    public int inBand;
-    private final float phase;
-
     // Cut / Set / Engrave: one round per facet line / prong / stroke; result: 0 not yet, -1 miss, 1 good, 2 perfect
     public final float[] roundAngle;
     public final float[] roundTarget;
@@ -59,26 +44,10 @@ public final class TablePlay extends Play {
     /** How near the guide the graver was on this tick: −1 lifted, 0 off, 1 on the line, 2 fine. */
     public int touch = -1;
 
-    // Runes
-    public final int[] order;
-    public int next;
-    public int wrongRune = -1;
-
     TablePlay(int kind, long seed, int size, float asked) {
         super(kind, seed, size, asked);
         this.random = new Random(seed);
-        this.zone = random.nextFloat() * Mth.TWO_PI;
-        this.ladle = zone + Mth.PI;
-        this.phase = random.nextFloat() * 6f;
         int n = Math.max(1, Math.min(64, size));
-        this.pulses = new float[kind == CraftGame.GRIND ? n : 0][2];
-        this.taken = new int[pulses.length];
-        for (float[] p : pulses) {
-            float a = random.nextFloat() * Mth.TWO_PI;
-            float r = 0.15f + random.nextFloat() * 0.4f;
-            p[0] = Mth.cos(a) * r;
-            p[1] = Mth.sin(a) * r;
-        }
         int rounds = kind == CraftGame.CUT || kind == CraftGame.SET || kind == CraftGame.ENGRAVE ? n : 0;
         this.roundAngle = new float[rounds];
         this.roundTarget = new float[rounds];
@@ -90,41 +59,9 @@ public final class TablePlay extends Play {
         if (kind == CraftGame.ENGRAVE) {
             buildStrokes(n);
         }
-        int runes = kind == CraftGame.RUNES ? Math.max(3, n) : 0;
-        this.order = new int[runes];
-        List<Integer> left = new ArrayList<>();
-        for (int i = 0; i < runes; i++) {
-            left.add(i);
-        }
-        for (int i = 0; i < runes; i++) {
-            order[i] = left.remove(random.nextInt(left.size()));
-        }
     }
 
     // ------------------------------------------------------------------ timing per game
-
-    /** Grind: when pulse i reaches its mark, and the window around it. */
-    public int pulseAt(int i) {
-        return 20 + i * Math.round(22 * (1 + ease * 0.3f));
-    }
-
-    public int pulseWindow() {
-        return 3 + Math.round(ease * 4);
-    }
-
-    /** Runes: how long each rune of the shown sequence stays lit. */
-    public int runeShow() {
-        return Math.round(16 * (1 + ease * 0.5f));
-    }
-
-    public int showEnds() {
-        return 20 + order.length * (runeShow() + 4);
-    }
-
-    /** Stir: half the bright arc, in radians. */
-    public float stirZone() {
-        return 0.36f + ease * 0.35f;
-    }
 
     /** Cut: the blade's half-swing is 1; the window around the line, in the same units. */
     public float cutWindow() {
@@ -144,15 +81,6 @@ public final class TablePlay extends Play {
         return 0.018f + 0.003f * round;
     }
 
-    /** The drifting band at a moment between ticks, so it glides on screen instead of stepping. */
-    public float band(float time) {
-        return 0.5f + 0.25f * Mth.sin(time * 0.035f + phase) + 0.08f * Mth.sin(time * 0.11f + phase * 2);
-    }
-
-    public float bandHalf() {
-        return 0.11f + ease * 0.08f;
-    }
-
     /** How fast the guide runs (px a tick): faster each stroke, slower with skill. */
     private float beadSpeed() {
         return (2.3f + 0.18f * round) / (1 + ease * 0.8f);
@@ -166,11 +94,7 @@ public final class TablePlay extends Play {
     public int limit() {
         return switch (kind) {
             case CraftGame.ENGRAVE -> 20 * 60;
-            case CraftGame.CUT, CraftGame.SET -> 20 * (6 + 4 * roundResult.length);
-            case CraftGame.STIR -> 20 * 20;
-            case CraftGame.GRIND -> pulseAt(pulses.length - 1) + 30;
-            case CraftGame.DISTILL -> Math.max(60, size);
-            default -> showEnds() + 20 * 15;
+            default -> 20 * (6 + 4 * roundResult.length);
         };
     }
 
@@ -178,23 +102,9 @@ public final class TablePlay extends Play {
 
     @Override
     protected void step() {
-        prevHeat = heat;
         prevBend = bend;
         switch (kind) {
-            case CraftGame.STIR -> ladle += speed;
             case CraftGame.ENGRAVE -> stepEngrave();
-            case CraftGame.GRIND -> {
-                for (int i = 0; i < pulses.length; i++) {
-                    if (taken[i] == 0 && ticks > pulseAt(i) + pulseWindow()) {
-                        taken[i] = -1;
-                        misses++;
-                        ear.word(false, "late");
-                    }
-                }
-                if (hits + misses >= pulses.length) {
-                    finish();
-                }
-            }
             case CraftGame.CUT -> {
                 swing += cutSpeed();
                 if (ticks - roundStart > 20 * 6) {
@@ -203,28 +113,10 @@ public final class TablePlay extends Play {
                 }
             }
             case CraftGame.SET -> stepSet();
-            case CraftGame.DISTILL -> {
-                heat = Mth.clamp(heat + (held ? 0.022f : -0.016f), 0f, 1f);
-                if (Math.abs(heat - band(ticks)) <= bandHalf()) {
-                    inBand++;
-                    if (ticks % 12 == 0) {
-                        ear.cue("craft.drip", 1.2f);
-                    }
-                }
-            }
             default -> {
-                int turn = runeShow() + 4;
-                if (ticks >= 20 && ticks < showEnds() && (ticks - 20) % turn == 0) {
-                    ear.cue("craft.rune", 0.8f + 0.12f * order[(ticks - 20) / turn]);
-                }
             }
         }
         if (!over() && ticks >= limit()) {
-            if (kind == CraftGame.STIR) {
-                misses = Math.max(misses, size - hits);
-            } else if (kind == CraftGame.RUNES) {
-                misses += order.length - next;
-            }
             finish();
         }
     }
@@ -284,7 +176,6 @@ public final class TablePlay extends Play {
                 aimX = a / 8f;
                 aimY = b / 8f;
             }
-            case PICK -> pick(a);
             default -> {
             }
         }
@@ -292,72 +183,15 @@ public final class TablePlay extends Play {
 
     private void press() {
         switch (kind) {
-            case CraftGame.STIR -> stir();
-            case CraftGame.GRIND -> grind();
             case CraftGame.CUT -> {
                 float pos = Mth.sin(swing);
                 String miss = Mth.cos(swing) * (pos - roundTarget[round]) < 0 ? "early" : "late";
                 ear.cue("craft.cut", 1.0f + 0.1f * round);
                 scoreRound(Math.abs(pos - roundTarget[round]), cutWindow(), miss);
             }
-            case CraftGame.DISTILL, CraftGame.SET, CraftGame.ENGRAVE -> held = true;
+            case CraftGame.SET, CraftGame.ENGRAVE -> held = true;
             default -> {
             }
-        }
-    }
-
-    private void stir() {
-        float turned = Mth.wrapDegrees((ladle - zone) * Mth.RAD_TO_DEG);
-        float diff = Math.abs(turned) * Mth.DEG_TO_RAD;
-        if (diff <= stirZone()) {
-            hits++;
-            ear.word(true, diff <= stirZone() / 3 ? "perfect" : "good");
-            ear.cue("craft.stir", 1.2f + hits * 0.05f);
-            zone = ladle + Mth.PI + (random.nextFloat() - 0.5f) * 1.6f;
-            speed += 0.012f;
-        } else {
-            misses++;
-            // before the mark or past it, by the way the ladle runs (it turns with growing angle)
-            ear.word(false, turned < 0 ? "early" : "late");
-            ear.cue("craft.splash", 1.3f);
-        }
-        if (hits + misses >= size) {
-            finish();
-        }
-    }
-
-    private void grind() {
-        for (int i = 0; i < pulses.length; i++) {
-            int off = Math.abs(ticks - pulseAt(i));
-            if (taken[i] == 0 && off <= pulseWindow()) {
-                taken[i] = 1;
-                hits++;
-                ear.word(true, off <= 1 ? "perfect" : "good");
-                ear.cue("craft.grind", 0.95f);
-                return;
-            }
-        }
-        ear.word(false, "early");
-        ear.cue("craft.grind_miss", 0.6f);
-    }
-
-    /** A rune picked from the ring, once the order has been shown. */
-    private void pick(int r) {
-        if (kind != CraftGame.RUNES || ticks < showEnds() || next >= order.length || r < 0 || r >= order.length) {
-            return;
-        }
-        if (r == order[next]) {
-            next++;
-            ear.word(true, "good");
-            ear.cue("craft.rune", 0.8f + 0.12f * r);
-            if (next >= order.length) {
-                finish();
-            }
-        } else {
-            misses++;
-            wrongRune = r;
-            ear.word(false, "wrong_rune");
-            ear.cue("craft.rune_wrong", 0.7f);
         }
     }
 
@@ -366,20 +200,8 @@ public final class TablePlay extends Play {
         if (over()) {
             return;
         }
-        grade = switch (kind) {
-            case CraftGame.STIR -> misses == 0 && hits >= size ? 3 : hits >= size - 2 ? 2 : hits * 2 >= size ? 1 : 0;
-            case CraftGame.GRIND -> hits >= pulses.length ? 3 : hits >= pulses.length - 2 ? 2
-                : hits * 8 >= pulses.length * 3 ? 1 : 0;
-            case CraftGame.CUT, CraftGame.SET, CraftGame.ENGRAVE -> {
-                float ratio = (hits + perfect) / (2f * Math.max(1, roundResult.length));
-                yield misses == 0 && ratio >= 0.75f ? 3 : ratio >= 0.5f ? 2 : ratio >= 0.25f ? 1 : 0;
-            }
-            case CraftGame.DISTILL -> {
-                float share = inBand / (float) Math.max(1, limit());
-                yield share >= 0.75f ? 3 : share >= 0.55f ? 2 : share >= 0.35f ? 1 : 0;
-            }
-            default -> misses == 0 ? 3 : misses == 1 ? 2 : misses == 2 ? 1 : 0;
-        };
+        float ratio = (hits + perfect) / (2f * Math.max(1, roundResult.length));
+        grade = misses == 0 && ratio >= 0.75f ? 3 : ratio >= 0.5f ? 2 : ratio >= 0.25f ? 1 : 0;
     }
 
     // ------------------------------------------------------------------ engrave

@@ -61,7 +61,6 @@ public final class CraftGameScreen extends Screen {
     private final List<Object[]> pops = new ArrayList<>();
     private int streak;
     private int bestStreak;
-    private final int[][] glyphs;
 
     public CraftGameScreen(CraftGame.Start start) {
         super(Component.translatable("screen.mod_template.craft.game." + start.kind()));
@@ -79,11 +78,6 @@ public final class CraftGameScreen extends Screen {
                 sound(sound, pitch);
             }
         };
-        Random random = new Random(start.seed());
-        this.glyphs = new int[play.order.length][];
-        for (int i = 0; i < glyphs.length; i++) {
-            glyphs[i] = new int[]{random.nextInt(1 << 25) | 0x0421084 | 0x1000000};
-        }
     }
 
     @Override
@@ -104,7 +98,6 @@ public final class CraftGameScreen extends Screen {
         }
         ticks++;
         if (doneAt >= 0) {
-            play.prevHeat = play.heat;
             play.prevBend = play.bend;
             play.prevBead = play.bead;
             if (ticks - doneAt > 30) {
@@ -186,14 +179,7 @@ public final class CraftGameScreen extends Screen {
         if (doneAt >= 0) {
             return;
         }
-        if (start.kind() == CraftGame.RUNES) {
-            int rune = play.ticks < play.showEnds() ? -1 : runeAt(mx, my);
-            if (rune >= 0) {
-                play.input(Play.PICK, rune, 0);
-            }
-        } else {
-            play.input(Play.PRESS);
-        }
+        play.input(Play.PRESS);
         endIfOver();
     }
 
@@ -268,18 +254,10 @@ public final class CraftGameScreen extends Screen {
         }
         switch (start.kind()) {
             case CraftGame.ENGRAVE -> drawEngrave(g, t, partial);
-            case CraftGame.STIR -> drawStir(g, t);
-            case CraftGame.GRIND -> drawGrind(g, t);
-            case CraftGame.DISTILL -> drawDistill(g, t);
             case CraftGame.CUT -> drawCut(g, t);
-            case CraftGame.SET -> drawSet(g, t);
-            default -> drawRunes(g, t, mouseX, mouseY);
+            default -> drawSet(g, t);
         }
-        String hintKey = "screen.mod_template.craft.hint." + start.kind();
-        if (start.kind() == CraftGame.RUNES && ticks < play.showEnds()) {
-            hintKey += ".watch";
-        }
-        g.drawCenteredString(font, Component.translatable(hintKey), cx(), y0 + h - 14, SOFT_INK);
+        g.drawCenteredString(font, Component.translatable("screen.mod_template.craft.hint." + start.kind()), cx(), y0 + h - 14, SOFT_INK);
         drawScore(g, x0 + w - 8, y0 + 8);
         drawPops(g, y0, t);
         if (streak >= 3 && doneAt < 0) {
@@ -357,137 +335,14 @@ public final class CraftGameScreen extends Screen {
         }
     }
 
-    /** Small marks at the top right: one per stroke / pulse / rune, filled as they are won or lost. */
+    /** Small marks at the top right: one per round, filled as they are won or lost. */
     private void drawScore(GuiGraphics g, int right, int y) {
-        int n = switch (start.kind()) {
-            case CraftGame.STIR -> start.size();
-            case CraftGame.GRIND -> play.pulses.length;
-            case CraftGame.RUNES -> 3;
-            case CraftGame.CUT, CraftGame.SET, CraftGame.ENGRAVE -> play.roundResult.length;
-            default -> 0;
-        };
+        int n = play.roundResult.length;
         for (int i = 0; i < n; i++) {
             int x = right - (n - i) * 8;
-            int c;
-            if (start.kind() == CraftGame.RUNES) {
-                c = i < play.misses ? MISS : GOLD;
-            } else if (start.kind() == CraftGame.CUT || start.kind() == CraftGame.SET || start.kind() == CraftGame.ENGRAVE) {
-                c = play.roundResult[i] == 2 ? GOLD : play.roundResult[i] == 1 ? HIT : play.roundResult[i] < 0 ? MISS : 0xFFB8A888;
-            } else if (start.kind() == CraftGame.GRIND) {
-                c = play.taken[i] > 0 ? HIT : play.taken[i] < 0 ? MISS : 0xFFB8A888;
-            } else {
-                c = i < play.hits ? HIT : i < play.hits + play.misses ? MISS : 0xFFB8A888;
-            }
+            int c = play.roundResult[i] == 2 ? GOLD : play.roundResult[i] == 1 ? HIT : play.roundResult[i] < 0 ? MISS : 0xFFB8A888;
             g.fill(x, y, x + 6, y + 6, c);
         }
-    }
-
-    private void drawStir(GuiGraphics g, float t) {
-        int cx = cx();
-        int cy = cy();
-        int r = 70;
-        disc(g, cx, cy + 4, r + 6, 0x55000000);
-        disc(g, cx, cy, r + 6, 0xFF2B2B30);
-        disc(g, cx, cy, r - 2, darker(color, 0.55f));
-        disc(g, cx, cy, r - 8, color);
-        float a = (play.ladle + play.speed * (t - ticks));
-        for (int i = 0; i < 14; i++) {
-            float sa = a * 0.6f + i * 0.9f;
-            float sr = (r - 16) * (0.25f + 0.05f * i);
-            int bx = cx + Math.round(Mth.cos(sa) * sr);
-            int by = cy + Math.round(Mth.sin(sa) * sr);
-            g.fill(bx - 1, by - 1, bx + 2, by + 2, lighter(color, 0.35f));
-        }
-        arc(g, cx, cy, r + 1, play.zone - play.stirZone(), play.zone + play.stirZone(), 5, GOLD);
-        arc(g, cx, cy, r + 5, play.zone - play.stirZone(), play.zone + play.stirZone(), 1, 0xFFFFF0B0);
-        int lx = cx + Math.round(Mth.cos(a) * (r + 2));
-        int ly = cy + Math.round(Mth.sin(a) * (r + 2));
-        line(g, cx + Math.round(Mth.cos(a) * 10), cy + Math.round(Mth.sin(a) * 10), lx, ly, 3, 0xFF6B4423);
-        g.fill(lx - 4, ly - 4, lx + 5, ly + 5, 0xFF8B5A2B);
-        g.fill(lx - 2, ly - 2, lx + 3, ly + 3, 0xFFC08850);
-    }
-
-    private void drawGrind(GuiGraphics g, float t) {
-        int cx = cx();
-        int cy = cy();
-        int r = 78;
-        disc(g, cx, cy + 5, r + 6, 0x55000000);
-        disc(g, cx, cy, r + 6, 0xFF7C7C80);
-        disc(g, cx, cy, r - 2, 0xFF55555A);
-        disc(g, cx, cy, r - 10, 0xFF46464A);
-        Random pile = new Random(start.seed() ^ 77);
-        int ground = play.hits;
-        for (int i = 0; i < 70; i++) {
-            float a = pile.nextFloat() * Mth.TWO_PI;
-            float d = pile.nextFloat() * (r - 20);
-            int px = cx + Math.round(Mth.cos(a) * d);
-            int py = cy + Math.round(Mth.sin(a) * d);
-            int c = i < ground * 9 ? lighter(color, 0.25f) : darker(color, 0.75f + pile.nextFloat() * 0.25f);
-            int s = i < ground * 9 ? 2 : 3;
-            g.fill(px - s, py - s, px + s, py + s, c);
-        }
-        for (int i = 0; i < play.pulses.length; i++) {
-            int px = cx + Math.round(play.pulses[i][0] * r);
-            int py = cy + Math.round(play.pulses[i][1] * r);
-            float until = play.pulseAt(i) - t;
-            if (play.taken[i] != 0) {
-                if (t - play.pulseAt(i) < 10) {
-                    ring(g, px, py, 10 + Math.round((t - play.pulseAt(i)) * 2), 2, play.taken[i] > 0 ? 0xAAFFE080 : 0xAAE04040);
-                }
-                continue;
-            }
-            if (until > 26 || until < -play.pulseWindow()) {
-                continue;
-            }
-            ring(g, px, py, 9, 2, 0xFFFFF0B0);
-            int rr = 9 + Math.max(0, Math.round(until * 1.1f));
-            ring(g, px, py, rr, 2, Math.abs(until) <= play.pulseWindow() ? GOLD : 0xFFE8DCC0);
-        }
-        int pestle = Math.round(Math.max(0f, 8f - (t - flashAt)) * 2f);
-        g.fill(cx + r - 4, cy - r - 30 + pestle, cx + r + 8, cy - r + 16 + pestle, 0xFF8E8E92);
-        g.fill(cx + r - 2, cy - r - 28 + pestle, cx + r + 6, cy - r + 14 + pestle, 0xFFA8A8AC);
-    }
-
-    private void drawDistill(GuiGraphics g, float t) {
-        int cx = cx();
-        int cy = cy();
-        int bx = cx - 100;
-        int top = cy - 74;
-        int bh = 148;
-        g.fill(bx - 3, top - 3, bx + 19, top + bh + 3, FRAME);
-        g.fill(bx, top, bx + 16, top + bh, 0xFFD8CCB0);
-        float c = play.band(t);
-        float w = play.bandHalf();
-        float hot = Mth.lerp(t - ticks, play.prevHeat, play.heat);
-        int b0 = top + Math.round((1 - Mth.clamp(c + w, 0, 1)) * bh);
-        int b1 = top + Math.round((1 - Mth.clamp(c - w, 0, 1)) * bh);
-        g.fill(bx, b0, bx + 16, b1, 0xFF9AE6A0);
-        int hy = top + Math.round((1 - hot) * bh);
-        g.fill(bx + 4, hy, bx + 12, top + bh, Math.abs(hot - c) <= w ? 0xFF3FA050 : 0xFFD04030);
-        g.fill(bx - 6, hy - 1, bx + 22, hy + 2, INK);
-        int fx = cx - 20;
-        int fy = cy + 30;
-        int flame = play.held ? 11 + Math.round(2 * Mth.sin(t * 1.3f) + Mth.sin(t * 2.9f)) : 4 + Math.round(Mth.sin(t * 0.4f));
-        g.fill(fx - 10, fy + 34 - flame, fx + 10, fy + 34, play.held ? 0xFFFF8A20 : 0xFF904020);
-        g.fill(fx - 5, fy + 34 - flame - 4, fx + 5, fy + 34, play.held ? 0xFFFFD050 : 0xFFA05030);
-        disc(g, fx, fy, 30, 0xFFB06A30);
-        disc(g, fx, fy, 26, 0xFFD08A48);
-        disc(g, fx, fy + 4, 20, color);
-        line(g, fx, fy - 26, fx + 70, fy - 60, 5, 0xFFB06A30);
-        line(g, fx + 70, fy - 60, fx + 90, fy - 20, 4, 0xFFB06A30);
-        int ry = fy + 10;
-        int rx = fx + 95;
-        g.fill(rx - 20, ry - 30, rx + 20, ry + 30, 0x88FFFFFF);
-        float share = play.inBand / (float) Math.max(1, play.limit());
-        int fill = Math.round(share * 58);
-        g.fill(rx - 19, ry + 29 - fill, rx + 19, ry + 29, color);
-        float drip = t % 12f;
-        if (Math.abs(hot - c) <= w && drip < 8f) {
-            int dy = Math.round(drip * drip * 0.75f); // a drop falls faster as it goes
-            g.fill(rx - 2, ry - 30 + dy, rx + 2, ry - 26 + dy, color);
-        }
-        float left = Math.max(0f, play.limit() - t);
-        g.fill(cx - 60, cy + 82, cx - 60 + Math.round(120f * left / play.limit()), cy + 85, 0xFF9A7A50);
     }
 
     /** An octagonal gem; the facets already cut are drawn as lighter wedges cut along their lines. */
@@ -582,82 +437,6 @@ public final class CraftGameScreen extends Screen {
             int hy = top + Math.round((1 - Mth.clamp(Mth.lerp(t - ticks, play.prevBend, play.bend), 0, 1)) * gh);
             g.fill(gx + 4, hy, gx + 12, top + gh, 0xFFC89A30);
             g.fill(gx - 6, hy - 1, gx + 22, hy + 2, INK);
-        }
-    }
-
-    private int runeX(int i) {
-        return cx() + Math.round(Mth.cos(-Mth.HALF_PI + i * Mth.TWO_PI / play.order.length) * 72);
-    }
-
-    private int runeY(int i) {
-        return cy() + Math.round(Mth.sin(-Mth.HALF_PI + i * Mth.TWO_PI / play.order.length) * 72);
-    }
-
-    private int runeAt(double mx, double my) {
-        for (int i = 0; i < play.order.length; i++) {
-            if (Math.abs(mx - runeX(i)) <= 14 && Math.abs(my - runeY(i)) <= 14) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private void drawRunes(GuiGraphics g, float t, int mouseX, int mouseY) {
-        int cx = cx();
-        int cy = cy();
-        ring(g, cx, cy, 90, 2, 0xFF5A4A8A);
-        ring(g, cx, cy, 72, 1, 0xFF7A6AAA);
-        ring(g, cx, cy, 40, 2, 0xFF5A4A8A);
-        for (int i = 0; i < play.order.length; i++) {
-            for (int j = i + 1; j < play.order.length; j++) {
-                if ((j - i) % play.order.length == 2 || play.order.length == 3) {
-                    line(g, runeX(i), runeY(i), runeX(j), runeY(j), 1, 0x665A4A8A);
-                }
-            }
-        }
-        int lit = -1;
-        float glow = 0f;
-        if (ticks >= 20 && ticks < play.showEnds()) {
-            int step = (ticks - 20) / (play.runeShow() + 4);
-            if ((ticks - 20) % (play.runeShow() + 4) < play.runeShow() && step < play.order.length) {
-                lit = play.order[step];
-                float in = ((t - 20) % (play.runeShow() + 4)) / play.runeShow();
-                glow = Mth.clamp(Mth.sin(Mth.clamp(in, 0f, 1f) * Mth.PI) * 1.4f, 0f, 1f);
-            }
-        }
-        boolean[] done = new boolean[play.order.length];
-        for (int k = 0; k < play.next; k++) {
-            done[play.order[k]] = true;
-        }
-        for (int i = 0; i < play.order.length; i++) {
-            int x = runeX(i);
-            int y = runeY(i);
-            boolean hover = ticks >= play.showEnds() && Math.abs(mouseX - x) <= 14 && Math.abs(mouseY - y) <= 14;
-            int bg = i == lit ? 0xFFF0E4FF : done[i] ? 0xFFE8C860 : i == play.wrongRune && ticks - flashAt < 10 ? 0xFFE07060
-                : hover ? 0xFFC8B8F0 : 0xFF6A3CC8;
-            if (i == lit) {
-                int halo = Math.round(4 + 6 * glow);
-                g.fill(x - 13 - halo, y - 13 - halo, x + 14 + halo, y + 14 + halo, Math.round(0x70 * glow) << 24 | 0xA070FF);
-            } else if (done[i]) {
-                float pulse = 0.6f + 0.4f * Mth.sin(t * 0.2f + i);
-                g.fill(x - 16, y - 16, x + 17, y + 17, Math.round(0x55 * pulse) << 24 | 0xE8C860);
-            }
-            g.fill(x - 13, y - 13, x + 14, y + 14, FRAME);
-            g.fill(x - 11, y - 11, x + 12, y + 12, bg);
-            int bits = glyphs[i][0];
-            for (int p = 0; p < 25; p++) {
-                if ((bits >> p & 1) != 0) {
-                    int gx = x - 8 + (p % 5) * 3 + 1;
-                    int gy = y - 8 + (p / 5) * 3 + 1;
-                    g.fill(gx, gy, gx + 3, gy + 3, i == lit ? 0xFF6A3CC8 : 0xFF241040);
-                }
-            }
-        }
-        float spin = t * 0.04f;
-        for (int i = 0; i < 6; i++) {
-            float a = spin + i * Mth.TWO_PI / 6;
-            g.fill(cx + Math.round(Mth.cos(a) * 20) - 1, cy + Math.round(Mth.sin(a) * 20) - 1,
-                cx + Math.round(Mth.cos(a) * 20) + 2, cy + Math.round(Mth.sin(a) * 20) + 2, 0xFF9B6BFF);
         }
     }
 
@@ -802,16 +581,6 @@ public final class CraftGameScreen extends Screen {
                 g.fill(cx - dxo, cy + dy, cx - dxi, cy + dy + 1, c);
                 g.fill(cx + dxi + 1, cy + dy, cx + dxo + 1, cy + dy + 1, c);
             }
-        }
-    }
-
-    private static void arc(GuiGraphics g, int cx, int cy, int r, float a0, float a1, int thick, int c) {
-        int steps = Math.max(8, Math.round((a1 - a0) * r));
-        for (int i = 0; i <= steps; i++) {
-            float a = a0 + (a1 - a0) * i / steps;
-            int x = cx + Math.round(Mth.cos(a) * r);
-            int y = cy + Math.round(Mth.sin(a) * r);
-            g.fill(x - thick / 2, y - thick / 2, x + (thick + 1) / 2 + 1, y + (thick + 1) / 2 + 1, c);
         }
     }
 

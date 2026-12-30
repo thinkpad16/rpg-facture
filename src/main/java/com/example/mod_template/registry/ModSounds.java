@@ -43,6 +43,12 @@ public final class ModSounds {
             "prong_set", "prong_slip", "engrave", "engrave_slip", "engrave_done", "rune", "rune_wrong", "done", "failed"}) {
             sound("craft." + id);
         }
+        for (String id : new String[] {"pour", "sand", "steam", "bubble", "boil_over", "lift", "cork", "perfect", "page", "stamp"}) {
+            sound("brew." + id);
+        }
+        for (String id : new String[] {"slice", "wring", "pluck", "split", "melt", "snap", "done"}) {
+            sound("prep." + id);
+        }
     }
 
     private ModSounds() {

@@ -1,0 +1,34 @@
+{
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:wheat"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:blaze_powder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:bamboo_powder"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 3
+    }
+  ],
+  "result": {
+    "item": "mod_template:spirit_base",
+    "count": 3
+  },
+  "cookingTime": 500
+}

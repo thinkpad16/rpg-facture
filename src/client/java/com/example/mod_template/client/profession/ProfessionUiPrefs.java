@@ -11,13 +11,17 @@ import java.util.Properties;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** Personal settings of the profession menu, kept in config/mod_template_professions_ui.properties. */
-final class ProfessionUiPrefs {
+public final class ProfessionUiPrefs {
 
     static boolean showNames;
     /** "Менше анімацій": no particles, sway, bobbing or typewriter text. */
     static boolean calm;
     static boolean seenLegend;
     static int lastProfession = 2;
+    /** The picture of the next step over the alchemy table's pot. */
+    private static boolean brewHints = true;
+    /** The recipes this player has marked in the alchemist's book. */
+    private static final java.util.Set<String> BREW_PINS = new java.util.LinkedHashSet<>();
 
     private static boolean loaded;
 
@@ -44,9 +48,40 @@ final class ProfessionUiPrefs {
             calm = Boolean.parseBoolean(p.getProperty("calm", "false"));
             seenLegend = Boolean.parseBoolean(p.getProperty("seenLegend", "false"));
             lastProfession = Integer.parseInt(p.getProperty("lastProfession", "2"));
+            brewHints = Boolean.parseBoolean(p.getProperty("brewHints", "true"));
+            for (String id : p.getProperty("brewPins", "").split(",")) {
+                if (!id.isBlank()) {
+                    BREW_PINS.add(id.trim());
+                }
+            }
         } catch (IOException | NumberFormatException e) {
             ModTemplate.LOGGER.warn("Could not read profession menu settings", e);
         }
+    }
+
+    public static boolean brewHints() {
+        load();
+        return brewHints;
+    }
+
+    public static void setBrewHints(boolean on) {
+        load();
+        brewHints = on;
+        save();
+    }
+
+    public static boolean brewPinned(String recipe) {
+        load();
+        return BREW_PINS.contains(recipe);
+    }
+
+    /** Marks a recipe in the book, or takes the mark off. */
+    public static void pinBrew(String recipe) {
+        load();
+        if (!BREW_PINS.remove(recipe)) {
+            BREW_PINS.add(recipe);
+        }
+        save();
     }
 
     static void save() {
@@ -55,6 +90,8 @@ final class ProfessionUiPrefs {
         p.setProperty("calm", Boolean.toString(calm));
         p.setProperty("seenLegend", Boolean.toString(seenLegend));
         p.setProperty("lastProfession", Integer.toString(lastProfession));
+        p.setProperty("brewHints", Boolean.toString(brewHints));
+        p.setProperty("brewPins", String.join(",", BREW_PINS));
         try (Writer out = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
             p.store(out, "Profession menu settings");
         } catch (IOException e) {

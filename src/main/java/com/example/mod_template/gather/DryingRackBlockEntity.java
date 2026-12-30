@@ -1,5 +1,6 @@
 package com.example.mod_template.gather;
 
+import com.example.mod_template.alchemy.brew.StationEffects;
 import com.example.mod_template.herb.HerbQuality;
 import com.example.mod_template.profession.OwedXp;
 import com.example.mod_template.profession.Profession;
@@ -115,12 +116,32 @@ public final class DryingRackBlockEntity extends BlockEntity {
         return curlEnd[hook] > 0;
     }
 
+    /** How much of the time to turn a curled bunch is left, 1..0. */
+    public float turnLeft(int hook) {
+        return level == null || curlEnd[hook] <= 0 ? 0f : Math.max(0f, Math.min(1f, (curlEnd[hook] - level.getGameTime()) / (float) CURL_WINDOW));
+    }
+
+    /** Which turn a bunch waits for or has just had: it hangs the other way round after each. */
+    public int turned(int hook) {
+        return turns[hook];
+    }
+
     public boolean dried(int hook) {
         return done[hook];
     }
 
     public float progress(int hook) {
         return total[hook] <= 0 ? 0 : Math.min(1f, progress[hook] / (float) total[hook]);
+    }
+
+    /** Where a hook is along the pole, in pixels. */
+    public static float along(int hook) {
+        return 3.9f + hook * 8.2f / 3f;
+    }
+
+    /** Every second bunch hangs on a longer string, so that neighbours never lie over each other. */
+    public static boolean low(int hook) {
+        return (hook & 1) == 1;
     }
 
     /** Which hook a click points at. */
@@ -174,7 +195,7 @@ public final class DryingRackBlockEntity extends BlockEntity {
             turns[hook]++;
             caught[hook]++;
             Vec3 at = hookPos(hook);
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x, at.y, at.z, 8, 0.12, 0.12, 0.12, 0.02);
+            sl.sendParticles(StationEffects.dust(0xA8D070, 0.5f), at.x, at.y, at.z, 8, 0.12, 0.12, 0.12, 0.02);
             sl.playSound(null, worldPosition, SoundEvents.AZALEA_LEAVES_HIT, SoundSource.BLOCKS, 0.9f, 1.4f);
             sl.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.5f, 1.6f);
             changed();
@@ -209,14 +230,24 @@ public final class DryingRackBlockEntity extends BlockEntity {
 
     Vec3 hookPos(int hook) {
         Direction facing = getBlockState().getValue(HorizontalDirectionalBlock.FACING);
-        double along = (3.5 + 3 * hook) / 16.0;
+        double along = along(hook) / 16.0;
         double x = facing.getAxis() == Direction.Axis.Z ? along : 0.5;
         double z = facing.getAxis() == Direction.Axis.Z ? 0.5 : along;
-        return new Vec3(worldPosition.getX() + x, worldPosition.getY() + 0.55, worldPosition.getZ() + z);
+        return new Vec3(worldPosition.getX() + x, worldPosition.getY() + (low(hook) ? 0.32 : 0.58), worldPosition.getZ() + z);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DryingRackBlockEntity be) {
         tick((ServerLevel) level, pos, be, level.getGameTime());
+    }
+
+    /** Between two updates a client counts along by the same rule. */
+    public static void clientTick(Level level, BlockPos pos, BlockState state, DryingRackBlockEntity be) {
+        for (int h = 0; h < HOOKS; h++) {
+            if (!be.stacks[h].isEmpty() && !be.done[h] && be.curlEnd[h] <= 0
+                && (be.turns[h] >= TURNS || be.progress[h] < be.total[h] * (be.turns[h] + 1) / (TURNS + 1))) {
+                be.progress[h] = Math.min(be.total[h], be.progress[h] + 1);
+            }
+        }
     }
 
     static void tick(ServerLevel sl, BlockPos pos, DryingRackBlockEntity be, long now) {
@@ -232,7 +263,7 @@ public final class DryingRackBlockEntity extends BlockEntity {
                     changed = true;
                 } else if (now % 10 == 0) {
                     Vec3 at = be.hookPos(h);
-                    sl.sendParticles(ParticleTypes.WAX_ON, at.x, at.y, at.z, 3, 0.1, 0.12, 0.1, 0.01);
+                    sl.sendParticles(StationEffects.dust(0xFFE08A, 0.4f), at.x, at.y - 0.08, at.z, 1, 0.09, 0.1, 0.09, 0);
                 }
                 continue;
             }

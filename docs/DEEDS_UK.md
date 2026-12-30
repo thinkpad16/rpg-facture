@@ -26,6 +26,9 @@
 | `mod_template:ground` | Розтерто трав |
 | `mod_template:distilled` | Перегонів в алембіку |
 | `mod_template:transmuted` | Перетворень у колі |
+| `mod_template:sealed` | Рецептів із печаттю |
+| `mod_template:blended` | Зроблено купажів |
+| `mod_template:golden` | Спіймано золотих бульбашок |
 | `mod_template:researched` | Відкрито формул |
 | `mod_template:perfect` | Бездоганних робіт |
 | `mod_template:legends` | Створено легенд ★★★★ |

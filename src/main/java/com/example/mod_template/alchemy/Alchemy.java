@@ -87,6 +87,12 @@ public final class Alchemy {
         level(65, "mod_template:alchemy/prof_grand_blacksmith");
         level(70, "mod_template:alchemy/prof_grand_gatherer");
         level(75, "mod_template:alchemy/prof_grand_artisan");
+        // the bases a brew is boiled in instead of water
+        level(15, "mod_template:alchemy/honey_base");
+        level(25, "mod_template:alchemy/resin_base");
+        level(40, "mod_template:alchemy/wine_base");
+        level(55, "mod_template:alchemy/spirit_base");
+        level(70, "mod_template:alchemy/dew_base");
     }
 
     private static void level(int level, String... ids) {
@@ -124,7 +130,7 @@ public final class Alchemy {
         if (own != null) {
             return own;
         }
-        if (id.getNamespace().equals("mod_template") && id.getPath().startsWith("brewing/")) {
+        if (VanillaBrews.is(id)) {
             return brewLevel(id.getPath());
         }
         return 0;

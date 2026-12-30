@@ -22,7 +22,21 @@ public enum WorkPose {
     SHARPEN,
     OIL,
     PAN,
-    POUR;
+    POUR,
+    /** A hand on the bellows under the alchemy table: down slowly, up at once. */
+    BELLOWS,
+    /** Wrings moss: the fists turn against each other. */
+    WRING,
+    /** Bends a stem till it cracks. */
+    SNAP,
+    /** Plucks petals: one hand holds, the other pulls away. */
+    PLUCK,
+    /** Holds a spoon over a flame. */
+    MELT,
+    /** Throws a pinch into the pot. */
+    SPRINKLE,
+    /** Turns the hourglass over. */
+    TURN_GLASS;
 
     private static final WorkPose[] VALUES = values();
 
@@ -64,6 +78,13 @@ public enum WorkPose {
             case SHARPEN -> at(-0.98f + 0.15f * Mth.sin(t * 0.38f), in * 0.24f, 0f);
             case OIL -> right ? at(-1.0f, -0.22f + 0.34f * Mth.sin(t * 0.28f), 0f) : at(-0.88f, 0.42f, 0f);
             case PAN -> at(-0.62f + 0.12f * Mth.sin(t * 0.40f), in * 0.22f + 0.12f * Mth.cos(t * 0.40f), 0f);
+            case BELLOWS -> right ? at(-0.42f - 0.30f * (1f - lift(t, 12f)), -0.18f, 0f) : at(-0.55f, 0.35f, 0f);
+            case WRING -> at(-1.05f, in * 0.42f, (right ? 0.38f : -0.38f) * Mth.sin(t * 0.22f));
+            case SNAP -> at(-1.15f + 0.30f * lift(t, 20f), in * (0.55f - 0.25f * lift(t, 20f)), 0f);
+            case PLUCK -> right ? at(-1.05f - 0.30f * lift(t, 22f), -0.40f + 0.35f * lift(t, 22f), 0f) : at(-0.95f, 0.45f, 0f);
+            case MELT -> right ? at(-1.10f + 0.02f * Mth.sin(t * 0.7f), -0.25f, 0f) : at(-0.45f, 0.25f, 0f);
+            case SPRINKLE -> right ? at(-1.35f, -0.20f + 0.05f * Mth.sin(t * 0.8f), 0.12f * Mth.sin(t * 0.8f)) : at(-0.40f, 0.25f, 0f);
+            case TURN_GLASS -> right ? at(-1.15f, -0.10f, 0.38f * Mth.sin(Math.min(t % 24f, 16f) / 16f * Mth.PI)) : at(-0.40f, 0.25f, 0f);
             case POUR -> at(-1.18f + 0.05f * Mth.sin(t * 0.09f), in * 0.38f, right ? 0.14f + 0.12f * Mth.sin(t * 0.09f) : 0f);
         };
     }
@@ -72,7 +93,7 @@ public enum WorkPose {
     public float headDown() {
         return switch (this) {
             case NONE -> 0f;
-            case CUT, FINE -> 0.62f;
+            case CUT, FINE, PLUCK -> 0.62f;
             case WATCH, RUNES -> 0.25f;
             default -> 0.45f;
         };

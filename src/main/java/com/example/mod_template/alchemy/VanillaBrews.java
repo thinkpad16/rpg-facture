@@ -55,6 +55,11 @@ public final class VanillaBrews {
         return byId.get(id);
     }
 
+    /** Whether this is a mix of the brewing stand, not a recipe of the table's own. */
+    public static boolean is(ResourceLocation id) {
+        return id.getNamespace().equals(ModTemplate.MOD_ID) && id.getPath().startsWith("brewing/");
+    }
+
     private static void build(PotionBrewing brewing) {
         List<Item> ingredients = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {

@@ -233,6 +233,8 @@ public final class ProfessionUnlocks {
             Component.translatable("ui.mod_template.unlocks.note.lingering"), "1");
         add(out, 20, new ItemStack(Items.GLOWSTONE_DUST), Component.translatable("ui.mod_template.unlocks.glowstone"),
             Component.translatable("ui.mod_template.unlocks.note.glowstone"), "1");
+        add(out, com.example.mod_template.alchemy.AlembicBlockEntity.BLEND_LEVEL, new ItemStack(com.example.mod_template.alchemy.AlchemyContent.ALEMBIC),
+            Component.translatable("ui.mod_template.unlocks.blend"), Component.translatable("ui.mod_template.unlocks.note.blend"), "1");
     }
 
     private static void table(TreeMap<Integer, List<Entry>> out, Map<ResourceLocation, Integer> levels, String who) {

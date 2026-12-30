@@ -26,11 +26,10 @@ import org.junit.jupiter.api.Test;
 /** The server grades a game by playing the player's moves over: it must see the very game the player played. */
 class PlayReplayTest {
 
-    private static final int[] KINDS = {CraftGame.STIR, CraftGame.GRIND, CraftGame.DISTILL, CraftGame.RUNES, CraftGame.PAN,
-        CraftGame.POLISH, CraftGame.CUT, CraftGame.SET, CraftGame.SHARPEN, CraftGame.ENGRAVE, CraftGame.OIL, CraftGame.SMELT};
+    private static final int[] KINDS = {CraftGame.PAN, CraftGame.POLISH, CraftGame.CUT, CraftGame.SET, CraftGame.SHARPEN, CraftGame.ENGRAVE, CraftGame.OIL, CraftGame.SMELT};
 
     private static int size(int kind) {
-        return kind == CraftGame.DISTILL ? 300 : 5;
+        return 5;
     }
 
     /** Plays to the end, a good player ({@code slips} 0) or one who errs now and then. */
@@ -72,20 +71,6 @@ class PlayReplayTest {
 
     private static void table(TablePlay t, boolean slip, Random hand) {
         switch (t.kind) {
-            case CraftGame.STIR -> {
-                if (slip || Math.abs(Mth.wrapDegrees((t.ladle - t.zone) * Mth.RAD_TO_DEG)) < 6) {
-                    t.input(Play.PRESS);
-                }
-            }
-            case CraftGame.GRIND -> {
-                for (int i = 0; i < t.pulses.length; i++) {
-                    if (slip || t.ticks == t.pulseAt(i)) {
-                        t.input(Play.PRESS);
-                        return;
-                    }
-                }
-            }
-            case CraftGame.DISTILL -> t.hold(slip != t.heat < t.band(t.ticks));
             case CraftGame.CUT -> {
                 if (slip || Math.abs(Mth.sin(t.swing) - t.roundTarget[t.round]) <= t.cutWindow() / 2) {
                     t.input(Play.PRESS);
@@ -98,9 +83,6 @@ class PlayReplayTest {
                 t.hold(true);
             }
             default -> {
-                if (t.ticks >= t.showEnds() && t.ticks % 7 == 0) {
-                    t.input(Play.PICK, slip ? hand.nextInt(t.order.length) : t.order[t.next], 0);
-                }
             }
         }
     }
@@ -150,10 +132,10 @@ class PlayReplayTest {
     void brokenListsAreWorthNothing() {
         int[][] bad = {null, {1, 2, 3}, {50, 0, 0, 0, 20, 0, 0, 0}, {-4, 0, 0, 0}, {900, 0, 0, 0}, new int[Play.MAX_LOG + 4]};
         for (int[] moves : bad) {
-            assertEquals(0, Play.replay(Play.of(CraftGame.STIR, false, 1, 5, 0f), moves, 400));
+            assertEquals(0, Play.replay(Play.of(CraftGame.CUT, false, 1, 5, 0f), moves, 400));
         }
         // moves the game does not know are passed over, whatever numbers they carry
-        assertEquals(0, Play.replay(Play.of(CraftGame.RUNES, false, 1, 5, 0f),
+        assertEquals(0, Play.replay(Play.of(CraftGame.CUT, false, 1, 5, 0f),
             new int[] {200, Play.PICK, 99, 0, 201, Play.PICK, -5, 0, 202, 88, Integer.MIN_VALUE, Integer.MAX_VALUE}, 210));
     }
 

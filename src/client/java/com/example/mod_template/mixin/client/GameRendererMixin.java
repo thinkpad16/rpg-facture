@@ -1,9 +1,11 @@
 package com.example.mod_template.mixin.client;
 
+import com.example.mod_template.client.alchemy.BrewClient;
 import com.example.mod_template.client.profession.WorldBackdrop;
 import com.example.mod_template.client.smith.ForgeSession;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +21,12 @@ public class GameRendererMixin {
         if (WorldBackdrop.drawFrozen()) {
             ci.cancel();
         }
+    }
+
+    /** The pot, the hourglass and the book stand higher than the alchemy table's block; they can be aimed at all the same. */
+    @Inject(method = "pick(F)V", at = @At("TAIL"))
+    private void mod_template$aimAtTheTable(float partial, CallbackInfo ci) {
+        BrewClient.refine(Minecraft.getInstance(), partial);
     }
 
     @Inject(method = "renderLevel", at = @At("TAIL"))

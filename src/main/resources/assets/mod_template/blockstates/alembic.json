@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "mod_template:block/alembic"
+      "model": "mod_template:block/alembic_still"
     },
     "facing=east": {
-      "model": "mod_template:block/alembic",
+      "model": "mod_template:block/alembic_still",
       "y": 90
     },
     "facing=south": {
-      "model": "mod_template:block/alembic",
+      "model": "mod_template:block/alembic_still",
       "y": 180
     },
     "facing=west": {
-      "model": "mod_template:block/alembic",
+      "model": "mod_template:block/alembic_still",
       "y": 270
     }
   }

@@ -18,6 +18,8 @@ public enum PotionGrade {
 
     public static final String KEY = "PotionQuality";
     public static final String CONCENTRATE = "mod_template_concentrate";
+    /** Two different potions in one bottle: neither blended nor concentrated any further. */
+    public static final String BLEND = "mod_template_blend";
     public static final String POTENCY = "mod_template_potency";
     public static final String CLEANSE = "mod_template_cleanse";
     /** A brewed drink that is not a potion (the RPG Series' drinks): how much longer its effects last, and how much stronger. */

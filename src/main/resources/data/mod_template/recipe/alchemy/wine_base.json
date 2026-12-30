@@ -1,0 +1,34 @@
+{
+  "type": "potions_ld:potion_brewing",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:sweet_berries"
+      },
+      "count": 6
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:nether_wart"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "mod_template:lily_powder"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:glass_bottle"
+      },
+      "count": 3
+    }
+  ],
+  "result": {
+    "item": "mod_template:wine_base",
+    "count": 3
+  },
+  "cookingTime": 500
+}

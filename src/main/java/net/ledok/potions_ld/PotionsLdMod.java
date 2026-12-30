@@ -9,7 +9,6 @@ import net.ledok.potions_ld.registry.EffectRegistry;
 import net.ledok.potions_ld.registry.ItemGroupRegistry;
 import net.ledok.potions_ld.registry.ItemRegistry;
 import net.ledok.potions_ld.registry.RecipeRegistry;
-import net.ledok.potions_ld.screen.ScreenHandlerTypeRegistry;
 import net.ledok.potions_ld.world.ModBiomeModifications;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +27,6 @@ public class PotionsLdMod implements ModInitializer {
         ItemRegistry.initialize();
         EffectRegistry.initialize();
         RecipeRegistry.initialize();
-        ScreenHandlerTypeRegistry.initialize();
         ModBiomeModifications.initialize();
 
         ItemGroupRegistry.initialize();

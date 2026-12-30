@@ -154,7 +154,7 @@ public final class AlchemySelfTest {
             table.setItem(3, new ItemStack(essence));
         }
         data.forceRank(Profession.ALCHEMIST, "brewer_seal", 1);
-        table.createMenu(0, player.getInventory(), player);
+        table.leaveToTable(player);
         AlchemyTableBlockEntity.tick(level, tp, level.getBlockState(tp), table);
         boolean stir = table.tryStir(player);
         table.played(player, 3);
@@ -189,7 +189,7 @@ public final class AlchemySelfTest {
         table.setItem(1, new ItemStack(Items.NETHER_WART));
         table.setItem(2, new ItemStack(Items.GLASS_BOTTLE, 3));
         table.setItem(3, ItemStack.EMPTY);
-        table.createMenu(0, player.getInventory(), player);
+        table.leaveToTable(player);
         for (int i = 0; i < 600 && table.getItem(4).isEmpty(); i++) {
             AlchemyTableBlockEntity.tick(level, tp, level.getBlockState(tp), table);
         }
@@ -222,6 +222,8 @@ public final class AlchemySelfTest {
         boolean alembicOk = distilling && amp >= 1 && PotionGrade.read(conc) == PotionGrade.read(brewed);
         ok &= alembicOk;
         out.add("alembic: game " + distilling + ", concentrate level " + (amp + 1) + " grade " + PotionGrade.read(conc).name().toLowerCase() + (alembicOk ? " ok" : " FAIL"));
+
+        ok &= HandTableTest.run(level, player, table, tp, alembic, brewed, out);
 
         // circle: no metal any more. 4 pristine reed powders → 3 pristine moss powders (the target in the other hand)
         BlockPos cp = pos.offset(0, 0, 2);

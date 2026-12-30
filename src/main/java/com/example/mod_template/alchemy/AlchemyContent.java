@@ -59,6 +59,9 @@ public final class AlchemyContent {
         WEAKNESS_OIL = oil("weakness_oil", WeaponOil.WEAKNESS);
         BLESSED_OIL = oil("blessed_oil", WeaponOil.BLESSED);
         oils = java.util.List.of(POISON_OIL, FIRE_OIL, FROST_OIL, WEAKNESS_OIL, BLESSED_OIL);
+        for (com.example.mod_template.alchemy.brew.BrewBase base : com.example.mod_template.alchemy.brew.BrewBase.values()) {
+            base.is(Registry.register(BuiltInRegistries.ITEM, ModTemplate.id(base.id()), new Item(new Item.Properties().stacksTo(16))));
+        }
         PHILOSOPHERS_STONE = Registry.register(BuiltInRegistries.ITEM, ModTemplate.id("philosophers_stone"),
             new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()) {
                 @Override
@@ -85,6 +88,9 @@ public final class AlchemyContent {
                 entries.accept(CIRCLE);
                 POWDERS.values().forEach(entries::accept);
                 oils.forEach(entries::accept);
+                for (com.example.mod_template.alchemy.brew.BrewBase base : com.example.mod_template.alchemy.brew.BrewBase.values()) {
+                    entries.accept(base.item());
+                }
                 entries.accept(PHILOSOPHERS_STONE);
                 for (var potion : ProfessionEffects.allPotions()) {
                     entries.accept(net.minecraft.world.item.alchemy.PotionContents.createItemStack(

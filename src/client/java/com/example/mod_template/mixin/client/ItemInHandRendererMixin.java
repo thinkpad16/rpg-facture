@@ -1,5 +1,6 @@
 package com.example.mod_template.mixin.client;
 
+import com.example.mod_template.client.alchemy.WorkHand;
 import com.example.mod_template.client.smith.ClientSmith;
 import com.example.mod_template.client.smith.ForgeSession;
 import com.example.mod_template.client.smith.ForgeVisuals;
@@ -58,7 +59,20 @@ public class ItemInHandRendererMixin {
             && (ForgeSession.isHammerCharging() || ForgeSession.hammerWindup(partialTicks) > 0.05f)) {
             return 0.0f;
         }
-        return swingProgress;
+        return WorkHand.calmed(hand, swingProgress);
+    }
+
+    /** And holds nothing meanwhile. */
+    @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true)
+    private ItemStack mod_template$freeHand(ItemStack stack, AbstractClientPlayer player, float partialTicks, float pitch, InteractionHand hand) {
+        return WorkHand.freed(hand, stack);
+    }
+
+    /** An alchemist's hand leans towards the work. */
+    @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 0, shift = At.Shift.AFTER))
+    private void mod_template$alchemistsHand(AbstractClientPlayer player, float partialTicks, float pitch, InteractionHand hand, float swing,
+                                             ItemStack stack, float equipped, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
+        WorkHand.lean(hand, pose);
     }
 
     @Inject(

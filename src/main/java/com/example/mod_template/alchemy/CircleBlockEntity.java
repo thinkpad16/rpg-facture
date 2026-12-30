@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -185,7 +184,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
         }
         int runes = Math.max(3, RUNES - Alchemy.rank(p, "aether_crucible"));
         float ease = CraftGame.ease(Alchemy.level(p)) + runeEase(p);
-        startGame(p, CraftGame.RUNES, runes, ease, 0x9B6BFF);
+        begin(p, CraftGame.RUNES, 0, runes, ease);
         return true;
     }
 
@@ -466,8 +465,10 @@ public final class CircleBlockEntity extends StationBlockEntity {
         com.example.mod_template.profession.Deed.TRANSMUTED.done(p);
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7f, 1.4f);
         if (level instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 0.3,
-                worldPosition.getZ() + 0.5, 30, 0.3, 0.2, 0.3, 0.05);
+            for (int i = 0; i < RUNES; i++) { // the elements go out in all their colours
+                sl.sendParticles(com.example.mod_template.alchemy.brew.StationEffects.dust(com.example.mod_template.alchemy.brew.HandRunes.colour(i), 0.6f),
+                    worldPosition.getX() + 0.5, worldPosition.getY() + 0.68, worldPosition.getZ() + 0.5, 5, 0.09, 0.09, 0.09, 0.02);
+            }
         }
         p.displayClientMessage(Component.translatable("message.mod_template.circle.done",
             plan.out().get(0).getHoverName()).withStyle(ChatFormatting.LIGHT_PURPLE), true);
@@ -475,10 +476,7 @@ public final class CircleBlockEntity extends StationBlockEntity {
 
     @Override
     public void clientTick() {
-        if (level.random.nextInt(inGame() ? 1 : 12) == 0) {
-            double a = level.random.nextDouble() * Math.PI * 2;
-            level.addParticle(inGame() ? ParticleTypes.END_ROD : ParticleTypes.ENCHANT, worldPosition.getX() + 0.5 + Math.cos(a) * 0.42,
-                worldPosition.getY() + 0.08, worldPosition.getZ() + 0.5 + Math.sin(a) * 0.42, 0, inGame() ? 0.03 : 0.0, 0);
-        }
+        super.clientTick();
+        com.example.mod_template.alchemy.brew.StationEffects.circle(this);
     }
 }

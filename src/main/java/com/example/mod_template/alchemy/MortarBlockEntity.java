@@ -1,5 +1,7 @@
 package com.example.mod_template.alchemy;
 
+import com.example.mod_template.alchemy.brew.HandGrind;
+import com.example.mod_template.alchemy.brew.StationEffects;
 import com.example.mod_template.craft.CraftGame;
 import com.example.mod_template.gather.DryingRackBlockEntity;
 import com.example.mod_template.herb.HerbQuality;
@@ -9,8 +11,6 @@ import com.example.mod_template.station.StationRecipe;
 import com.example.mod_template.station.StationRecipes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ItemParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,15 +22,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The mortar and pestle. Lay a stack of gathered plants in it (mushrooms, moss, lilies, reeds, resin, bamboo) and grind
- * it in one go («Розтирання»: crush the herbs as each pulse closes on its mark). Higher-tier plants give more powder,
+ * The mortar and pestle. Lay a stack of gathered plants in it (mushrooms, moss, lilies, reeds, resin, bamboo), make them
+ * ready as each asks for and grind them, all with clicks on the mortar itself ({@link HandGrind}). Higher-tier plants give more powder,
  * dried ones half as much again; the powder keeps the herbs' quality (a poor grind costs a step; a good one never raises it).
  */
 public final class MortarBlockEntity extends StationBlockEntity {
 
     /** «Ступка й товкач»: more powder, percent a rank. */
     static final int BONUS = 10;
-    public static final int PULSES = 8;
+    /** Twice the plant is made ready, then the pestle falls six times. */
+    public static final int ACTIONS = 8;
 
     public MortarBlockEntity(BlockPos pos, BlockState state) {
         super(AlchemyContent.MORTAR_BE, pos, state, 1);
@@ -77,7 +78,7 @@ public final class MortarBlockEntity extends StationBlockEntity {
             p.displayClientMessage(Component.translatable("message.mod_template.mortar.not_herb"), true);
             return true;
         }
-        startGame(p, CraftGame.GRIND, PULSES, CraftGame.ease(Alchemy.level(p)), color(recipe));
+        begin(p, CraftGame.GRIND, HandGrind.prepOf(AlchemyContent.powderKind(recipe.result().getItem())), ACTIONS, CraftGame.ease(Alchemy.level(p)));
         return true;
     }
 
@@ -87,8 +88,10 @@ public final class MortarBlockEntity extends StationBlockEntity {
         return StationRecipes.taking(StationRecipe.Kind.MORTAR, stack);
     }
 
-    private static int color(StationRecipe recipe) {
-        return recipe.numbers().rgb(AlchemyContent.powderColor(AlchemyContent.powderKind(recipe.result().getItem())));
+    /** The colour of the powder a stack grinds into. */
+    public static int color(ItemStack stack) {
+        StationRecipe recipe = recipe(stack);
+        return recipe == null ? 0xC0C0C0 : recipe.numbers().rgb(AlchemyContent.powderColor(AlchemyContent.powderKind(recipe.result().getItem())));
     }
 
     /** How much powder a stack grinds into for a grade (before «Ступка й товкач»), as a fraction. */
@@ -140,8 +143,8 @@ public final class MortarBlockEntity extends StationBlockEntity {
         com.example.mod_template.profession.Deed.GROUND.done(p, in.getCount());
         level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.1f);
         if (level instanceof ServerLevel sl) {
-            sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, made.copyWithCount(1)),
-                worldPosition.getX() + 0.5, worldPosition.getY() + 0.4, worldPosition.getZ() + 0.5, 16, 0.15, 0.1, 0.15, 0.05);
+            sl.sendParticles(com.example.mod_template.alchemy.brew.StationEffects.dust(color(in), 0.7f),
+                worldPosition.getX() + 0.5, worldPosition.getY() + 0.38, worldPosition.getZ() + 0.5, 10, 0.12, 0.04, 0.12, 0.01);
         }
         if (count <= 0) {
             p.displayClientMessage(Component.translatable("message.mod_template.mortar.none").withStyle(ChatFormatting.YELLOW), true);
@@ -153,10 +156,7 @@ public final class MortarBlockEntity extends StationBlockEntity {
 
     @Override
     public void clientTick() {
-        if (inGame() && level.random.nextInt(3) == 0 && !items.get(0).isEmpty()) {
-            level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, items.get(0)), worldPosition.getX() + 0.5,
-                worldPosition.getY() + 0.35, worldPosition.getZ() + 0.5, (level.random.nextFloat() - 0.5) * 0.1, 0.08,
-                (level.random.nextFloat() - 0.5) * 0.1);
-        }
+        super.clientTick();
+        StationEffects.mortar(this);
     }
 }

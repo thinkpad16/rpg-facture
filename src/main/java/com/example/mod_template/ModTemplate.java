@@ -59,6 +59,7 @@ public class ModTemplate implements ModInitializer {
         com.example.mod_template.craft.SneakUse.init();
         com.example.mod_template.gather.GameWords.init();
         com.example.mod_template.alchemy.AlchemyContent.init();
+        com.example.mod_template.alchemy.brew.BrewNet.init();
         com.example.mod_template.mining.MiningContent.init();
         com.example.mod_template.jeweler.JewelerContent.init();
         com.example.mod_template.royal.RoyalContent.init();

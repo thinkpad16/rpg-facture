@@ -32,9 +32,9 @@ public final class DryingRackBlock extends BaseEntityBlock {
     public static final MapCodec<DryingRackBlock> CODEC = simpleCodec(DryingRackBlock::new);
 
     private static final VoxelShape SHAPE_X = Shapes.or(Block.box(0, 0, 6, 2, 16, 10), Block.box(14, 0, 6, 16, 16, 10),
-        Block.box(0, 12, 7, 16, 15, 9), Block.box(2, 4, 7, 14, 12, 9));
+        Block.box(0, 12, 7, 16, 15, 9), Block.box(2, 3, 7, 14, 12, 9));
     private static final VoxelShape SHAPE_Z = Shapes.or(Block.box(6, 0, 0, 10, 16, 2), Block.box(6, 0, 14, 10, 16, 16),
-        Block.box(7, 12, 0, 9, 15, 16), Block.box(7, 4, 2, 9, 12, 14));
+        Block.box(7, 12, 0, 9, 15, 16), Block.box(7, 3, 2, 9, 12, 14));
 
     public DryingRackBlock(Properties properties) {
         super(properties);
@@ -76,7 +76,7 @@ public final class DryingRackBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type, GatherContent.DRYING_RACK_BE, DryingRackBlockEntity::serverTick);
+        return createTickerHelper(type, GatherContent.DRYING_RACK_BE, level.isClientSide ? DryingRackBlockEntity::clientTick : DryingRackBlockEntity::serverTick);
     }
 
     @Override

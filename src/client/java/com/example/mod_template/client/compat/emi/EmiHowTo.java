@@ -3,7 +3,9 @@ package com.example.mod_template.client.compat.emi;
 import com.example.mod_template.ModTemplate;
 import com.example.mod_template.alchemy.Alchemy;
 import com.example.mod_template.alchemy.AlchemyContent;
+import com.example.mod_template.alchemy.AlembicBlockEntity;
 import com.example.mod_template.alchemy.PotionGrade;
+import com.example.mod_template.alchemy.brew.BrewBase;
 import com.example.mod_template.cook.CookBonus;
 import com.example.mod_template.cook.CookRules;
 import com.example.mod_template.cook.CookSeal;
@@ -109,6 +111,20 @@ final class EmiHowTo implements EmiRecipe {
             List.of(EmiStack.of(potion(Potions.STRENGTH, 1)), EmiStack.of(potion(Potions.REGENERATION, 1)),
                 EmiStack.of(potion(Potions.FIRE_RESISTANCE, 1))),
             alembic, EmiStack.of(elixir), -1, new Object[]{level(Profession.ALCHEMIST, "elixir_of_eternity")}, none, none, none));
+        ItemStack left = potion(Potions.STRENGTH, 1);
+        ItemStack right = potion(Potions.REGENERATION, 1);
+        registry.addRecipe(new EmiHowTo(ALEMBIC_CATEGORY, "/alembic/blend", "blend", 0xFFD59BFF, List.of(EmiStack.of(left), EmiStack.of(right)), alembic,
+            EmiStack.of(AlembicBlockEntity.blend(left, right, 3)), EmiChain.DISTILL, new Object[]{AlembicBlockEntity.BLEND_LEVEL}, none, none, none));
+        // a base instead of water
+        List<EmiStack> bases = new ArrayList<>();
+        for (BrewBase base : BrewBase.values()) {
+            bases.add(EmiStack.of(base.item()));
+        }
+        ItemStack shared = potion(Potions.STRENGTH, 1);
+        BrewBase.write(shared, new BrewBase.Poured(BrewBase.WINE, 3));
+        registry.addRecipe(new EmiHowTo(PotionsLdEmiPlugin.ALCHEMY_TABLE, "/base", "base", 0xFFFFB85A,
+            List.of(EmiIngredient.of(bases), EmiStack.of(potion(Potions.STRENGTH, 1))), EmiStack.of(BlockRegistry.ALCHEMY_TABLE), EmiStack.of(shared), -1,
+            none, none, none, none, none));
         // an essence in a brew
         List<EmiIngredient> essences = new ArrayList<>();
         List<EmiStack> all = new ArrayList<>();

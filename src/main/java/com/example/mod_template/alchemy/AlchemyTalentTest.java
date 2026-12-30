@@ -61,7 +61,7 @@ public final class AlchemyTalentTest {
         table.setItem(0, pristine(GatherKind.REED, 2));
         table.setItem(1, new ItemStack(Items.NETHER_WART));
         table.setItem(2, new ItemStack(Items.GLASS_BOTTLE, 3));
-        table.createMenu(0, p.getInventory(), p);
+        table.leaveToTable(p);
         AlchemyTableBlockEntity.tick(level, at, level.getBlockState(at), table);
         if (!table.tryStir(p)) {
             throw new IllegalStateException("no batch to stir");
@@ -236,13 +236,13 @@ public final class AlchemyTalentTest {
             float[][] game = new float[3][];
             for (int k = 0; k < 3; k++) {
                 circle.items.set(0, in.copy());
-                CraftGame.forget(p);
+                circle.stop();
                 t.rank("fools_gold", k == 1 ? 2 : 0);
                 t.rank("aether_crucible", k == 2 ? 2 : 0);
                 circle.serverUse(p, MAIN, ItemStack.EMPTY);
-                game[k] = CraftGame.running(p, at);
+                game[k] = new float[] {circle.work().size, circle.work().ease};
             }
-            CraftGame.forget(p);
+            circle.stop();
             for (String perk : List.of("fools_gold", "aether_crucible", "transmuter_seal", "metal_to_gem")) {
                 t.rank(perk, 0);
             }

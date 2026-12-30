@@ -1,5 +1,9 @@
 package com.example.mod_template.client.profession;
 
+import com.example.mod_template.alchemy.brew.BrewBase;
+import com.example.mod_template.alchemy.brew.BrewParts;
+import com.example.mod_template.client.alchemy.BrewClient;
+import net.ledok.potions_ld.registry.ItemRegistry;
 import com.example.mod_template.alchemy.Alchemy;
 import com.example.mod_template.alchemy.AlchemyContent;
 import com.example.mod_template.alchemy.AlembicBlockEntity;
@@ -189,6 +193,9 @@ public final class ProfessionInspectHud {
         int ticks = (int) (level.getGameTime() & 0x7FFFFFFF);
 
         Card card = null;
+        if (com.example.mod_template.client.alchemy.StationClient.mine(mc, com.example.mod_template.client.alchemy.StationClient.aimed(mc))) {
+            return null; // what is to be done is shown over the block itself
+        }
         if (block == SeedSelection.TABLE) {
             var choice = com.example.mod_template.farmer.SeedSelectionTableBlock.variety(state);
             card = new Card(new ItemStack(SeedSelection.TABLE_ITEM), block.getName(), choice.title(),
@@ -206,6 +213,8 @@ public final class ProfessionInspectHud {
             card = inspectAlembic(alembic, main);
         } else if (block == AlchemyContent.CIRCLE && level.getBlockEntity(pos) instanceof CircleBlockEntity circle) {
             card = inspectCircle(circle, main);
+        } else if (block instanceof net.ledok.potions_ld.blocks.AlchemyTableBlock) {
+            card = inspectAlchemyTable(mc, hit, main);
         } else if (block instanceof DryingRackBlock && level.getBlockEntity(pos) instanceof DryingRackBlockEntity rack) {
             card = inspectDryingRack(rack, hit, main, ticks);
         } else if (FarmerOverlay.enabled() && block instanceof TendedFarmlandBlock) {
@@ -349,13 +358,136 @@ public final class ProfessionInspectHud {
             ItemStack a = alembic.item(0);
             ItemStack b = alembic.item(1);
             boolean pair = !b.isEmpty() && AlembicBlockEntity.pair(a, b);
-            boolean ready = pair || filled == 3;
+            boolean blend = filled == 2 && AlembicBlockEntity.blends(a, b);
+            boolean ready = pair || blend || filled == 3;
             card.accent = ready ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
             card.rows.add(new Row(Component.translatable(pair
                 ? "hud.mod_template.inspect.alembic.ready_pair"
+                : blend ? "hud.mod_template.inspect.alembic.ready_blend"
                 : filled == 3 ? "hud.mod_template.inspect.alembic.ready_three"
                 : "hud.mod_template.inspect.alembic.need_second"),
                 ready ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+        }
+        return card;
+    }
+
+    @Nullable
+    /** The table: what brews on it, what the thing looked at is, and what a click will do. */
+    private static Card inspectAlchemyTable(Minecraft mc, BlockHitResult hit, ItemStack held) {
+        var aim = BrewClient.aim(mc, hit);
+        if (aim == null) {
+            return null;
+        }
+        boolean alchemist = ProfessionProgress.levelIn(com.example.mod_template.profession.Profession.ALCHEMIST) >= 0;
+        var table = aim.table();
+        ItemStack made = BrewClient.made(table);
+        ItemStack out = table.getItem(4);
+        var hand = table.hand();
+        boolean mine = hand != null && mc.player.getUUID().equals(table.brewerId());
+        if (mine && BrewClient.hints()) {
+            return null; // all of it is over the pot
+        }
+        if (hand == null && (aim.part() == BrewParts.JUG || BrewBase.of(held) != null)) {
+            return inspectJug(table, held);
+        }
+        if (aim.medal() >= 0) {
+            ItemStack upgrade = new ItemStack(aim.medal() == 0 ? ItemRegistry.SPEED_UPGRADE : aim.medal() == 1 ? ItemRegistry.EFFICIENCY_UPGRADE
+                : ItemRegistry.FORTUNE_UPGRADE);
+            Card card = new Card(upgrade, upgrade.getHoverName(), Component.empty(), ForgeUi.COL_GOLD, ForgeUi.COL_GOLD);
+            card.theme = ForgeUi.PlaqueTheme.SOUL_STEEL;
+            card.rows.add(new Row(Component.translatable(upgrade.getDescriptionId() + ".tooltip"), ForgeUi.COL_CREAM));
+            card.rows.add(new Row(Component.translatable("hud.mod_template.brew.upgrade_off"), ForgeUi.COL_MUTED));
+            return card;
+        }
+        ItemStack icon = !made.isEmpty() ? made.copyWithCount(1) : !out.isEmpty() ? out.copyWithCount(1)
+            : new ItemStack(table.getBlockState().getBlock());
+        Card card = new Card(icon, icon.getHoverName(), hand == null ? Component.empty()
+            : Component.translatable("hud.mod_template.brew.turn", Math.min(hand.turn() + 1, hand.plan.turns()), hand.plan.turns()),
+            ForgeUi.COL_CYAN, ForgeUi.COL_GOLD);
+        card.theme = ForgeUi.PlaqueTheme.SOUL_STEEL;
+        if (held.getItem() instanceof net.ledok.potions_ld.items.StationUpgradeItem) {
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.brew.upgrade_on"), ForgeUi.COL_GREEN));
+        } else if (hand != null) {
+            String step = BrewClient.step(hand);
+            card.rows.add(new Row(Component.translatable("hud.mod_template.brew.done"), Component.literal(Math.round(hand.done() * 100) + "%"),
+                ForgeUi.COL_CREAM, ForgeUi.COL_GOLD, new Progress(hand.done(), ForgeUi.COL_CYAN)));
+            float[] band = hand.band();
+            boolean hot = hand.heat() >= band[0] && hand.heat() <= band[1];
+            card.rows.add(new Row(Component.translatable(hand.vigorous() ? "hud.mod_template.brew.fire.boil" : "hud.mod_template.brew.fire.simmer"),
+                Component.translatable(hot ? "hud.mod_template.brew.fire.ok" : hand.heat() < band[0] ? "hud.mod_template.brew.fire.low" : "hud.mod_template.brew.fire.high"),
+                ForgeUi.COL_CREAM, hot ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN,
+                new Progress(Math.min(1f, hand.heat()), hot ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN)));
+            if (hand.done() > 0.15f) {
+                int grade = hand.grade();
+                card.rows.add(new Row(Component.translatable("hud.mod_template.brew.hands"), Component.translatable("message.mod_template.stir.grade." + grade),
+                    ForgeUi.COL_CREAM, grade >= 3 ? ForgeUi.COL_GOLD : grade == 2 ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+            }
+            if (!mine) {
+                card.rows.add(new Row(Component.translatable("hud.mod_template.brew.help", com.example.mod_template.craft.Maker.name(table.brewerName())),
+                    ForgeUi.COL_MUTED));
+            } else if (step != null) {
+                card.accent = ForgeUi.COL_GREEN;
+                card.rows.add(new Row(Component.translatable("hud.mod_template.brew.step." + step), ForgeUi.COL_GREEN));
+            }
+        } else if (table.brewing() != null) {
+            card.rows.add(new Row(Component.translatable("hud.mod_template.brew.self"), Component.literal(Math.round(table.brewed() * 100) + "%"),
+                ForgeUi.COL_CREAM, ForgeUi.COL_GOLD, new Progress(table.brewed(), ForgeUi.COL_CYAN)));
+            if (alchemist) {
+                card.rows.add(new Row(Component.translatable("hud.mod_template.brew.take_over"), ForgeUi.COL_GREEN));
+            }
+        } else if (!made.isEmpty()) {
+            card.accent = ForgeUi.COL_GREEN;
+            if (table.jug() != null && table.jug().base().suits(made)) {
+                card.rows.add(new Row(Component.translatable("hud.mod_template.brew.jug_goes", table.jug().base().item().getDescription()), ForgeUi.COL_CYAN));
+            }
+            card.rows.add(new Row(Component.translatable(alchemist ? "hud.mod_template.brew.begin" : "hud.mod_template.brew.begin_alone"), ForgeUi.COL_GREEN));
+            if (alchemist) {
+                card.rows.add(new Row(Component.translatable("hud.mod_template.brew.alone"), ForgeUi.COL_MUTED));
+            }
+        } else if (!out.isEmpty()) {
+            card.accent = ForgeUi.COL_GREEN;
+            card.rows.add(new Row(Component.translatable("hud.mod_template.brew.collect"), ForgeUi.COL_GREEN));
+        } else {
+            boolean laid = false;
+            for (int i = 0; i < 4; i++) {
+                laid |= !table.getItem(i).isEmpty();
+            }
+            ItemStack again = laid || !alchemist ? ItemStack.EMPTY : BrewClient.output(table, table.last());
+            if (aim.part() == BrewParts.POT && !again.isEmpty()) {
+                card.accent = ForgeUi.COL_GREEN;
+                card.rows.add(new Row(Component.translatable("hud.mod_template.brew.again", again.getHoverName()), ForgeUi.COL_GREEN));
+            } else {
+                card.rows.add(new Row(Component.translatable(!alchemist ? laid ? "hud.mod_template.brew.more_alone" : "hud.mod_template.brew.empty_alone"
+                    : aim.part() == BrewParts.BOOK ? "hud.mod_template.brew.open_book" : laid ? "hud.mod_template.brew.more" : "hud.mod_template.brew.empty"),
+                    laid ? ForgeUi.COL_WARN : ForgeUi.COL_MUTED));
+            }
+        }
+        return card;
+    }
+
+    /** The jug: which base is in it, for how many brews, and what it gives them. */
+    private static Card inspectJug(net.ledok.potions_ld.blocks.entity.AlchemyTableBlockEntity table, ItemStack held) {
+        var in = table.jug();
+        BrewBase pours = BrewBase.of(held);
+        BrewBase shown = pours != null ? pours : in == null ? null : in.base();
+        Card card = new Card(new ItemStack(shown == null ? net.minecraft.world.item.Items.WATER_BUCKET : shown.item()),
+            Component.translatable("hud.mod_template.brew.jug"),
+            in == null ? Component.translatable("hud.mod_template.brew.jug.water") : Component.literal(table.jugLeft() + " / " + BrewBase.room(table.adorned())),
+            ForgeUi.COL_CYAN, ForgeUi.COL_GOLD);
+        card.theme = ForgeUi.PlaqueTheme.SOUL_STEEL;
+        if (shown != null) {
+            card.rows.add(new Row(shown.item().getDescription(), ForgeUi.COL_CREAM));
+            card.rows.add(new Row(Component.translatable(shown.lineKey(ItemStack.EMPTY),
+                shown.worth(pours != null ? pours.poured(held).grade() : in.grade())), ForgeUi.COL_CYAN));
+        }
+        if (pours != null) {
+            boolean goes = (in == null || in.base() == pours) && table.jugLeft() < BrewBase.room(table.adorned());
+            card.accent = goes ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN;
+            card.rows.add(new Row(Component.translatable(goes ? "hud.mod_template.brew.jug.pour" : in.base() != pours
+                ? "hud.mod_template.brew.jug.other" : "hud.mod_template.brew.jug.full"), goes ? ForgeUi.COL_GREEN : ForgeUi.COL_WARN));
+        } else {
+            card.rows.add(new Row(Component.translatable(in == null ? "hud.mod_template.brew.jug.how" : "hud.mod_template.brew.jug.take"), ForgeUi.COL_MUTED));
         }
         return card;
     }

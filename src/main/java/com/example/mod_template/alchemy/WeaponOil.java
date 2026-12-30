@@ -180,8 +180,8 @@ public final class WeaponOil extends Item {
         if (!level.isClientSide) {
             CompoundTag prev = coat(weapon);
             int grade = PotionGrade.read(oil).level();
-            int hits = hits(grade, Alchemy.rank(player, "battle_oils"),
-                com.example.mod_template.smith.SmithPerks.mark(weapon, "poison_groove"));
+            int hits = com.example.mod_template.alchemy.brew.BrewBase.coats(hits(grade, Alchemy.rank(player, "battle_oils"),
+                com.example.mod_template.smith.SmithPerks.mark(weapon, "poison_groove")), com.example.mod_template.alchemy.brew.BrewBase.in(oil));
             CompoundTag tag = new CompoundTag();
             tag.putInt("kind", kind);
             tag.putInt("hits", hits);
@@ -307,7 +307,8 @@ public final class WeaponOil extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         int grade = PotionGrade.read(stack).level();
         lines.add(Component.translatable("tooltip.mod_template.oil." + id(kind), amount(kind, grade)).withStyle(color(kind)));
-        lines.add(Component.translatable("tooltip.mod_template.oil.hits", hits(grade, 0, 0)).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.mod_template.oil.hits", com.example.mod_template.alchemy.brew.BrewBase.coats(hits(grade, 0, 0),
+            com.example.mod_template.alchemy.brew.BrewBase.in(stack))).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.mod_template.oil.how").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -40,7 +40,7 @@ public final class BoundKeys {
     }
 
     private static boolean window(String key) {
-        return key.startsWith("screen.") && !key.equals("screen.mod_template.table.stir") || key.startsWith("ui.")
+        return key.startsWith("screen.") || key.startsWith("ui.")
             || key.equals("message.mod_template.repair_kit.what") || key.equals("emi.mod_template.forging.flames_click");
     }
 

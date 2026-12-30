@@ -75,15 +75,18 @@ class ModSoundsTest {
         while (m.find()) {
             out.add(m.group(1));
         }
-        String list = code.substring(code.indexOf("new String[] {"), code.indexOf("}) {"));
-        m = Pattern.compile("\"([a-z_]+)\"").matcher(list);
-        while (m.find()) {
-            out.add("craft." + m.group(1));
+        // for (String id : new String[] {"stir", …}) { sound("craft." + id); }
+        Matcher lists = Pattern.compile("new String\\[\\] \\{([^}]*)\\}\\) \\{\\s*sound\\(\"([a-z]+\\.)\" \\+ id\\)").matcher(code);
+        while (lists.find()) {
+            m = Pattern.compile("\"([a-z_]+)\"").matcher(lists.group(1));
+            while (m.find()) {
+                out.add(lists.group(2) + m.group(1));
+            }
         }
         for (String root : new String[] {"src/main/java", "src/client/java"}) {
             try (Stream<Path> files = Files.walk(Path.of(root))) {
                 for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                    m = Pattern.compile("(?:ModSounds\\.get|cue|sound)\\(\"((?:craft|forge|seal|mining)\\.[a-z_]+)\"").matcher(Files.readString(p));
+                    m = Pattern.compile("(?:ModSounds\\.get|cue|sound)\\(\"((?:craft|brew|forge|seal|mining)\\.[a-z_]+)\"").matcher(Files.readString(p));
                     while (m.find()) {
                         assertTrue(out.contains(m.group(1)), p + " plays the unknown " + m.group(1));
                     }

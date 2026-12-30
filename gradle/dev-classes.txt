@@ -1,9 +1,12 @@
 # Self-tests, showcases and /testground: left out of the released jar, kept with -PdevTools and in runClient.
 # Only DevTools and ClientDevTools may name them (ReleaseJarTest).
 com/example/mod_template/alchemy/AlchemySelfTest
+com/example/mod_template/alchemy/HandTableTest
 com/example/mod_template/alchemy/AlchemyTalentTest
 com/example/mod_template/client/alchemy/AlchemyClientCheck
 com/example/mod_template/client/dev/ClientDevTools
+com/example/mod_template/client/inspect/BrewShots
+com/example/mod_template/client/inspect/StationShots
 com/example/mod_template/client/inspect/HudAuditShots
 com/example/mod_template/client/inspect/MastersCheck
 com/example/mod_template/client/inspect/QuestsPausedCheck

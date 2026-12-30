@@ -1,5 +1,6 @@
 package com.example.mod_template.client.dev;
 
+import com.example.mod_template.client.inspect.BrewShots;
 import com.example.mod_template.client.inspect.ClaimsCheck;
 import com.example.mod_template.client.alchemy.AlchemyClientCheck;
 import com.example.mod_template.client.inspect.HudAuditShots;
@@ -21,6 +22,7 @@ public final class ClientDevTools implements Runnable {
     public void run() {
         AlchemyClientCheck.register();
         HudAuditShots.register();
+        BrewShots.register();
         MastersCheck.register();
         QuestsPausedCheck.register();
         QuestsEyeCheck.register();
